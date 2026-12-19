@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ request }) => {
+  const response = await request.delete("/api/save");
+  if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
+});
+
+test("interactive Jianghu map enforces connected travel routes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Map Tester");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await page.getByRole("tab", { name: "Map" }).click();
+  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Travel to Ruined Moon Shrine" })).toBeDisabled();
+  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
+  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest" }).first()).toBeVisible();
+});
+
+test("character studio equips and persists cosmetic-only appearance", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Wardrobe Tester");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await page.getByRole("tab", { name: "Character" }).click();
+  await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
+  await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
+  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Character" }).click();
+  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Character portrait of Wardrobe Tester" }).first()).toBeVisible();
+});
+
+test("map and character studio remain usable on a mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Mobile Tester");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await page.getByRole("tab", { name: "Map" }).click();
+  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
+  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
+  await page.getByRole("tab", { name: "Character" }).click();
+  await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Character portrait of Mobile Tester" }).first()).toBeVisible();
+});

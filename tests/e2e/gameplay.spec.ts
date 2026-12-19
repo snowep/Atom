@@ -12,7 +12,7 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.getByRole("tab",{name:"Stories"}).click();
   await expect(page.getByRole("heading",{name:"Stories of the Jianghu"})).toBeVisible();
   await page.getByRole("tab",{name:"Chronicle"}).click();
-  await expect(page.getByRole("heading",{name:"Your Chronicle"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chronicle"})).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await expect(page.getByText("World Tester",{exact:true}).first()).toBeVisible();
@@ -39,5 +39,5 @@ test("legacy browser save migrates without losing the character",async({page})=>
   await page.evaluate(raw=>localStorage.setItem("jianghu-local-save-v1",raw),JSON.stringify(legacy));
   await page.reload();
   await expect(page.getByText("Legacy Wanderer",{exact:true}).first()).toBeVisible();
-  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jianghu-local-save-v1")||"{}").version)).toBe(13);
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jianghu-local-save-v1")||"{}").version)).toBe(14);
 });
