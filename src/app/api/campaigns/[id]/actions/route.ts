@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
 import { restore } from "@/jianghu/engine";
+import type { Save } from "@/jianghu/engine";
 import { getCloudDatabase } from "@/lib/cloud-db";
 import { campaignActions, campaignMembers, campaigns, cloudCharacters } from "@/lib/cloud-db/schema";
 import { mergeCampaignSave, nextTurnUserId, parseCampaignAction, pickCampaignWorld, runCampaignAction } from "@/lib/campaigns/engine";
