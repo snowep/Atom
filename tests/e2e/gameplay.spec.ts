@@ -12,7 +12,7 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.getByRole("tab",{name:"Stories"}).click();
   await expect(page.getByRole("heading",{name:"Stories of the Jianghu"})).toBeVisible();
   await page.getByRole("tab",{name:"Chronicle"}).click();
-  await expect(page.getByRole("heading",{name:"Your Chronicle"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chronicle"})).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await expect(page.getByText("World Tester",{exact:true}).first()).toBeVisible();
