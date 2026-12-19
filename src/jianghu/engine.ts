@@ -65,7 +65,7 @@ perception:{name:"Perception",description:"Noticing trails, details, and hidden 
 social:{name:"Social Insight",description:"Reading people and navigating relationships."}
 };
 export function freshSkills():SkillSet{return {swordsmanship:{level:0,xp:0},unarmed:{level:0,xp:0},footwork:{level:0,xp:0},herbalism:{level:0,xp:0},cultivation:{level:0,xp:0},perception:{level:0,xp:0},social:{level:0,xp:0}};}
-export function nextSkillXp(level:number):number{return 100+Math.max(0,level-1)*50;}
+export function nextSkillXp(level:number):number{return 100+Math.max(0,level)*50;}
 function progressSkill(s:Save,skill:SkillId,amount:number):number{if(!Number.isInteger(amount)||amount<=0)return 0;const progress=s.skills[skill];if(progress.level>=10)return 0;progress.xp+=amount;let gained=0;while(progress.level<10&&progress.xp>=nextSkillXp(progress.level)){progress.xp-=nextSkillXp(progress.level);progress.level++;gained++;}if(progress.level>=10)progress.xp=0;return gained;}
 export function awardSkillXp(s:Save,skill:SkillId,amount:number){if(!skillCatalog[skill]||!Number.isInteger(amount)||amount<=0)return {save:s,message:"Skill XP award must be a positive whole number.",ok:false,levelsGained:0};const n=structuredClone(s),levelsGained=progressSkill(n,skill,amount);const label=skillCatalog[skill].name;const message=levelsGained?label+" reached level "+n.skills[skill].level+".":label+" gained "+amount+" XP.";return {save:record(n,"Skill progress",message),message,ok:true,levelsGained};}
 export const ATTRIBUTE_POINT_BUDGET=6;
