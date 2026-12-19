@@ -1,6 +1,6 @@
-import { Box, Button, Chip, Paper, Stack as MuiStack, Typography, type ComponentProps } from "@mui/material";
+"use client";
 
-import { Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Box, Button, Chip, Paper, Stack as MuiStack, Typography, type ComponentProps } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
 
