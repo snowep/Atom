@@ -44,3 +44,14 @@ The in-game resource economy is an abstraction. The Chronicle carries the histor
 - NASA, [First Stars: Timeline of the Universe](https://science.nasa.gov/asset/webb/first-stars-timeline-of-the-universe/)
 - ESA, [Cosmic eras](https://www.esa.int/Science_Exploration/Space_Science/Cosmic_eras)
 - ESA, [Planck reveals first stars were born late](https://www.esa.int/Science_Exploration/Space_Science/Planck_reveals_first_stars_were_born_late)
+
+
+## GitHub main update checks
+
+The app checks the deployed build revision against the current `main` branch through the public GitHub API. It checks on startup, when the browser regains focus, and every five minutes. The manual **Check GitHub main** control runs the same check immediately.
+
+- If GitHub `main` is ahead of the running deployment, the app reports that the server must deploy the newer commit. Reloading alone cannot install source code that the server has not deployed.
+- If the hosting platform deploys a newer build, the app offers a reload. Reloading keeps the existing browser save in local storage.
+- The deployed build must expose its source commit SHA. Vercel supplies `VERCEL_GIT_COMMIT_SHA`; other hosts should set `ATOM_BUILD_SHA` to the full 40-character commit SHA during build/deployment.
+- Connect the repository's `main` branch to a deployment provider with automatic production deployments enabled. This repository does not currently contain provider-specific deployment credentials or configuration, so GitHub Actions cannot independently pull and replace a live production server.
+- GitHub API checks are cached for five minutes to limit unauthenticated API usage. If GitHub is temporarily unavailable or rate-limited, the game remains playable and the check can be retried.
