@@ -16,6 +16,9 @@ export default function AppVersion() {
   const [busy, setBusy] = useState(false);
   const notified = useRef("");
   const installed = useRef("");
+  const pendingAction = useRef<"check" | "apply" | null>(null);
+  const pendingSince = useRef(0);
+  const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -31,14 +34,23 @@ export default function AppVersion() {
         notified.current = next.targetRevision;
         setSnack(`Update available: ${next.targetRevision}`);
       }
-      if (next.appliedRevision && installed.current !== next.appliedRevision) {
+      if (!initialized.current) {
+        installed.current = next.appliedRevision ?? "";
+        initialized.current = true;
+      } else if (next.appliedRevision && installed.current !== next.appliedRevision) {
         installed.current = next.appliedRevision;
         setSnack(`Update installed: ${next.appliedRevision}. Reload to use it.`);
       }
       if (next.applying) setBusy(true);
-      else if (busy) setBusy(false);
+      else if (pendingAction.current === "check" && Date.parse(next.checkedAt) >= pendingSince.current) {
+        pendingAction.current = null;
+        setBusy(false);
+      } else if (pendingAction.current === "apply" && (next.appliedRevision || next.error)) {
+        pendingAction.current = null;
+        setBusy(false);
+      }
     } catch { /* Update checks never interrupt gameplay. */ }
-  }, [busy]);
+  }, []);
 
   useEffect(() => {
     const initial = window.setTimeout(() => void refresh(), 0);
