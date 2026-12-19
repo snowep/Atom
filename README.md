@@ -21,7 +21,7 @@ Local-first deterministic wuxia RPG prototype. No AI service is required for gam
 pnpm install
 pnpm dev
 ```
-Open http://localhost:3000. The GitHub updater checks the currently checked-out branch after 15 seconds and every 60 seconds thereafter. It automatically fast-forward pulls that branch when the working tree is clean, including feature branches. It skips updates if local changes exist or local and remote history have diverged. Use `pnpm dev:next` to run Next.js without the updater.
+Open http://localhost:3000. The GitHub updater checks the currently checked-out branch after 15 seconds and every 60 seconds thereafter. It temporarily stashes tracked and untracked local changes, fast-forward pulls the current branch, then reapplies the changes. If the reapply conflicts, the stash is retained for manual recovery. Diverged Git history is never overwritten. The in-app version badge shows the package version and current Git revision; a snackbar offers a reload when a new revision is detected. Use `pnpm dev:next` to run Next.js without the updater.
 
 ## Checks
 ```bash
