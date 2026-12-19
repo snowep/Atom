@@ -173,7 +173,7 @@ export function equipTitle(s:Save,id:TitleId){
   const n={...s,titleId:id};
   return {save:record(n,"Title changed","You now use the title "+titleCatalog[id].name+"."),message:"Title equipped: "+titleCatalog[id].name+".",ok:true};
 }
-export function useEmote(s:Save,id:EmoteId){
+export function playEmote(s:Save,id:EmoteId){
   if(!s.emotes.includes(id))return {save:s,message:"That emote is not unlocked.",ok:false};
   return {save:record(s,"Emote",titleCatalog[s.titleId].name+" · "+emoteCatalog[id].name),message:emoteCatalog[id].name+".",ok:true};
 }
