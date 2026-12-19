@@ -15,6 +15,13 @@
       "when": 1797682500000,
       "tag": "0001_shared_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797684000000,
+      "tag": "0002_shared_campaigns_and_party",
+      "breakpoints": true
     }
   ]
 }
