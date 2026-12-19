@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack, Typography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 
 const slots: { id: AppearanceSlot; label: string; note: string }[] = [
@@ -16,7 +16,6 @@ export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: num
   const appearance = save.appearance;
   const outfit = cosmeticCatalog[appearance.equipped.outfit];
   const hair = cosmeticCatalog[appearance.equipped.hair];
-  const accessory = cosmeticCatalog[appearance.equipped.accessory];
   const weapon = cosmeticCatalog[appearance.equipped.weapon];
   return (
     <Box role="img" aria-label={`Character portrait of ${save.name}`} sx={{ width: size, height: size, mx: "auto", borderRadius: 2, overflow: "hidden", border: "1px solid rgba(194,161,107,.38)", bgcolor: "#1c211f", boxShadow: "inset 0 0 35px rgba(0,0,0,.5)" }}>
