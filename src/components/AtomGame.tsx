@@ -21,7 +21,7 @@ import type { GameSave, ResourceId, StructureId } from "@/game/types";
 
 type View = "universe" | "evolution" | "chronicle";
 
-const resourceOrder: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen"];
+const resourceOrder: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen", "helium"];
 
 function ResourceTile({ id, amount, rate, unlocked }: {
   id: ResourceId; amount: number; rate: number; unlocked: boolean;
@@ -107,8 +107,8 @@ export default function AtomGame() {
   };
 
   const elapsed = save.totalPlaySeconds;
-  const currentEra = has("first-stars") ? "Cosmic dawn" : has("first-atoms") ? "Atomic epoch" : has("first-particles") ? "Particle epoch" : "Cosmic origin";
-  const structures: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery"];
+  const currentEra = has("first-helium") ? "Stellar nucleosynthesis" : has("first-stars") ? "Cosmic dawn" : has("first-atoms") ? "Atomic epoch" : has("first-particles") ? "Particle epoch" : "Cosmic origin";
+  const structures: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery", "stellarCore"];
 
   if (!ready) {
     return <Box sx={{ minHeight: "100dvh", display: "grid", placeItems: "center", color: "text.secondary" }}>Restoring the universe…</Box>;
@@ -166,9 +166,9 @@ export default function AtomGame() {
           <Box sx={{ mt: 4, height: 1, bgcolor: "rgba(188,202,220,.12)" }} />
           <Stack direction="row" sx={{ mt: 2 }} style={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="caption" color="text.secondary">UNIVERSE DEVELOPMENT</Typography>
-            <Typography variant="caption" color="text.secondary">{has("first-stars") ? "3 / 3 milestones" : has("first-atoms") ? "2 / 3 milestones" : has("first-particles") ? "1 / 3 milestones" : "0 / 3 milestones"}</Typography>
+            <Typography variant="caption" color="text.secondary">{`${save.unlockedMilestones.length} / ${MILESTONES.length} milestones`}</Typography>
           </Stack>
-          <LinearProgress variant="determinate" value={has("first-stars") ? 100 : has("first-atoms") ? 66.67 : has("first-particles") ? 33.33 : 0} sx={{ mt: 1, height: 4, borderRadius: 4, bgcolor: "rgba(255,255,255,.08)", "& .MuiLinearProgress-bar": { bgcolor: "primary.main" } }} />
+          <LinearProgress variant="determinate" value={(save.unlockedMilestones.length / MILESTONES.length) * 100} sx={{ mt: 1, height: 4, borderRadius: 4, bgcolor: "rgba(255,255,255,.08)", "& .MuiLinearProgress-bar": { bgcolor: "primary.main" } }} />
         </Paper>
 
         <Tabs value={view} onChange={(_, value: View) => setView(value)} sx={{ mb: 3, borderBottom: 1, borderColor: "divider", "& .MuiTab-root": { minHeight: 52, px: 2, color: "text.secondary" }, "& .Mui-selected": { color: "primary.main" } }}>
@@ -190,9 +190,9 @@ export default function AtomGame() {
                 <BoltOutlinedIcon color="primary" fontSize="small" />
                 <Typography variant="h6" style={{ fontWeight: 700 }}>Resource field</Typography>
               </Stack>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: 1.5 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(3,minmax(0,1fr))", xl: "repeat(5,minmax(0,1fr))" }, gap: 1.5 }}>
                 {resourceOrder.map((id) => (
-                  <ResourceTile key={id} id={id} amount={save.resources[id]} rate={rates[id]} unlocked={id === "energy" || (id === "hydrogen" ? has("first-atoms") : has("first-particles"))} />
+                  <ResourceTile key={id} id={id} amount={save.resources[id]} rate={rates[id]} unlocked={id === "energy" || (id === "hydrogen" ? has("first-atoms") : id === "helium" ? has("first-stars") : has("first-particles"))} />
                 ))}
               </Box>
             </Box>
@@ -201,7 +201,7 @@ export default function AtomGame() {
                 <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: ".13em" }}>PASSIVE PRODUCTION</Typography>
                 <Typography variant="h5" sx={{ mt: .5, mb: 1 }}>Energy collection</Typography>
                 <Typography color="text.secondary" variant="body2" sx={{ lineHeight: 1.7, maxWidth: 520 }}>
-                  A stable background flow gathers energy continuously. Build quantum fields to increase its rate. Basic accumulation continues while you are offline.
+                  A stable background flow gathers energy continuously. Build quantum fields to increase its rate. After the first stars, stellar fusion cores consume hydrogen to produce helium and release energy.
                 </Typography>
                 <Divider sx={{ my: 2.5 }} />
                 <Stack direction="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -345,6 +345,19 @@ export default function AtomGame() {
                   </Box>
                 </Stack>
               )}
+              {has("first-helium") && <Divider sx={{ my: 2.5 }} />}
+              {has("first-helium") && (
+                <Stack direction="row" spacing={2} style={{ alignItems: "flex-start" }}>
+                  <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "rgba(199,243,107,.1)", color: "primary.main", flexShrink: 0 }}>
+                    <ScienceOutlinedIcon fontSize="small" />
+                  </Box>
+                  <Box>
+                    <Typography variant="overline" color="primary.main">STELLAR NUCLEOSYNTHESIS</Typography>
+                    <Typography variant="h6" style={{ fontWeight: 700 }}>Helium is recorded in the Chronicle</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer confirms the first stellar helium production. The game abstracts the proton-proton chain into a four-hydrogen-to-one-helium resource conversion.</Typography>
+                  </Box>
+                </Stack>
+              )}
             </Paper>
             <Alert severity="info">Biblical history, including creation narratives and later Biblical-era events, will be represented in dedicated chapters with source attribution and transparent chronology notes.</Alert>
           </Stack>
@@ -353,7 +366,7 @@ export default function AtomGame() {
         <Divider sx={{ mt: 5, mb: 2 }} />
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} style={{ justifyContent: "space-between" }}>
           <Typography variant="caption" color="text.secondary">ATOM / A UNIVERSE UNDER OBSERVATION</Typography>
-          <Typography variant="caption" color="text.secondary">Progress saves locally · Offline accumulation capped at 7 days</Typography>
+          <Typography variant="caption" color="text.secondary">Progress saves locally · Offline accumulation capped at 7 days · Stellar fusion uses 4 H → 1 He</Typography>
         </Stack>
       </Container>
     </Box>
