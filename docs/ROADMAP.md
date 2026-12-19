@@ -65,7 +65,7 @@
 - [x] Three deterministic quest chains with prerequisite gating, activity/story/combat progression, and reward claiming.
 - [x] Corrupted-save recovery UI with raw backup export, validated backup import, and explicit reset.
 - [x] Add browser E2E coverage for character creation, save persistence, world travel, training, stories, Chronicle, save recovery, and hydration checks.
-- [ ] Expand browser E2E coverage for every combat, quest, crafting, and migration edge case.
+- [x] Add browser E2E coverage for deterministic combat conditions, quest-chain unlocks, and medicine crafting.
 
 Already implemented:
 - [x] Equipment slots, purchasable weapons, and armor properties.
