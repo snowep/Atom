@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fresh } from "../../jianghu/engine";
-import { clearLocalSave, loadLocalSave, persistLocalSave } from "./repository";
+import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, persistLocalSave } from "./repository";
 import { getLocalDatabase } from "./database";
 
 test("local SQLite stores checksummed saves and clears them safely", () => {
@@ -24,6 +24,8 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     assert.equal(loaded?.name, "SQLite Wanderer");
     assert.equal(loaded?.version, save.version);
     assert.equal(loaded?.journal[0]?.title, "A New Journey");
+    assert.equal(loadLocalSaveRecord()?.save.name, "SQLite Wanderer");
+    assert.ok((loadLocalSaveRecord()?.updatedAt ?? 0) > 0);
 
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
