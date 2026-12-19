@@ -30,7 +30,7 @@
 - [x] Equipment slots, purchasable weapons and armor properties.
 - [ ] Item durability and expanded equipment sets.
 - Martial arts manuals, techniques, skill requirements, and technique loadouts.
-- Robust combat states, enemy archetypes, conditions, status effects, and encounter rewards.
+- [x] Multiple enemy archetypes with distinct combat profiles and encounter rewards.\n- [ ] Conditions, status effects, and expanded combat states.
 - Quest board, quest chains, objective tracking, and reward claiming.
 - Save schema versioning, import/export, recovery, and migration tests.
 - Expand unit and browser E2E coverage for all core loops.
