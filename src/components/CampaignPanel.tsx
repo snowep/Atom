@@ -139,10 +139,11 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       const characterResponse = await fetch(`/api/cloud/characters/${myMember.characterId}`, { cache: "no-store" });
       if (characterResponse.ok) {
         const character = await characterResponse.json() as { save: Save };
-        onSaveChange(mergeCampaignWorld(character.save, result.campaign.world));
+        const synchronized = mergeCampaignWorld(character.save, result.campaign.world);
+        if (JSON.stringify(save) !== JSON.stringify(synchronized)) onSaveChange(synchronized);
       }
     }
-  }, [data?.user?.id, onSaveChange]);
+  }, [data?.user?.id, onSaveChange, save]);
 
   useEffect(() => {
     if (open && data?.user?.id) void refreshLists();
