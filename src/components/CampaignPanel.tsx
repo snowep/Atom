@@ -24,7 +24,8 @@ import {
 import { signIn, useSession } from "next-auth/react";
 import { places, stories } from "@/jianghu/engine";
 import type { Item, Place, Save } from "@/jianghu/engine";
-import type { CampaignAction } from "@/lib/campaigns/engine";
+import { mergeCampaignWorld } from "@/lib/campaigns/engine";
+import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
 
 type Props = {
   enabled: boolean;
@@ -51,7 +52,7 @@ type CampaignDetail = {
     scene: Place;
     stateVersion: number;
     currentTurnUserId: string | null;
-    world: Pick<Save, "place" | "day" | "hour" | "minute" | "flags">;
+    world: CampaignWorld;
   };
   myRole: "owner" | "player" | "spectator";
   members: Array<{
@@ -130,7 +131,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       const characterResponse = await fetch(`/api/cloud/characters/${myMember.characterId}`, { cache: "no-store" });
       if (characterResponse.ok) {
         const character = await characterResponse.json() as { save: Save };
-        onSaveChange(character.save);
+        onSaveChange(mergeCampaignWorld(character.save, result.campaign.world));
       }
     }
   }, [data?.user?.id, onSaveChange]);
