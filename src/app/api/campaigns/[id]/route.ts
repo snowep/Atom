@@ -4,6 +4,8 @@ import { auth } from "@/../auth";
 import { getCloudDatabase } from "@/lib/cloud-db";
 import { campaignMembers, campaigns, cloudCharacters } from "@/lib/cloud-db/schema";
 import { isMemberOnline, pickCampaignWorld } from "@/lib/campaigns/engine";
+import { cosmeticCatalog, titleCatalog } from "@/jianghu/engine";
+import type { Save } from "@/jianghu/engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
         lastSeenAt: campaignMembers.lastSeenAt,
         characterId: cloudCharacters.id,
         characterName: cloudCharacters.name,
+        characterSave: cloudCharacters.payload,
       })
       .from(campaignMembers)
       .innerJoin(cloudCharacters, eq(campaignMembers.characterId, cloudCharacters.id))
@@ -53,15 +56,21 @@ export async function GET(_request: Request, { params }: RouteContext) {
         updatedAt: campaign.updatedAt,
       },
       myRole: membership.role,
-      members: rows.map((member) => ({
+      members: rows.map((member) => {
+        const character = member.characterSave as Save;
+        const outfitId = character.equippedCosmetics?.outfit ?? "outfit-wanderer";
+        const hairId = character.equippedCosmetics?.hairstyle ?? "hair-topknot";
+        return {
         userId: member.userId,
         role: member.role,
         turnOrder: member.turnOrder,
         characterId: member.characterId,
         characterName: member.characterName,
+        characterTitle: titleCatalog[character.titleId ?? "wanderer"]?.name ?? "Wandering Disciple",
+        appearance: `${cosmeticCatalog[outfitId]?.name ?? "Road-Worn Traveler"} · ${cosmeticCatalog[hairId]?.name ?? "Bound Topknot"}`,
         online: isMemberOnline(member.lastSeenAt, now),
         lastSeenAt: member.lastSeenAt,
-      })),
+      }; }),
     });
   } catch {
     return NextResponse.json({ error: "Campaign could not be loaded." }, { status: 503 });
