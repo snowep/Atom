@@ -45,6 +45,8 @@ type CampaignSummary = {
 
 type CloudCharacter = { id: string; name: string; revision: number; gameVersion: number };
 
+type CampaignHistoryEntry = { id: string; actorUserId: string; resultVersion: number; message: string; createdAt: string };
+
 type CampaignDetail = {
   campaign: {
     id: string;
@@ -90,6 +92,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   const [characters, setCharacters] = useState<CloudCharacter[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CampaignDetail | null>(null);
+  const [history, setHistory] = useState<CampaignHistoryEntry[]>([]);
   const [campaignName, setCampaignName] = useState("A Jianghu Chronicle");
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const [inviteCode, setInviteCode] = useState("");
@@ -126,6 +129,11 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
     }
     const result = await response.json() as CampaignDetail;
     setDetail(result);
+    const historyResponse = await fetch(`/api/campaigns/${id}/actions`, { cache: "no-store" });
+    if (historyResponse.ok) {
+      const historyResult = await historyResponse.json() as { actions: CampaignHistoryEntry[] };
+      setHistory(historyResult.actions);
+    }
     const myMember = result.members.find((member) => member.userId === data?.user?.id);
     if (myMember) {
       const characterResponse = await fetch(`/api/cloud/characters/${myMember.characterId}`, { cache: "no-store" });
@@ -411,6 +419,18 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                   </List>
                   {createdInvite && <Alert severity="success">Invitation code: <strong>{createdInvite}</strong></Alert>}
                 </Paper>
+                {history.length > 0 && (
+                  <Paper variant="outlined" sx={{ p: 2 }}>
+                    <Typography variant="subtitle1" fontWeight={700}>Recent party actions</Typography>
+                    <List dense>
+                      {history.slice(-8).reverse().map((entry) => (
+                        <ListItem key={entry.id} disableGutters>
+                          <ListItemText primary={entry.message} secondary={`Revision ${entry.resultVersion} · ${new Date(entry.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`} />
+                        </ListItem>
+                      ))}
+                    </List>
+                  </Paper>
+                )}
                 {isMyTurn && (
                   <Paper variant="outlined" sx={{ p: 2 }}>
                     <Typography variant="subtitle1" fontWeight={700}>Your turn</Typography>
