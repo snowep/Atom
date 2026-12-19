@@ -1,21 +1,31 @@
 import type { Metadata, Viewport } from "next";
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import Providers from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ATOM | Observe the Beginning",
-  description: "An idle evolution game from the first moments of the universe to intergalactic intelligence.",
+  title: "Jianghu | A Living Martial World",
+  description:
+    "Explore an original wuxia world, cultivate, gather, meet its people, and shape persistent stories.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090b10",
+  themeColor: "#111713",
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en">
-      <body><Providers>{children}</Providers></body>
+      <body>
+        <AppRouterCacheProvider>
+          <Providers>{children}</Providers>
+        </AppRouterCacheProvider>
+      </body>
     </html>
   );
 }

@@ -1,5 +1,5 @@
 {
-  "name": "atom-idle-universe",
+  "name": "jianghu-wuxia-rpg",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,14 +8,16 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/game/engine.test.ts",
+    "test": "tsx --test src/jianghu/engine.test.ts",
     "dev:next": "next dev"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
+    "@mui/material-nextjs": "^9.0.0",
     "next": "^16.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

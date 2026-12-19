@@ -21,44 +21,71 @@ async function git(args: string[]) {
   return stdout.trim();
 }
 
+async function restoreLocalChanges(stashCreated: boolean) {
+  if (!stashCreated) return;
+  try {
+    await git(["stash", "pop"]);
+    log("Your local changes have been restored.");
+  } catch {
+    log("Could not reapply local changes cleanly. Your work remains saved in Git stash; resolve the conflict, then run git stash drop after verification.");
+  }
+}
+
 async function checkAndPull() {
   if (checking || shuttingDown) return;
   checking = true;
+  let stashCreated = false;
+  let stashRestored = false;
 
   try {
     const branch = await git(["branch", "--show-current"]);
-    if (branch !== "main") {
-      log(`Automatic pull paused: current branch is "${branch || "detached HEAD"}", not main.`);
+    if (!branch) {
+      log("Automatic pull paused: HEAD is detached. Check out a local branch to enable updates.");
       return;
     }
 
     const status = await git(["status", "--porcelain"]);
     if (status.length > 0) {
-      log("Local changes detected. Skipping pull to protect your work. Commit or stash changes, then the updater will retry.");
-      return;
+      const previousStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
+      await git(["stash", "push", "--include-untracked", "--message", "ATOM updater: preserve local work"]);
+      const currentStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
+      stashCreated = currentStash !== "" && currentStash !== previousStash;
+      if (!stashCreated) {
+        log("Local changes could not be stashed. Automatic pull skipped to protect your work.");
+        return;
+      }
+      log("Temporarily stashed local tracked and untracked changes before checking GitHub.");
     }
 
     const previousHead = await git(["rev-parse", "HEAD"]);
-    await git(["fetch", "--quiet", "origin", "main"]);
+    await git(["fetch", "--quiet", "origin", branch]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
 
     if (previousHead === remoteHead) {
-      log(`Already up to date (${previousHead.slice(0, 7)}).`);
+      log(`Already up to date on ${branch} (${previousHead.slice(0, 7)}).`);
+      await restoreLocalChanges(stashCreated);
+      stashRestored = true;
       return;
     }
 
-    const isFastForward = await execFile("git", ["merge-base", "--is-ancestor", previousHead, remoteHead], {
-      cwd,
-      windowsHide: true,
-    }).then(() => true).catch(() => false);
+    const isFastForward = await execFile(
+      "git",
+      ["merge-base", "--is-ancestor", previousHead, remoteHead],
+      { cwd, windowsHide: true },
+    ).then(() => true).catch(() => false);
 
     if (!isFastForward) {
-      log("Local main and GitHub main have diverged. No files were changed; resolve the Git history manually.");
+      log(`Local branch "${branch}" and origin/${branch} have diverged. No remote changes were applied.`);
+      await restoreLocalChanges(stashCreated);
+      stashRestored = true;
       return;
     }
 
-    log(`GitHub main has a newer commit (${remoteHead.slice(0, 7)}). Pulling with --ff-only…`);
-    await git(["pull", "--ff-only", "origin", "main"]);
+    log(`GitHub branch "${branch}" has a newer commit (${remoteHead.slice(0, 7)}). Pulling with --ff-only…`);
+    await git(["pull", "--ff-only", "origin", branch]);
+
+    await restoreLocalChanges(stashCreated);
+    stashRestored = true;
 
     const changedFiles = await git(["diff", "--name-only", previousHead, "HEAD"]);
     const dependencyFilesChanged = changedFiles
@@ -80,10 +107,13 @@ async function checkAndPull() {
       });
     }
 
-    log(`Updated to ${(await git(["rev-parse", "--short", "HEAD"]))}. Next.js dev server will reload changed files automatically.`);
+    log(`Updated ${branch} to ${(await git(["rev-parse", "--short", "HEAD"]))}. Next.js dev server will reload changed files automatically.`);
   } catch (error) {
     log(`Update check failed: ${error instanceof Error ? error.message : String(error)}. Will retry.`);
   } finally {
+    if (stashCreated && !stashRestored) {
+      await restoreLocalChanges(true);
+    }
     checking = false;
   }
 }

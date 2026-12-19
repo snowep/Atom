@@ -1,5 +1,1 @@
-import AtomGame from "@/components/AtomGame";
-
-export default function Home() {
-  return <AtomGame />;
-}
+import JianghuGame from "@/components/JianghuGame"; export default function Home(){return <JianghuGame/>;}
