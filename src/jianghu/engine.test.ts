@@ -130,6 +130,8 @@ test("wardrobe cosmetics can be purchased and equipped without changing combat s
   const equipped=equipCosmetic(bought.save,"outfit-azure");
   assert.equal(equipped.ok,true);
   assert.equal(equipped.save.equippedCosmetics.outfit,"outfit-azure");
+  const weaponBought=purchaseCosmetic(equipped.save,"weapon-jade-inlay");
+  assert.equal(equipCosmetic(weaponBought.save,"weapon-jade-inlay").save.equippedCosmetics.weapon,"weapon-jade-inlay");
   assert.equal(equipCosmetic(base,"outfit-azure").ok,false);
 });
 test("wardrobe purchases require the market and enough coins",()=>{
