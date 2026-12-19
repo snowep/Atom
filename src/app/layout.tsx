@@ -14,6 +14,8 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
+const authEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET && process.env.AUTH_SECRET && process.env.AUTH_DRIZZLE_URL);
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -23,7 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AppRouterCacheProvider>
-          <Providers>{children}</Providers>
+          <Providers authEnabled={authEnabled}>{children}</Providers>
         </AppRouterCacheProvider>
       </body>
     </html>
