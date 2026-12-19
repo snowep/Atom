@@ -49,7 +49,7 @@
 - [x] Seven deterministic skills with XP, increasing level thresholds, level caps, and activity-based progression.
 - [x] Derived health, stamina, Qi, combat modifiers, and check modifiers from attributes.
 - [x] Equipment durability, broken-item stat loss, and market repairs.
-- [ ] Expanded equipment sets and item variety.
+- [x] Expanded weapon and armor sets with distinct combat properties and mastery skills.
 - [ ] Martial arts manuals, technique requirements, and loadouts.
 - [ ] Additional conditions and expanded combat states.
 - [ ] Quest chains, prerequisites, and branching rewards.
@@ -101,7 +101,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-equipment-durability`.
+- Active implementation branch: `feature/m1-expanded-equipment`.
+- Equipment durability and repair (PR #12) are merged into `main`.
 - Character creation (PR #9), derived stats (PR #10), and skill progression (PR #11) are merged into `main`.
 - Character creation (PR #9) and attribute-derived stats (PR #10) are merged into `main`.
 - M1 character creation was merged in PR #9 (`3b0707d`).
