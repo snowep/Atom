@@ -12,7 +12,9 @@
     "test:e2e": "playwright test",
     "dev:next": "next dev",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate-db.ts"
+    "db:migrate": "tsx scripts/migrate-db.ts",
+    "db:generate:cloud": "drizzle-kit generate --config=drizzle.cloud.config.ts",
+    "db:migrate:cloud": "tsx scripts/migrate-cloud-db.ts"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -25,7 +27,10 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "better-sqlite3": "^13.2.0",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "next-auth": "5.0.0-beta.32",
+    "@auth/drizzle-adapter": "^1.11.3",
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
