@@ -1,7 +1,7 @@
-import { Box, Chip, Paper, Stack as MuiStack, TextField, Typography as MuiTypography, type ComponentProps } from "@mui/material";
+"use client";
 
 import { useMemo, useState } from "react";
-import { Box, Chip, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Box, Chip, Paper, Stack as MuiStack, TextField, Typography as MuiTypography, type ComponentProps } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
 
 function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { alignItems?: string }) {
