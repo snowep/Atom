@@ -14,7 +14,7 @@ test("interactive Jianghu map enforces connected travel routes", async ({ page }
   await expect(page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Travel to Ruined Moon Shrine" })).toBeDisabled();
   await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest" }).first()).toBeVisible();
 });
 
 test("character studio equips and persists cosmetic-only appearance", async ({ page }) => {
@@ -24,7 +24,7 @@ test("character studio equips and persists cosmetic-only appearance", async ({ p
   await page.getByRole("tab", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
   await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
-  await expect(page.getByText("Quiet Scholar", { exact: true })).toBeVisible();
+  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Character" }).click();
   await expect(page.getByText("Quiet Scholar", { exact: true })).toBeVisible();
@@ -41,5 +41,5 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
   await page.getByRole("tab", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Character portrait of Mobile Tester" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Character portrait of Mobile Tester" }).first()).toBeVisible();
 });
