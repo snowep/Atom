@@ -36,9 +36,12 @@ export default function AppVersion() {
   }, []);
 
   useEffect(() => {
-    void checkVersion();
+    const initialCheck = window.setTimeout(() => void checkVersion(), 0);
     const interval = window.setInterval(() => void checkVersion(), 20_000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialCheck);
+      window.clearInterval(interval);
+    };
   }, [checkVersion]);
 
   return (
