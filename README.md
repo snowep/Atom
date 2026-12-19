@@ -46,12 +46,17 @@ The in-game resource economy is an abstraction. The Chronicle carries the histor
 - ESA, [Planck reveals first stars were born late](https://www.esa.int/Science_Exploration/Space_Science/Planck_reveals_first_stars_were_born_late)
 
 
-## GitHub main update checks
+## Local GitHub auto-updater
 
-The app checks the deployed build revision against the current `main` branch through the public GitHub API. It checks on startup, when the browser regains focus, and every five minutes. The manual **Check GitHub main** control runs the same check immediately.
+ATOM is designed to run on your Windows PC with `pnpm dev`. The `dev` command starts the Next.js development server and a local Node.js updater in the same terminal.
 
-- If GitHub `main` is ahead of the running deployment, the app reports that the server must deploy the newer commit. Reloading alone cannot install source code that the server has not deployed.
-- If the hosting platform deploys a newer build, the app offers a reload. Reloading keeps the existing browser save in local storage.
-- The deployed build must expose its source commit SHA. Vercel supplies `VERCEL_GIT_COMMIT_SHA`; other hosts should set `ATOM_BUILD_SHA` to the full 40-character commit SHA during build/deployment.
-- Connect the repository's `main` branch to a deployment provider with automatic production deployments enabled. This repository does not currently contain provider-specific deployment credentials or configuration, so GitHub Actions cannot independently pull and replace a live production server.
-- GitHub API checks are cached for five minutes to limit unauthenticated API usage. If GitHub is temporarily unavailable or rate-limited, the game remains playable and the check can be retried.
+- The updater checks `origin/main` every 60 seconds, beginning 15 seconds after startup.
+- When GitHub `main` has new commits, it runs `git fetch origin main` followed by `git pull --ff-only origin main`.
+- Next.js development mode detects pulled source changes and recompiles/reloads the app; no hosting provider or deployment is involved.
+- If `package.json` or `pnpm-lock.yaml` changes, the updater runs `pnpm install --no-frozen-lockfile` after the pull.
+- It never pulls while the working tree has uncommitted changes, never force-resets local history, and refuses to update if the checked-out branch is not `main` or local and remote history have diverged.
+- Existing game progress remains in browser local storage and is not modified by Git operations.
+
+Requirements: clone the repository, check out `main`, install Git, Node.js, and pnpm, then run `pnpm install` once and `pnpm dev`. Keep the terminal open while playing. Stop both the updater and dev server with Ctrl+C.
+
+Use `pnpm dev:next` only when you intentionally want to run Next.js without the GitHub updater.
