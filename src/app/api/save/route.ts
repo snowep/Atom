@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { restore } from "@/jianghu/engine";
-import { clearLocalSave, loadLocalSave, persistLocalSave } from "@/lib/db/repository";
+import { clearLocalSave, loadLocalSaveRecord, persistLocalSave } from "@/lib/db/repository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return NextResponse.json({ save: loadLocalSave() });
+    const record = loadLocalSaveRecord();
+    return NextResponse.json({ save: record?.save ?? null, updatedAt: record?.updatedAt ?? 0 });
   } catch {
     return NextResponse.json({ error: "The local database could not read the save." }, { status: 503 });
   }
