@@ -15,7 +15,7 @@ function stableStringify(value: unknown): string {
     const object = value as Record<string, unknown>;
     return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "null";
 }
 
 function checksum(value: unknown): string {
@@ -25,6 +25,7 @@ function checksum(value: unknown): string {
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: RouteContext) {
+  if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud account storage is not configured." }, { status: 503 });
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   try {
@@ -56,7 +57,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
     if (!Number.isInteger(body.expectedRevision) || (body.expectedRevision ?? 0) < 1) {
       return NextResponse.json({ error: "A valid expectedRevision is required." }, { status: 400 });
     }
-    const save = restore(JSON.stringify(body.save));
+    const save = restore(JSON.stringify(body.save ?? null));
     if (!save) return NextResponse.json({ error: "Invalid character save." }, { status: 400 });
     const payload = JSON.parse(stableStringify(save));
     const { db } = getCloudDatabase();
