@@ -7,7 +7,9 @@ type View="world"|"stories"|"chronicle";
 const itemNames:Record<Item,string>={herb:"Healing herb",spiritGrass:"Spirit grass",ore:"Iron ore",wood:"Wood"};
 const symbols:Record<Place,string>={village:"⌂",forest:"竹",valley:"草",sect:"山",shrine:"月",market:"市"};
 export default function JianghuGame(){const [save,setSave]=useState<Save>(()=>fresh()),[ready,setReady]=useState(false),[view,setView]=useState<View>("world"),[notice,setNotice]=useState("Your journey begins in Willowbank Village."),[rename,setRename]=useState("");
-/* eslint-disable react-hooks/set-state-in-effect */\nuseEffect(()=>{const old=restore(localStorage.getItem(SAVE_KEY));if(old)setSave(old);setReady(true);},[]);\n/* eslint-enable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/set-state-in-effect */
+useEffect(()=>{const old=restore(localStorage.getItem(SAVE_KEY));if(old)setSave(old);setReady(true);},[]);
+/* eslint-enable react-hooks/set-state-in-effect */
 useEffect(()=>{if(ready)localStorage.setItem(SAVE_KEY,JSON.stringify(save));},[ready,save]);
 const loc=places[save.place],active=stories.filter(s=>save.progress[s.id]),available=stories.filter(s=>!save.completed.includes(s.id)&&!save.progress[s.id]);
 const run=(r:{save:Save;message:string})=>{setSave(r.save);setNotice(r.message);};
