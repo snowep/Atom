@@ -1,8 +1,15 @@
-"use client";
+import { Box, Chip, Paper, Stack as MuiStack, TextField, Typography as MuiTypography, type ComponentProps } from "@mui/material";
 
 import { useMemo, useState } from "react";
 import { Box, Chip, Paper, Stack, TextField, Typography } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
+
+function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { alignItems?: string }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(alignItems ? { alignItems } : {}) }} />;
+}
+function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}) }} />;
+}
 
 export default function ChronicleView({ save }: { save: Save }) {
   const [query, setQuery] = useState("");
