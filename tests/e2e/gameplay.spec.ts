@@ -1,5 +1,5 @@
 import {expect,test} from "@playwright/test";
-import {fresh} from "../../src/jianghu/engine";
+import {fresh,SAVE_KEY} from "../../src/jianghu/engine";
 test("world travel, training, stories, and chronicle remain usable",async({page})=>{
   await page.goto("/");
   await page.getByLabel("Character name").fill("World Tester");
