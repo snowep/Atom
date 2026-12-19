@@ -1,8 +1,10 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { Alert, Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import { useCallback, useRef, type ComponentProps } from "react";
+import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
+import { characterPartOptions } from "@/jianghu/character-assets";
+import CharacterAssetCanvas from "@/components/CharacterAssetCanvas";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -22,39 +24,25 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  const appearance = save.appearance;
-  const outfit = cosmeticCatalog[appearance.equipped.outfit];
-  const hair = cosmeticCatalog[appearance.equipped.hair];
-  const weapon = cosmeticCatalog[appearance.equipped.weapon];
-  return (
-    <Box role="img" aria-label={`Character portrait of ${save.name}`} sx={{ width: size, height: size, mx: "auto", borderRadius: 2, overflow: "hidden", border: "1px solid rgba(194,161,107,.38)", bgcolor: "#1c211f", boxShadow: "inset 0 0 35px rgba(0,0,0,.5)" }}>
-      <svg viewBox="0 0 240 240" width="100%" height="100%" aria-hidden="true">
-        <defs><radialGradient id="portrait-back"><stop stopColor="#56645a"/><stop offset="1" stopColor="#1b2421"/></radialGradient><linearGradient id="portrait-cloth" x1="0" y1="0" x2="1" y2="1"><stop stopColor={outfit.accent}/><stop offset="1" stopColor={outfit.tone}/></linearGradient></defs>
-        <rect width="240" height="240" fill="url(#portrait-back)"/>
-        <circle cx="120" cy="91" r="69" fill="#d9c49c" opacity=".08"/>
-        <path d="M40 240Q48 165 88 156L120 174 152 156Q194 165 200 240Z" fill="url(#portrait-cloth)" stroke="#d8c29a" strokeOpacity=".42" strokeWidth="3"/>
-        <path d="M89 153 120 185 151 153 162 240H78Z" fill={outfit.tone} stroke={outfit.accent} strokeOpacity=".7" strokeWidth="2"/>
-        <path d="M91 82Q89 39 120 38Q154 38 150 82L148 133Q137 151 120 151Q102 151 92 133Z" fill="#c99d78"/>
-        <path d="M88 85Q70 32 118 26Q168 28 153 90L146 70Q120 55 96 74Z" fill={hair.tone}/>
-        {appearance.equipped.hair === "hair-braid" && <path d="M151 74Q185 116 154 159" fill="none" stroke={hair.tone} strokeWidth="12" strokeLinecap="round"/>}
-        {appearance.equipped.hair === "hair-long" && <path d="M88 75Q65 135 86 175 M151 75Q176 132 158 176" fill="none" stroke={hair.tone} strokeWidth="13" strokeLinecap="round"/>}
-        {appearance.equipped.hair === "hair-topknot" && <path d="M109 35Q106 12 122 12Q139 15 132 38Z" fill={hair.tone}/>}
-        <path d="M103 102H113 M128 102H138" stroke="#342720" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M113 125Q120 130 128 125" fill="none" stroke="#6e4437" strokeWidth="2.5" strokeLinecap="round"/>
-        <path d="M98 91Q120 82 142 91" fill="none" stroke="#211a16" strokeOpacity=".35" strokeWidth="3"/>
-        {appearance.equipped.accessory === "accessory-straw-hat" && <g fill="#a58a59" stroke="#d9c49c" strokeWidth="2"><path d="M54 78Q120 45 186 78L176 86H64Z"/><path d="M87 75Q120 55 153 75" fill="none"/></g>}
-        {appearance.equipped.accessory === "accessory-jade" && <path d="M120 172 112 186 120 198 128 186Z" fill="#78a58a" stroke="#d2e0bd" strokeWidth="2"/>}
-        {appearance.equipped.accessory === "accessory-beads" && <path d="M101 163Q120 177 139 163" fill="none" stroke="#b28b5a" strokeWidth="6" strokeLinecap="round" strokeDasharray="3 5"/>}
-        <path d="M38 229 52 178" stroke={weapon.tone} strokeWidth="5" strokeLinecap="round"/>
-        <path d="M47 188 58 178" stroke={weapon.accent} strokeWidth="3" strokeLinecap="round"/>
-        <path d="M72 220Q120 235 168 220" fill="none" stroke="#e1c38b" strokeOpacity=".28" strokeWidth="2"/>
-      </svg>
-      <Avatar sx={{ display: "none" }}>{save.name.slice(0, 1)}</Avatar>
-    </Box>
-  );
+  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Manhwa-style portrait of ${save.name}`} />;
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
+  const portraitCanvas = useRef<HTMLCanvasElement | null>(null);
+  const setPortraitCanvas = useCallback((canvas: HTMLCanvasElement | null) => { portraitCanvas.current = canvas; }, []);
+  const exportPortrait = () => {
+    const canvas = portraitCanvas.current;
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${save.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "jianghu-character"}.png`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  };
   const equipped = save.appearance.equipped;
   const title = cosmeticCatalog[equipped.title]?.name ?? "Wanderer";
   const change = (id: string) => {
@@ -71,7 +59,8 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterPortrait save={save} size={210}/>
+            <CharacterAssetCanvas parts={save.appearance.parts} size={210} label={`Manhwa-style portrait of ${save.name}`} onCanvasReady={setPortraitCanvas}/>
+            <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export generated PNG</Button>
             <Typography variant="h5" sx={{ mt: 2 }}>{save.name}</Typography>
             <Chip label={title} color="primary" variant="outlined" sx={{ mt: 1 }}/>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{save.realm} · Level {save.level}</Typography>
@@ -82,6 +71,43 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         </Grid>
         <Grid size={{ xs: 12, md: 8 }}>
           <Stack spacing={2}>
+            <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
+              <Typography variant="h6">Character construction</Typography>
+              <Typography variant="caption" color="text.secondary">Each part is independent. Mix body, face, hair, robes, accessories, weapons and portrait environments without replacing the whole character.</Typography>
+              <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
+                {characterPartOptions.map((group) => (
+                  <Grid key={group.id} size={{ xs: 12, sm: 6 }}>
+                    <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{group.label}</Typography>
+                    <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap" }}>
+                      {group.options.map((option) => {
+                        const selected = save.appearance.parts[group.id] === option.id;
+                        return (
+                          <Button
+                            key={option.id}
+                            size="small"
+                            variant={selected ? "contained" : "outlined"}
+                            color={selected ? "primary" : "inherit"}
+                            aria-pressed={selected}
+                            title={option.description}
+                            disabled={disabled || selected}
+                            onClick={() => onSaveChange({
+                              ...save,
+                              appearance: {
+                                ...save.appearance,
+                                parts: { ...save.appearance.parts, [group.id]: option.id },
+                              },
+                            })}
+                          >
+                            {option.name}
+                          </Button>
+                        );
+                      })}
+                    </Stack>
+                  </Grid>
+                ))}
+              </Grid>
+            </Paper>
+            <Typography variant="overline" color="text.secondary">WARDROBE COLLECTION</Typography>
             {slots.map((slot) => (
               <Paper key={slot.id} variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1.5 }}>

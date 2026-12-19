@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
 import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,begin,decide,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog} from "./engine";
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
@@ -119,3 +120,23 @@ test("v12 saves migrate to v14 with all new territories and NPC records",()=>{co
 test("v13 saves migrate to v14 with a safe cosmetic wardrobe",()=>{const old={...fresh(),version:13};delete (old as Partial<typeof old>).appearance;const restored=restore(JSON.stringify(old));assert.equal(restored?.version,14);assert.equal(restored?.appearance.equipped.outfit,"outfit-wanderer");assert.ok(restored?.appearance.unlocked.includes("outfit-scholar"));});
 test("cosmetic purchases and equipment never change combat statistics",()=>{const save=fresh();save.coins=200;const before=deriveStats(save);const purchased=purchaseCosmetic(save,"outfit-azure");assert.equal(purchased.ok,true);assert.equal(purchased.save.coins,120);const equipped=equipCosmetic(purchased.save,"outfit-azure");assert.equal(equipped.ok,true);assert.equal(equipped.save.appearance.equipped.outfit,"outfit-azure");assert.deepEqual(deriveStats(equipped.save),before);assert.equal(equipped.save.weapon,save.weapon);assert.equal(equipped.save.armor,save.armor);});
 test("wardrobe rejects locked cosmetics and insufficient coin purchases",()=>{const save=fresh();assert.equal(equipCosmetic(save,"outfit-azure").ok,false);assert.equal(purchaseCosmetic(save,"outfit-azure").ok,false);assert.equal(cosmeticCatalog["outfit-azure"].slot,"outfit");});
+
+test("modular character parts have complete defaults and reject unknown asset ids",()=>{
+  const defaults=defaultCharacterParts();
+  assert.equal(Object.keys(defaults).length,12);
+  assert.equal(defaults.hair,"hair-topknot");
+  const restored=restoreCharacterParts({...defaults,hair:"missing-hair",outfit:"outfit-charcoal"});
+  assert.equal(restored.hair,defaults.hair);
+  assert.equal(restored.outfit,"outfit-charcoal");
+});
+test("character construction is persisted and old saves receive modular defaults",()=>{
+  const save=fresh();
+  save.appearance.parts.hair="hair-long";
+  const restored=restore(JSON.stringify(save));
+  assert.equal(restored?.appearance.parts.hair,"hair-long");
+  const legacy={...fresh(),version:13};
+  delete (legacy.appearance as Partial<typeof legacy.appearance>).parts;
+  const migrated=restore(JSON.stringify(legacy));
+  assert.equal(migrated?.appearance.parts.hair,"hair-topknot");
+  assert.equal(migrated?.version,14);
+});

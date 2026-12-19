@@ -34,3 +34,23 @@ test("crafting medicine advances the active herbalist quest",async({page})=>{
   await craft.click();
   await expect(page.getByText("2/2",{exact:true})).toBeVisible();
 });
+
+test("desktop navigation stays visible and switches game sections",async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.addInitScript(raw=>localStorage.setItem("jianghu-local-save-v1",raw),JSON.stringify(fresh("Navigation Tester")));
+  await page.goto("/");
+  await expect(page.getByRole("button",{name:"World map"})).toBeVisible();
+  await page.getByRole("button",{name:"Chronicle"}).click();
+  await expect(page.getByRole("heading",{name:"Chronicle"})).toBeVisible();
+});
+
+test("mobile navigation opens as a drawer and closes after selection",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(raw=>localStorage.setItem("jianghu-local-save-v1",raw),JSON.stringify(fresh("Mobile Navigation Tester")));
+  await page.goto("/");
+  await page.getByRole("button",{name:"Open navigation"}).click();
+  await expect(page.getByRole("button",{name:"Quest journal"})).toBeVisible();
+  await page.getByRole("button",{name:"Chronicle"}).click();
+  await expect(page.getByRole("heading",{name:"Chronicle"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Quest journal"})).toHaveCount(0);
+});
