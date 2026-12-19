@@ -213,10 +213,11 @@ export function parseSave(raw: string): GameSave | null {
       totalPlaySeconds?: number;
     };
     const candidate = value as SaveCandidate;
-    if ((candidate.version !== 1 && candidate.version !== 2) || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
+    const sourceVersion = Number(candidate.version);
+    if ((sourceVersion !== 1 && sourceVersion !== 2) || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
     const initial = createInitialSave();
-    const resources = { ...initial.resources, ...candidate.resources, helium: candidate.version === 1 ? 0 : candidate.resources.helium };
-    const structures = { ...initial.structures, ...candidate.structures, stellarCore: candidate.version === 1 ? 0 : candidate.structures.stellarCore };
+    const resources = { ...initial.resources, ...candidate.resources, helium: sourceVersion === 1 ? 0 : candidate.resources.helium };
+    const structures = { ...initial.structures, ...candidate.structures, stellarCore: sourceVersion === 1 ? 0 : candidate.structures.stellarCore };
     const resourceIds: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen", "helium"];
     const structureIds: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery", "stellarCore"];
     for (const id of resourceIds) {
