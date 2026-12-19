@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Chip, Snackbar, Stack, Typography } from "@mui/material";
 
 type BuildInfo = { version: string; revision: string };
@@ -9,24 +9,26 @@ export default function AppVersion() {
   const [build, setBuild] = useState<BuildInfo | null>(null);
   const [update, setUpdate] = useState<BuildInfo | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const baseline = useRef<BuildInfo | null>(null);
 
   const checkVersion = useCallback(async () => {
     try {
       const response = await fetch("/api/version", { cache: "no-store" });
       if (!response.ok) return;
       const next = (await response.json()) as BuildInfo;
+      const previous = baseline.current;
 
-      setBuild((current) => {
-        if (
-          current &&
-          (current.version !== next.version ||
-            current.revision !== next.revision)
-        ) {
-          setUpdate(next);
-          setSnackbarOpen(true);
-        }
-        return next;
-      });
+      if (
+        previous &&
+        (previous.version !== next.version ||
+          previous.revision !== next.revision)
+      ) {
+        setUpdate(next);
+        setSnackbarOpen(true);
+      }
+
+      baseline.current = next;
+      setBuild(next);
     } catch {
       // Version checks must never interrupt gameplay.
     }
@@ -83,7 +85,11 @@ export default function AppVersion() {
           variant="filled"
           onClose={() => setSnackbarOpen(false)}
           action={
-            <Button color="inherit" size="small" onClick={() => window.location.reload()}>
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => window.location.reload()}
+            >
               Reload
             </Button>
           }
