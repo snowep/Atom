@@ -96,7 +96,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                           </Stack>
                           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.25 }}>
                             <Typography variant="caption" color="text.secondary">{owned ? "Owned" : `${item.price} coins`}</Typography>
-                            <Button size="small" disabled={disabled || active || (!owned && save.coins < item.price)} onClick={() => change(id)}>{active ? "Equipped" : owned ? "Equip" : "Unlock"}</Button>
+                            <Button size="small" disabled={disabled || active || (!owned && save.coins < item.price)} onClick={() => change(id)}>{active ? "Equipped" : owned ? `Equip ${item.name}` : `Unlock ${item.name}`}</Button>
                           </Stack>
                         </Paper>
                       </Grid>
