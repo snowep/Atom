@@ -33,7 +33,7 @@
 
 ### M1 — Complete deterministic RPG core
 
-**Character creation — implemented on the current feature branch; awaiting CI and merge**
+**Character creation — merged to main in PR #9**
 - [x] New-character flow before entering the world when no local save exists.
 - [x] Character name and identity.
 - [x] Three backgrounds with deterministic attribute modifiers.
@@ -45,7 +45,8 @@
 - [ ] Browser E2E coverage for the complete creation flow.
 
 **Remaining deterministic RPG systems**
-- [ ] Character skills, derived stats, and progression curves.
+- [ ] Character skills and progression curves.
+- [x] Derived health, stamina, Qi, combat modifiers, and check modifiers from attributes.
 - [ ] Item durability and expanded equipment sets.
 - [ ] Martial arts manuals, technique requirements, and loadouts.
 - [ ] Additional conditions and expanded combat states.
@@ -98,7 +99,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-character-creation`.
+- Active implementation branch: `feature/m1-derived-stats`.
+- M1 character creation was merged in PR #9 (`3b0707d`).
 - Open a PR after implementation and automated checks are ready.
 - Merge feature work into `main` only after required CI checks pass; never merge a failing build.
 - M0 remains open until local browser, hydration, balance, and updater exit gates are verified on the target PC.
