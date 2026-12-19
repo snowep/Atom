@@ -140,13 +140,13 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m4-tabletop-presentation`.
+- Active implementation branch: `feature/m4-tabletop-presentation-main`.
 - M0 remains open only for target-PC playtest, full hydration verification, balance, and updater recovery acceptance.
 - M1 deterministic RPG systems and gameplay browser edge-case coverage are merged through PR #29.
 - M2 world clock (PR #25), NPC simulation (PR #26), local SQLite (PR #27), faction/territory simulation (PR #28), and expanded world/stories (PR #30) are merged into `main`.
 - M3 Google account identity and revisioned cloud saves (PR #31) are merged into `main`.
-- M3 shared campaigns and server-authoritative party play are implemented in PR #32; merge is blocked until CI is green.
-- M4 currently adds location illustrations, regional atlas, quest journal, social view, wardrobe, cosmetics, titles, emotes, and v14 save migration.
+- M3 shared campaigns and server-authoritative party play (PR #32) are merged into `main`.
+- M4 presentation and identity work is in PR #33: location and story illustrations, character portraits, regional atlas, quest journal, social view, Chronicle search, wardrobe, cosmetics, titles, emotes, responsive navigation, and v14 save migration.
 - Keep Next.js 16, React 19, and MUI v9; never downgrade dependencies.
 - Merge feature work into `main` only after required CI checks pass.
 - The updater checks GitHub but never pulls without user approval. Local changes are protected and restored around an approved fast-forward update.
