@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh } from "../../jianghu/engine";
-import { isMemberOnline, mergeCampaignSave, nextTurnUserId, pickCampaignWorld, runCampaignAction } from "./engine";
+import { isMemberOnline, mergeCampaignSave, nextTurnUserId, parseCampaignAction, pickCampaignWorld, runCampaignAction } from "./engine";
 
 test("campaign world synchronization updates shared fields but preserves character identity and inventory", () => {
   const character = { ...fresh("Party Member"), place: "village" as const, strength: 17, inventory: { ...fresh().inventory, herb: 9 } };
@@ -42,4 +42,12 @@ test("presence is online only within the thirty-second heartbeat window", () => 
   const now = Date.now();
   assert.equal(isMemberOnline(new Date(now - 29_000), now), true);
   assert.equal(isMemberOnline(new Date(now - 31_000), now), false);
+});
+
+test("campaign action parsing rejects arbitrary client instructions", () => {
+  assert.deepEqual(parseCampaignAction({ type: "travel", place: "river-town" }), { type: "travel", place: "river-town" });
+  assert.deepEqual(parseCampaignAction({ type: "story-choice", storyId: "river-toll", choiceId: "fight" }), { type: "story-choice", storyId: "river-toll", choiceId: "fight" });
+  assert.equal(parseCampaignAction({ type: "delete-database" }), null);
+  assert.equal(parseCampaignAction({ type: "travel", place: "not-a-place" }), null);
+  assert.equal(parseCampaignAction({ type: "gather", item: "gold-bar" }), null);
 });
