@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Chip, Snackbar, Stack, Typography } from "@mui/material";
+import { Alert, Button, Chip, Snackbar } from "@mui/material";
 
 type BuildInfo = { version: string; revision: string };
 
@@ -37,44 +37,25 @@ export default function AppVersion() {
   useEffect(() => {
     void checkVersion();
     const interval = window.setInterval(() => void checkVersion(), 20_000);
-    return () => window.clearInterval(interval);
-  }, [checkVersion]);
-
-  return (
+    return (
     <>
-      <Stack
-        direction="row"
-        spacing={0.75}
-        alignItems="center"
+      <Chip
+        size="small"
+        variant="outlined"
+        label={
+          build
+            ? `v${build.version} · ${build.revision}`
+            : "VERSION CHECKING"
+        }
         sx={{
-          position: "fixed",
-          zIndex: (theme) => theme.zIndex.snackbar - 1,
-          left: 12,
-          bottom: 12,
-          pointerEvents: "none",
+          height: 25,
+          bgcolor: "rgba(17, 23, 19, 0.94)",
+          borderColor: "divider",
+          color: "text.secondary",
+          fontSize: 10,
+          letterSpacing: "0.04em",
         }}
-      >
-        <Chip
-          size="small"
-          variant="outlined"
-          label={
-            build
-              ? `v${build.version} · ${build.revision}`
-              : "VERSION CHECKING"
-          }
-          sx={{
-            height: 25,
-            bgcolor: "rgba(17, 23, 19, 0.94)",
-            borderColor: "divider",
-            color: "text.secondary",
-            fontSize: 10,
-            letterSpacing: "0.04em",
-          }}
-        />
-        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10 }}>
-          LOCAL BUILD
-        </Typography>
-      </Stack>
+      />
       <Snackbar
         open={snackbarOpen}
         onClose={() => setSnackbarOpen(false)}
@@ -100,4 +81,5 @@ export default function AppVersion() {
       </Snackbar>
     </>
   );
+}
 }
