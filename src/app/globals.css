@@ -1,6 +1,18 @@
 :root {
   color-scheme: dark;
-  background: #17120e;
+  --atom-bg: #10161d;
+  --atom-surface: #18212b;
+  --atom-surface-raised: #202c38;
+  --atom-surface-hover: #283746;
+  --atom-border: #344453;
+  --atom-border-soft: rgba(151, 173, 193, 0.14);
+  --atom-text: #e6edf3;
+  --atom-text-muted: #9eacb9;
+  --atom-accent: #d79b4b;
+  --atom-accent-bright: #f0b965;
+  --atom-link: #8db9dc;
+  background: var(--atom-bg);
+  color: var(--atom-text);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,71 +24,42 @@ html, body { min-height: 100%; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
+  color: var(--atom-text);
   background:
-    radial-gradient(ellipse at 48% -18%, rgba(125, 87, 45, 0.2), transparent 58%),
-    radial-gradient(ellipse at 100% 45%, rgba(70, 83, 51, 0.08), transparent 48%),
-    #17120e;
+    radial-gradient(ellipse at 50% -24%, rgba(67, 91, 111, 0.2), transparent 58%),
+    var(--atom-bg);
   background-attachment: fixed;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.22;
-  background:
-    repeating-linear-gradient(93deg, transparent 0 54px, rgba(221, 182, 117, 0.018) 55px, transparent 57px),
-    repeating-linear-gradient(0deg, rgba(255, 232, 191, 0.012) 0 1px, transparent 1px 5px);
-}
 button { -webkit-tap-highlight-color: transparent; }
-::selection { background: rgba(194, 161, 107, 0.35); color: #fff6e7; }
+a { color: var(--atom-link); }
+::selection { background: rgba(215, 155, 75, 0.32); color: #fff7e9; }
 
 .MuiContainer-root { position: relative; }
 .MuiPaper-root {
-  color: #eee3cf;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 231, 188, 0.035);
+  color: var(--atom-text);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
 }
-.MuiPaper-outlined {
-  position: relative;
-  overflow: hidden;
-}
-.MuiPaper-outlined::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(194, 161, 107, 0.075);
-  border-radius: 7px;
-  pointer-events: none;
-}
-.MuiPaper-outlined > * { position: relative; z-index: 1; }
-.MuiAppBar-root { backdrop-filter: blur(12px); }
-.MuiAvatar-root {
-  border: 1px solid rgba(194, 161, 107, 0.3);
-}
-.MuiTabs-root { min-height: 50px; }
+.MuiPaper-outlined { border-color: var(--atom-border); }
+.MuiAppBar-root { backdrop-filter: blur(14px); }
+.MuiAvatar-root { border: 1px solid var(--atom-border); }
+.MuiTabs-root { min-height: 48px; }
 .MuiTab-root { min-width: 88px; }
 .MuiLinearProgress-root { overflow: hidden; }
-.MuiButton-root { letter-spacing: 0.01em; }
-.MuiButton-outlined { background: rgba(194, 161, 107, 0.025); }
-.MuiChip-root { letter-spacing: 0.015em; }
-.MuiAlert-root {
-  border-color: rgba(194, 161, 107, 0.24);
-  background: rgba(44, 33, 23, 0.82);
-}
-.MuiInputLabel-root { color: #b4a48c; }
-.MuiFormHelperText-root { color: #a9977b; }
+.MuiButton-root { letter-spacing: 0; }
+.MuiChip-root { letter-spacing: 0; }
+.MuiAlert-root { border-color: var(--atom-border); }
+.MuiInputLabel-root { color: var(--atom-text-muted); }
+.MuiFormHelperText-root { color: var(--atom-text-muted); }
 .MuiMenu-paper {
-  background: #2b2118 !important;
-  border: 1px solid rgba(194, 161, 107, 0.28);
+  background: var(--atom-surface-raised) !important;
+  border: 1px solid var(--atom-border);
 }
-.MuiMenuItem-root:hover { background: rgba(194, 161, 107, 0.1); }
+.MuiMenuItem-root:hover { background: var(--atom-surface-hover); }
 .MuiSlider-markLabel { font-size: 0.72rem; }
-:focus-visible { outline-color: #dfc38f; }
+:focus-visible { outline: 2px solid var(--atom-accent-bright); outline-offset: 3px; }
 
 @media (max-width: 600px) {
   .MuiContainer-root { padding-left: 14px; padding-right: 14px; }
-  .MuiPaper-outlined::after { inset: 4px; }
   .MuiToolbar-root { min-height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
