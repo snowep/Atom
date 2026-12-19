@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";import test from "node:test";import {action,advanceWorldTime,begin,decide,factionCatalog,fresh,freshTerritories,restore,restoreTerritories,questDefinitions,questReward} from "./engine";
+import assert from "node:assert/strict";import test from "node:test";import {action,advanceWorldTime,begin,decide,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase} from "./engine";
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
 test("travel only works along connected paths",()=>{const s=fresh();assert.equal(action(s,{type:"travel",place:"shrine"}).ok,false);assert.equal(action(s,{type:"travel",place:"forest"}).save.place,"forest");});
@@ -92,7 +92,6 @@ test("v8 saves migrate to v12 with all quest-chain entries",()=>{const old={...f
 
 test("restore rejects malformed and unsupported save data without fabricating a new save",()=>{assert.equal(restore("{broken json"),null);assert.equal(restore(JSON.stringify({...fresh(),version:99})),null);});
 
-import {advanceWorldTime,worldPhase,npcsAtLocation,interactWithNpc} from "./engine";
 test("world clock starts in the morning and travel advances time with a deterministic location event",()=>{const s=fresh();assert.equal(s.hour,8);assert.equal(s.minute,0);assert.equal(worldPhase(s.hour),"morning");const result=action(s,{type:"travel",place:"forest"});assert.equal(result.save.hour,10);assert.equal(result.save.minute,0);assert.equal(result.save.day,1);assert.equal(result.save.worldEvents[0]?.id,"forest-morning-dew");assert.equal(result.save.inventory.herb,s.inventory.herb+1);});
 test("location events trigger once per location and phase, then trigger again in a new phase",()=>{let s=action(fresh(),{type:"travel",place:"forest"}).save;assert.equal(s.worldEvents.length,1);s=action(s,{type:"gather",item:"herb"}).save;assert.equal(s.worldEvents.length,1);s=action(s,{type:"train"}).save;assert.equal(s.hour,12);assert.equal(s.minute,15);assert.equal(s.worldEvents.length,2);assert.equal(s.worldEvents[1]?.id,"forest-afternoon-tracks");assert.equal(s.perception,6);});
 test("world clock rolls over midnight and preserves deterministic event history",()=>{const s={...fresh(),hour:22,minute:30};const event=advanceWorldTime(s,120);assert.equal(s.day,2);assert.equal(s.hour,0);assert.equal(s.minute,30);assert.equal(worldPhase(s.hour),"night");assert.equal(event?.id,"village-night-lanterns");assert.ok(s.flags.includes("village-night-watch"));});
