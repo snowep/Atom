@@ -22,8 +22,9 @@ function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   const expression = parts.expression;
 
   const paper = "#e9e1d1";
+  const ink = "#292522";
   const stroke = (width = 3) => { ctx.lineWidth = width; ctx.strokeStyle = ink; ctx.lineJoin = "round"; ctx.lineCap = "round"; };
-  const fillPath = (draw: () => void, color: string, outline = true) => {
+  const fillPath = (draw: () => void, color: string | CanvasGradient | CanvasPattern, outline = true) => {
     ctx.beginPath(); draw(); ctx.fillStyle = color; ctx.fill();
     if (outline) { stroke(3); ctx.stroke(); }
   };
