@@ -23,9 +23,17 @@ export const MILESTONES: Milestone[] = [
     id: "first-atoms",
     title: "The First Atoms",
     era: "Atomic epoch",
-    description: "Stable hydrogen becomes possible. The Observer can now study matter as atoms.",
+    description: "About 380,000 years after the Big Bang, the expanding universe cools enough for electrons and nuclei to form neutral atoms. Light can travel freely.",
     costs: [{ resource: "energy", amount: 350 }, { resource: "quarks", amount: 60 }, { resource: "electrons", amount: 60 }],
     unlocks: "Hydrogen and the atomic era.",
+  },
+  {
+    id: "first-stars",
+    title: "The First Stars",
+    era: "Cosmic dawn",
+    description: "After a long, starless interval, gravity gathers primordial hydrogen and helium into dense clouds. The first stars ignite during the universe's first few hundred million years.",
+    costs: [{ resource: "energy", amount: 2_500 }, { resource: "hydrogen", amount: 500 }],
+    unlocks: "Stellar light, the first heavy-element factories, and the next cosmic chapter.",
   },
 ];
 
