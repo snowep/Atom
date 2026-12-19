@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useCallback, useRef, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 import { characterPartOptions } from "@/jianghu/character-assets";
@@ -28,6 +28,21 @@ export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: num
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
+  const portraitCanvas = useRef<HTMLCanvasElement | null>(null);
+  const setPortraitCanvas = useCallback((canvas: HTMLCanvasElement | null) => { portraitCanvas.current = canvas; }, []);
+  const exportPortrait = () => {
+    const canvas = portraitCanvas.current;
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${save.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "jianghu-character"}.png`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  };
   const equipped = save.appearance.equipped;
   const title = cosmeticCatalog[equipped.title]?.name ?? "Wanderer";
   const change = (id: string) => {
@@ -44,7 +59,8 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterPortrait save={save} size={210}/>
+            <CharacterAssetCanvas parts={save.appearance.parts} size={210} label={`Manhwa-style portrait of ${save.name}`} onCanvasReady={setPortraitCanvas}/>
+            <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export generated PNG</Button>
             <Typography variant="h5" sx={{ mt: 2 }}>{save.name}</Typography>
             <Chip label={title} color="primary" variant="outlined" sx={{ mt: 1 }}/>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{save.realm} · Level {save.level}</Typography>
