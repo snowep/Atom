@@ -63,7 +63,7 @@ export default function AppVersion() {
   const hasUpdate = update.available;
   return <>
     <Stack direction="row" spacing={1} alignItems="center">
-      <Chip size="small" variant="outlined" label={build ? `v${build.version} · ${build.revision}` : "VERSION CHECKING"} sx={{ height: 25, bgcolor: "rgba(17, 23, 19, 0.94)", borderColor: "divider", color: "text.secondary", fontSize: 10, letterSpacing: "0.04em" }} />
+      <Chip size="small" variant="outlined" label={build ? `v${build.version} · ${build.revision}` : "VERSION CHECKING"} sx={{ display: { xs: "none", sm: "flex" }, height: 25, bgcolor: "rgba(17, 23, 19, 0.94)", borderColor: "divider", color: "text.secondary", fontSize: 10, letterSpacing: "0.04em" }} />
       <Button size="small" variant={hasUpdate ? "contained" : "outlined"} color={hasUpdate ? "primary" : "inherit"} disabled={busy || update.applying} onClick={() => hasUpdate ? setDialogOpen(true) : void request("check")} sx={{ whiteSpace: "nowrap", minWidth: 0 }}>
         {busy ? <CircularProgress size={14} color="inherit" sx={{ mr: 0.75 }} /> : null}{hasUpdate ? "Review update" : "Check updates"}
       </Button>
