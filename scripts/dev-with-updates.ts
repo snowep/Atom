@@ -71,7 +71,6 @@ async function applyUpdate() {
   let stashCreated = false;
   let stashRestored = false;
   try {
-    await checkForUpdates();
     const available = await readStatus();
     if (!available.available) { log("No update is available."); return; }
     if (available.blockedReason) throw new Error(available.blockedReason);
