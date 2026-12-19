@@ -21,9 +21,11 @@ export function parseCampaignAction(value: unknown): CampaignAction | null {
         ? { type: "gather", item: input.item as Item }
         : null;
     case "cultivate":
+      return { type: "cultivate" };
     case "train":
+      return { type: "train" };
     case "rest":
-      return { type: input.type };
+      return { type: "rest" };
     case "begin-story":
       return typeof input.storyId === "string" && input.storyId.length <= 80
         ? { type: "begin-story", storyId: input.storyId }
