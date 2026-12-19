@@ -17,7 +17,7 @@ export default function AppVersion() {
   const notified = useRef("");
   const installed = useRef("");
   const pendingAction = useRef<"check" | "apply" | null>(null);
-  const pendingSince = useRef(0);
+  const pendingSince = useRef(0);\n  const pendingTarget = useRef("");
   const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
