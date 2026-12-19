@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Chip,
@@ -26,6 +27,7 @@ import { npcsAtLocation, places, questDefinitions, stories } from "@/jianghu/eng
 import type { Item, Place, QuestId, Save } from "@/jianghu/engine";
 import { mergeCampaignWorld } from "@/lib/campaigns/engine";
 import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
+import JianghuArtwork from "@/components/JianghuArtwork";
 
 type ResponsiveValue = string | Record<string, string>;
 
@@ -419,7 +421,9 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                   <List dense>
                     {detail.members.map((member) => (
                       <ListItem key={member.userId} disableGutters secondaryAction={detail.myRole === "owner" && member.role !== "spectator" && member.userId !== detail.campaign.currentTurnUserId ? <Button size="small" onClick={() => void assignTurn(member.userId)}>Assign turn</Button> : undefined}>
-                        <ListItemText primary={member.characterName} secondary={`${member.role} · ${member.online ? "online" : "away"}`} />
+                        <Avatar sx={{ width: 34, height: 34, bgcolor: "rgba(194,161,107,.14)", color: "primary.main", fontSize: 14 }}>{member.characterName.slice(0, 1).toUpperCase()}</Avatar>
+                        <ListItemText sx={{ ml: 1.25 }} primary={member.characterName} secondary={member.role} />
+                        <Chip size="small" variant="outlined" color={member.online ? "success" : "default"} label={member.online ? "Online" : "Away"} sx={{ mr: 1 }} />
                         {member.userId === detail.campaign.currentTurnUserId && <Chip size="small" color="success" label="Turn" />}
                       </ListItem>
                     ))}
