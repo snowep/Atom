@@ -157,6 +157,16 @@ test("available emotes create Chronicle entries without advancing world time",()
   assert.equal(used.save.journal.length,base.journal.length+1);
   assert.equal(emoteCatalog.bow.name,"Bow");
 });
+test("restore sanitizes unknown cosmetics titles and emotes",()=>{
+  const base=fresh();
+  const malformed={...base,cosmetics:["unknown-cosmetic"],equippedCosmetics:{...base.equippedCosmetics,outfit:"hair-long"},unlockedTitles:["wanderer"],titleId:"locked-title",emotes:["unknown-emote"]};
+  const restored=restore(JSON.stringify(malformed));
+  assert.ok(restored);
+  assert.ok(restored.cosmetics.includes("outfit-wanderer"));
+  assert.equal(restored.equippedCosmetics.outfit,"outfit-wanderer");
+  assert.equal(restored.titleId,"wanderer");
+  assert.deepEqual(restored.emotes,[]);
+});
 test("v13 saves migrate to v14 with a safe default wardrobe and identity",()=>{
   const legacy={...fresh(),version:13} as Record<string,unknown>;
   delete legacy.cosmetics;
