@@ -23,7 +23,7 @@
 - [x] Unlockable martial techniques.
 - [x] Herbal medicine crafting and consumables.
 - [x] Quest board with objective progress and deterministic rewards.
-- [ ] Local browser playtest and balance pass.
+- [ ] Local browser playtest and balance pass.\n- [x] MUI App Router SSR cache integration for Next.js 16.\n- [x] In-app semantic version/build revision indicator and update snackbar.\n- [ ] Complete hydration audit across every route and interactive state.
 
 ### M1 — Complete deterministic RPG core
 - Character attributes, derived stats, skills, and progression curves.
@@ -75,4 +75,4 @@
 
 The active implementation branch is `feature/wuxia-rpg-local-prototype`. The current draft PR targets `main`. Do not merge or move cloud until the local prototype has been tested and accepted.
 
-Run locally with `pnpm install` and `pnpm dev`. The local updater only tracks `main`; it intentionally does not pull while testing this feature branch.
+Run locally with `pnpm install` and `pnpm dev`. The local updater tracks the currently checked-out branch every 60 seconds. It temporarily stashes tracked and untracked local changes before a fast-forward pull, then reapplies them; if reapplication conflicts, the stash is retained for manual recovery. The in-app version badge shows the current package version and Git revision, and the snackbar offers a reload when the running build changes.
