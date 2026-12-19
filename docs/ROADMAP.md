@@ -91,7 +91,9 @@ Already implemented:
 
 ### M3 — Shared-world multiplayer
 
-- [ ] Account system and server-authoritative character saves.
+- [x] Account system with Google OAuth through Auth.js.
+- [x] Cloud character-save API with user ownership, SHA-256 integrity checks, and optimistic revision control.
+- [ ] Server-authoritative gameplay action validation and cloud-only progression.
 - [ ] Shared campaign instances and party membership.
 - [ ] Players in the same story instance can see and meet one another.
 - [ ] Presence, invitations, party roles, synchronized scenes, and turn ownership.
@@ -126,6 +128,8 @@ Already implemented:
 - Scheduled NPCs and social simulation (PR #26) are merged into `main`.
 - Local SQLite persistence (PR #27) is merged into `main`.
 - Faction rivalries and territory pressure (PR #28) are merged into `main`.
+- M2 story and world expansion (PR #30) is merged into `main`.
+- Cloud account identity and revisioned character saves (PR #31) are included in this change.
 - M2 story and world expansion (PR #30) is included in this change.
 - Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
 - World clock and deterministic location events (PR #25) are merged into `main`.
