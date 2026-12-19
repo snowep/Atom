@@ -96,8 +96,12 @@ export function pickCampaignWorld(save: Save): CampaignWorld {
   };
 }
 
+export function mergeCampaignWorld(characterSave: Save, world: CampaignWorld): Save {
+  return { ...characterSave, ...world };
+}
+
 export function mergeCampaignSave(characterSave: Save, worldSave: Save): Save {
-  return { ...characterSave, ...pickCampaignWorld(worldSave) };
+  return mergeCampaignWorld(characterSave, pickCampaignWorld(worldSave));
 }
 
 export function runCampaignAction(save: Save, action: CampaignAction) {
