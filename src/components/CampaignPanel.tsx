@@ -29,7 +29,7 @@ import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
 
 type ResponsiveValue = string | Record<string, string>;
 
-function Stack({ justifyContent, alignItems, flexWrap, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue; flexWrap?: string }) {
+function Stack({ justifyContent, alignItems, flexWrap, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue; flexWrap?: "nowrap" | "wrap" | "wrap-reverse" }) {
   return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}), ...(flexWrap ? { flexWrap } : {}) }} />;
 }
 
