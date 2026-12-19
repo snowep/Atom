@@ -21,7 +21,7 @@ function ConfiguredAccountMenu() {
     return <Button size="small" variant="outlined" onClick={() => void signIn("google")}>Sign in with Google</Button>;
   }
   return (
-    <Stack direction="row" spacing={1} alignItems="center">
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
       <Avatar src={data.user.image ?? undefined} alt={data.user.name ?? "Player"} sx={{ width: 30, height: 30 }}>
         {(data.user.name ?? data.user.email ?? "P").slice(0, 1).toUpperCase()}
       </Avatar>
