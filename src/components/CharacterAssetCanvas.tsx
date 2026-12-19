@@ -8,7 +8,6 @@ type Props = { parts: CharacterParts; size?: number; label?: string };
 
 function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   const part = (id: string) => characterPartCatalog[id];
-  const build = part(parts.build);
   const face = part(parts.face);
   const eyes = part(parts.eyes);
   const hair = part(parts.hair);
@@ -21,7 +20,6 @@ function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   const backdrop = part(parts.backdrop);
   const expression = parts.expression;
 
-  const ink = "#211d1d";
   const paper = "#e9e1d1";
   const stroke = (width = 3) => { ctx.lineWidth = width; ctx.strokeStyle = ink; ctx.lineJoin = "round"; ctx.lineCap = "round"; };
   const fillPath = (draw: () => void, color: string, outline = true) => {
