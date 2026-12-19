@@ -19,8 +19,11 @@ pnpm dev
 
 ## Current milestone
 
-V1.0: playable cosmic-origin resource loop. The first playable slice begins with Energy and unlocks elementary particles and atoms through manual research milestones. Progress is stored locally in the browser for this prototype.
+V1.0: playable cosmic-origin resource loop. The first playable slice begins with Energy and unlocks elementary particles, atoms, and first stars through manual research milestones. Progress is stored locally in the browser for this prototype.
 
+## Roadmap
+
+See [ROADMAP.md](./ROADMAP.md) for the five-year plan (2027–2031), including stellar progression, optional Google sign-in, cloud saves, and the later leaderboard architecture.
 
 ## Cosmic Origin chronology
 
