@@ -1,5 +1,5 @@
-import { action as applyGameAction, begin, combatTurn, decide, enemyCatalog, places, startCombat } from "@/jianghu/engine";
-import type { Item, Place, Save } from "@/jianghu/engine";
+import { action as applyGameAction, acceptQuest, begin, claimQuest, combatTurn, decide, enemyCatalog, interactWithNpc, npcCatalog, places, questDefinitions, startCombat } from "@/jianghu/engine";
+import type { Item, NpcId, Place, QuestId, Save } from "@/jianghu/engine";
 
 export type CampaignAction =
   | { type: "travel"; place: Place }
@@ -8,7 +8,10 @@ export type CampaignAction =
   | { type: "begin-story"; storyId: string }
   | { type: "story-choice"; storyId: string; choiceId: string }
   | { type: "start-combat"; enemy: string }
-  | { type: "combat-turn"; move: "attack" | "guard" | "flee" };
+  | { type: "combat-turn"; move: "attack" | "guard" | "flee" }
+  | { type: "interact-npc"; npc: NpcId; interaction: "talk" | "rumor" }
+  | { type: "accept-quest"; questId: QuestId }
+  | { type: "claim-quest"; questId: QuestId };
 
 export function parseCampaignAction(value: unknown): CampaignAction | null {
   if (!value || typeof value !== "object" || !("type" in value)) return null;
@@ -43,6 +46,18 @@ export function parseCampaignAction(value: unknown): CampaignAction | null {
     case "combat-turn":
       return input.move === "attack" || input.move === "guard" || input.move === "flee"
         ? { type: "combat-turn", move: input.move }
+        : null;
+    case "interact-npc":
+      return typeof input.npc === "string" && Object.hasOwn(npcCatalog, input.npc) && (input.interaction === "talk" || input.interaction === "rumor")
+        ? { type: "interact-npc", npc: input.npc as NpcId, interaction: input.interaction }
+        : null;
+    case "accept-quest":
+      return typeof input.questId === "string" && Object.hasOwn(questDefinitions, input.questId)
+        ? { type: "accept-quest", questId: input.questId as QuestId }
+        : null;
+    case "claim-quest":
+      return typeof input.questId === "string" && Object.hasOwn(questDefinitions, input.questId)
+        ? { type: "claim-quest", questId: input.questId as QuestId }
         : null;
     default:
       return null;
@@ -120,6 +135,12 @@ export function runCampaignAction(save: Save, action: CampaignAction) {
       return startCombat(save, action.enemy);
     case "combat-turn":
       return combatTurn(save, action.move);
+    case "interact-npc":
+      return interactWithNpc(save, action.npc, action.interaction);
+    case "accept-quest":
+      return acceptQuest(save, action.questId);
+    case "claim-quest":
+      return claimQuest(save, action.questId);
   }
 }
 
