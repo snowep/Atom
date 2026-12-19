@@ -8,6 +8,13 @@
       "when": 1797681000000,
       "tag": "0000_auth_and_cloud_characters",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797682500000,
+      "tag": "0001_shared_campaigns",
+      "breakpoints": true
     }
   ]
 }

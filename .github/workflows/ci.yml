@@ -14,6 +14,23 @@ jobs:
     name: Quality gates
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      AUTH_DRIZZLE_URL: postgres://postgres:postgres@localhost:5432/jianghu_cloud
+      AUTH_SECRET: ci-only-secret-for-cloud-migration-tests-32chars
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jianghu_cloud
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jianghu_cloud"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,6 +42,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Migrate cloud database
+        run: pnpm db:migrate:cloud
       - name: Lint
         run: pnpm lint
       - name: Typecheck

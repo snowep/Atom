@@ -32,3 +32,15 @@ Do not point `AUTH_DRIZZLE_URL` at the local SQLite file. The two persistence sy
 - Local solo progress remains available if the cloud service is not configured or unavailable.
 
 The cloud character API is the account-save foundation. Shared campaigns, party membership, invitations, presence, and server-authoritative multiplayer actions are separate M3 tasks.
+
+## Shared campaigns
+
+1. Sign in and upload a cloud character if you have not already.
+2. Open **Party** and create a campaign, or enter an invitation code.
+3. The owner creates an invitation code and shares it with party members.
+4. Members join with one of their own cloud characters. The campaign synchronizes the shared scene, world clock, NPC state, story progress, and territory state.
+5. The current turn owner submits travel, gathering, training, cultivation, rest, story, or combat actions through the Party panel.
+
+The server validates party membership, role, turn ownership, action shape, character revision, and campaign state version inside a database transaction. Successful actions are recorded in the campaign history and rotate turn ownership. Presence heartbeats expire after thirty seconds. Stale actions receive HTTP 409 and must refresh before continuing.
+
+The campaign owner can assign the next turn or delete the campaign. Players and spectators can leave. The owner cannot leave an active campaign; ownership transfer is not implemented yet. Spectators cannot submit gameplay actions.

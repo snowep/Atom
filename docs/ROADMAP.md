@@ -93,12 +93,12 @@ Already implemented:
 
 - [x] Account system with Google OAuth through Auth.js.
 - [x] Cloud character-save API with user ownership, SHA-256 integrity checks, and optimistic revision control.
-- [ ] Server-authoritative gameplay action validation and cloud-only progression.
-- [ ] Shared campaign instances and party membership.
-- [ ] Players in the same story instance can see and meet one another.
-- [ ] Presence, invitations, party roles, synchronized scenes, and turn ownership.
-- [ ] Safe reconnect, conflict resolution, and server-side action validation.
-- [ ] Solo progression remains supported.
+- [x] Server-authoritative gameplay actions for shared campaigns; solo progression remains local-first.
+- [x] Shared campaign instances and party membership.
+- [x] Players in the same story instance can see and meet one another through the shared party roster and scene.
+- [x] Presence, invitations, owner/player/spectator roles, synchronized scenes, and turn ownership.
+- [x] Safe reconnect, optimistic conflict resolution, and server-side validation for travel, gathering, training, cultivation, rest, NPC interactions, quests, stories, and combat.
+- [x] Solo progression remains supported independently of cloud accounts and shared campaigns.
 
 ### M4 — Presentation and player identity
 
@@ -130,6 +130,7 @@ Already implemented:
 - Faction rivalries and territory pressure (PR #28) are merged into `main`.
 - M2 story and world expansion (PR #30) is merged into `main`.
 - Cloud account identity and revisioned character saves (PR #31) are included in this change.
+- Shared campaigns, invitations, party presence, turn ownership, and server-validated actions (PR #32) are included in this change.
 - M2 story and world expansion (PR #30) is included in this change.
 - Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
 - World clock and deterministic location events (PR #25) are merged into `main`.
