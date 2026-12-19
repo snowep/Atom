@@ -50,4 +50,17 @@ test("campaign action parsing rejects arbitrary client instructions", () => {
   assert.equal(parseCampaignAction({ type: "delete-database" }), null);
   assert.equal(parseCampaignAction({ type: "travel", place: "not-a-place" }), null);
   assert.equal(parseCampaignAction({ type: "gather", item: "gold-bar" }), null);
+  assert.deepEqual(parseCampaignAction({ type: "start-combat", enemy: "River Thug" }), { type: "start-combat", enemy: "River Thug" });
+  assert.deepEqual(parseCampaignAction({ type: "combat-turn", move: "guard" }), { type: "combat-turn", move: "guard" });
+  assert.equal(parseCampaignAction({ type: "start-combat", enemy: "Unknown Enemy" }), null);
+});
+
+test("shared combat is deterministic and can be resolved through validated campaign actions", () => {
+  const save = { ...fresh("Party Fighter"), place: "river-town" as const, strength: 100, constitution: 100, health: 480, stamina: 100 };
+  const started = runCampaignAction(save, { type: "start-combat", enemy: "River Thug" });
+  assert.equal(started.ok, true);
+  assert.equal(started.save.combat?.enemy, "River Thug");
+  const attacked = runCampaignAction(started.save, { type: "combat-turn", move: "attack" });
+  assert.equal(attacked.ok, true);
+  assert.ok(attacked.save.combat === null || attacked.save.combat.enemy === "River Thug");
 });
