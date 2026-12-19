@@ -24,6 +24,7 @@ test("wardrobe displays cosmetic identity and emote controls",async({page})=>{
   await page.goto("/");
   await page.getByRole("tab",{name:"Wardrobe"}).click();
   await expect(page.getByRole("heading",{name:"Wardrobe & identity"})).toBeVisible();
+  await expect(page.getByRole("img",{name:"Portrait of Wardrobe Tester, Wandering Disciple"})).toBeVisible();
   await expect(page.getByText("Road-Worn Traveler",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Bow"})).toBeVisible();
 });
