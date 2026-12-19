@@ -123,8 +123,15 @@ export function purchaseStructure(save: GameSave, id: StructureId): GameSave | n
 }
 
 export function unlockMilestone(save: GameSave, id: string): GameSave | null {
-  const milestone = MILESTONES.find((item) => item.id === id);
-  if (!milestone || save.unlockedMilestones.includes(id) || !canAfford(save.resources, milestone.costs)) return null;
+  const milestoneIndex = MILESTONES.findIndex((item) => item.id === id);
+  const milestone = MILESTONES[milestoneIndex];
+  const previousMilestone = milestoneIndex > 0 ? MILESTONES[milestoneIndex - 1] : undefined;
+  if (
+    !milestone ||
+    (previousMilestone && !save.unlockedMilestones.includes(previousMilestone.id)) ||
+    save.unlockedMilestones.includes(id) ||
+    !canAfford(save.resources, milestone.costs)
+  ) return null;
   return {
     ...save,
     resources: spend(save.resources, milestone.costs),
