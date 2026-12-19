@@ -48,3 +48,17 @@ The renderer is isolated from the editor and save model so hand-painted transpar
 - Attribution and redistribution requirements.
 
 Do not add third-party artwork until its license explicitly permits redistribution in Atom. The current procedural painter is a working foundation, not a claim that the final hand-painted Murim art pack is complete.
+
+## Layered 2D raster pack (selected direction)
+
+The selected production-art direction is **layered 2D artwork**. The editor/save model remains unchanged: stable part IDs select transparent art layers, and the renderer composites those layers back-to-front.
+
+- Pack contract and path resolver: `src/jianghu/character-raster-assets.ts`.
+- Pack root: `public/assets/characters/murim-ink-v1/`.
+- Canvas: 640 × 800 for every layer; transparent WebP is the default.
+- File convention: `{slot}/{stable-part-id}.webp`.
+- Layer order: backdrop, body build, outerwear, inner robes, belt, face, eyes, hair, headwear, accessories, weapon, expression.
+- Every selected layer must exist before the raster composite replaces the procedural portrait. If any file is missing or fails to load, the procedural renderer stays visible; partial composites are never shown.
+- No new runtime dependency is required. The browser's native image decoder and Canvas 2D compositor are used.
+
+The repository currently contains the pack contract and loader, not finished hand-painted image files. Add only project-owned or explicitly redistributable artwork. The artwork can be authored externally and committed as ordinary WebP/PNG files; the application does not depend on AI generation.
