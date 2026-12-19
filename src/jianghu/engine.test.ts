@@ -6,3 +6,8 @@ test("gathering is restricted by location",()=>{const s=fresh();assert.equal(act
 test("cultivation breaks through at the threshold",()=>{const s=fresh();s.cultivation=96;assert.equal(action(s,{type:"cultivate"}).save.realm,"Qi Gathering");});
 test("story decisions persist flags and journal entries",()=>{let s=fresh();s=begin(s,"herbalist").save;s=decide(s,"herbalist","ask").save;assert.ok(s.flags.includes("heard-woodcutter"));assert.equal(s.relations.grandmother,5);assert.equal(s.journal.length,3);});
 test("stories can only begin at their starting location",()=>{assert.equal(begin(fresh(),"azure").ok,false);});
+import {combatTurn,startCombat} from "./engine";
+test("combat can start and persists with the character save",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;assert.equal(s.combat?.enemy,"Bamboo Bandit");assert.equal(restore(JSON.stringify(s))?.combat?.enemy,"Bamboo Bandit");});
+test("combat guard absorbs one enemy strike",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"guard");assert.equal(r.save.health,s.health);assert.equal(r.save.combat?.guarding,true);});
+test("combat flee ends encounter and costs stamina",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"flee");assert.equal(r.save.combat,null);assert.equal(r.save.stamina,s.stamina-10);});
+test("combat rejects attack when stamina is insufficient",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;s.stamina=0;const r=combatTurn(s,"attack");assert.equal(r.ok,false);assert.equal(r.save.stamina,0);});
