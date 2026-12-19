@@ -6,6 +6,7 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.getByLabel("Character name").fill("World Tester");
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
+  await expect(page.getByRole("img",{name:"Illustrated scene of Whispering Bamboo"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await page.getByRole("button",{name:"Train martial basics"}).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
