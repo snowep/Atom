@@ -1,8 +1,13 @@
-"use client";
+import { Box, Button, Chip, Paper, Stack as MuiStack, Typography, type ComponentProps } from "@mui/material";
 
 import { Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
+
+type ResponsiveValue = string | Record<string, string>;
+function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { alignItems?: ResponsiveValue }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(alignItems ? { alignItems } : {}) }} />;
+}
 
 const labels: Record<Place, string> = {
   village: "Willowbank", forest: "Bamboo Forest", valley: "Herb Valley", sect: "Azure Sect", shrine: "Moon Shrine",
