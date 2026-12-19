@@ -11,14 +11,16 @@
 
 ## Local database plan
 
-- The current prototype stores its single local save in browser localStorage. This remains the fallback until the database migration is implemented.
-- Before M2 persistent-world simulation, move local persistence to a SQLite database at `data/jianghu.db`, stored on the user's PC and excluded from Git.
-- Use Drizzle ORM with `better-sqlite3` behind a server-only repository layer and Next.js Node.js route handlers. No database server, cloud account, or internet connection is required for gameplay.
-- Keep the deterministic game engine independent of storage. The repository loads a versioned save aggregate, passes it to the pure engine, and persists the resulting state transactionally.
-- Initial tables: `characters` (identity and timestamps), `character_saves` (versioned state snapshots and checksum), and `chronicle_entries` (queryable history). Inventory, skills, equipment, quests, and relationships remain inside the versioned save aggregate initially; normalize only when real query needs justify it.
-- Commit SQL migrations, enable foreign keys and WAL, create a timestamped backup before every migration, and retain JSON export/import as a portable recovery path.
-- The future multiplayer service will use a separate server-hosted database. The local SQLite file is never exposed to clients or reused as a shared database.
+- [x] Local SQLite database at `data/jianghu.db`, stored on the user's PC and excluded from Git.
+- [x] Drizzle ORM with `better-sqlite3` behind a server-only repository layer and Next.js Node.js route handlers.
+- [x] No database server, cloud account, or internet connection is required for local gameplay.
+- [x] Keep the deterministic game engine independent of storage; persist versioned save aggregates transactionally.
+- [x] Initial tables: `characters`, `character_saves` (versioned snapshots and SHA-256 checksums), and `chronicle_entries`.
+- [x] Enable foreign keys and WAL; create a timestamped backup before pending migrations.
+- [x] Retain browser localStorage and JSON export/import as recovery paths; prefer the newest valid save when restoring.
+- [ ] The future multiplayer service will use a separate server-hosted database. The local SQLite file is never exposed to clients or reused as a shared database.
 
+Run `pnpm db:migrate` to initialize or apply local database migrations. The database is created automatically when the game first opens.
 ## Milestones
 
 ### M0 — Local playable prototype (in progress)
@@ -76,6 +78,7 @@ Already implemented:
 ### M2 — Persistent Jianghu simulation
 
 - [x] World clock with day/hour/minute progression and deterministic location events keyed by location, day, and time phase.
+- [x] Local SQLite persistence with versioned snapshots, checksums, migration backups, and browser/JSON recovery.
 - [x] Seven named NPCs with deterministic time/location schedules, persistent needs, relationship state, memory flags, and faction standing.
 - [x] Faction identities, alliances, rivalries, standing, territory pressure, stability, contested regions, deterministic control shifts, and story/combat consequences.
 - [ ] Repeatable gathering, cultivation, crafting, trade, exploration, and social encounters.
