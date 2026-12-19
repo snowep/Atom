@@ -29,8 +29,8 @@ import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
 
 type ResponsiveValue = string | Record<string, string>;
 
-function Stack({ justifyContent, alignItems, flexWrap, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue; flexWrap?: "nowrap" | "wrap" | "wrap-reverse" }) {
-  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}), ...(flexWrap ? { flexWrap } : {}) }} />;
+function Stack({ justifyContent, alignItems, flexWrap, gap, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue; flexWrap?: "nowrap" | "wrap" | "wrap-reverse"; gap?: number | string }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}), ...(flexWrap ? { flexWrap } : {}), ...(gap !== undefined ? { gap } : {}) }} />;
 }
 
 function Typography({ fontWeight, letterSpacing, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number; letterSpacing?: string }) {
