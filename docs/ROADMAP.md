@@ -34,6 +34,7 @@
 ### M1 — Complete deterministic RPG core
 
 **Character creation — merged to main in PR #9**
+**Attribute-derived stats — merged to main in PR #10**
 - [x] New-character flow before entering the world when no local save exists.
 - [x] Character name and identity.
 - [x] Three backgrounds with deterministic attribute modifiers.
@@ -45,7 +46,7 @@
 - [ ] Browser E2E coverage for the complete creation flow.
 
 **Remaining deterministic RPG systems**
-- [ ] Character skills and progression curves.
+- [x] Seven deterministic skills with XP, increasing level thresholds, level caps, and activity-based progression.
 - [x] Derived health, stamina, Qi, combat modifiers, and check modifiers from attributes.
 - [ ] Item durability and expanded equipment sets.
 - [ ] Martial arts manuals, technique requirements, and loadouts.
@@ -99,7 +100,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-derived-stats`.
+- Active implementation branch: `feature/m1-skill-progression`.
+- Character creation (PR #9) and attribute-derived stats (PR #10) are merged into `main`.
 - M1 character creation was merged in PR #9 (`3b0707d`).
 - Open a PR after implementation and automated checks are ready.
 - Merge feature work into `main` only after required CI checks pass; never merge a failing build.
