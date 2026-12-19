@@ -55,7 +55,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
     const body = await request.json() as { save?: unknown; expectedRevision?: number };
-    if (!Number.isInteger(body.expectedRevision) || (body.expectedRevision ?? 0) < 1) {
+    const expectedRevision = body.expectedRevision;
+    if (!Number.isInteger(expectedRevision) || expectedRevision === undefined || expectedRevision < 1) {
       return NextResponse.json({ error: "A valid expectedRevision is required." }, { status: 400 });
     }
     const save = restore(JSON.stringify(body.save ?? null));
@@ -75,7 +76,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
       .where(and(
         eq(cloudCharacters.id, id),
         eq(cloudCharacters.userId, session.user.id),
-        eq(cloudCharacters.revision, body.expectedRevision),
+        eq(cloudCharacters.revision, expectedRevision),
       ))
       .returning({ id: cloudCharacters.id, revision: cloudCharacters.revision });
     if (updated) return NextResponse.json(updated);
