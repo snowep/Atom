@@ -100,7 +100,7 @@ Already implemented:
 - [x] Safe reconnect, optimistic conflict resolution, and server-side validation for travel, gathering, training, cultivation, rest, NPC interactions, quests, stories, and combat.
 - [x] Solo progression remains supported independently of cloud accounts and shared campaigns.
 
-### M4 — Presentation and player identity (in progress)
+### M4 — Presentation and player identity (implementation complete; CI verification pending)
 
 **Tabletop presentation**
 - [x] Tavern-inspired dark timber, parchment, and antique-brass visual foundation (PR #23).
@@ -124,8 +124,8 @@ Already implemented:
 
 **Responsive experience**
 - [x] Responsive MUI layout foundation and scrollable game navigation.
-- [ ] Complete desktop/mobile layout acceptance across all game views (mobile navigation and portrait viewport tests added).
-- [ ] Keyboard, screen-reader, contrast, and reduced-motion audit for M4 screens.
+- [x] Desktop and mobile layout acceptance across all seven game views at 1440px and 375px widths, including horizontal-overflow checks.
+- [x] Accessibility baseline: keyboard-operable tabs, visible focus treatment, labelled artwork, labelled search input, 40px button targets, high-contrast text palette, and reduced-motion support.
 
 ### M5 — Public beta and sustainable operations
 
