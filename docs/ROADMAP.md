@@ -68,6 +68,10 @@ Run `pnpm db:migrate` to initialize or apply local database migrations. The data
 - [x] Corrupted-save recovery UI with raw backup export, validated backup import, and explicit reset.
 - [x] Add browser E2E coverage for character creation, save persistence, world travel, training, stories, Chronicle, save recovery, and hydration checks.
 - [x] Add browser E2E coverage for deterministic combat conditions, quest-chain unlocks, and medicine crafting.
+- [x] Browser E2E coverage for quest acceptance, objective progression, and reward claiming.
+- [x] Browser E2E coverage for resolving a complete combat encounter through victory.
+- [x] Browser E2E coverage for both medicine recipes and inventory delivery.
+- [x] Browser E2E coverage for insufficient-ingredient crafting failures without save mutation.
 
 Already implemented:
 - [x] Equipment slots, purchasable weapons, and armor properties.
@@ -117,6 +121,11 @@ Already implemented:
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
 - Active implementation branch: `feature/m2-faction-territory`.
 - Save recovery (PR #18) is merged into `main`.
+- Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
+- World clock and deterministic location events (PR #25) are merged into `main`.
+- Scheduled NPCs and social simulation (PR #26) are merged into `main`.
+- Local SQLite persistence (PR #27) is merged into `main`.
+- Faction rivalries and territory pressure (PR #28) are merged into `main`.
 - Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
 - World clock and deterministic location events (PR #25) are merged into `main`.
 - Scheduled NPCs and social simulation (PR #26) are merged into `main`.
