@@ -63,7 +63,7 @@
 - [x] Skill-gated martial manuals, technique requirements, weapon compatibility, and technique loadouts.
 - [x] Bleeding, poison, crippled, and exposed conditions with deterministic duration, damage, and combat penalties.
 - [x] Three deterministic quest chains with prerequisite gating, activity/story/combat progression, and reward claiming.
-- [ ] Corrupted-save recovery UI and optional local backup/restore.
+- [x] Corrupted-save recovery UI with raw backup export, validated backup import, and explicit reset.
 - [ ] Expand unit and browser E2E coverage for all core loops.
 
 Already implemented:
@@ -111,7 +111,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-quest-chains`.
+- Active implementation branch: `feature/m1-save-recovery`.
+- Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
 - Expanded weapon and armor sets (PR #13) are merged into `main`.
