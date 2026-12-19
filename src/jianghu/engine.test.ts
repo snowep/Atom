@@ -37,3 +37,5 @@ test("owned equipment can be equipped in its correct slot",()=>{const s={...fres
 test("legacy saves receive starter equipment defaults",()=>{const s=fresh();const legacy:Record<string,unknown>={...s,version:1};delete legacy.weapon;delete legacy.armor;delete legacy.ownedEquipment;const restored=restore(JSON.stringify(legacy));assert.equal(restored?.weapon,"wooden-sword");assert.equal(restored?.armor,"traveler-vest");assert.equal(restored?.version,2);});
 
 test("enemy archetypes have distinct combat profiles",()=>{const boar=startCombat(fresh(),"Wild Boar").save.combat;const wraith=startCombat(fresh(),"Shrine Wraith").save.combat;assert.equal(boar?.enemyMaxHealth,28);assert.equal(wraith?.enemyMaxHealth,50);assert.ok((wraith?.enemyAttack??0)>(boar?.enemyAttack??0));});
+
+test("combat applies and expires bleeding after a fixed number of turns",()=>{let s=startCombat(fresh(),"Bamboo Bandit").save;for(let i=0;i<3;i++)s=combatTurn(s,"guard").save;assert.equal(s.combat?.playerEffects[0]?.id,"bleeding");assert.equal(s.health,97);s=combatTurn(s,"guard").save;assert.equal(s.health,94);assert.equal(s.combat?.playerEffects.length,0);});
