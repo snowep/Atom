@@ -124,7 +124,7 @@ Already implemented:
 - M1 character creation was merged in PR #9 (`3b0707d`).
 - Open a PR after implementation and automated checks are ready.
 - Merge feature work into `main` only after required CI checks pass; never merge a failing build.
-- M0 remains open until local browser, hydration, balance, and updater exit gates are verified on the target PC.
+- M0 remains open until local browser, hydration, balance, and manual updater exit gates are verified on the target PC.
 - Advanced visual customization remains in M4; the M1 creation flow covers name, background, attributes, and martial path.
 
 Run locally with `pnpm install` and `pnpm dev`. The updater checks the current branch every 60 seconds and when requested from the UI. It never pulls automatically: the player reviews the changelog and explicitly selects Update now. Local changes are stashed and restored around the approved fast-forward update; if restoration conflicts, the stash is retained for recovery.
