@@ -76,7 +76,7 @@ Already implemented:
 ### M2 — Persistent Jianghu simulation
 
 - [x] World clock with day/hour/minute progression and deterministic location events keyed by location, day, and time phase.
-- [ ] NPC identities, schedules, needs, relationships, memory flags, and faction affiliation.
+- [x] Seven named NPCs with deterministic time/location schedules, persistent needs, relationship state, memory flags, and faction standing.
 - [ ] Sect and faction reputation, rivalries, territory pressure, and world-state consequences.
 - [ ] Repeatable gathering, cultivation, crafting, trade, exploration, and social encounters.
 - [ ] More authored stories with branching prerequisites and persistent consequences.
