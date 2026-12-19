@@ -11,3 +11,7 @@ test("combat can start and persists with the character save",()=>{const s=startC
 test("combat guard absorbs one enemy strike",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"guard");assert.equal(r.save.health,s.health);assert.equal(r.save.combat?.guarding,true);});
 test("combat flee ends encounter and costs stamina",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"flee");assert.equal(r.save.combat,null);assert.equal(r.save.stamina,s.stamina-10);});
 test("combat rejects attack when stamina is insufficient",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;s.stamina=0;const r=combatTurn(s,"attack");assert.equal(r.ok,false);assert.equal(r.save.stamina,0);});
+
+import {attemptCheck} from "./engine";
+test("d20 checks are deterministic and advance the character seed",()=>{const s=fresh();const a=attemptCheck(s,"perception",12);const b=attemptCheck(s,"perception",12);assert.equal(a.roll,b.roll);assert.equal(a.total,b.total);assert.notEqual(a.save.seed,s.seed);assert.equal(a.success,a.total>=12||a.roll===20);});
+test("natural 1 cannot pass a check and natural 20 always passes",()=>{const s=fresh();let probe=s;let naturalOne=false,naturalTwenty=false;for(let i=0;i<1000;i++){const r=attemptCheck(probe,"strength",30);if(r.roll===1){naturalOne=true;assert.equal(r.success,false);}if(r.roll===20){naturalTwenty=true;assert.equal(r.success,true);}probe=r.save;}assert.ok(naturalOne&&naturalTwenty);});
