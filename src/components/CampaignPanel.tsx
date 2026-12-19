@@ -294,6 +294,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       return;
     }
     setActiveId(null);
+    if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
     setDetail(null);
     setCreatedInvite("");
     onActiveChange(false);
