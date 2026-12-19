@@ -1,1 +1,7 @@
-import JianghuGame from "@/components/JianghuGame"; export default function Home(){return <JianghuGame/>;}
+import JianghuGame from "@/components/JianghuGame";
+
+const authEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET && process.env.AUTH_SECRET && process.env.AUTH_DRIZZLE_URL);
+
+export default function Home() {
+  return <JianghuGame authEnabled={authEnabled} />;
+}
