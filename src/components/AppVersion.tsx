@@ -118,7 +118,7 @@ export default function AppVersion() {
   const hasUpdate = update.available;
   return (
     <>
-      <Stack direction="row" spacing={1} alignItems="center">
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Chip
           size="small"
           variant="outlined"
@@ -191,10 +191,8 @@ export default function AppVersion() {
                 {update.changelog.map((change) => (
                   <ListItem key={change.hash} disableGutters alignItems="flex-start">
                     <ListItemText
-                      primary={change.subject}
-                      secondary={change.hash}
-                      primaryTypographyProps={{ variant: "body2" }}
-                      secondaryTypographyProps={{ variant: "caption", fontFamily: "monospace" }}
+                      primary={<Typography variant="body2">{change.subject}</Typography>}
+                      secondary={<Typography variant="caption" sx={{ fontFamily: "monospace" }}>{change.hash}</Typography>}
                     />
                   </ListItem>
                 ))}
@@ -207,7 +205,7 @@ export default function AppVersion() {
             {update.blockedReason ? <Alert severity="warning">{update.blockedReason}</Alert> : null}
             {update.error ? <Alert severity="error">{update.error}</Alert> : null}
             {busy || update.applying ? (
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <CircularProgress size={18} />
                 <Typography variant="body2">Applying approved update. Keep the local app running.</Typography>
               </Stack>
