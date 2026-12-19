@@ -27,7 +27,7 @@
 
 ### M1 — Complete deterministic RPG core
 - Character attributes, derived stats, skills, and progression curves.
-- Equipment slots, weapon and armor properties, and item durability where useful.
+- [x] Equipment slots, purchasable weapons and armor properties.\n- [ ] Item durability and expanded equipment sets.
 - Martial arts manuals, techniques, skill requirements, and technique loadouts.
 - Robust combat states, enemy archetypes, conditions, status effects, and encounter rewards.
 - Quest board, quest chains, objective tracking, and reward claiming.
