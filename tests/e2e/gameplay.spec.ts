@@ -27,6 +27,18 @@ test("wardrobe displays cosmetic identity and emote controls",async({page})=>{
   await expect(page.getByText("Road-Worn Traveler",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Bow"})).toBeVisible();
 });
+test("atlas, quest journal, and social views are reachable",async({page})=>{
+  const save=fresh("Tabletop Tester");
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  await page.getByRole("tab",{name:"Map"}).click();
+  await expect(page.getByRole("heading",{name:"Jianghu atlas"})).toBeVisible();
+  await page.getByRole("tab",{name:"Quests"}).click();
+  await expect(page.getByRole("heading",{name:"Quest journal"})).toBeVisible();
+  await page.getByRole("tab",{name:"People"}).click();
+  await expect(page.getByRole("heading",{name:"People of the Jianghu"})).toBeVisible();
+  await expect(page.getByText("Mei the Herbalist",{exact:true})).toBeVisible();
+});
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
   page.on("pageerror",error=>errors.push(error.message));
