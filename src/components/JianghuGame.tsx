@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,type ComponentProps} from "react";
 import {Alert,AppBar,Avatar,Box as MuiBox,Button,Chip,Container,Divider,FormControl,Grid,InputLabel,LinearProgress,MenuItem,Paper,Select,Slider,Stack as MuiStack,Tab,Tabs,TextField,Toolbar,Typography as MuiTypography} from "@mui/material";
-import {acceptQuest,action,attemptCheck,begin,claimQuest,combatTurn,craftItem,decide,equipEquipment,equipTechnique,equipmentCatalog,effectiveEquipment,equipmentRepairCost,repairEquipment,manualCatalog,purchaseManual,learnManual,conditionCatalog,fresh,places,purchaseEquipment,questDefinitions,questReward,restore,SAVE_KEY,startCombat,stories,consumeMedicine,createCharacter,originCatalog,martialPathCatalog,ATTRIBUTE_POINT_BUDGET,deriveStats,skillCatalog,nextSkillXp,worldPhase,npcsAtLocation,npcCatalog,interactWithNpc,cosmeticCatalog,purchaseCosmetic,equipCosmetic,titleCatalog,purchaseTitle,equipTitle,emoteCatalog,useEmote} from "@/jianghu/engine";
+import {acceptQuest,action,attemptCheck,begin,claimQuest,combatTurn,craftItem,decide,equipEquipment,equipTechnique,equipmentCatalog,effectiveEquipment,equipmentRepairCost,repairEquipment,manualCatalog,purchaseManual,learnManual,conditionCatalog,fresh,places,purchaseEquipment,questDefinitions,questReward,restore,SAVE_KEY,startCombat,stories,consumeMedicine,createCharacter,originCatalog,martialPathCatalog,ATTRIBUTE_POINT_BUDGET,deriveStats,skillCatalog,nextSkillXp,worldPhase,npcsAtLocation,npcCatalog,interactWithNpc,cosmeticCatalog,purchaseCosmetic,equipCosmetic,titleCatalog,purchaseTitle,equipTitle,emoteCatalog,playEmote} from "@/jianghu/engine";
 import type {Attribute,EquipmentId,Item,MartialPathId,OriginId,Place,QuestId,Save,SkillId,ManualId,CosmeticId,TitleId,EmoteId} from "@/jianghu/engine";
 import AppVersion from "@/components/AppVersion";
 import AccountMenu from "@/components/AccountMenu";
@@ -68,7 +68,7 @@ return <Box sx={{minHeight:"100dvh",pb:8,backgroundColor:"background.default"}}>
   </Paper>
   <Paper variant="outlined" sx={{p:2.5}}>
     <Typography variant="h6" fontWeight={750}>Emotes</Typography><Typography variant="body2" color="text.secondary" sx={{mt:.5}}>Quick expressions for social scenes and future party play.</Typography>
-    <Stack direction="row" flexWrap="wrap" gap={1} sx={{mt:1.5}}>{(Object.entries(emoteCatalog) as [EmoteId,(typeof emoteCatalog)[EmoteId]][]).map(([id,emote])=><Button key={id} variant="outlined" onClick={()=>run(useEmote(save,id))}>{emote.name}</Button>)}</Stack>
+    <Stack direction="row" flexWrap="wrap" gap={1} sx={{mt:1.5}}>{(Object.entries(emoteCatalog) as [EmoteId,(typeof emoteCatalog)[EmoteId]][]).map(([id,emote])=><Button key={id} variant="outlined" onClick={()=>run(playEmote(save,id))}>{emote.name}</Button>)}</Stack>
   </Paper>
 </Stack>}
 </Box></Paper></Grid><Grid size={{xs:12,md:4}}><Stack spacing={2.5}>
