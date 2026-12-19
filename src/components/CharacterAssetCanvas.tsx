@@ -5,7 +5,7 @@ import { Box } from "@mui/material";
 import { characterPartCatalog, type CharacterParts } from "@/jianghu/character-assets";
 import { resolveCharacterRasterLayers } from "@/jianghu/character-raster-assets";
 
-type Props = { parts: CharacterParts; size?: number; label?: string };
+type Props = { parts: CharacterParts; size?: number; label?: string; onCanvasReady?: (canvas: HTMLCanvasElement | null) => void };
 
 function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   const part = (id: string) => characterPartCatalog[id];
@@ -171,8 +171,12 @@ function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, 320, 400);
 }
 
-export default function CharacterAssetCanvas({ parts, size = 190, label = "Modular character portrait" }: Props) {
+export default function CharacterAssetCanvas({ parts, size = 190, label = "Modular character portrait", onCanvasReady }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    onCanvasReady?.(canvasRef.current);
+    return () => onCanvasReady?.(null);
+  }, [onCanvasReady]);
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
