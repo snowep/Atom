@@ -1,6 +1,7 @@
 "use client";
 
-import { Box, Button, Chip, Paper, Stack as MuiStack, Typography, type ComponentProps } from "@mui/material";
+import type { ComponentProps } from "react";
+import { Box, Button, Chip, Paper, Stack as MuiStack, Typography } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
 
