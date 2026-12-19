@@ -53,6 +53,9 @@ test("campaign action parsing rejects arbitrary client instructions", () => {
   assert.deepEqual(parseCampaignAction({ type: "start-combat", enemy: "River Thug" }), { type: "start-combat", enemy: "River Thug" });
   assert.deepEqual(parseCampaignAction({ type: "combat-turn", move: "guard" }), { type: "combat-turn", move: "guard" });
   assert.equal(parseCampaignAction({ type: "start-combat", enemy: "Unknown Enemy" }), null);
+  assert.deepEqual(parseCampaignAction({ type: "interact-npc", npc: "caravan-scout", interaction: "rumor" }), { type: "interact-npc", npc: "caravan-scout", interaction: "rumor" });
+  assert.deepEqual(parseCampaignAction({ type: "accept-quest", questId: "disciple-training" }), { type: "accept-quest", questId: "disciple-training" });
+  assert.equal(parseCampaignAction({ type: "interact-npc", npc: "unknown", interaction: "talk" }), null);
 });
 
 test("shared combat is deterministic and can be resolved through validated campaign actions", () => {
