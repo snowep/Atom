@@ -100,7 +100,7 @@ Already implemented:
 - [x] Safe reconnect, optimistic conflict resolution, and server-side validation for travel, gathering, training, cultivation, rest, NPC interactions, quests, stories, and combat.
 - [x] Solo progression remains supported independently of cloud accounts and shared campaigns.
 
-### M4 — Presentation and player identity (implementation complete; CI verification pending)
+### M4 — Presentation and player identity (implementation complete)
 
 **Tabletop presentation**
 - [x] Tavern-inspired dark timber, parchment, and antique-brass visual foundation (PR #23).
