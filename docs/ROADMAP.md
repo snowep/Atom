@@ -33,7 +33,7 @@
 - [x] Multiple enemy archetypes with distinct combat profiles and encounter rewards.
 - [ ] Conditions, status effects, and expanded combat states.
 - Quest board, quest chains, objective tracking, and reward claiming.
-- Save schema versioning, import/export, recovery, and migration tests.
+- [x] Versioned local saves with v1-to-v2 migration and regression tests.\n- [ ] Save import/export and recovery tooling.
 - Expand unit and browser E2E coverage for all core loops.
 
 ### M2 — Persistent Jianghu simulation
