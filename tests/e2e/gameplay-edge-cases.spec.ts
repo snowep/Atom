@@ -64,7 +64,8 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
 });
 
 test("crafting without ingredients fails without changing the saved inventory", async ({ page, request }) => {
-  const save = { ...fresh("Crafting Failure Tester"), place: "market" as const };
+  const base = fresh("Crafting Failure Tester");
+  const save = { ...base, place: "market" as const, inventory: { ...base.inventory, herb: 0, spiritGrass: 0 } };
   await openWithSave(page, save);
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
   await expect(page.getByText("Missing ingredients: 2 herb required.")).toBeVisible();
