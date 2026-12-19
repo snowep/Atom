@@ -108,7 +108,7 @@ Already implemented:
 - [x] Regional atlas view with connected-route travel controls.
 - [x] Dedicated quest journal with objective progress, prerequisites, and rewards.
 - [x] Dedicated social view with NPC schedules, personalities, relationships, and interaction controls.
-- [ ] Character portrait system with authored portrait variations.
+- [x] Generated character portrait with origin, martial-path, and equipped-cosmetic variations.
 - [ ] Illustrated story chapter presentation and scene-specific artwork.
 - [ ] Refine Chronicle presentation and history navigation.
 
@@ -119,8 +119,8 @@ Already implemented:
 - [x] Player titles and title selection.
 - [x] Emote controls for social scenes and future party play.
 - [x] Save schema v14 migration with safe wardrobe defaults.
-- [ ] Character appearance preview with a composed portrait and equipped cosmetic layers.
-- [ ] Profile identity presentation in shared party views.
+- [x] Character appearance preview with a composed portrait and equipped cosmetic layers.
+- [x] Profile titles and outfit/hairstyle identity in shared party rosters.
 
 **Responsive experience**
 - [x] Responsive MUI layout foundation and scrollable game navigation.
