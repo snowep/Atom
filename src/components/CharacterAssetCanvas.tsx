@@ -106,9 +106,16 @@ function drawPortrait(ctx: CanvasRenderingContext2D, parts: CharacterParts) {
   ctx.strokeStyle = face.accent; stroke(2); ctx.beginPath(); ctx.moveTo(160, 132); ctx.lineTo(155, 151); ctx.lineTo(162, 154); ctx.stroke();
   ctx.strokeStyle = expression === "expression-smirk" ? "#5f3830" : "#754b40"; stroke(2.6);
   ctx.beginPath();
-  if (expression === "expression-smirk") ctx.moveTo(151, 169), ctx.quadraticCurveTo(167, 175, 179, 165);
-  else if (expression === "expression-determined") ctx.moveTo(151, 171), ctx.lineTo(170, 171);
-  else ctx.moveTo(151, 168), ctx.quadraticCurveTo(160, 173, 169, 168);
+  if (expression === "expression-smirk") {
+    ctx.moveTo(151, 169);
+    ctx.quadraticCurveTo(167, 175, 179, 165);
+  } else if (expression === "expression-determined") {
+    ctx.moveTo(151, 171);
+    ctx.lineTo(170, 171);
+  } else {
+    ctx.moveTo(151, 168);
+    ctx.quadraticCurveTo(160, 173, 169, 168);
+  }
   ctx.stroke();
 
   // Front hair / fringe.
