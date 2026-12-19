@@ -23,26 +23,30 @@ async function fetchDeployedVersion(): Promise<string | null> {
 
 export default function GitHubUpdateNotifier() {
   const currentVersion = useRef<string | null>(null);
+  const requestInFlight = useRef(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [checking, setChecking] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 
   const checkForUpdate = useCallback(async () => {
-    if (checking) return;
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setChecking(true);
-    const deployedVersion = await fetchDeployedVersion();
-
-    if (deployedVersion && deployedVersion !== "development") {
-      if (currentVersion.current === null) {
-        currentVersion.current = deployedVersion;
-      } else if (deployedVersion !== currentVersion.current) {
-        setUpdateAvailable(true);
-        setSnackbarOpen(true);
+    try {
+      const deployedVersion = await fetchDeployedVersion();
+      if (deployedVersion && deployedVersion !== "development") {
+        if (currentVersion.current === null) {
+          currentVersion.current = deployedVersion;
+        } else if (deployedVersion !== currentVersion.current) {
+          setUpdateAvailable(true);
+          setSnackbarOpen(true);
+        }
       }
+    } finally {
+      requestInFlight.current = false;
+      setChecking(false);
     }
-
-    setChecking(false);
-  }, [checking]);
+  }, []);
 
   useEffect(() => {
     void checkForUpdate();
