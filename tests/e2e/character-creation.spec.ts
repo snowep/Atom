@@ -1,4 +1,5 @@
 import {expect,test} from "@playwright/test";
+test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 test("first visit creates a character and persists it across reloads",async({page})=>{
   await page.goto("/");
   await expect(page.getByRole("heading",{name:"Create your character"})).toBeVisible();
