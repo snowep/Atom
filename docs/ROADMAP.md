@@ -9,6 +9,16 @@
 - Cosmetics may be monetized; combat power and progression must not be pay-to-win.
 - Develop and validate locally first. Cloud infrastructure is deferred until the local game is playable and stable.
 
+## Local database plan
+
+- The current prototype stores its single local save in browser localStorage. This remains the fallback until the database migration is implemented.
+- Before M2 persistent-world simulation, move local persistence to a SQLite database at `data/jianghu.db`, stored on the user's PC and excluded from Git.
+- Use Drizzle ORM with `better-sqlite3` behind a server-only repository layer and Next.js Node.js route handlers. No database server, cloud account, or internet connection is required for gameplay.
+- Keep the deterministic game engine independent of storage. The repository loads a versioned save aggregate, passes it to the pure engine, and persists the resulting state transactionally.
+- Initial tables: `characters` (identity and timestamps), `character_saves` (versioned state snapshots and checksum), and `chronicle_entries` (queryable history). Inventory, skills, equipment, quests, and relationships remain inside the versioned save aggregate initially; normalize only when real query needs justify it.
+- Commit SQL migrations, enable foreign keys and WAL, create a timestamped backup before every migration, and retain JSON export/import as a portable recovery path.
+- The future multiplayer service will use a separate server-hosted database. The local SQLite file is never exposed to clients or reused as a shared database.
+
 ## Milestones
 
 ### M0 — Local playable prototype (in progress)
