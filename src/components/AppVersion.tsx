@@ -1,91 +1,94 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Chip, Snackbar } from "@mui/material";
+import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Snackbar, Stack, Typography } from "@mui/material";
 
-type BuildInfo = { version: string; revision: string };
+type Build = { version: string; revision: string };
+type Change = { hash: string; subject: string };
+type Update = { available: boolean; currentRevision: string; targetRevision: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
+const empty: Update = { available: false, currentRevision: "unknown", targetRevision: "unknown", changelog: [], checkedAt: "", applying: false };
 
 export default function AppVersion() {
-  const [build, setBuild] = useState<BuildInfo | null>(null);
-  const [update, setUpdate] = useState<BuildInfo | null>(null);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const baseline = useRef<BuildInfo | null>(null);
+  const [build, setBuild] = useState<Build | null>(null);
+  const [update, setUpdate] = useState<Update>(empty);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [snack, setSnack] = useState("");
+  const [busy, setBusy] = useState(false);
+  const notified = useRef("");
+  const installed = useRef("");
 
-  const checkVersion = useCallback(async () => {
+  const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/version", { cache: "no-store" });
-      if (!response.ok) return;
-
-      const next = (await response.json()) as BuildInfo;
-      const previous = baseline.current;
-
-      if (
-        previous &&
-        (previous.version !== next.version ||
-          previous.revision !== next.revision)
-      ) {
-        setUpdate(next);
-        setSnackbarOpen(true);
+      const [versionRes, updateRes] = await Promise.all([
+        fetch("/api/version", { cache: "no-store" }),
+        fetch("/api/update", { cache: "no-store" }),
+      ]);
+      if (versionRes.ok) setBuild(await versionRes.json() as Build);
+      if (!updateRes.ok) return;
+      const next = await updateRes.json() as Update;
+      setUpdate(next);
+      if (next.available && notified.current !== next.targetRevision) {
+        notified.current = next.targetRevision;
+        setSnack(`Update available: ${next.targetRevision}`);
       }
-
-      baseline.current = next;
-      setBuild(next);
-    } catch {
-      // Version checks must never interrupt gameplay.
-    }
-  }, []);
+      if (next.appliedRevision && installed.current !== next.appliedRevision) {
+        installed.current = next.appliedRevision;
+        setSnack(`Update installed: ${next.appliedRevision}. Reload to use it.`);
+      }
+      if (next.applying) setBusy(true);
+      else if (busy) setBusy(false);
+    } catch { /* Update checks never interrupt gameplay. */ }
+  }, [busy]);
 
   useEffect(() => {
-    const initialCheck = window.setTimeout(() => void checkVersion(), 0);
-    const interval = window.setInterval(() => void checkVersion(), 20_000);
-    return () => {
-      window.clearTimeout(initialCheck);
-      window.clearInterval(interval);
-    };
-  }, [checkVersion]);
+    const initial = window.setTimeout(() => void refresh(), 0);
+    const timer = window.setInterval(() => void refresh(), 5_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, [refresh]);
 
-  return (
-    <>
-      <Chip
-        size="small"
-        variant="outlined"
-        label={
-          build
-            ? `v${build.version} · ${build.revision}`
-            : "VERSION CHECKING"
-        }
-        sx={{
-          height: 25,
-          bgcolor: "rgba(17, 23, 19, 0.94)",
-          borderColor: "divider",
-          color: "text.secondary",
-          fontSize: 10,
-          letterSpacing: "0.04em",
-        }}
-      />
-      <Snackbar
-        open={snackbarOpen}
-        onClose={() => setSnackbarOpen(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity="info"
-          variant="filled"
-          onClose={() => setSnackbarOpen(false)}
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => window.location.reload()}
-            >
-              Reload
-            </Button>
-          }
-          sx={{ alignItems: "center" }}
-        >
-          Update available: v{update?.version} ({update?.revision})
-        </Alert>
-      </Snackbar>
-    </>
-  );
+  const request = async (action: "check" | "apply") => {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/update", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Update request failed.");
+      setSnack(action === "check" ? "Checking GitHub for updates…" : "Update approved. Preparing local files…");
+      if (action === "apply") setDialogOpen(false);
+    } catch (error) {
+      setBusy(false);
+      setSnack(error instanceof Error ? error.message : "Update request failed.");
+    }
+  };
+
+  const hasUpdate = update.available;
+  return <>
+    <Stack direction="row" spacing={1} alignItems="center">
+      <Chip size="small" variant="outlined" label={build ? `v${build.version} · ${build.revision}` : "VERSION CHECKING"} sx={{ height: 25, bgcolor: "rgba(17, 23, 19, 0.94)", borderColor: "divider", color: "text.secondary", fontSize: 10, letterSpacing: "0.04em" }} />
+      <Button size="small" variant={hasUpdate ? "contained" : "outlined"} color={hasUpdate ? "primary" : "inherit"} disabled={busy || update.applying} onClick={() => hasUpdate ? setDialogOpen(true) : void request("check")} sx={{ whiteSpace: "nowrap", minWidth: 0 }}>
+        {busy ? <CircularProgress size={14} color="inherit" sx={{ mr: 0.75 }} /> : null}{hasUpdate ? "Review update" : "Check updates"}
+      </Button>
+    </Stack>
+    <Snackbar open={Boolean(snack)} autoHideDuration={hasUpdate ? null : 5000} onClose={() => setSnack("")} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
+      <Alert severity={hasUpdate ? "info" : update.error ? "error" : "success"} variant="filled" onClose={() => setSnack("")} action={hasUpdate ? <Button color="inherit" size="small" onClick={() => setDialogOpen(true)}>View changes</Button> : update.appliedRevision ? <Button color="inherit" size="small" onClick={() => window.location.reload()}>Reload</Button> : undefined}>
+        {snack}
+      </Alert>
+    </Snackbar>
+    <Dialog open={dialogOpen} onClose={() => !busy && setDialogOpen(false)} fullWidth maxWidth="sm" aria-labelledby="update-dialog-title">
+      <DialogTitle id="update-dialog-title">A new Jianghu update is available</DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={1.5}>
+          <Typography variant="body2" color="text.secondary">Current {update.currentRevision} · Available {update.targetRevision}</Typography>
+          <Typography variant="subtitle2">Changelog</Typography>
+          {update.changelog.length ? <List dense disablePadding>{update.changelog.map(change => <ListItem key={change.hash} disableGutters alignItems="flex-start"><ListItemText primary={change.subject} secondary={change.hash} primaryTypographyProps={{ variant: "body2" }} secondaryTypographyProps={{ variant: "caption", fontFamily: "monospace" }} /></ListItem>)}</List> : <Typography variant="body2" color="text.secondary">No changelog entries were provided.</Typography>}
+          {update.blockedReason ? <Alert severity="warning">{update.blockedReason}</Alert> : null}
+          {update.error ? <Alert severity="error">{update.error}</Alert> : null}
+          {busy || update.applying ? <Stack direction="row" spacing={1} alignItems="center"><CircularProgress size={18} /><Typography variant="body2">Applying approved update. Keep the local app running.</Typography></Stack> : null}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ p: 2 }}>
+        <Button disabled={busy || update.applying} onClick={() => setDialogOpen(false)}>Later</Button>
+        <Button variant="contained" disabled={busy || update.applying || !hasUpdate || Boolean(update.blockedReason)} onClick={() => void request("apply")}>Update now</Button>
+      </DialogActions>
+    </Dialog>
+  </>;
 }
