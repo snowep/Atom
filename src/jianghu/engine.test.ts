@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";import test from "node:test";import {action,begin,decide,fresh,restore} from "./engine";
+import assert from "node:assert/strict";import test from "node:test";import {action,begin,decide,fresh,restore,questDefinitions} from "./engine";
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
 test("travel only works along connected paths",()=>{const s=fresh();assert.equal(action(s,{type:"travel",place:"shrine"}).ok,false);assert.equal(action(s,{type:"travel",place:"forest"}).save.place,"forest");});
