@@ -1,5 +1,5 @@
 {
-  "name": "atom-idle-universe",
+  "name": "jianghu-wuxia-rpg",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/game/engine.test.ts",
+    "test": "tsx --test src/jianghu/engine.test.ts",
     "dev:next": "next dev"
   },
   "dependencies": {
