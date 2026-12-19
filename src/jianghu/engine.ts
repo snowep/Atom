@@ -182,7 +182,7 @@ type CosmeticSaveFields = Pick<Save,"cosmetics"|"equippedCosmetics"|"unlockedTit
 function restoreCosmeticState(s:Partial<CosmeticSaveFields>):CosmeticSaveFields{
   const defaults:CosmeticSaveFields["equippedCosmetics"]={outfit:"outfit-wanderer",hairstyle:"hair-topknot",accessory:"accessory-travel-mask",weapon:"weapon-ironwood"};
   const fallback:CosmeticId[]=["outfit-wanderer","hair-topknot","accessory-travel-mask","weapon-ironwood"];
-  const cosmetics=Array.isArray(s.cosmetics)?s.cosmetics.filter((id):id is CosmeticId=>typeof id==="string"&&Object.hasOwn(cosmeticCatalog,id)):fallback;
+  const cosmetics=Array.isArray(s.cosmetics)?[...new Set([...fallback,...s.cosmetics.filter((id):id is CosmeticId=>typeof id==="string"&&Object.hasOwn(cosmeticCatalog,id))])]:fallback;
   const equipped={...defaults,...(s.equippedCosmetics??{})};
   for(const slot of Object.keys(defaults) as CosmeticSlot[]){
     const id=equipped[slot];
