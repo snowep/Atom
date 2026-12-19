@@ -5,7 +5,6 @@ export type QuestId="herbalist-supply"|"disciple-training"|"shrine-survey";
 export type QuestProgress={accepted:boolean;progress:number;claimed:boolean};
 export type OriginId="village-born"|"sect-disciple"|"wandering-orphan";
 export type MartialPathId="iron-body"|"swift-step"|"balanced-sword";
-export type Attribute="strength"|"agility"|"constitution"|"perception"|"spirit"|"charisma";
 export type StartingAttributes=Record<Attribute,number>;
 export type Save={version:3;name:string;origin:OriginId;martialPath:MartialPathId;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null;trainingSessions:number;techniques:string[];activeTechnique:string;quests:Record<QuestId,QuestProgress>;weapon:EquipmentId;armor:EquipmentId;ownedEquipment:EquipmentId[]};
 export type CombatState={enemy:string;enemyHealth:number;enemyMaxHealth:number;enemyAttack:number;enemyDefense:number;guarding:boolean;round:number;playerEffects:{id:"bleeding";remaining:number;damage:number}[]};
