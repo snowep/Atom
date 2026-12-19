@@ -140,6 +140,26 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   }, [open, data?.user?.id, refreshLists]);
 
   useEffect(() => {
+    if (!data?.user?.id) return;
+    let active = true;
+    const storedId = localStorage.getItem(`jianghu-active-campaign:${data.user.id}`);
+    if (!storedId) return;
+    void fetch(`/api/campaigns/${storedId}`, { cache: "no-store" })
+      .then((response) => {
+        if (active && response.ok) {
+          setActiveId(storedId);
+          onActiveChange(true);
+        } else if (active && response.status === 404) {
+          localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [data?.user?.id, onActiveChange]);
+
+  useEffect(() => {
     if (!open || !activeId || !data?.user?.id) return;
     const heartbeat = () => {
       void fetch(`/api/campaigns/${activeId}/presence`, { method: "POST" });
@@ -181,6 +201,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       const result = await response.json() as { id?: string; error?: string };
       if (!response.ok || !result.id) throw new Error(result.error ?? "Campaign creation failed.");
       setActiveId(result.id);
+      localStorage.setItem(`jianghu-active-campaign:${data?.user?.id}`, result.id);
       setCreatedInvite("");
       onActiveChange(true);
       await refreshLists();
@@ -205,6 +226,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       const result = await response.json() as { campaignId?: string; error?: string };
       if (!response.ok || !result.campaignId) throw new Error(result.error ?? "Could not join the campaign.");
       setActiveId(result.campaignId);
+      localStorage.setItem(`jianghu-active-campaign:${data?.user?.id}`, result.campaignId);
       onActiveChange(true);
       setInviteCode("");
       await refreshLists();
@@ -256,6 +278,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       return;
     }
     setActiveId(null);
+    if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
     setDetail(null);
     setCreatedInvite("");
     onActiveChange(false);
@@ -352,7 +375,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                 {campaigns.length ? (
                   <List dense>
                     {campaigns.map((campaign) => (
-                      <ListItem key={campaign.id} disableGutters secondaryAction={<Button size="small" onClick={() => { setActiveId(campaign.id); onActiveChange(true); }}>Open</Button>}>
+                      <ListItem key={campaign.id} disableGutters secondaryAction={<Button size="small" onClick={() => { setActiveId(campaign.id); localStorage.setItem(`jianghu-active-campaign:${data.user.id}`, campaign.id); onActiveChange(true); }}>Open</Button>}>
                         <ListItemText primary={campaign.name} secondary={`${places[campaign.scene].name} · ${campaign.role} · revision ${campaign.stateVersion}`} />
                       </ListItem>
                     ))}
