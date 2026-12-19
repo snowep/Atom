@@ -65,7 +65,10 @@
 - [x] Three deterministic quest chains with prerequisite gating, activity/story/combat progression, and reward claiming.
 - [x] Corrupted-save recovery UI with raw backup export, validated backup import, and explicit reset.
 - [x] Add browser E2E coverage for character creation, save persistence, world travel, training, stories, Chronicle, save recovery, and hydration checks.
-- [ ] Expand browser E2E coverage for every combat, quest, crafting, and migration edge case.
+- [x] Browser E2E coverage for quest acceptance, objective progression, and reward claiming.
+- [x] Browser E2E coverage for starting and resolving a combat encounter through the UI.
+- [x] Browser E2E coverage for market crafting and inventory delivery.
+- [ ] Expand browser E2E coverage for remaining combat conditions, quest-chain branches, crafting failure states, and migration edge cases.
 
 Already implemented:
 - [x] Equipment slots, purchasable weapons, and armor properties.
@@ -114,7 +117,8 @@ Already implemented:
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
 - Active implementation branch: `feature/m1-browser-e2e-mainline`.
 - Save recovery (PR #18) is merged into `main`.
-- Manual update approval and changelog review are in progress.
+- Manual update approval and changelog review (PR #20) are merged into `main`.
+- Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
 - Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
