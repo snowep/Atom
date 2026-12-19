@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
 import { restore } from "@/jianghu/engine";
 import { getCloudDatabase } from "@/lib/cloud-db";
-import { cloudCharacters } from "@/lib/cloud-db/schema";
+import { campaignMembers, cloudCharacters } from "@/lib/cloud-db/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,6 +99,12 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
     const { db } = getCloudDatabase();
+    const [membership] = await db
+      .select({ campaignId: campaignMembers.campaignId })
+      .from(campaignMembers)
+      .where(eq(campaignMembers.characterId, id))
+      .limit(1);
+    if (membership) return NextResponse.json({ error: "This character belongs to an active campaign. Leave or delete the campaign first." }, { status: 409 });
     const deleted = await db
       .delete(cloudCharacters)
       .where(and(eq(cloudCharacters.id, id), eq(cloudCharacters.userId, session.user.id)))
