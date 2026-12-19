@@ -85,6 +85,7 @@ export async function POST(request: Request) {
         .set({ stateVersion: sql`${campaigns.stateVersion} + 1`, updatedAt: new Date() })
         .where(eq(campaigns.id, campaign.id))
         .returning({ stateVersion: campaigns.stateVersion });
+      if (!updatedCampaign) return { ok: false as const, status: 500, error: "Campaign version could not be advanced." };
       return { ok: true as const, campaignId: campaign.id, role: invite.role, stateVersion: updatedCampaign.stateVersion };
     });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
