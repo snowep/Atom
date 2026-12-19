@@ -108,6 +108,19 @@ export async function POST(request: Request, { params }: RouteContext) {
       if (!characterSave) return { ok: false as const, status: 422, error: "Character save version is unsupported." };
 
       const synchronizedSave = mergeCampaignSave(characterSave, campaign.state);
+      const encounterByPlace: Partial<Record<Save["place"], string>> = {
+        forest: "Bamboo Bandit",
+        valley: "Wild Boar",
+        sect: "Outer Disciple",
+        shrine: "Shrine Wraith",
+        "river-town": "River Thug",
+        "mountain-pass": "Mountain Wolf",
+        "abandoned-mine": "Mine Raider",
+        "hidden-grove": "Grove Warden",
+      };
+      if (campaignAction.type === "start-combat" && encounterByPlace[synchronizedSave.place] !== campaignAction.enemy) {
+        return { ok: false as const, status: 400, error: "That encounter is not available in this location." };
+      }
       const outcome = runCampaignAction(synchronizedSave, campaignAction);
       if (!outcome.ok) return { ok: false as const, status: 400, error: outcome.message };
 
