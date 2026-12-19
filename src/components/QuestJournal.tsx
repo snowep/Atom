@@ -1,7 +1,15 @@
-"use client";
+import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography, type ComponentProps } from "@mui/material";
 
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, Typography } from "@mui/material";
 import { acceptQuest, claimQuest, questDefinitions, questReward, type QuestId, type Save } from "@/jianghu/engine";
+
+type ResponsiveValue = string | Record<string, string>;
+function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}) }} />;
+}
+function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}) }} />;
+}
 
 export default function QuestJournal({ save, onResult, disabled = false }: { save: Save; onResult: (result: ReturnType<typeof acceptQuest>) => void; disabled?: boolean }) {
   const atBoard = save.place === "village" || save.place === "market";
