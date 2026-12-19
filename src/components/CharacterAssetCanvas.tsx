@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Box } from "@mui/material";
 import { characterPartCatalog, type CharacterParts } from "@/jianghu/character-assets";
+import { resolveCharacterRasterLayers } from "@/jianghu/character-raster-assets";
 
 type Props = { parts: CharacterParts; size?: number; label?: string };
 
@@ -177,10 +178,35 @@ export default function CharacterAssetCanvas({ parts, size = 190, label = "Modul
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
     const scale = 2;
-    canvas.width = 320 * scale;
-    canvas.height = 400 * scale;
+    canvas.width = 640;
+    canvas.height = 800;
     context.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortrait(context, parts);
+
+    let cancelled = false;
+    const images = resolveCharacterRasterLayers(parts).map((layer) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = layer.src;
+      return new Promise<{ order: number; image: HTMLImageElement } | null>((resolve) => {
+        image.onload = () => resolve({ order: layer.order, image });
+        image.onerror = () => resolve(null);
+      });
+    });
+    void Promise.all(images).then((loaded) => {
+      if (cancelled || loaded.some((layer) => layer === null)) return;
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      for (const layer of loaded) {
+        if (!layer) continue;
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = "source-over";
+        context.drawImage(layer.image, 0, 0, 640, 800);
+      }
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+    });
+    return () => { cancelled = true; };
   }, [parts]);
   return (
     <Box role="img" aria-label={label} sx={{ width: size, height: size * 1.25, mx: "auto", overflow: "hidden", borderRadius: 2, border: "1px solid rgba(194,161,107,.38)", bgcolor: "#1c211f", boxShadow: "inset 0 0 35px rgba(0,0,0,.5)" }}>
