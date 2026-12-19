@@ -164,7 +164,7 @@ export default function CharacterAssetCanvas({ parts, size = 190, label = "Modul
 
   return (
     <Box sx={{position:"relative",width:size,height:size*1.25,mx:"auto",overflow:"hidden",borderRadius:2,border:"1px solid rgba(194,161,107,.38)",bgcolor:"#151c1d",boxShadow:"0 12px 35px rgba(0,0,0,.28)"}}>
-      <svg ref={svgRef} style={{width:"100%",height:"100%",display:"block"}}>
+      <svg ref={svgRef} viewBox="0 0 640 800" width="640" height="800" style={{width:"100%",height:"100%",display:"block"}}>
         <ManhwaCharacter parts={parts} title={label}/>
       </svg>
       <canvas ref={exportCanvasRef} width={1280} height={1600} aria-hidden="true" style={{display:"none"}}/>
