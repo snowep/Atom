@@ -73,6 +73,8 @@ type CampaignDetail = {
     turnOrder: number;
     characterId: string;
     characterName: string;
+    characterTitle: string;
+    appearance: string;
     online: boolean;
   }>;
 };
@@ -419,7 +421,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                   <List dense>
                     {detail.members.map((member) => (
                       <ListItem key={member.userId} disableGutters secondaryAction={detail.myRole === "owner" && member.role !== "spectator" && member.userId !== detail.campaign.currentTurnUserId ? <Button size="small" onClick={() => void assignTurn(member.userId)}>Assign turn</Button> : undefined}>
-                        <ListItemText primary={member.characterName} secondary={`${member.role} · ${member.online ? "online" : "away"}`} />
+                        <ListItemText primary={member.characterName} secondary={`${member.role} · ${member.online ? "online" : "away"} · ${member.characterTitle} · ${member.appearance}`} />
                         {member.userId === detail.campaign.currentTurnUserId && <Chip size="small" color="success" label="Turn" />}
                       </ListItem>
                     ))}
