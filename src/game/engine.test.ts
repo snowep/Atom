@@ -111,7 +111,7 @@ test("stellar fusion core consumes four hydrogen per helium and produces energy"
   const save = createInitialSave();
   save.unlockedMilestones = ["first-particles", "first-atoms", "first-stars"];
   save.resources.energy = 10_000;
-  save.resources.hydrogen = 1_000;
+  save.resources.hydrogen = 2_000;
   const built = purchaseStructure(save, "stellarCore");
   assert.ok(built);
   const advanced = advanceTime(built, 10);
@@ -124,7 +124,7 @@ test("stellar fusion stops at available hydrogen and never creates negative rese
   const save = createInitialSave();
   save.unlockedMilestones = ["first-particles", "first-atoms", "first-stars"];
   save.resources.energy = 10_000;
-  save.resources.hydrogen = 2;
+  save.resources.hydrogen = 1_002;
   const built = purchaseStructure(save, "stellarCore");
   assert.ok(built);
   const advanced = advanceTime(built, 100);
