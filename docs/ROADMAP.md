@@ -34,11 +34,11 @@
 - [x] Herbal medicine crafting and consumables.
 - [x] Quest board with objective progress and deterministic rewards.
 - [x] MUI App Router SSR cache integration for Next.js 16 and MUI v9.
-- [x] In-app semantic version/build revision indicator and update snackbar.
-- [x] Branch-aware updater with local-change protection and stash recovery.
+- [x] In-app version indicator, manual update review, changelog modal, and user-approved update flow.
+- [x] Branch-aware updater that checks GitHub but never pulls without user approval.
 - [ ] Local browser playtest and balance pass.
 - [ ] Complete hydration audit across routes and interactive states.
-- [ ] Verify automatic update behavior on the target Windows PC.
+- [ ] Verify manual update review, approval, and local-change recovery on the target Windows PC.
 - **Exit gate:** all runtime checks pass and the user confirms the local prototype is playable.
 
 ### M1 — Complete deterministic RPG core
@@ -111,8 +111,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `main` (next: M1 browser E2E coverage).
-- Corrupted-save recovery (PR #18) is merged into `main`.
+- Active implementation branch: `feature/manual-update-flow`.
+- Manual update approval and changelog review are in progress.
 - Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
@@ -124,7 +124,7 @@ Already implemented:
 - M1 character creation was merged in PR #9 (`3b0707d`).
 - Open a PR after implementation and automated checks are ready.
 - Merge feature work into `main` only after required CI checks pass; never merge a failing build.
-- M0 remains open until local browser, hydration, balance, and updater exit gates are verified on the target PC.
+- M0 remains open until local browser, hydration, balance, and manual updater exit gates are verified on the target PC.
 - Advanced visual customization remains in M4; the M1 creation flow covers name, background, attributes, and martial path.
 
-Run locally with `pnpm install` and `pnpm dev`. The updater tracks the currently checked-out branch, temporarily stashes tracked and untracked local changes before a fast-forward pull, then reapplies them. If reapplication conflicts, the stash is retained for manual recovery. The in-app version badge shows the package version and Git revision; the snackbar offers a reload when a newer build is detected.
+Run locally with `pnpm install` and `pnpm dev`. The updater checks the current branch every 60 seconds and when requested from the UI. It never pulls automatically: the player reviews the changelog and explicitly selects Update now. Local changes are stashed and restored around the approved fast-forward update; if restoration conflicts, the stash is retained for recovery.
