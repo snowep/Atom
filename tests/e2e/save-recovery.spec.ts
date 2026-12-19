@@ -1,4 +1,5 @@
 import {expect,test} from "@playwright/test";
+test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 import {fresh} from "../../src/jianghu/engine";
 test("corrupt local save is preserved and shown in recovery UI",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("jianghu-local-save-v1","{broken json"));
