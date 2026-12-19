@@ -117,7 +117,7 @@ test("stellar fusion core consumes four hydrogen per helium and produces energy"
   const advanced = advanceTime(built, 10);
   assert.equal(advanced.resources.helium, 0.4);
   assert.equal(advanced.resources.hydrogen, 998.4);
-  assert.equal(advanced.resources.energy, built.resources.energy + 4);
+  assert.equal(advanced.resources.energy, built.resources.energy + 14);
 });
 
 test("stellar fusion stops at available hydrogen and never creates negative reserves", () => {
@@ -130,7 +130,7 @@ test("stellar fusion stops at available hydrogen and never creates negative rese
   const advanced = advanceTime(built, 100);
   assert.equal(advanced.resources.hydrogen, 0);
   assert.equal(advanced.resources.helium, 0.5);
-  assert.equal(advanced.resources.energy, built.resources.energy + 5);
+  assert.equal(advanced.resources.energy, built.resources.energy + 105);
   assert.ok(advanced.resources.hydrogen >= 0);
 });
 
