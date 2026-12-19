@@ -1,4 +1,5 @@
 import {expect,test} from "@playwright/test";
+test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 import {fresh} from "../../src/jianghu/engine";
 test("world travel, training, stories, and chronicle remain usable",async({page})=>{
   await page.goto("/");
