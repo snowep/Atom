@@ -11,6 +11,7 @@ import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import TimelineOutlinedIcon from "@mui/icons-material/TimelineOutlined";
 import CosmicOriginTimeline from "@/components/CosmicOriginTimeline";
+import GitHubUpdateNotifier from "@/components/GitHubUpdateNotifier";
 import {
   advanceTime, canAfford, createInitialSave, formatAmount, formatDuration,
   getRates, getStructureCost, MILESTONES, parseSave, purchaseStructure,
@@ -115,6 +116,7 @@ export default function AtomGame() {
 
   return (
     <Box sx={{ minHeight: "100dvh", pb: 8 }}>
+      <GitHubUpdateNotifier />
       <Container maxWidth="xl" sx={{ pt: { xs: 2.5, md: 4 } }}>
         <Stack direction="row" sx={{ mb: 4 }} style={{ alignItems: "center", justifyContent: "space-between" }}>
           <Stack direction="row" spacing={1.5} style={{ alignItems: "center" }}>
