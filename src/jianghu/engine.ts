@@ -1,7 +1,8 @@
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market";
 export type Item="herb"|"spiritGrass"|"ore"|"wood";
 export type Save={version:1;name:string;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null};
-export type CombatState={enemy:string;enemyHealth:number;enemyMaxHealth:number;enemyAttack:number;enemyDefense:number;guarding:boolean;round:number};\nexport const KEY="jianghu-local-save-v1"; export const SAVE_KEY=KEY;
+export type CombatState={enemy:string;enemyHealth:number;enemyMaxHealth:number;enemyAttack:number;enemyDefense:number;guarding:boolean;round:number};
+export const KEY="jianghu-local-save-v1"; export const SAVE_KEY=KEY;
 export const places:Record<Place,{name:string;region:string;description:string;links:Place[];resources:Item[]}>={
 village:{name:"Willowbank Village",region:"Lower Jianghu",description:"A riverside settlement where merchants, travelers, and wandering martial artists cross paths.",links:["forest","market","sect"],resources:["wood"]},
 forest:{name:"Whispering Bamboo Forest",region:"Eastern Wilds",description:"Tall bamboo hides narrow paths, old footprints, and medicinal plants.",links:["village","valley","shrine"],resources:["herb","wood"]},
