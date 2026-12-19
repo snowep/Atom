@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Alert, Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 import { characterPartOptions } from "@/jianghu/character-assets";
 import CharacterAssetCanvas from "@/components/CharacterAssetCanvas";
