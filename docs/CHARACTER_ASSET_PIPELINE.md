@@ -62,3 +62,13 @@ The selected production-art direction is **layered 2D artwork**. The editor/save
 - No new runtime dependency is required. The browser's native image decoder and Canvas 2D compositor are used.
 
 The repository currently contains the pack contract and loader, not finished hand-painted image files. Add only project-owned or explicitly redistributable artwork. The artwork can be authored externally and committed as ordinary WebP/PNG files; the application does not depend on AI generation.
+
+## Code-generated raster art (selected prototype)
+
+The first non-AI art workflow uses the browser's native Canvas 2D API. No image-generation service, SVG character asset, external art pack, or runtime drawing dependency is required.
+
+- The current deterministic painter produces a 640 × 800 raster portrait from the selected modular appearance data.
+- Character Studio now exposes **Export generated PNG**, which downloads the rendered portrait at its native resolution.
+- Part selections remain data-driven and persist in the save. Exporting a portrait does not alter game state.
+- This is an initial procedural-art prototype, not a finished hand-painted manhwa asset collection. Its current output still uses stylized geometric brushwork; future iterations can improve each part's silhouette, anatomy, fabric folds, hair strands, ink texture and environmental detail while keeping the same slot IDs.
+- The raster pack loader remains available for replacing procedural output with authored transparent layers later.
