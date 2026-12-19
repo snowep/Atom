@@ -26,7 +26,7 @@ test("asking the caravan scout for a rumor unlocks the river story", async ({ pa
   await openWithSave(page, { ...fresh("Story Unlock Tester"), place: "river-town" as const });
   await expect(page.getByText("Rui the Caravan Scout", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Ask rumor" }).click();
-  await page.getByRole("tab", { name: "Stories" }).click();
+  await page.getByRole("button", { name: "Stories" }).click();
   await expect(page.getByRole("button", { name: "Begin story" })).toBeEnabled();
   await page.getByRole("button", { name: "Begin story" }).click();
   await expect(page.getByText("A Ledger Without a Seal", { exact: true })).toBeVisible();
