@@ -111,7 +111,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-save-recovery-mainline`.
+- Active implementation branch: `main` (next: M1 browser E2E coverage).
+- Corrupted-save recovery (PR #18) is merged into `main`.
 - Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
