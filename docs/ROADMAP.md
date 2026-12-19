@@ -128,13 +128,13 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feat/m4-character-presentation`.
+- Active implementation branch: `main` (M4 is merged; continue from the updated production/playtest branch).
 - M0 remains open only for target-PC browser playtest, balance acceptance, hydration verification, and Windows updater/local-change recovery.
 - M1 deterministic RPG core and browser acceptance coverage are implemented on `main`.
 - M2 persistent Jianghu simulation is implemented on `main`: world clock, ten locations, scheduled NPCs, faction/territory simulation, authored story expansion, and repeatable activities.
 - Local SQLite persistence is implemented on `main` with Drizzle, checksummed snapshots, WAL, migration backups, and browser/JSON recovery.
 - M3 account identity and shared campaigns are implemented on `main`: Google OAuth, cloud character saves, party membership, invitations, presence, turn ownership, and server-validated actions.
-- M4 presentation and player identity are implemented in the active PR: original location illustrations, portrait and cosmetic wardrobe, interactive map, searchable Chronicle, quest journal, story presentation, party roster refinement, and responsive acceptance tests.
+- M4 presentation and player identity (PR #34) are merged into `main`: original location illustrations, portrait and cosmetic wardrobe, interactive map, searchable Chronicle, quest journal, story presentation, party roster refinement, and responsive acceptance tests. PR #34 CI passed all quality gates.
 - PR #24 is superseded by the M1 edge-case coverage already present in `tests/e2e/gameplay-edge-cases.spec.ts`; do not merge its stale branch.
 - Merge feature work into `main` only after lint, typecheck, unit tests, browser E2E, and production build pass.
 - The local SQLite database remains on the user's PC and is never exposed to clients or reused as the shared multiplayer database.
