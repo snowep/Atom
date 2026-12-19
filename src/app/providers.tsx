@@ -1,9 +1,10 @@
 "use client";
 
 import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
+import { SessionProvider } from "next-auth/react";
 import { useMemo, type ReactNode } from "react";
 
-export default function Providers({ children }: { children: ReactNode }) {
+export default function Providers({ children, authEnabled }: { children: ReactNode; authEnabled: boolean }) {
   const theme = useMemo(
     () =>
       createTheme({
@@ -174,10 +175,11 @@ export default function Providers({ children }: { children: ReactNode }) {
     [],
   );
 
-  return (
+  const content = (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       {children}
     </ThemeProvider>
   );
+  return authEnabled ? <SessionProvider>{content}</SessionProvider> : content;
 }
