@@ -27,7 +27,7 @@ async function restoreLocalChanges(stashCreated: boolean) {
     await git(["stash", "pop"]);
     log("Your local changes have been restored.");
   } catch {
-    log("Could not reapply local changes cleanly. Your work remains محفوظ in Git stash; resolve the conflict, then run git stash drop after verification.");
+    log("Could not reapply local changes cleanly. Your work remains saved in Git stash; resolve the conflict, then run git stash drop after verification.");
   }
 }
 
