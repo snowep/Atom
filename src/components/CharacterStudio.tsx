@@ -78,7 +78,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                 {characterPartOptions.map((group) => (
                   <Grid key={group.id} size={{ xs: 12, sm: 6 }}>
                     <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{group.label}</Typography>
-                    <Stack direction="row" gap={0.75} sx={{ flexWrap: "wrap" }}>
+                    <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap" }}>
                       {group.options.map((option) => {
                         const selected = save.appearance.parts[group.id] === option.id;
                         return (
