@@ -76,7 +76,7 @@ test("combat encounter can be started and resolved through the battle controls",
 
 test("market crafting consumes ingredients and adds crafted medicine",async({page})=>{
   const base=fresh("Herbalist Tester");
-  const save={...base,place:"market" as const,inventory:{...base.inventory,herb:2,spiritGrass:1}};
+  const save={...base,place:"market" as const,inventory:{...base.inventory,herb:3,spiritGrass:1}};
   await openWithSave(page,save);
   await page.getByRole("button",{name:/Craft Healing Pill/}).click();
   await expect(page.getByText(/Healing Pill crafted/)).toBeVisible();
