@@ -17,7 +17,7 @@ function Typography({fontWeight,letterSpacing,fontSize,sx,...props}:ComponentPro
 
 const itemNames:Record<Item,string>={herb:"Healing herb",spiritGrass:"Spirit grass",ore:"Iron ore",wood:"Wood",healingPill:"Healing Pill",qiPill:"Qi Pill"};
 const symbols:Record<Place,string>={village:"⌂",forest:"竹",valley:"草",sect:"山",shrine:"月",market:"市"};
-export default function JianghuGame(){const [save,setSave]=useState<Save>(()=>fresh()),[ready,setReady]=useState(false),[view,setView]=useState<View>("world"),[notice,setNotice]=useState("Your journey begins in Willowbank Village."),[rename,setRename]=useState("");
+export default function JianghuGame(){const [save,setSave]=useState<Save>(()=>fresh()),[ready,setReady]=useState(false),[view,setView]=useState<View>("world"),[notice,setNotice]=useState("Your journey begins in Willowbank Village."),[rename,setRename]=useState("");const importInput=useRef<HTMLInputElement>(null);
 /* eslint-disable react-hooks/set-state-in-effect */
 useEffect(()=>{const old=restore(localStorage.getItem(SAVE_KEY));if(old)setSave(old);setReady(true);},[]);
 /* eslint-enable react-hooks/set-state-in-effect */
