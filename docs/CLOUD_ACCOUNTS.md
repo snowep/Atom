@@ -43,4 +43,4 @@ The cloud character API is the account-save foundation. Shared campaigns, party 
 
 The server validates party membership, role, turn ownership, action shape, character revision, and campaign state version inside a database transaction. Successful actions are recorded in the campaign history and rotate turn ownership. Presence heartbeats expire after thirty seconds. Stale actions receive HTTP 409 and must refresh before continuing.
 
-The campaign owner can assign the next turn or delete the campaign. Players and spectators can leave; the owner must delete the campaign or transfer ownership before leaving. Spectators cannot submit gameplay actions.
+The campaign owner can assign the next turn or delete the campaign. Players and spectators can leave. The owner cannot leave an active campaign; ownership transfer is not implemented yet. Spectators cannot submit gameplay actions.
