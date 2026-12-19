@@ -119,6 +119,65 @@ n.journal=[{id:"arrival",day:1,title:"A New Journey",text:`You arrive in Willowb
 return {save:n,message:`Character created: ${n.name}.`,ok:true};
 }
 export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:14,cosmetics:s.cosmetics??["outfit-wanderer","hair-topknot"],equippedCosmetics:{outfit:"outfit-wanderer",hairstyle:"hair-topknot",accessory:"accessory-travel-mask",weapon:"weapon-ironwood",...s.equippedCosmetics},unlockedTitles:s.unlockedTitles??["wanderer"],titleId:s.titleId??"wanderer",emotes:s.emotes??["bow","meditate","salute"],territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
+export const cosmeticCatalog:Record<CosmeticId,{name:string;slot:CosmeticSlot;cost:number;description:string}> = {
+  "outfit-wanderer":{name:"Road-Worn Traveler",slot:"outfit",cost:0,description:"A practical layered outfit for long roads."},
+  "outfit-azure":{name:"Azure Outer-Court Robes",slot:"outfit",cost:120,description:"Deep blue robes edged with restrained silver thread."},
+  "outfit-moonlit":{name:"Moonlit Scholar's Robe",slot:"outfit",cost:160,description:"Pale ceremonial layers with a quiet moon motif."},
+  "hair-topknot":{name:"Bound Topknot",slot:"hairstyle",cost:0,description:"A simple tied style for travel and training."},
+  "hair-long":{name:"Long Flowing Hair",slot:"hairstyle",cost:75,description:"Long hair secured with a plain cord."},
+  "hair-braid":{name:"Warrior's Braid",slot:"hairstyle",cost:90,description:"A close braid kept clear of the face."},
+  "accessory-travel-mask":{name:"Travel Mask",slot:"accessory",cost:0,description:"A cloth mask against dust and mountain wind."},
+  "accessory-jade-hairpin":{name:"Jade Hairpin",slot:"accessory",cost:65,description:"A small jade ornament with no martial effect."},
+  "accessory-fox-charm":{name:"Foxfire Charm",slot:"accessory",cost:85,description:"A carved charm tied to the belt."},
+  "weapon-ironwood":{name:"Ironwood Finish",slot:"weapon",cost:100,description:"A dark lacquer finish for the equipped weapon."},
+  "weapon-jade-inlay":{name:"Jade Inlay",slot:"weapon",cost:140,description:"A jade accent set into the weapon's fittings."},
+  "weapon-moonsteel":{name:"Moonsteel Sheath",slot:"weapon",cost:180,description:"A pale steel finish for the weapon's visible fittings."},
+};
+export const titleCatalog:Record<TitleId,{name:string;cost:number;description:string}> = {
+  wanderer:{name:"Wandering Disciple",cost:0,description:"A traveler with no fixed allegiance."},
+  "willow-guardian":{name:"Willowbank Guardian",cost:80,description:"A title earned in the lower riverlands."},
+  "azure-disciple":{name:"Azure Court Disciple",cost:100,description:"A title associated with the mountain sect."},
+  "moon-scholar":{name:"Moon Shrine Scholar",cost:120,description:"A student of forgotten inscriptions."},
+  "river-warden":{name:"River Road Warden",cost:140,description:"A protector of the river crossing."},
+};
+export const emoteCatalog:Record<EmoteId,{name:string;description:string}> = {
+  bow:{name:"Bow",description:"Offer a respectful greeting."},
+  meditate:{name:"Meditate",description:"Settle your breath and focus."},
+  salute:{name:"Martial salute",description:"A formal salute between practitioners."},
+  cheer:{name:"Cheer",description:"Celebrate a shared victory."},
+  laugh:{name:"Laugh",description:"Share a moment of levity."},
+};
+export function purchaseCosmetic(s:Save,id:CosmeticId){
+  if(s.place!=="market")return {save:s,message:"Visit South Gate Market to browse wardrobe goods.",ok:false};
+  if(s.cosmetics.includes(id))return {save:s,message:"You already own this cosmetic.",ok:false};
+  const item=cosmeticCatalog[id];
+  if(s.coins<item.cost)return {save:s,message:"Not enough coins for this cosmetic.",ok:false};
+  const n=structuredClone(s);n.coins-=item.cost;n.cosmetics.push(id);
+  return {save:record(n,"Cosmetic acquired",item.name+" added to your wardrobe. No combat statistics changed."),message:item.name+" acquired.",ok:true};
+}
+export function equipCosmetic(s:Save,id:CosmeticId){
+  if(!s.cosmetics.includes(id))return {save:s,message:"You do not own this cosmetic.",ok:false};
+  const item=cosmeticCatalog[id],n={...s,equippedCosmetics:{...s.equippedCosmetics,[item.slot]:id}};
+  return {save:record(n,"Appearance changed",item.name+" equipped."),message:item.name+" equipped.",ok:true};
+}
+export function purchaseTitle(s:Save,id:TitleId){
+  if(s.place!=="market")return {save:s,message:"Visit South Gate Market to browse titles.",ok:false};
+  if(s.unlockedTitles.includes(id))return {save:s,message:"You already own this title.",ok:false};
+  const title=titleCatalog[id];
+  if(s.coins<title.cost)return {save:s,message:"Not enough coins for this title.",ok:false};
+  const n=structuredClone(s);n.coins-=title.cost;n.unlockedTitles.push(id);
+  return {save:record(n,"Title acquired",title.name+" unlocked."),message:title.name+" unlocked.",ok:true};
+}
+export function equipTitle(s:Save,id:TitleId){
+  if(!s.unlockedTitles.includes(id))return {save:s,message:"That title is not unlocked.",ok:false};
+  const n={...s,titleId:id};
+  return {save:record(n,"Title changed","You now use the title "+titleCatalog[id].name+"."),message:"Title equipped: "+titleCatalog[id].name+".",ok:true};
+}
+export function useEmote(s:Save,id:EmoteId){
+  if(!s.emotes.includes(id))return {save:s,message:"That emote is not unlocked.",ok:false};
+  return {save:record(s,"Emote",titleCatalog[s.titleId].name+" · "+emoteCatalog[id].name),message:emoteCatalog[id].name+".",ok:true};
+}
+
 function record(s:Save,title:string,text:string):Save{return {...s,journal:[...s.journal,{id:`${s.day}-${s.journal.length}-${s.seed}`,day:s.day,title,text}].slice(-200)};}
 export function worldPhase(hour:number):WorldPhase{return hour>=5&&hour<11?"morning":hour>=11&&hour<17?"afternoon":hour>=17&&hour<21?"evening":"night";}
 type NpcDefinition={name:string;role:string;faction:FactionId;home:Place;personality:string;schedule:Record<WorldPhase,Place|null>;afterFlag?:{flag:string;schedule:Record<WorldPhase,Place|null>}};
