@@ -31,7 +31,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000. The GitHub updater checks the currently checked-out branch after 15 seconds and every 60 seconds thereafter. It temporarily stashes tracked and untracked local changes, fast-forward pulls the current branch, then reapplies the changes. If reapplication conflicts, the stash is retained for manual recovery. Diverged Git history is never overwritten. The in-app version badge shows the package version and current Git revision; a snackbar offers a reload when a new revision is detected. Use `pnpm dev:next` to run Next.js without the updater.
+Open http://localhost:3000. The updater checks the currently checked-out branch after 15 seconds and every 60 seconds thereafter. It never pulls automatically. Use **Check updates** to check immediately; when a newer revision is found, a snackbar and **Review update** button open its changelog. Choose **Update now** to apply exactly the revision shown, or **Later** to keep playing. Before an approved update, tracked and untracked local changes are stashed and then restored. If restoration conflicts, the stash is retained for recovery. Use `pnpm dev:next` to run Next.js without the updater.
 
 ## Checks
 
