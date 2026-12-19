@@ -15,14 +15,15 @@ export default function Providers({ children }: { children: ReactNode }) {
     },
     shape: { borderRadius: 14 },
     typography: {
-      fontFamily: 'Arial, Helvetica, sans-serif',
+      fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       h1: { fontWeight: 700, letterSpacing: "-0.055em" },
       h2: { fontWeight: 650, letterSpacing: "-0.04em" },
       h3: { fontWeight: 650, letterSpacing: "-0.035em" },
       button: { textTransform: "none", fontWeight: 650 },
     },
     components: {
-      MuiButton: { styleOverrides: { root: { borderRadius: 10, minHeight: 42 } } },
+      MuiCssBaseline: { styleOverrides: { body: { background: "radial-gradient(ellipse at 74% 8%, rgba(94, 118, 148, 0.12), transparent 34rem), #090b10" } } },
+      MuiButton: { styleOverrides: { root: { borderRadius: 10, minHeight: 42, boxShadow: "none" } } },
       MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
     },
   }), []);
