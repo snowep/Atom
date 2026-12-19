@@ -166,7 +166,7 @@ test("v13 saves migrate to v14 with a safe default wardrobe and identity",()=>{
   delete legacy.emotes;
   const restored=restore(JSON.stringify(legacy));
   assert.equal(restored?.version,14);
-  assert.deepEqual(restored?.cosmetics,["outfit-wanderer","hair-topknot"]);
+  assert.deepEqual(restored?.cosmetics,["outfit-wanderer","hair-topknot","accessory-travel-mask","weapon-ironwood"]);
   assert.equal(restored?.equippedCosmetics.outfit,"outfit-wanderer");
   assert.deepEqual(restored?.unlockedTitles,["wanderer"]);
   assert.equal(restored?.titleId,"wanderer");
