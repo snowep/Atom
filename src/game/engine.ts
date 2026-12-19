@@ -204,7 +204,7 @@ export function parseSave(raw: string): GameSave | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const candidate = value as {
+    type SaveCandidate = {
       version?: number;
       resources?: Partial<GameSave["resources"]>;
       structures?: Partial<GameSave["structures"]>;
@@ -212,6 +212,7 @@ export function parseSave(raw: string): GameSave | null {
       lastSavedAt?: number;
       totalPlaySeconds?: number;
     };
+    const candidate = value as SaveCandidate;
     if ((candidate.version !== 1 && candidate.version !== 2) || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
     const initial = createInitialSave();
     const resources = { ...initial.resources, ...candidate.resources, helium: candidate.version === 1 ? 0 : candidate.resources.helium };
