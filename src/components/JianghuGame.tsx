@@ -23,7 +23,7 @@ export default function JianghuGame(){const [save,setSave]=useState<Save>(()=>fr
 useEffect(()=>{const raw=localStorage.getItem(SAVE_KEY);if(raw!==null){const old=restore(raw);if(old)setSave(old);else{setCorruptRaw(raw);setRecovering(true);}}else setCreating(true);setReady(true);},[]);
 /* eslint-enable react-hooks/set-state-in-effect */
 useEffect(()=>{if(ready&&!creating&&!recovering)localStorage.setItem(SAVE_KEY,JSON.stringify(save));},[ready,creating,recovering,save]);
-const derived=deriveStats(save),loc=places[save.place],active=stories.filter(s=>save.progress[s.id]),available=stories.filter(s=>!save.completed.includes(s.id)&&!save.progress[s.id]);
+const derived=deriveStats(save),loc=places[save.place],lastWorldEvent=save.worldEvents[save.worldEvents.length-1],active=stories.filter(s=>save.progress[s.id]),available=stories.filter(s=>!save.completed.includes(s.id)&&!save.progress[s.id]);
 const run=(r:{save:Save;message:string})=>{setSave(r.save);setNotice(r.message);};
 const reset=()=>{if(confirm("Erase this browser's local journey and create a new character?")){localStorage.removeItem(SAVE_KEY);setDraftName("");setDraftOrigin("wandering-orphan");setDraftPath("balanced-sword");setDraftAttributes({strength:1,agility:1,constitution:1,perception:1,spirit:1,charisma:1});setCreating(true);setRecovering(false);setCorruptRaw("");setView("world");setNotice("Create your new character.");}};
 if(!ready)return <Box sx={{minHeight:"100dvh",display:"grid",placeItems:"center"}}>Restoring your journey…</Box>;
