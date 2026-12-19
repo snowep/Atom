@@ -9,9 +9,9 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await page.getByRole("button",{name:"Train martial basics"}).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
-  await page.getByRole("tab",{name:"Stories"}).click();
+  await page.getByRole("button",{name:"Stories"}).click();
   await expect(page.getByRole("heading",{name:"Stories of the Jianghu"})).toBeVisible();
-  await page.getByRole("tab",{name:"Chronicle"}).click();
+  await page.getByRole("button",{name:"Chronicle"}).click();
   await expect(page.getByRole("heading",{name:"Chronicle"})).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
@@ -24,8 +24,8 @@ test("initial render and primary tabs do not emit hydration errors",async({page}
   await page.goto("/");
   await page.getByLabel("Character name").fill("Hydration Tester");
   await page.getByRole("button",{name:"Begin your journey"}).click();
-  await page.getByRole("tab",{name:"Stories"}).click();
-  await page.getByRole("tab",{name:"Chronicle"}).click();
+  await page.getByRole("button",{name:"Stories"}).click();
+  await page.getByRole("button",{name:"Chronicle"}).click();
   expect(errors).toEqual([]);
 });
 test("legacy browser save migrates without losing the character",async({page})=>{
