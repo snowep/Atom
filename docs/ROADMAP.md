@@ -26,9 +26,9 @@ Run `pnpm db:migrate` to initialize or apply local database migrations. The data
 ### M0 — Local playable prototype (in progress)
 
 - [x] Jianghu game replaces the old cosmic evolution prototype.
-- [x] Six connected locations and free exploration.
+- [x] Ten connected locations and free exploration.
 - [x] Local character save, persistence, and Chronicle.
-- [x] Three authored branching stories.
+- [x] Six authored branching stories with prerequisite-gated arcs.
 - [x] Gathering, cultivation, training, rest, and basic progression.
 - [x] Deterministic D20 attribute checks.
 - [x] Turn-based combat with attack, guard, retreat, and rewards.
@@ -85,9 +85,9 @@ Already implemented:
 - [x] Local SQLite persistence with versioned snapshots, checksums, migration backups, and browser/JSON recovery.
 - [x] Seven named NPCs with deterministic time/location schedules, persistent needs, relationship state, memory flags, and faction standing.
 - [x] Faction identities, alliances, rivalries, standing, territory pressure, stability, contested regions, deterministic control shifts, and story/combat consequences.
-- [ ] Repeatable gathering, cultivation, crafting, trade, exploration, and social encounters.
-- [ ] More authored stories with branching prerequisites and persistent consequences.
-- [ ] Larger world map with connected regions and discoverable locations.
+- [x] Repeatable gathering, cultivation, crafting, trade, exploration, and social encounters.
+- [x] More authored stories with branching prerequisites and persistent consequences.
+- [x] Expanded ten-location world map with connected regions and discoverable locations.
 
 ### M3 — Shared-world multiplayer
 
@@ -126,6 +126,7 @@ Already implemented:
 - Scheduled NPCs and social simulation (PR #26) are merged into `main`.
 - Local SQLite persistence (PR #27) is merged into `main`.
 - Faction rivalries and territory pressure (PR #28) are merged into `main`.
+- M2 story and world expansion (PR #30) is included in this change.
 - Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
 - World clock and deterministic location events (PR #25) are merged into `main`.
 - Scheduled NPCs and social simulation (PR #26) are merged into `main`.
