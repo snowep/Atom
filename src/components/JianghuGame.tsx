@@ -8,6 +8,7 @@ import AccountMenu from "@/components/AccountMenu";
 import CloudSaveButton from "@/components/CloudSaveButton";
 import CampaignPanel from "@/components/CampaignPanel";
 import LocationIllustration from "@/components/LocationIllustration";
+import CharacterPortrait from "@/components/CharacterPortrait";
 type View="world"|"map"|"stories"|"quests"|"people"|"chronicle"|"wardrobe";
 type ResponsiveValue = string | Record<string, string>;
 function Box({textAlign,sx,...props}:ComponentProps<typeof MuiBox>&{textAlign?:string}) {
@@ -54,6 +55,7 @@ return <Box sx={{minHeight:"100dvh",pb:8,backgroundColor:"background.default"}}>
 {view==="chronicle"&&<Stack spacing={1.5}><Typography variant="h5" fontWeight={750}>Your Chronicle</Typography><Typography variant="body2" color="text.secondary">A local record of decisions, discoveries, and progress.</Typography>{save.journal.slice().reverse().map((e,i)=><Stack key={e.id+i} direction="row" spacing={2} sx={{py:1.5,borderBottom:1,borderColor:"divider"}}><Chip size="small" label={`D${e.day}`} variant="outlined"/><Box><Typography fontWeight={700}>{e.title}</Typography><Typography variant="body2" color="text.secondary">{e.text}</Typography></Box></Stack>)}</Stack>}
 {view==="wardrobe"&&<Stack spacing={2.5}>
   <Box><Typography variant="h5" fontWeight={750}>Wardrobe & identity</Typography><Typography variant="body2" color="text.secondary" sx={{mt:.5}}>Shape your presence in the Jianghu. Appearance and titles never change combat statistics.</Typography></Box>
+  <CharacterPortrait save={save}/>
   <Paper variant="outlined" sx={{p:2.5}}>
     <Typography variant="h6" fontWeight={750}>Public identity</Typography>
     <Typography variant="body2" color="text.secondary" sx={{mt:.5}}>Current title: {titleCatalog[save.titleId].name}</Typography>
