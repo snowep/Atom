@@ -30,7 +30,7 @@ function ResourceTile({ id, amount, rate, unlocked }: {
       p: 2.25, minWidth: 0, borderColor: "divider", bgcolor: "rgba(17,21,29,.76)",
       opacity: unlocked ? 1 : 0.48,
     }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+      <Stack direction="row" spacing={1} style={{ alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: ".12em" }}>{info.name}</Typography>
         <Typography variant="caption" color="text.secondary">{info.symbol}</Typography>
       </Stack>
@@ -115,8 +115,8 @@ export default function AtomGame() {
   return (
     <Box sx={{ minHeight: "100dvh", pb: 8 }}>
       <Container maxWidth="xl" sx={{ pt: { xs: 2.5, md: 4 } }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 4 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
+        <Stack direction="row" sx={{ mb: 4 }} style={{ alignItems: "center", justifyContent: "space-between" }}>
+          <Stack direction="row" spacing={1.5} style={{ alignItems: "center" }}>
             <Box sx={{ width: 34, height: 34, border: "1px solid rgba(199,243,107,.45)", borderRadius: 2, display: "grid", placeItems: "center", color: "primary.main" }}>
               <AutoAwesomeOutlinedIcon fontSize="small" />
             </Box>
@@ -125,7 +125,7 @@ export default function AtomGame() {
               <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: ".08em" }}>THE OBSERVER PROJECT</Typography>
             </Box>
           </Stack>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} style={{ alignItems: "center" }}>
             <Chip size="small" variant="outlined" label="LOCAL SAVE" sx={{ borderColor: "divider", color: "text.secondary", letterSpacing: ".08em" }} />
             <Button color="inherit" size="small" onClick={reset} sx={{ color: "text.secondary" }}>Reset</Button>
           </Stack>
@@ -141,9 +141,9 @@ export default function AtomGame() {
             background: "radial-gradient(circle, rgba(199,243,107,.12), rgba(103,133,158,.07) 38%, transparent 70%)",
             pointerEvents: "none",
           }} />
-          <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" spacing={3} sx={{ position: "relative" }}>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={3} sx={{ position: "relative" }} style={{ justifyContent: "space-between" }}>
             <Box sx={{ maxWidth: 650 }}>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+              <Stack direction="row" spacing={1} sx={{ mb: 2 }} style={{ alignItems: "center" }}>
                 <PublicOutlinedIcon sx={{ color: "primary.main", fontSize: 18 }} />
                 <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".16em" }}>COSMIC ORIGIN / 00:00:00</Typography>
               </Stack>
@@ -154,14 +154,14 @@ export default function AtomGame() {
                 You are the Observer, born with the universe. Watch the first reserve gather. Evolution waits for your decision.
               </Typography>
             </Box>
-            <Stack justifyContent="flex-end" alignItems={{ xs: "flex-start", md: "flex-end" }} spacing={1}>
+            <Stack spacing={1} style={{ justifyContent: "flex-end" }} sx={{ alignItems: { xs: "flex-start", md: "flex-end" } }}>
               <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: ".12em" }}>CURRENT EPOCH</Typography>
               <Typography variant="h5" sx={{ fontWeight: 700 }}>{currentEra}</Typography>
               <Typography variant="caption" color="text.secondary">Observed time · {formatDuration(elapsed)}</Typography>
             </Stack>
           </Stack>
           <Box sx={{ mt: 4, height: 1, bgcolor: "rgba(188,202,220,.12)" }} />
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 2 }}>
+          <Stack direction="row" sx={{ mt: 2 }} style={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="caption" color="text.secondary">UNIVERSE DEVELOPMENT</Typography>
             <Typography variant="caption" color="text.secondary">{has("first-atoms") ? "2 / 2 milestones" : has("first-particles") ? "1 / 2 milestones" : "0 / 2 milestones"}</Typography>
           </Stack>
@@ -183,9 +183,9 @@ export default function AtomGame() {
         {view === "universe" && (
           <Stack spacing={3}>
             <Box>
-              <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
+              <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} style={{ alignItems: "center" }}>
                 <BoltOutlinedIcon color="primary" fontSize="small" />
-                <Typography variant="h6" fontWeight={700}>Resource field</Typography>
+                <Typography variant="h6" style={{ fontWeight: 700 }}>Resource field</Typography>
               </Stack>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: 1.5 }}>
                 {resourceOrder.map((id) => (
@@ -201,10 +201,10 @@ export default function AtomGame() {
                   A stable background flow gathers energy continuously. Build quantum fields to increase its rate. Basic accumulation continues while you are offline.
                 </Typography>
                 <Divider sx={{ my: 2.5 }} />
-                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                <Stack direction="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
                   <Box>
                     <Typography variant="body2" color="text.secondary">Current output</Typography>
-                    <Typography variant="h4" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>{formatAmount(rates.energy)} <Typography component="span" color="text.secondary" variant="body2">energy / sec</Typography></Typography>
+                    <Typography variant="h4" style={{ fontWeight: 700 }} sx={{ fontVariantNumeric: "tabular-nums" }}>{formatAmount(rates.energy)} <Typography component="span" color="text.secondary" variant="body2">energy / sec</Typography></Typography>
                   </Box>
                   <Chip label={`${save.structures.quantumField} fields`} variant="outlined" />
                 </Stack>
@@ -215,14 +215,14 @@ export default function AtomGame() {
                 <Typography color="text.secondary" variant="body2" sx={{ mt: 1, lineHeight: 1.7 }}>
                   Time passes. Resources accumulate. The universe will not enter a new era until you authorize the next discovery.
                 </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2.5 }}>
+                <Stack direction="row" spacing={1} sx={{ mt: 2.5 }} style={{ alignItems: "center" }}>
                   <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "primary.main", boxShadow: "0 0 12px rgba(199,243,107,.4)" }} />
                   <Typography variant="caption" color="text.secondary">Observation active</Typography>
                 </Stack>
               </Paper>
             </Box>
             <Box>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>Cosmic infrastructure</Typography>
+              <Typography variant="h6" style={{ fontWeight: 700 }} sx={{ mb: 1.5 }}>Cosmic infrastructure</Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" }, gap: 1.5 }}>
                 {structures.map((id) => {
                   const item = STRUCTURES[id];
@@ -232,15 +232,15 @@ export default function AtomGame() {
                   const affordable = canAfford(save.resources, costs);
                   return (
                     <Paper key={id} variant="outlined" sx={{ p: 2.25, borderColor: "divider", bgcolor: "rgba(17,21,29,.76)", opacity: locked ? .52 : 1 }}>
-                      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
+                      <Stack direction="row" spacing={1} style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
                         <Box>
-                          <Typography fontWeight={700}>{item.name}</Typography>
+                          <Typography style={{ fontWeight: 700 }}>{item.name}</Typography>
                           <Typography variant="caption" color="text.secondary">{owned} owned</Typography>
                         </Box>
                         <Chip size="small" label={locked ? "Locked" : "Structure"} variant="outlined" />
                       </Stack>
                       <Typography variant="body2" color="text.secondary" sx={{ minHeight: 44, mt: 1.5, lineHeight: 1.6 }}>{item.description}</Typography>
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5, mb: 1.25 }}>
+                      <Typography variant="caption" color="text.secondary" style={{ display: "block" }} sx={{ mt: 1.5, mb: 1.25 }}>
                         Cost: {costs.map((cost) => `${formatAmount(cost.amount)} ${RESOURCE_INFO[cost.resource].name}`).join(" · ")}
                       </Typography>
                       <Button fullWidth variant={affordable && !locked ? "contained" : "outlined"} disabled={!affordable || locked} onClick={() => buy(id)}>
@@ -257,7 +257,7 @@ export default function AtomGame() {
         {view === "evolution" && (
           <Stack spacing={2}>
             <Box sx={{ mb: 1 }}>
-              <Typography variant="h4" fontWeight={700}>Evolution milestones</Typography>
+              <Typography variant="h4" style={{ fontWeight: 700 }}>Evolution milestones</Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>Discoveries are deliberate actions. Resources accumulate, but the timeline only advances when you choose to proceed.</Typography>
             </Box>
             {MILESTONES.map((milestone, index) => {
@@ -266,22 +266,22 @@ export default function AtomGame() {
               const affordable = canAfford(save.resources, milestone.costs);
               return (
                 <Paper key={milestone.id} variant="outlined" sx={{ p: { xs: 2.25, md: 3 }, borderColor: unlocked ? "rgba(199,243,107,.35)" : "divider", bgcolor: "rgba(17,21,29,.76)" }}>
-                  <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2} style={{ justifyContent: "space-between" }}>
                     <Box sx={{ flex: 1 }}>
-                      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+                      <Stack direction="row" spacing={1} sx={{ mb: 1 }} style={{ alignItems: "center" }}>
                         <Chip size="small" label={milestone.era} variant="outlined" />
                         {unlocked && <Chip size="small" color="success" label="Discovered" />}
                       </Stack>
-                      <Typography variant="h5" fontWeight={700}>{milestone.title}</Typography>
+                      <Typography variant="h5" style={{ fontWeight: 700 }}>{milestone.title}</Typography>
                       <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 650, lineHeight: 1.7 }}>{milestone.description}</Typography>
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>Unlocks: {milestone.unlocks}</Typography>
+                      <Typography variant="caption" color="text.secondary" style={{ display: "block" }} sx={{ mt: 1.5 }}>Unlocks: {milestone.unlocks}</Typography>
                     </Box>
-                    <Stack sx={{ minWidth: { sm: 210 } }} justifyContent="center" spacing={1}>
+                    <Stack sx={{ minWidth: { sm: 210 } }} spacing={1} style={{ justifyContent: "center" }}>
                       <Typography variant="caption" color="text.secondary">REQUIRED RESOURCES</Typography>
                       {milestone.costs.map((cost) => (
-                        <Stack key={cost.resource} direction="row" justifyContent="space-between">
+                        <Stack key={cost.resource} direction="row" style={{ justifyContent: "space-between" }}>
                           <Typography variant="body2" color="text.secondary">{RESOURCE_INFO[cost.resource].name}</Typography>
-                          <Typography variant="body2" fontWeight={600}>{formatAmount(save.resources[cost.resource])} / {formatAmount(cost.amount)}</Typography>
+                          <Typography variant="body2" style={{ fontWeight: 600 }}>{formatAmount(save.resources[cost.resource])} / {formatAmount(cost.amount)}</Typography>
                         </Stack>
                       ))}
                       <Button variant="contained" disabled={unlocked || !previousDone || !affordable} onClick={() => research(milestone.id)} sx={{ mt: 1 }}>
@@ -298,17 +298,17 @@ export default function AtomGame() {
         {view === "chronicle" && (
           <Stack spacing={2}>
             <Box sx={{ mb: 1 }}>
-              <Typography variant="h4" fontWeight={700}>Chronicle of the universe</Typography>
+              <Typography variant="h4" style={{ fontWeight: 700 }}>Chronicle of the universe</Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>A growing record of discoveries. Historical and Biblical chapters will be added with source labels and clear distinctions between evidence and interpretation.</Typography>
             </Box>
             <Paper variant="outlined" sx={{ p: 3, borderColor: "divider", bgcolor: "rgba(17,21,29,.76)" }}>
-              <Stack direction="row" spacing={2} alignItems="flex-start">
+              <Stack direction="row" spacing={2} style={{ alignItems: "flex-start" }}>
                 <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "rgba(199,243,107,.1)", color: "primary.main", flexShrink: 0 }}>
                   <AutoAwesomeOutlinedIcon fontSize="small" />
                 </Box>
                 <Box>
                   <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".12em" }}>THE BEGINNING</Typography>
-                  <Typography variant="h6" fontWeight={700}>The universe enters its first age</Typography>
+                  <Typography variant="h6" style={{ fontWeight: 700 }}>The universe enters its first age</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>
                     The Observer awakens with the early universe. Energy is the first resource represented in the simulation. This is a simplified game model, not a complete physical simulation.
                   </Typography>
@@ -317,26 +317,26 @@ export default function AtomGame() {
               </Stack>
               {has("first-particles") && <Divider sx={{ my: 2.5 }} />}
               {has("first-particles") && (
-                <Stack direction="row" spacing={2} alignItems="flex-start">
+                <Stack direction="row" spacing={2} style={{ alignItems: "flex-start" }}>
                   <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "rgba(199,243,107,.1)", color: "primary.main", flexShrink: 0 }}>
                     <ScienceOutlinedIcon fontSize="small" />
                   </Box>
                   <Box>
                     <Typography variant="overline" color="primary.main">PARTICLE EPOCH</Typography>
-                    <Typography variant="h6" fontWeight={700}>The first particles are recorded</Typography>
+                    <Typography variant="h6" style={{ fontWeight: 700 }}>The first particles are recorded</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer authorizes the first particle milestone. Quarks and electrons enter the resource model.</Typography>
                   </Box>
                 </Stack>
               )}
               {has("first-atoms") && <Divider sx={{ my: 2.5 }} />}
               {has("first-atoms") && (
-                <Stack direction="row" spacing={2} alignItems="flex-start">
+                <Stack direction="row" spacing={2} style={{ alignItems: "flex-start" }}>
                   <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "rgba(199,243,107,.1)", color: "primary.main", flexShrink: 0 }}>
                     <PublicOutlinedIcon fontSize="small" />
                   </Box>
                   <Box>
                     <Typography variant="overline" color="primary.main">ATOMIC EPOCH</Typography>
-                    <Typography variant="h6" fontWeight={700}>Hydrogen becomes available</Typography>
+                    <Typography variant="h6" style={{ fontWeight: 700 }}>Hydrogen becomes available</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Atomic synthesis is unlocked as a simplified progression system. Later chapters will expand the scientific and historical record.</Typography>
                   </Box>
                 </Stack>
@@ -347,7 +347,7 @@ export default function AtomGame() {
         )}
 
         <Divider sx={{ mt: 5, mb: 2 }} />
-        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} style={{ justifyContent: "space-between" }}>
           <Typography variant="caption" color="text.secondary">ATOM / A UNIVERSE UNDER OBSERVATION</Typography>
           <Typography variant="caption" color="text.secondary">Progress saves locally · Offline accumulation capped at 7 days</Typography>
         </Stack>
