@@ -56,6 +56,12 @@ test("mobile tabletop navigation and portrait stay within the viewport",async({p
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   }
   await expect(page.getByRole("img",{name:"Portrait of Mobile Tester, Wandering Disciple"})).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  for(const [tab,heading] of views){
+    await page.getByRole("tab",{name:tab}).click();
+    await expect(page.getByRole("heading",{name:heading})).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  }
 });
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
