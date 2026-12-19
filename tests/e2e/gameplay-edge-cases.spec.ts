@@ -68,6 +68,10 @@ test("crafting without ingredients fails without changing the saved inventory", 
   await openWithSave(page, save);
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
   await expect(page.getByText("Missing ingredients: 2 herb required.")).toBeVisible();
+  await expect.poll(async () => {
+    const response = await request.get("/api/save");
+    return (await response.json()).save?.name;
+  }).toBe("Crafting Failure Tester");
   const response = await request.get("/api/save");
   const stored = (await response.json()).save;
   expect(stored.inventory.herb).toBe(0);
