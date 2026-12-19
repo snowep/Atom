@@ -30,3 +30,16 @@ test("character studio equips and persists cosmetic-only appearance", async ({ p
   await expect(page.getByText("Quiet Scholar", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Character portrait of Wardrobe Tester" })).toBeVisible();
 });
+
+test("map and character studio remain usable on a mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Mobile Tester");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await page.getByRole("tab", { name: "Map" }).click();
+  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
+  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
+  await page.getByRole("tab", { name: "Character" }).click();
+  await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Character portrait of Mobile Tester" })).toBeVisible();
+});
