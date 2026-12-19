@@ -102,6 +102,7 @@ Already implemented:
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
 - Active implementation branch: `feature/m1-martial-manuals`.
+- Expanded weapon and armor sets (PR #13) are merged into `main`.
 - Expanded equipment sets (PR #13) are merged into `main`.
 - Equipment durability and repair (PR #12) are merged into `main`.
 - Character creation (PR #9), derived stats (PR #10), and skill progression (PR #11) are merged into `main`.
