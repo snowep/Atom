@@ -413,6 +413,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                     <Chip size="small" label={`v${detail.campaign.stateVersion}`} variant="outlined" />
                   </Stack>
                 </Stack>
+                <JianghuArtwork place={detail.campaign.scene} height={108}/>
                 <Paper variant="outlined" sx={{ p: 2 }}>
                   <Stack direction="row" justifyContent="space-between" sx={{ alignItems: "center" }}>
                     <Typography variant="subtitle1" fontWeight={700}>Party members</Typography>
