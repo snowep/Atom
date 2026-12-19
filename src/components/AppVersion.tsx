@@ -15,6 +15,7 @@ export default function AppVersion() {
     try {
       const response = await fetch("/api/version", { cache: "no-store" });
       if (!response.ok) return;
+
       const next = (await response.json()) as BuildInfo;
       const previous = baseline.current;
 
@@ -37,7 +38,10 @@ export default function AppVersion() {
   useEffect(() => {
     void checkVersion();
     const interval = window.setInterval(() => void checkVersion(), 20_000);
-    return (
+    return () => window.clearInterval(interval);
+  }, [checkVersion]);
+
+  return (
     <>
       <Chip
         size="small"
@@ -81,5 +85,4 @@ export default function AppVersion() {
       </Snackbar>
     </>
   );
-}
 }
