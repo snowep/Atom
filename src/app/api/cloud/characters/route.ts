@@ -15,7 +15,7 @@ function stableStringify(value: unknown): string {
     const object = value as Record<string, unknown>;
     return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "null";
 }
 
 function checksum(value: unknown): string {
@@ -23,6 +23,7 @@ function checksum(value: unknown): string {
 }
 
 export async function GET() {
+  if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud account storage is not configured." }, { status: 503 });
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   try {
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   try {
     const body = await request.json() as { save?: unknown };
-    const save = restore(JSON.stringify(body.save));
+    const save = restore(JSON.stringify(body.save ?? null));
     if (!save) return NextResponse.json({ error: "Invalid character save." }, { status: 400 });
     const { db } = getCloudDatabase();
     const id = randomUUID();
