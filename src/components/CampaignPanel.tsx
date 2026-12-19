@@ -146,10 +146,6 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   }, [data?.user?.id, onSaveChange, save]);
 
   useEffect(() => {
-    if (open && data?.user?.id) void refreshLists();
-  }, [open, data?.user?.id, refreshLists]);
-
-  useEffect(() => {
     if (!data?.user?.id) return;
     let active = true;
     const storedId = localStorage.getItem(`jianghu-active-campaign:${data.user.id}`);
@@ -354,7 +350,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
 
   return (
     <>
-      <Button size="small" variant="outlined" onClick={() => setOpen(true)}>Party</Button>
+      <Button size="small" variant="outlined" onClick={() => { setOpen(true); void refreshLists(); }}>Party</Button>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md">
         <DialogTitle sx={{ fontFamily: "Georgia, serif" }}>Shared campaign</DialogTitle>
         <DialogContent dividers>
