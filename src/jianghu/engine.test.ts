@@ -21,7 +21,7 @@ test("martial practice unlocks techniques at defined milestones",()=>{let s=fres
 test("only learned techniques can be equipped",()=>{const s=fresh();assert.equal(equipTechnique(s,"Iron Palm").ok,false);let trained=s;for(let i=0;i<3;i++)trained=action(trained,{type:"train"}).save;assert.equal(equipTechnique(trained,"Iron Palm").save.activeTechnique,"Iron Palm");});
 test("legacy local saves receive new progression defaults",()=>{const s=fresh();const legacy={...s};delete (legacy as Partial<typeof s>).techniques;delete (legacy as Partial<typeof s>).activeTechnique;delete (legacy as Partial<typeof s>).trainingSessions;const restored=restore(JSON.stringify(legacy));assert.deepEqual(restored?.techniques,["Basic Stance"]);assert.equal(restored?.activeTechnique,"Basic Stance");});
 
-import {craftItem,useMedicine} from "./engine";
+import {craftItem,consumeMedicine} from "./engine";
 test("herbal medicine can only be crafted at the market with ingredients",()=>{const s=fresh();assert.equal(craftItem(s,"healingPill").ok,false);const market={...s,place:"market" as const};const crafted=craftItem(market,"healingPill");assert.equal(crafted.save.inventory.herb,0);assert.equal(crafted.save.inventory.healingPill,1);});
-test("medicine restores resources and consumes one item",()=>{const s=fresh();s.inventory.healingPill=1;s.health=50;const healed=useMedicine(s,"healingPill");assert.equal(healed.save.health,85);assert.equal(healed.save.inventory.healingPill,0);});
-test("Qi pills restore Qi but cannot exceed the cap",()=>{const s=fresh();s.inventory.qiPill=1;s.qi=90;const used=useMedicine(s,"qiPill");assert.equal(used.save.qi,100);assert.equal(used.save.inventory.qiPill,0);});
+test("medicine restores resources and consumes one item",()=>{const s=fresh();s.inventory.healingPill=1;s.health=50;const healed=consumeMedicine(s,"healingPill");assert.equal(healed.save.health,85);assert.equal(healed.save.inventory.healingPill,0);});
+test("Qi pills restore Qi but cannot exceed the cap",()=>{const s=fresh();s.inventory.qiPill=1;s.qi=90;const used=consumeMedicine(s,"qiPill");assert.equal(used.save.qi,100);assert.equal(used.save.inventory.qiPill,0);});
