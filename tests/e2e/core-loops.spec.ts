@@ -20,7 +20,7 @@ test("claiming a quest reward unlocks its follow-up quest",async({page})=>{
   await expect(page.getByText("Prepare Village Medicine",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Accept quest"}).first()).toBeEnabled();
   await page.getByRole("button",{name:"Accept quest"}).first().click();
-  await expect(page.getByText("Prepare Village Medicine")).toBeVisible();
+  await expect(page.getByText("Prepare Village Medicine",{exact:true})).toBeVisible();
 });
 
 test("crafting medicine advances the active herbalist quest",async({page})=>{
