@@ -1,4 +1,4 @@
-import { action as applyGameAction, begin, decide, places } from "@/jianghu/engine";
+import { action as applyGameAction, begin, combatTurn, decide, enemyCatalog, places, startCombat } from "@/jianghu/engine";
 import type { Item, Place, Save } from "@/jianghu/engine";
 
 export type CampaignAction =
@@ -6,7 +6,9 @@ export type CampaignAction =
   | { type: "gather"; item: Item }
   | { type: "cultivate" | "train" | "rest" }
   | { type: "begin-story"; storyId: string }
-  | { type: "story-choice"; storyId: string; choiceId: string };
+  | { type: "story-choice"; storyId: string; choiceId: string }
+  | { type: "start-combat"; enemy: string }
+  | { type: "combat-turn"; move: "attack" | "guard" | "flee" };
 
 export function parseCampaignAction(value: unknown): CampaignAction | null {
   if (!value || typeof value !== "object" || !("type" in value)) return null;
@@ -33,6 +35,14 @@ export function parseCampaignAction(value: unknown): CampaignAction | null {
     case "story-choice":
       return typeof input.storyId === "string" && input.storyId.length <= 80 && typeof input.choiceId === "string" && input.choiceId.length <= 80
         ? { type: "story-choice", storyId: input.storyId, choiceId: input.choiceId }
+        : null;
+    case "start-combat":
+      return typeof input.enemy === "string" && Object.hasOwn(enemyCatalog, input.enemy)
+        ? { type: "start-combat", enemy: input.enemy }
+        : null;
+    case "combat-turn":
+      return input.move === "attack" || input.move === "guard" || input.move === "flee"
+        ? { type: "combat-turn", move: input.move }
         : null;
     default:
       return null;
@@ -102,6 +112,10 @@ export function runCampaignAction(save: Save, action: CampaignAction) {
       return begin(save, action.storyId);
     case "story-choice":
       return decide(save, action.storyId, action.choiceId);
+    case "start-combat":
+      return startCombat(save, action.enemy);
+    case "combat-turn":
+      return combatTurn(save, action.move);
   }
 }
 
