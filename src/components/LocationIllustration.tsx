@@ -26,10 +26,10 @@ function Landmark({ kind }: { kind: (typeof scenes)[Place]["landmark"] }) {
   return <g fill="none" stroke="#9eaa7d" strokeWidth="5"><path d="M110 320V180q0-100 100-100t100 100v140M890 320V170q0-110 110-110t110 110v150" /><path d="M155 180q55-65 110 0m670 0q65-70 130 0" /><path d="M450 320V220q0-75 75-75t75 75v100" stroke="#c1ad7c" /></g>;
 }
 
-export default function LocationIllustration({ place }: { place: Place }) {
+export default function LocationIllustration({ place, compact = false }: { place: Place; compact?: boolean }) {
   const scene = scenes[place];
   return (
-    <Paper variant="outlined" sx={{ position: "relative", height: { xs: 164, sm: 204, md: 232 }, mb: 2.5, overflow: "hidden", borderColor: "rgba(194,161,107,.3)", bgcolor: scene.sky }}>
+    <Paper variant="outlined" sx={{ position: "relative", height: compact ? { xs: 116, sm: 136, md: 148 } : { xs: 164, sm: 204, md: 232 }, mb: compact ? 1.5 : 2.5, overflow: "hidden", borderColor: "rgba(194,161,107,.3)", bgcolor: scene.sky }}>
       <Box component="svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Illustrated scene of ${scene.title}`} sx={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
         <rect width="1200" height="320" fill={scene.sky} />
         <circle cx="920" cy="68" r="32" fill="#c9b98d" opacity=".78" />
@@ -39,9 +39,9 @@ export default function LocationIllustration({ place }: { place: Place }) {
         <Landmark kind={scene.landmark} />
         <path d="M0 318H1200" stroke="#c4a875" strokeOpacity=".45" strokeWidth="2" />
       </Box>
-      <Box sx={{ position: "absolute", inset: "auto 0 0", px: { xs: 2, sm: 2.5 }, py: 1.8, background: "linear-gradient(0deg, rgba(20,17,14,.96), rgba(20,17,14,.72) 72%, transparent)" }}>
+      <Box sx={{ position: "absolute", inset: "auto 0 0", px: { xs: 2, sm: 2.5 }, py: compact ? 1 : 1.8, background: "linear-gradient(0deg, rgba(20,17,14,.96), rgba(20,17,14,.72) 72%, transparent)" }}>
         <Typography variant="overline" sx={{ color: "#d2b77f", letterSpacing: ".2em" }}>FIELD NOTES · {scene.subtitle}</Typography>
-        <Typography variant="h5" sx={{ color: "#f1e6d2", fontFamily: "Georgia, serif", fontWeight: 700 }}>{scene.title}</Typography>
+        <Typography variant={compact ? "h6" : "h5"} sx={{ color: "#f1e6d2", fontFamily: "Georgia, serif", fontWeight: 700 }}>{scene.title}</Typography>
       </Box>
     </Paper>
   );
