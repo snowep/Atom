@@ -118,7 +118,7 @@ n.origin=input.origin;n.martialPath=input.martialPath;if(input.martialPath==="ir
 n.journal=[{id:"arrival",day:1,title:"A New Journey",text:`You arrive in Willowbank Village as a ${origin.name.toLowerCase()} following the ${path.name} path.`}];
 return {save:n,message:`Character created: ${n.name}.`,ok:true};
 }
-export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:14,cosmetics:s.cosmetics??["outfit-wanderer","hair-topknot","accessory-travel-mask","weapon-ironwood"],equippedCosmetics:{outfit:"outfit-wanderer",hairstyle:"hair-topknot",accessory:"accessory-travel-mask",weapon:"weapon-ironwood",...s.equippedCosmetics},unlockedTitles:s.unlockedTitles??["wanderer"],titleId:s.titleId??"wanderer",emotes:s.emotes??["bow","meditate","salute"],territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
+export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:14,...restoreCosmeticState(s),territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
 export const cosmeticCatalog:Record<CosmeticId,{name:string;slot:CosmeticSlot;cost:number;description:string}> = {
   "outfit-wanderer":{name:"Road-Worn Traveler",slot:"outfit",cost:0,description:"A practical layered outfit for long roads."},
   "outfit-azure":{name:"Azure Outer-Court Robes",slot:"outfit",cost:120,description:"Deep blue robes edged with restrained silver thread."},
@@ -178,6 +178,22 @@ export function useEmote(s:Save,id:EmoteId){
   return {save:record(s,"Emote",titleCatalog[s.titleId].name+" · "+emoteCatalog[id].name),message:emoteCatalog[id].name+".",ok:true};
 }
 
+type CosmeticSaveFields = Pick<Save,"cosmetics"|"equippedCosmetics"|"unlockedTitles"|"titleId"|"emotes">;
+function restoreCosmeticState(s:Partial<CosmeticSaveFields>):CosmeticSaveFields{
+  const defaults:CosmeticSaveFields["equippedCosmetics"]={outfit:"outfit-wanderer",hairstyle:"hair-topknot",accessory:"accessory-travel-mask",weapon:"weapon-ironwood"};
+  const fallback:CosmeticId[]=["outfit-wanderer","hair-topknot","accessory-travel-mask","weapon-ironwood"];
+  const cosmetics=Array.isArray(s.cosmetics)?s.cosmetics.filter((id):id is CosmeticId=>typeof id==="string"&&Object.hasOwn(cosmeticCatalog,id)):fallback;
+  const equipped={...defaults,...(s.equippedCosmetics??{})};
+  for(const slot of Object.keys(defaults) as CosmeticSlot[]){
+    const id=equipped[slot];
+    if(!cosmetics.includes(id)||cosmeticCatalog[id]?.slot!==slot)equipped[slot]=defaults[slot];
+  }
+  const unlockedTitles=Array.isArray(s.unlockedTitles)?s.unlockedTitles.filter((id):id is TitleId=>typeof id==="string"&&Object.hasOwn(titleCatalog,id)):["wanderer"];
+  if(!unlockedTitles.includes("wanderer"))unlockedTitles.unshift("wanderer");
+  const titleId=unlockedTitles.includes(s.titleId as TitleId)?s.titleId as TitleId:"wanderer";
+  const emotes=Array.isArray(s.emotes)?s.emotes.filter((id):id is EmoteId=>typeof id==="string"&&Object.hasOwn(emoteCatalog,id)):["bow","meditate","salute"];
+  return {cosmetics,equippedCosmetics:equipped,unlockedTitles,titleId,emotes};
+}
 function record(s:Save,title:string,text:string):Save{return {...s,journal:[...s.journal,{id:`${s.day}-${s.journal.length}-${s.seed}`,day:s.day,title,text}].slice(-200)};}
 export function worldPhase(hour:number):WorldPhase{return hour>=5&&hour<11?"morning":hour>=11&&hour<17?"afternoon":hour>=17&&hour<21?"evening":"night";}
 type NpcDefinition={name:string;role:string;faction:FactionId;home:Place;personality:string;schedule:Record<WorldPhase,Place|null>;afterFlag?:{flag:string;schedule:Record<WorldPhase,Place|null>}};
