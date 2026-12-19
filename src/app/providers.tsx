@@ -2,7 +2,6 @@
 
 import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 import { useMemo, type ReactNode } from "react";
-import AppVersion from "@/components/AppVersion";
 
 export default function Providers({ children }: { children: ReactNode }) {
   const theme = useMemo(
@@ -121,7 +120,6 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <AppVersion />
       {children}
     </ThemeProvider>
   );
