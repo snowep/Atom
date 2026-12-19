@@ -8,3 +8,10 @@ coverage/
 !.env.example
 .DS_Store
 .local/
+
+# Local game database and recoverable SQLite backups
+data/
+*.db
+*.db-shm
+*.db-wal
+*.db.*.bak
