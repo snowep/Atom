@@ -24,11 +24,11 @@ test("character studio equips and persists cosmetic-only appearance", async ({ p
   await page.getByRole("tab", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
   await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
-  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Quiet Scholar", { exact: true }).first().first()).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Character" }).click();
   await expect(page.getByText("Quiet Scholar", { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Character portrait of Wardrobe Tester" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Character portrait of Wardrobe Tester" }).first()).toBeVisible();
 });
 
 test("map and character studio remain usable on a mobile viewport", async ({ page }) => {
