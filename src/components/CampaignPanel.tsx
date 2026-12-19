@@ -22,8 +22,8 @@ import {
   Typography,
 } from "@mui/material";
 import { signIn, useSession } from "next-auth/react";
-import { places, stories } from "@/jianghu/engine";
-import type { Item, Place, Save } from "@/jianghu/engine";
+import { npcsAtLocation, places, questDefinitions, stories } from "@/jianghu/engine";
+import type { Item, Place, QuestId, Save } from "@/jianghu/engine";
 import { mergeCampaignWorld } from "@/lib/campaigns/engine";
 import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
 
@@ -451,6 +451,24 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                           <Button size="small" variant="outlined" disabled={busy} onClick={() => void submitAction({ type: "cultivate" })}>Cultivate</Button>
                           <Button size="small" variant="outlined" disabled={busy} onClick={() => void submitAction({ type: "rest" })}>Rest</Button>
                           {encounterByPlace[save.place] && <Button size="small" color="warning" variant="outlined" disabled={busy} onClick={() => void submitAction({ type: "start-combat", enemy: encounterByPlace[save.place]! })}>Start encounter</Button>}
+                          {npcsAtLocation(save).map((person) => (
+                            <Box key={person.id} sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                              <Button size="small" variant="outlined" disabled={busy} onClick={() => void submitAction({ type: "interact-npc", npc: person.id, interaction: "talk" })}>Talk · {person.name}</Button>
+                              <Button size="small" variant="text" disabled={busy} onClick={() => void submitAction({ type: "interact-npc", npc: person.id, interaction: "rumor" })}>Ask rumor</Button>
+                            </Box>
+                          ))}
+                          {(save.place === "village" || save.place === "market") && Object.entries(questDefinitions).map(([questId, quest]) => {
+                            const id = questId as QuestId;
+                            const state = save.quests[id];
+                            const prerequisiteMet = !quest.prerequisite || save.quests[quest.prerequisite].claimed;
+                            if (!state.accepted && !state.claimed && prerequisiteMet) {
+                              return <Button key={id} size="small" variant="outlined" disabled={busy} onClick={() => void submitAction({ type: "accept-quest", questId: id })}>Accept · {quest.title}</Button>;
+                            }
+                            if (state.accepted && !state.claimed && state.progress >= quest.target) {
+                              return <Button key={id} size="small" variant="contained" disabled={busy} onClick={() => void submitAction({ type: "claim-quest", questId: id })}>Claim · {quest.title}</Button>;
+                            }
+                            return null;
+                          })}
                         </Stack>
                       </>
                     )}
