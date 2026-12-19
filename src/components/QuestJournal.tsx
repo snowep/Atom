@@ -1,6 +1,6 @@
-import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography, type ComponentProps } from "@mui/material";
+"use client";
 
-import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography, type ComponentProps } from "@mui/material";
 import { acceptQuest, claimQuest, questDefinitions, questReward, type QuestId, type Save } from "@/jianghu/engine";
 
 type ResponsiveValue = string | Record<string, string>;
