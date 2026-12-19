@@ -5,8 +5,8 @@ import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogCon
 
 type Build = { version: string; revision: string };
 type Change = { hash: string; subject: string };
-type Update = { available: boolean; currentRevision: string; targetRevision: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
-const empty: Update = { available: false, currentRevision: "unknown", targetRevision: "unknown", changelog: [], checkedAt: "", applying: false };
+type Update = { available: boolean; currentRevision: string; targetRevision: string; targetCommit: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
+const empty: Update = { available: false, currentRevision: "unknown", targetRevision: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false };
 
 export default function AppVersion() {
   const [build, setBuild] = useState<Build | null>(null);
