@@ -63,7 +63,7 @@ export default function CosmicOriginTimeline({ discoveredStars }: { discoveredSt
           const isStars = entry.id === "first-stars";
           return (
             <Stack key={entry.id} direction="row" spacing={2} sx={{ pb: index === entries.length - 1 ? 0 : 2.5 }}>
-              <Stack alignItems="center" sx={{ width: 18, flexShrink: 0 }}>
+              <Stack sx={{ width: 18, flexShrink: 0, alignItems: "center" }}>
                 <Box sx={{
                   width: 10, height: 10, mt: 0.65, borderRadius: "50%",
                   bgcolor: isStars && discoveredStars ? "primary.main" : "rgba(160,176,196,.65)",
