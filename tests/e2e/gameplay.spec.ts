@@ -49,9 +49,13 @@ test("mobile tabletop navigation and portrait stay within the viewport",async({p
   await mapTab.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading",{name:"Jianghu atlas"})).toBeVisible();
-  await page.getByRole("tab",{name:"Wardrobe"}).click();
+  const views=[["World","Explore the Jianghu"],["Stories","Stories of the Jianghu"],["Quests","Quest journal"],["People","People of the Jianghu"],["Chronicle","Your Chronicle"],["Wardrobe","Wardrobe & identity"]] as const;
+  for(const [tab,heading] of views){
+    await page.getByRole("tab",{name:tab}).click();
+    await expect(page.getByRole("heading",{name:heading})).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  }
   await expect(page.getByRole("img",{name:"Portrait of Mobile Tester, Wandering Disciple"})).toBeVisible();
-  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
