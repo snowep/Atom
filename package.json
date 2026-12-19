@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/jianghu/engine.test.ts",
+    "test": "tsx --test src/jianghu/engine.test.ts src/lib/db/repository.test.ts",
     "test:e2e": "playwright test",
-    "dev:next": "next dev"
+    "dev:next": "next dev",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate-db.ts"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -21,7 +23,9 @@
     "@mui/material-nextjs": "^9.0.0",
     "next": "^16.1.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -31,7 +35,9 @@
     "eslint-config-next": "^16.1.0",
     "@playwright/test": "^1.56.1",
     "tsx": "^4.20.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "drizzle-kit": "^0.31.11"
   },
   "packageManager": "pnpm@10.0.0"
 }
