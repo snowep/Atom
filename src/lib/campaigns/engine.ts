@@ -1,4 +1,4 @@
-import { action as applyGameAction, begin, decide } from "@/jianghu/engine";
+import { action as applyGameAction, begin, decide, places } from "@/jianghu/engine";
 import type { Item, Place, Save } from "@/jianghu/engine";
 
 export type CampaignAction =
@@ -7,6 +7,35 @@ export type CampaignAction =
   | { type: "cultivate" | "train" | "rest" }
   | { type: "begin-story"; storyId: string }
   | { type: "story-choice"; storyId: string; choiceId: string };
+
+export function parseCampaignAction(value: unknown): CampaignAction | null {
+  if (!value || typeof value !== "object" || !("type" in value)) return null;
+  const input = value as Record<string, unknown>;
+  switch (input.type) {
+    case "travel":
+      return typeof input.place === "string" && Object.hasOwn(places, input.place)
+        ? { type: "travel", place: input.place as Place }
+        : null;
+    case "gather":
+      return typeof input.item === "string" && ["herb", "spiritGrass", "ore", "wood", "healingPill", "qiPill"].includes(input.item)
+        ? { type: "gather", item: input.item as Item }
+        : null;
+    case "cultivate":
+    case "train":
+    case "rest":
+      return { type: input.type };
+    case "begin-story":
+      return typeof input.storyId === "string" && input.storyId.length <= 80
+        ? { type: "begin-story", storyId: input.storyId }
+        : null;
+    case "story-choice":
+      return typeof input.storyId === "string" && input.storyId.length <= 80 && typeof input.choiceId === "string" && input.choiceId.length <= 80
+        ? { type: "story-choice", storyId: input.storyId, choiceId: input.choiceId }
+        : null;
+    default:
+      return null;
+  }
+}
 
 export type CampaignMemberTurn = {
   userId: string;
