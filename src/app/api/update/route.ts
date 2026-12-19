@@ -1,0 +1,34 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { NextRequest, NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const runtime = "nodejs";
+
+const localDir = join(process.cwd(), ".local");
+const statusPath = join(localDir, "update-status.json");
+const requestPath = join(localDir, "update-request.json");
+type Status = { available: boolean; currentRevision: string; targetRevision: string; changelog: { hash: string; subject: string }[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
+const empty: Status = { available: false, currentRevision: "unknown", targetRevision: "unknown", changelog: [], checkedAt: "", applying: false };
+
+export async function GET() {
+  let status = empty;
+  try { status = JSON.parse(await readFile(statusPath, "utf8")) as Status; } catch { /* Created by updater after first check. */ }
+  return NextResponse.json(status, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
+}
+
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin && new URL(origin).host !== request.headers.get("host")) return NextResponse.json({ error: "Cross-origin update requests are not allowed." }, { status: 403 });
+  let action: unknown;
+  try { ({ action } = await request.json() as { action?: unknown }); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  if (action !== "check" && action !== "apply") return NextResponse.json({ error: "Unsupported update action." }, { status: 400 });
+  let status = empty;
+  try { status = JSON.parse(await readFile(statusPath, "utf8")) as Status; } catch { /* First manual check is allowed. */ }
+  if (status.applying) return NextResponse.json({ error: "An update is already being applied." }, { status: 409 });
+  if (action === "apply" && (!status.available || status.blockedReason)) return NextResponse.json({ error: status.blockedReason ?? "No update is available." }, { status: 409 });
+  await mkdir(localDir, { recursive: true });
+  await writeFile(requestPath, JSON.stringify({ action, requestedAt: new Date().toISOString() }), "utf8");
+  return NextResponse.json({ accepted: true, action }, { status: 202 });
+}
