@@ -118,7 +118,7 @@ test("mine and grove stories accept any qualifying inscription clue",()=>{const 
 test("v12 saves migrate to v13 with all new territories and NPC records",()=>{const old={...fresh(),version:12};delete (old.territories as Partial<typeof old.territories>)["river-town"];delete (old.territories as Partial<typeof old.territories>)["mountain-pass"];delete (old.territories as Partial<typeof old.territories>)["abandoned-mine"];delete (old.territories as Partial<typeof old.territories>)["hidden-grove"];delete (old.npcStates as Partial<typeof old.npcStates>)["caravan-scout"];delete (old.npcStates as Partial<typeof old.npcStates>)["mine-foreman"];delete (old.npcStates as Partial<typeof old.npcStates>)["grove-hermit"];const restored=restore(JSON.stringify(old));assert.equal(restored?.version,14);assert.equal(restored?.territories["river-town"].controller,"merchant-guild");assert.equal(restored?.territories["hidden-grove"].controller,"moon-shrine");assert.equal(restored?.npcStates["caravan-scout"].affinity,0);assert.equal(restored?.npcStates["grove-hermit"].hunger,20);});
 
 
-import { cosmeticCatalog, equipCosmetic, equipTitle, emoteCatalog, purchaseCosmetic, purchaseTitle, titleCatalog, useEmote } from "./engine";
+import { cosmeticCatalog, equipCosmetic, equipTitle, emoteCatalog, purchaseCosmetic, purchaseTitle, playEmote } from "./engine";
 test("wardrobe cosmetics can be purchased and equipped without changing combat stats",()=>{
   const base={...fresh(),place:"market" as const,coins:500};
   const bought=purchaseCosmetic(base,"outfit-azure");
@@ -152,7 +152,7 @@ test("titles can be unlocked and equipped independently of progression stats",()
 });
 test("available emotes create Chronicle entries without advancing world time",()=>{
   const base=fresh();
-  const used=useEmote(base,"bow");
+  const used=playEmote(base,"bow");
   assert.equal(used.ok,true);
   assert.equal(used.save.day,base.day);
   assert.equal(used.save.hour,base.hour);
