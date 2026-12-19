@@ -20,13 +20,22 @@ function ConfiguredCloudSaveButton({ save }: { save: Save }) {
 
   useEffect(() => {
     if (!data?.user?.id) return;
-    try {
-      const raw = localStorage.getItem(`jianghu-cloud-character:${data.user.id}`);
-      if (raw) setRemote(JSON.parse(raw) as RemoteReference);
-    } catch {
-      setRemote(null);
-    }
-  }, [data?.user?.id]);
+    let active = true;
+    void fetch("/api/cloud/characters", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return await response.json() as { characters: Array<{ id: string; name: string; revision: number }> };
+      })
+      .then((result) => {
+        if (!active || !result) return;
+        const existing = result.characters.find((character) => character.name === save.name);
+        if (existing) setRemote({ id: existing.id, revision: existing.revision });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [data?.user?.id, save.name]);
 
   if (!data?.user) return null;
 
@@ -52,7 +61,6 @@ function ConfiguredCloudSaveButton({ save }: { save: Save }) {
       }
       const next = { id: result.id, revision: result.revision };
       setRemote(next);
-      localStorage.setItem(`jianghu-cloud-character:${data.user.id}`, JSON.stringify(next));
       setMessage("Cloud save synchronized.");
     } catch {
       setMessage("Cloud service unavailable. Your local save is unchanged.");
