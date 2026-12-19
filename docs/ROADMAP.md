@@ -52,7 +52,7 @@
 - [x] Expanded weapon and armor sets with distinct combat properties and mastery skills.
 - [x] Skill-gated martial manuals, technique requirements, weapon compatibility, and technique loadouts.
 - [x] Bleeding, poison, crippled, and exposed conditions with deterministic duration, damage, and combat penalties.
-- [ ] Quest chains, prerequisites, and branching rewards.
+- [x] Three deterministic quest chains with prerequisite gating, activity/story/combat progression, and reward claiming.
 - [ ] Corrupted-save recovery UI and optional local backup/restore.
 - [ ] Expand unit and browser E2E coverage for all core loops.
 
@@ -101,7 +101,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-combat-conditions`.
+- Active implementation branch: `feature/m1-quest-chains`.
+- Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
 - Expanded weapon and armor sets (PR #13) are merged into `main`.
 - Expanded equipment sets (PR #13) are merged into `main`.
