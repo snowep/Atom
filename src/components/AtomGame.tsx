@@ -23,6 +23,28 @@ type View = "universe" | "evolution" | "chronicle";
 
 const resourceOrder: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen", "helium"];
 
+const resourceArtwork: Record<ResourceId, string> = {
+  energy: "/illustrations/cosmic-origin.svg", quarks: "/illustrations/quarks.svg",
+  electrons: "/illustrations/electron.svg", hydrogen: "/illustrations/hydrogen.svg",
+  helium: "/illustrations/helium.svg",
+};
+const structureArtwork: Record<StructureId, string> = {
+  quantumField: "/illustrations/cosmic-origin.svg", particleCondenser: "/illustrations/quarks.svg",
+  stellarNursery: "/illustrations/atom.svg", stellarCore: "/illustrations/stellar-core.svg",
+};
+const milestoneArtwork = [
+  "/illustrations/quarks.svg",
+  "/illustrations/atom.svg",
+  "/illustrations/cosmic-origin.svg",
+  "/illustrations/helium.svg",
+];
+const milestoneTeasers = [
+  "Matter begins to take shape.",
+  "The first stable atoms appear.",
+  "Gravity lights the first stars.",
+  "Stars begin forging helium.",
+];
+
 function ResourceTile({ id, amount, rate, unlocked }: {
   id: ResourceId; amount: number; rate: number; unlocked: boolean;
 }) {
@@ -36,9 +58,10 @@ function ResourceTile({ id, amount, rate, unlocked }: {
         <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: ".12em" }}>{info.name}</Typography>
         <Typography variant="caption" color="text.secondary">{info.symbol}</Typography>
       </Stack>
-      <Typography variant="h4" sx={{ mt: 1, fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>
-        {unlocked ? formatAmount(amount) : "—"}
-      </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 1 }}>
+        <Box component="img" src={resourceArtwork[id]} alt="" sx={{ width: 64, height: 48, objectFit: "contain", borderRadius: 1.5, flexShrink: 0 }} />
+        <Typography variant="h4" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{unlocked ? formatAmount(amount) : "—"}</Typography>
+      </Box>
       <Typography variant="caption" color="text.secondary">
         {unlocked ? `+${formatAmount(rate)}/sec` : "Not discovered"}
       </Typography>
@@ -151,16 +174,17 @@ export default function AtomGame() {
                 <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".16em" }}>COSMIC ORIGIN / 00:00:00</Typography>
               </Stack>
               <Typography variant="h1" sx={{ fontSize: { xs: "2.55rem", md: "4.1rem" }, lineHeight: .98, maxWidth: 600 }}>
-                Before there was matter, there was energy.
+                The universe is yours to observe.
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 2, maxWidth: 520, lineHeight: 1.75 }}>
-                You are the Observer, born with the universe. Watch the first reserve gather. Evolution waits for your decision.
+                The first reserve is forming. Gather energy, establish the first structures, and decide when the next chapter begins.
               </Typography>
             </Box>
-            <Stack spacing={1} style={{ justifyContent: "flex-end" }} sx={{ alignItems: { xs: "flex-start", md: "flex-end" } }}>
+            <Stack spacing={1} sx={{ width: { xs: "100%", md: 300 }, alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "flex-end" }}>
+              <Box component="img" src="/illustrations/cosmic-origin.svg" alt="Abstract scientific illustration of the early universe" sx={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 2, border: 1, borderColor: "divider" }} />
               <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: ".12em" }}>CURRENT EPOCH</Typography>
               <Typography variant="h5" sx={{ fontWeight: 700 }}>{currentEra}</Typography>
-              <Typography variant="caption" color="text.secondary">Observed time · {formatDuration(elapsed)}</Typography>
+              <Typography variant="caption" color="text.secondary">Elapsed observation · {formatDuration(elapsed)}</Typography>
             </Stack>
           </Stack>
           <Box sx={{ mt: 4, height: 1, bgcolor: "rgba(188,202,220,.12)" }} />
@@ -199,9 +223,9 @@ export default function AtomGame() {
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.15fr .85fr" }, gap: 2 }}>
               <Paper variant="outlined" sx={{ p: { xs: 2.25, md: 3 }, borderColor: "divider", bgcolor: "rgba(17,21,29,.76)" }}>
                 <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: ".13em" }}>PASSIVE PRODUCTION</Typography>
-                <Typography variant="h5" sx={{ mt: .5, mb: 1 }}>Energy collection</Typography>
+                <Typography variant="h5" sx={{ mt: .5, mb: 1 }}>Build the first energy field</Typography>
                 <Typography color="text.secondary" variant="body2" sx={{ lineHeight: 1.7, maxWidth: 520 }}>
-                  A stable background flow gathers energy continuously. Build quantum fields to increase its rate. After the first stars, stellar fusion cores consume hydrogen to produce helium and release energy.
+                  Energy accumulates while you observe. Expand the field with quantum structures, then convert gathered resources into new forms of matter.
                 </Typography>
                 <Divider sx={{ my: 2.5 }} />
                 <Stack direction="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -242,6 +266,7 @@ export default function AtomGame() {
                         </Box>
                         <Chip size="small" label={locked ? "Locked" : "Structure"} variant="outlined" />
                       </Stack>
+                      <Box component="img" src={structureArtwork[id]} alt="" sx={{ display: "block", width: "100%", height: 112, objectFit: "cover", borderRadius: 1.5, mt: 1.5, border: 1, borderColor: "divider" }} />
                       <Typography variant="body2" color="text.secondary" sx={{ minHeight: 44, mt: 1.5, lineHeight: 1.6 }}>{item.description}</Typography>
                       <Typography variant="caption" color="text.secondary" style={{ display: "block" }} sx={{ mt: 1.5, mb: 1.25 }}>
                         Cost: {costs.map((cost) => `${formatAmount(cost.amount)} ${RESOURCE_INFO[cost.resource].name}`).join(" · ")}
@@ -260,8 +285,8 @@ export default function AtomGame() {
         {view === "evolution" && (
           <Stack spacing={2}>
             <Box sx={{ mb: 1 }}>
-              <Typography variant="h4" style={{ fontWeight: 700 }}>Evolution milestones</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>Discoveries are deliberate actions. Resources accumulate, but the timeline only advances when you choose to proceed.</Typography>
+              <Typography variant="h4" style={{ fontWeight: 700 }}>Choose the next discovery</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>Each discovery opens new resources and structures. Gather what is required, then authorize the transition.</Typography>
             </Box>
             {MILESTONES.map((milestone, index) => {
               const unlocked = has(milestone.id);
@@ -275,9 +300,15 @@ export default function AtomGame() {
                         <Chip size="small" label={milestone.era} variant="outlined" />
                         {unlocked && <Chip size="small" color="success" label="Discovered" />}
                       </Stack>
-                      <Typography variant="h5" style={{ fontWeight: 700 }}>{milestone.title}</Typography>
-                      <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 650, lineHeight: 1.7 }}>{milestone.description}</Typography>
-                      <Typography variant="caption" color="text.secondary" style={{ display: "block" }} sx={{ mt: 1.5 }}>Unlocks: {milestone.unlocks}</Typography>
+                      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" } }}>
+                        <Box component="img" src={milestoneArtwork[index]} alt="" sx={{ width: { xs: "100%", sm: 124 }, height: { xs: 112, sm: 92 }, objectFit: "cover", borderRadius: 1.5, border: 1, borderColor: "divider" }} />
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="h5" style={{ fontWeight: 700 }}>{milestone.title}</Typography>
+    
+                        </Box>
+                      </Stack>
+                      <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 650, lineHeight: 1.7 }}>{milestoneTeasers[index]}</Typography>
+
                     </Box>
                     <Stack sx={{ minWidth: { sm: 210 } }} spacing={1} style={{ justifyContent: "center" }}>
                       <Typography variant="caption" color="text.secondary">REQUIRED RESOURCES</Typography>
@@ -302,8 +333,8 @@ export default function AtomGame() {
           <Stack spacing={2}>
             <CosmicOriginTimeline discoveredStars={has("first-stars")} />
             <Box sx={{ mb: 1 }}>
-              <Typography variant="h4" style={{ fontWeight: 700 }}>Chronicle of the universe</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>A growing record of discoveries. Historical and Biblical chapters will be added with source labels and clear distinctions between evidence and interpretation.</Typography>
+              <Typography variant="h4" style={{ fontWeight: 700 }}>The universe, so far</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>A record of the moments you have brought into focus. Each entry marks a change in what the universe can become.</Typography>
             </Box>
             <Paper variant="outlined" sx={{ p: 3, borderColor: "divider", bgcolor: "rgba(17,21,29,.76)" }}>
               <Stack direction="row" spacing={2} style={{ alignItems: "flex-start" }}>
@@ -312,9 +343,9 @@ export default function AtomGame() {
                 </Box>
                 <Box>
                   <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".12em" }}>THE BEGINNING</Typography>
-                  <Typography variant="h6" style={{ fontWeight: 700 }}>The universe enters its first age</Typography>
+                  <Typography variant="h6" style={{ fontWeight: 700 }}>First light of the simulation</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>
-                    The Observer awakens with the early universe. Energy is the first resource represented in the simulation. This is a simplified game model, not a complete physical simulation.
+                    Energy is your first reserve. Let it gather, then choose what comes next.
                   </Typography>
                   <Chip size="small" label="Scientific model · simplified" variant="outlined" sx={{ mt: 1.5 }} />
                 </Box>
@@ -328,7 +359,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">PARTICLE EPOCH</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>The first particles are recorded</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer authorizes the first particle milestone. Quarks and electrons enter the resource model.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Your first discovery brings quarks and electrons into play.</Typography>
                   </Box>
                 </Stack>
               )}
@@ -341,7 +372,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">ATOMIC EPOCH</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>Hydrogen becomes available</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Atomic synthesis is unlocked as a simplified progression system. Later chapters will expand the scientific and historical record.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Hydrogen becomes available. A new path toward stars opens.</Typography>
                   </Box>
                 </Stack>
               )}
@@ -354,7 +385,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">STELLAR NUCLEOSYNTHESIS</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>Helium is recorded in the Chronicle</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer confirms the first stellar helium production. The game abstracts the proton-proton chain into a four-hydrogen-to-one-helium resource conversion.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Your stellar cores now convert hydrogen into helium and release energy.</Typography>
                   </Box>
                 </Stack>
               )}
