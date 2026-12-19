@@ -38,6 +38,12 @@ const milestoneArtwork = [
   "/illustrations/cosmic-origin.svg",
   "/illustrations/helium.svg",
 ];
+const milestoneTeasers = [
+  "Matter begins to take shape.",
+  "The first stable atoms appear.",
+  "Gravity lights the first stars.",
+  "Stars begin forging helium.",
+];
 
 function ResourceTile({ id, amount, rate, unlocked }: {
   id: ResourceId; amount: number; rate: number; unlocked: boolean;
@@ -301,8 +307,8 @@ export default function AtomGame() {
     
                         </Box>
                       </Stack>
-                      <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 650, lineHeight: 1.7 }}>{milestone.description}</Typography>
-                      <Typography variant="caption" color="text.secondary" style={{ display: "block" }} sx={{ mt: 1.5 }}>Unlocks: {milestone.unlocks}</Typography>
+                      <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 650, lineHeight: 1.7 }}>{milestoneTeasers[index]}</Typography>
+
                     </Box>
                     <Stack sx={{ minWidth: { sm: 210 } }} spacing={1} style={{ justifyContent: "center" }}>
                       <Typography variant="caption" color="text.secondary">REQUIRED RESOURCES</Typography>
@@ -339,7 +345,7 @@ export default function AtomGame() {
                   <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".12em" }}>THE BEGINNING</Typography>
                   <Typography variant="h6" style={{ fontWeight: 700 }}>First light of the simulation</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>
-                    The Observer awakens with the early universe. Energy is the first resource represented in the simulation. This is a simplified game model, not a complete physical simulation.
+                    Energy is your first reserve. Let it gather, then choose what comes next.
                   </Typography>
                   <Chip size="small" label="Scientific model · simplified" variant="outlined" sx={{ mt: 1.5 }} />
                 </Box>
@@ -353,7 +359,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">PARTICLE EPOCH</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>The first particles are recorded</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer authorizes the first particle milestone. Quarks and electrons enter the resource model.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Your first discovery brings quarks and electrons into play.</Typography>
                   </Box>
                 </Stack>
               )}
@@ -366,7 +372,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">ATOMIC EPOCH</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>Hydrogen becomes available</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Atomic synthesis is unlocked as a simplified progression system. Later chapters will expand the scientific and historical record.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Hydrogen becomes available. A new path toward stars opens.</Typography>
                   </Box>
                 </Stack>
               )}
@@ -379,7 +385,7 @@ export default function AtomGame() {
                   <Box>
                     <Typography variant="overline" color="primary.main">STELLAR NUCLEOSYNTHESIS</Typography>
                     <Typography variant="h6" style={{ fontWeight: 700 }}>Helium is recorded in the Chronicle</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>The Observer confirms the first stellar helium production. The game abstracts the proton-proton chain into a four-hydrogen-to-one-helium resource conversion.</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .75, lineHeight: 1.7 }}>Your stellar cores now convert hydrogen into helium and release energy.</Typography>
                   </Box>
                 </Stack>
               )}
