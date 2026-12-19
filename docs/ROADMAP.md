@@ -31,7 +31,7 @@
 - [ ] Item durability and expanded equipment sets.
 - Martial arts manuals, techniques, skill requirements, and technique loadouts.
 - [x] Multiple enemy archetypes with distinct combat profiles and encounter rewards.
-- [ ] Conditions, status effects, and expanded combat states.
+- [x] Bleeding status effect with duration, damage ticks, persistence, and UI indicator.\n- [ ] Additional conditions and expanded combat states.
 - Quest board, quest chains, objective tracking, and reward claiming.
 - [x] Versioned local saves with v1-to-v2 migration and regression tests.
 - [x] Browser-local save export and validated JSON import.
