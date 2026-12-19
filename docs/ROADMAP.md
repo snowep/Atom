@@ -50,7 +50,7 @@
 - [x] Derived health, stamina, Qi, combat modifiers, and check modifiers from attributes.
 - [x] Equipment durability, broken-item stat loss, and market repairs.
 - [x] Expanded weapon and armor sets with distinct combat properties and mastery skills.
-- [ ] Martial arts manuals, technique requirements, and loadouts.
+- [x] Skill-gated martial manuals, technique requirements, weapon compatibility, and technique loadouts.
 - [ ] Additional conditions and expanded combat states.
 - [ ] Quest chains, prerequisites, and branching rewards.
 - [ ] Corrupted-save recovery UI and optional local backup/restore.
@@ -101,7 +101,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-expanded-equipment`.
+- Active implementation branch: `feature/m1-martial-manuals`.
+- Expanded equipment sets (PR #13) are merged into `main`.
 - Equipment durability and repair (PR #12) are merged into `main`.
 - Character creation (PR #9), derived stats (PR #10), and skill progression (PR #11) are merged into `main`.
 - Character creation (PR #9) and attribute-derived stats (PR #10) are merged into `main`.
