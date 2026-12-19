@@ -77,7 +77,7 @@ Already implemented:
 
 - [x] World clock with day/hour/minute progression and deterministic location events keyed by location, day, and time phase.
 - [x] Seven named NPCs with deterministic time/location schedules, persistent needs, relationship state, memory flags, and faction standing.
-- [ ] Sect and faction reputation, rivalries, territory pressure, and world-state consequences.
+- [x] Faction identities, alliances, rivalries, standing, territory pressure, stability, contested regions, deterministic control shifts, and story/combat consequences.
 - [ ] Repeatable gathering, cultivation, crafting, trade, exploration, and social encounters.
 - [ ] More authored stories with branching prerequisites and persistent consequences.
 - [ ] Larger world map with connected regions and discoverable locations.
@@ -112,9 +112,13 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m1-browser-e2e-mainline`.
+- Active implementation branch: `feature/m2-faction-territory`.
 - Save recovery (PR #18) is merged into `main`.
-- Manual update approval and changelog review are in progress.
+- Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
+- World clock and deterministic location events (PR #25) are merged into `main`.
+- Scheduled NPCs and social simulation (PR #26) are merged into `main`.
+- Local SQLite persistence is under review in PR #27.
+- Manual update approval and changelog review (PR #20) are merged into `main`.
 - Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.
 - Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
