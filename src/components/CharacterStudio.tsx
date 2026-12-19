@@ -1,6 +1,7 @@
 "use client";
 
-import { Alert, Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography, type ComponentProps } from "@mui/material";
+import type { ComponentProps } from "react";
+import { Alert, Avatar, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 
 type ResponsiveValue = string | Record<string, string>;
