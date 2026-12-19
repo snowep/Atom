@@ -4,6 +4,11 @@ import { Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
 
+const labels: Record<Place, string> = {
+  village: "Willowbank", forest: "Bamboo Forest", valley: "Herb Valley", sect: "Azure Sect", shrine: "Moon Shrine",
+  market: "South Market", "river-town": "River Town", "mountain-pass": "Cloudbreak Pass", "abandoned-mine": "Iron Mine", "hidden-grove": "Stillwater Grove",
+};
+
 const positions: Record<Place, { x: number; y: number }> = {
   village: { x: 18, y: 58 }, forest: { x: 39, y: 43 }, valley: { x: 58, y: 24 }, sect: { x: 72, y: 49 },
   shrine: { x: 50, y: 72 }, market: { x: 34, y: 78 }, "river-town": { x: 82, y: 78 },
@@ -31,7 +36,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             const reachable = places[save.place].links.includes(id);
             const position = positions[id];
             return (
-              <Button key={id} aria-label={`Travel to ${places[id].name}`} disabled={disabled || active || !reachable} onClick={() => onTravel(id)} variant={active ? "contained" : "outlined"} sx={{ position: "absolute", left: `${position.x}%`, top: `${position.y}%`, transform: "translate(-50%,-50%)", minWidth: 0, px: { xs: .8, sm: 1.25 }, py: .7, borderRadius: 1.5, whiteSpace: "nowrap", fontSize: { xs: 9, sm: 11 }, lineHeight: 1.2, bgcolor: active ? "primary.main" : "rgba(24,27,23,.88)", color: active ? "#21170d" : "#e8d8b7", borderColor: active ? "primary.main" : "rgba(224,205,164,.55)", "&.Mui-disabled": { color: active ? "#21170d" : "rgba(232,216,183,.38)", borderColor: "rgba(224,205,164,.18)" } }}>{places[id].name}</Button>
+              <Button key={id} aria-label={`Travel to ${places[id].name}`} disabled={disabled || active || !reachable} onClick={() => onTravel(id)} variant={active ? "contained" : "outlined"} sx={{ position: "absolute", left: `${position.x}%`, top: `${position.y}%`, transform: "translate(-50%,-50%)", minWidth: 0, px: { xs: .8, sm: 1.25 }, py: .7, borderRadius: 1.5, whiteSpace: "nowrap", fontSize: { xs: 9, sm: 11 }, lineHeight: 1.2, bgcolor: active ? "primary.main" : "rgba(24,27,23,.88)", color: active ? "#21170d" : "#e8d8b7", borderColor: active ? "primary.main" : "rgba(224,205,164,.55)", "&.Mui-disabled": { color: active ? "#21170d" : "rgba(232,216,183,.38)", borderColor: "rgba(224,205,164,.18)" } }}>{labels[id]}</Button>
             );
           })}
         </Box>
