@@ -306,7 +306,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
 
   const isMyTurn = !!detail && detail.campaign.currentTurnUserId === data?.user?.id && detail.myRole !== "spectator";
   const activeStory = stories.find((story) => save.progress[story.id]);
-  const activeNode = activeStory?.nodes.find((node) => node.id === save.progress[activeStory.id]);
+  const activeNode = activeStory ? activeStory.nodes.find((node) => node.id === save.progress[activeStory.id]) : undefined;
   const availableStories = useMemo(() => stories.filter((story) => {
     if (story.place !== save.place || save.completed.includes(story.id) || save.progress[story.id]) return false;
     if (story.requiresFlags?.some((flag) => !save.flags.includes(flag))) return false;
@@ -366,13 +366,13 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                     <Typography variant="h6" fontWeight={750}>{detail.campaign.name}</Typography>
                     <Typography variant="body2" color="text.secondary">{places[detail.campaign.scene].name} · Day {detail.campaign.world.day} · {detail.campaign.world.hour.toString().padStart(2, "0")}:{detail.campaign.world.minute.toString().padStart(2, "0")}</Typography>
                   </Box>
-                  <Stack direction="row" spacing={1} alignItems="center">
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                     <Chip size="small" label={isMyTurn ? "YOUR TURN" : "WAITING"} color={isMyTurn ? "success" : "default"} />
                     <Chip size="small" label={`v${detail.campaign.stateVersion}`} variant="outlined" />
                   </Stack>
                 </Stack>
                 <Paper variant="outlined" sx={{ p: 2 }}>
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Stack direction="row" justifyContent="space-between" sx={{ alignItems: "center" }}>
                     <Typography variant="subtitle1" fontWeight={700}>Party members</Typography>
                     {detail.myRole === "owner" && <Button size="small" onClick={() => void createInvite()} disabled={busy}>Create invite</Button>}
                   </Stack>
@@ -426,7 +426,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                 {!isMyTurn && <Alert severity="info">Waiting for the current turn owner. Shared actions are validated by the server.</Alert>}
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                   <Button color="inherit" onClick={() => void refreshDetail(activeId)}>Refresh</Button>
-                  <Button color="inherit" onClick={() => void leaveCampaign()}>Leave party</Button>
+                  {detail.myRole !== "owner" && <Button color="inherit" onClick={() => void leaveCampaign()}>Leave party</Button>}
                   {detail.myRole === "owner" && <Button color="error" onClick={() => void deleteCampaign()}>Delete campaign</Button>}
                 </Stack>
               </>
