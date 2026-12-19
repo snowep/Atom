@@ -34,7 +34,8 @@
 - [ ] Conditions, status effects, and expanded combat states.
 - Quest board, quest chains, objective tracking, and reward claiming.
 - [x] Versioned local saves with v1-to-v2 migration and regression tests.
-- [x] Browser-local save export and validated JSON import.\n- [ ] Recovery UI for corrupted saves and cloud backup.
+- [x] Browser-local save export and validated JSON import.
+- [ ] Recovery UI for corrupted saves and cloud backup.
 - Expand unit and browser E2E coverage for all core loops.
 
 ### M2 — Persistent Jianghu simulation
