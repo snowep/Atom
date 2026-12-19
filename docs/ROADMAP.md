@@ -21,7 +21,8 @@
 - [x] Deterministic D20 attribute checks.
 - [x] Turn-based combat with attack, guard, retreat, and rewards.
 - [x] Unlockable martial techniques.
-- [x] Herbal medicine crafting and consumables.\n- [x] Quest board with objective progress and deterministic rewards.
+- [x] Herbal medicine crafting and consumables.
+- [x] Quest board with objective progress and deterministic rewards.
 - [ ] Local browser playtest and balance pass.
 
 ### M1 — Complete deterministic RPG core
