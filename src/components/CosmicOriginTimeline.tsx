@@ -54,7 +54,7 @@ export default function CosmicOriginTimeline({ discoveredStars }: { discoveredSt
         <Typography variant="overline" color="primary.main" sx={{ letterSpacing: ".14em" }}>COSMIC ORIGIN · SCIENTIFIC CHRONOLOGY</Typography>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>From the Big Bang to first light</Typography>
         <Typography color="text.secondary" variant="body2" sx={{ maxWidth: 760, lineHeight: 1.7 }}>
-          Elapsed time is measured from the Big Bang. The dates below describe the best-supported scientific chronology, not the game's idle timer. The first-star date is deliberately expressed as an uncertain range.
+          Elapsed time is measured from the Big Bang. The dates below describe the best-supported scientific chronology, not the game&apos;s idle timer. The first-star date is deliberately expressed as an uncertain range.
         </Typography>
       </Stack>
       <Divider sx={{ my: 2.5 }} />
