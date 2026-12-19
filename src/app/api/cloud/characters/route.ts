@@ -46,6 +46,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud account storage is not configured." }, { status: 503 });
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   try {
