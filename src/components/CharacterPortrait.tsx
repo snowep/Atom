@@ -10,6 +10,7 @@ export default function CharacterPortrait({ save }: { save: Save }) {
   const robe = outfit === "outfit-azure" ? "#405b78" : outfit === "outfit-moonlit" ? "#a9a99d" : "#76513a";
   const trim = outfit === "outfit-moonlit" ? "#d4cda9" : "#c5a36b";
   const hairColor = hair === "hair-long" ? "#211b18" : hair === "hair-braid" ? "#493326" : "#2d241f";
+  const weaponColor = save.equippedCosmetics.weapon === "weapon-jade-inlay" ? "#8da995" : save.equippedCosmetics.weapon === "weapon-moonsteel" ? "#c6c8c2" : "#76543a";
   const background = save.origin === "sect-disciple" ? "#28333a" : save.origin === "village-born" ? "#3a3024" : "#252a2b";
   const stance = save.martialPath === "swift-step" ? "M105 205 72 270 130 278 168 214" : save.martialPath === "iron-body" ? "M90 210 72 280 172 280 150 210" : "M100 210 82 278 160 278 148 210";
   return (
@@ -24,6 +25,7 @@ export default function CharacterPortrait({ save }: { save: Save }) {
           <path d="M86 203q34-30 68 0l22 97H64Z" fill={robe} stroke={trim} strokeWidth="3" />
           <path d="M95 204 120 248 145 204" fill="none" stroke={trim} strokeWidth="3" />
           <path d="M78 220 54 273l20 8 36-52M162 220l24 53-20 8-36-52" fill={robe} stroke={trim} strokeWidth="3" />
+          <path d="M177 223 211 116" stroke={weaponColor} strokeWidth="7" strokeLinecap="round"/><path d="M166 220 188 228" stroke={trim} strokeWidth="7" strokeLinecap="round"/><path d="m211 116-4-18 12 10Z" fill={weaponColor}/>
           <path d="M88 80q-4-52 32-52 38 0 38 53l-9 52H97Z" fill={hairColor} />
           <ellipse cx="120" cy="100" rx="39" ry="48" fill="#b98e6e" stroke="#5e4435" strokeWidth="2" />
           <path d="M82 91q-8-55 39-59 48 3 40 61-16-20-32-23-21 20-47 21Z" fill={hairColor} />
