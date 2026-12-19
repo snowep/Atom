@@ -1,6 +1,6 @@
 import {expect,test} from "@playwright/test";
 test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
-import {fresh} from "../../src/jianghu/engine";
+import {fresh,SAVE_KEY} from "../../src/jianghu/engine";
 test("world travel, training, stories, and chronicle remain usable",async({page})=>{
   await page.goto("/");
   await page.getByLabel("Character name").fill("World Tester");
@@ -17,6 +17,15 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.reload();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await expect(page.getByText("World Tester",{exact:true}).first()).toBeVisible();
+});
+test("wardrobe displays cosmetic identity and emote controls",async({page})=>{
+  const save={...fresh("Wardrobe Tester"),place:"market" as const,coins:500};
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  await page.getByRole("tab",{name:"Wardrobe"}).click();
+  await expect(page.getByRole("heading",{name:"Wardrobe & identity"})).toBeVisible();
+  await expect(page.getByText("Road-Worn Traveler",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Bow"})).toBeVisible();
 });
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
