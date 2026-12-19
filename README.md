@@ -44,3 +44,19 @@ The in-game resource economy is an abstraction. The Chronicle carries the histor
 - NASA, [First Stars: Timeline of the Universe](https://science.nasa.gov/asset/webb/first-stars-timeline-of-the-universe/)
 - ESA, [Cosmic eras](https://www.esa.int/Science_Exploration/Space_Science/Cosmic_eras)
 - ESA, [Planck reveals first stars were born late](https://www.esa.int/Science_Exploration/Space_Science/Planck_reveals_first_stars_were_born_late)
+
+
+## Local GitHub auto-updater
+
+ATOM is designed to run on your Windows PC with `pnpm dev`. The `dev` command starts the Next.js development server and a local Node.js updater in the same terminal.
+
+- The updater checks `origin/main` every 60 seconds, beginning 15 seconds after startup.
+- When GitHub `main` has new commits, it runs `git fetch origin main` followed by `git pull --ff-only origin main`.
+- Next.js development mode detects pulled source changes and recompiles/reloads the app; no hosting provider or deployment is involved.
+- If `package.json` or `pnpm-lock.yaml` changes, the updater runs `pnpm install --no-frozen-lockfile` after the pull.
+- It never pulls while the working tree has uncommitted changes, never force-resets local history, and refuses to update if the checked-out branch is not `main` or local and remote history have diverged.
+- Existing game progress remains in browser local storage and is not modified by Git operations.
+
+Requirements: clone the repository, check out `main`, install Git, Node.js, and pnpm, then run `pnpm install` once and `pnpm dev`. Keep the terminal open while playing. Stop both the updater and dev server with Ctrl+C.
+
+Use `pnpm dev:next` only when you intentionally want to run Next.js without the GitHub updater.
