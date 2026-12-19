@@ -1,11 +1,12 @@
 import {expect,test} from "@playwright/test";
 test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
-import {fresh} from "../../src/jianghu/engine";
+import {fresh,SAVE_KEY} from "../../src/jianghu/engine";
 test("world travel, training, stories, and chronicle remain usable",async({page})=>{
   await page.goto("/");
   await page.getByLabel("Character name").fill("World Tester");
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
+  await expect(page.getByRole("img",{name:"Illustrated scene of Whispering Bamboo"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await page.getByRole("button",{name:"Train martial basics"}).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
@@ -16,6 +17,28 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.reload();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await expect(page.getByText("World Tester",{exact:true}).first()).toBeVisible();
+});
+test("wardrobe displays cosmetic identity and emote controls",async({page})=>{
+  const save={...fresh("Wardrobe Tester"),place:"market" as const,coins:500};
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  await page.getByRole("tab",{name:"Wardrobe"}).click();
+  await expect(page.getByRole("heading",{name:"Wardrobe & identity"})).toBeVisible();
+  await expect(page.getByRole("img",{name:"Portrait of Wardrobe Tester, Wandering Disciple"})).toBeVisible();
+  await expect(page.getByText("Road-Worn Traveler",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Bow"})).toBeVisible();
+});
+test("atlas, quest journal, and social views are reachable",async({page})=>{
+  const save=fresh("Tabletop Tester");
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  await page.getByRole("tab",{name:"Map"}).click();
+  await expect(page.getByRole("heading",{name:"Jianghu atlas"})).toBeVisible();
+  await page.getByRole("tab",{name:"Quests"}).click();
+  await expect(page.getByRole("heading",{name:"Quest journal"})).toBeVisible();
+  await page.getByRole("tab",{name:"People"}).click();
+  await expect(page.getByRole("heading",{name:"People of the Jianghu"})).toBeVisible();
+  await expect(page.getByText("Mei the Herbalist",{exact:true})).toBeVisible();
 });
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
@@ -39,5 +62,5 @@ test("legacy browser save migrates without losing the character",async({page})=>
   await page.evaluate(raw=>localStorage.setItem("jianghu-local-save-v1",raw),JSON.stringify(legacy));
   await page.reload();
   await expect(page.getByText("Legacy Wanderer",{exact:true}).first()).toBeVisible();
-  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jianghu-local-save-v1")||"{}").version)).toBe(13);
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jianghu-local-save-v1")||"{}").version)).toBe(14);
 });

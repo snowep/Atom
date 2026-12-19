@@ -18,7 +18,7 @@
 - [x] Initial tables: `characters`, `character_saves` (versioned snapshots and SHA-256 checksums), and `chronicle_entries`.
 - [x] Enable foreign keys and WAL; create a timestamped backup before pending migrations.
 - [x] Retain browser localStorage and JSON export/import as recovery paths; prefer the newest valid save when restoring.
-- [ ] The future multiplayer service will use a separate server-hosted database. The local SQLite file is never exposed to clients or reused as a shared database.
+- [x] Multiplayer uses a separate server-hosted PostgreSQL database. The local SQLite file is never exposed to clients or reused as a shared database.
 
 Run `pnpm db:migrate` to initialize or apply local database migrations. The database is created automatically when the game first opens.
 ## Milestones
@@ -100,13 +100,32 @@ Already implemented:
 - [x] Safe reconnect, optimistic conflict resolution, and server-side validation for travel, gathering, training, cultivation, rest, NPC interactions, quests, stories, and combat.
 - [x] Solo progression remains supported independently of cloud accounts and shared campaigns.
 
-### M4 — Presentation and player identity
+### M4 — Presentation and player identity (in progress)
 
-- [ ] High-quality location art, character portraits, and story presentation.
-- [ ] Cosmetic outfits, hairstyles, accessories, weapon appearances, emotes, titles, and profile identity.
-- [ ] Wardrobe and appearance preview; cosmetics do not alter combat statistics.
-- [ ] Chronicle, character profile, map, quest journal, and social UI refinements.
-- [ ] Responsive desktop and mobile browser experience.
+**Tabletop presentation**
+- [x] Tavern-inspired dark timber, parchment, and antique-brass visual foundation (PR #23).
+- [x] Original code-generated location illustrations for all ten Jianghu locations.
+- [x] Regional atlas view with connected-route travel controls.
+- [x] Dedicated quest journal with objective progress, prerequisites, and rewards.
+- [x] Dedicated social view with NPC schedules, personalities, relationships, and interaction controls.
+- [x] Generated character portrait with origin, martial-path, and equipped-cosmetic variations.
+- [ ] Illustrated story chapter presentation and scene-specific artwork.
+- [ ] Refine Chronicle presentation and history navigation.
+
+**Player identity and wardrobe**
+- [x] Cosmetic outfits, hairstyles, accessories, and weapon appearance finishes.
+- [x] Cosmetic wardrobe and equip controls.
+- [x] Cosmetic purchases use in-game currency and never change combat statistics.
+- [x] Player titles and title selection.
+- [x] Emote controls for social scenes and future party play.
+- [x] Save schema v14 migration with safe wardrobe defaults.
+- [x] Character appearance preview with a composed portrait and equipped cosmetic layers.
+- [x] Profile titles and outfit/hairstyle identity in shared party rosters.
+
+**Responsive experience**
+- [x] Responsive MUI layout foundation and scrollable game navigation.
+- [ ] Complete desktop/mobile layout acceptance across all game views.
+- [ ] Keyboard, screen-reader, contrast, and reduced-motion audit for M4 screens.
 
 ### M5 — Public beta and sustainable operations
 
@@ -121,34 +140,15 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/m2-faction-territory`.
-- Save recovery (PR #18) is merged into `main`.
-- Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
-- World clock and deterministic location events (PR #25) are merged into `main`.
-- Scheduled NPCs and social simulation (PR #26) are merged into `main`.
-- Local SQLite persistence (PR #27) is merged into `main`.
-- Faction rivalries and territory pressure (PR #28) are merged into `main`.
-- M2 story and world expansion (PR #30) is merged into `main`.
-- Cloud account identity and revisioned character saves (PR #31) are included in this change.
-- Shared campaigns, invitations, party presence, turn ownership, and server-validated actions (PR #32) are included in this change.
-- M2 story and world expansion (PR #30) is included in this change.
-- Tavern-inspired tabletop UI foundation (PR #23) is merged into `main`.
-- World clock and deterministic location events (PR #25) are merged into `main`.
-- Scheduled NPCs and social simulation (PR #26) are merged into `main`.
-- Local SQLite persistence is under review in PR #27.
-- Manual update approval and changelog review (PR #20) are merged into `main`.
-- Quest chains (PR #16) are merged into `main`.
-- Deterministic combat conditions (PR #15) are merged into `main`.
-- Skill-gated martial manuals and techniques (PR #14) are merged into `main`.
-- Expanded weapon and armor sets (PR #13) are merged into `main`.
-- Expanded equipment sets (PR #13) are merged into `main`.
-- Equipment durability and repair (PR #12) are merged into `main`.
-- Character creation (PR #9), derived stats (PR #10), and skill progression (PR #11) are merged into `main`.
-- Character creation (PR #9) and attribute-derived stats (PR #10) are merged into `main`.
-- M1 character creation was merged in PR #9 (`3b0707d`).
-- Open a PR after implementation and automated checks are ready.
-- Merge feature work into `main` only after required CI checks pass; never merge a failing build.
-- M0 remains open until local browser, hydration, balance, and manual updater exit gates are verified on the target PC.
-- Advanced visual customization remains in M4; the M1 creation flow covers name, background, attributes, and martial path.
+- Active implementation branch: `feature/m4-tabletop-presentation`.
+- M0 remains open only for target-PC playtest, full hydration verification, balance, and updater recovery acceptance.
+- M1 deterministic RPG systems and gameplay browser edge-case coverage are merged through PR #29.
+- M2 world clock (PR #25), NPC simulation (PR #26), local SQLite (PR #27), faction/territory simulation (PR #28), and expanded world/stories (PR #30) are merged into `main`.
+- M3 Google account identity and revisioned cloud saves (PR #31) are merged into `main`.
+- M3 shared campaigns and server-authoritative party play are implemented in PR #32; merge is blocked until CI is green.
+- M4 currently adds location illustrations, regional atlas, quest journal, social view, wardrobe, cosmetics, titles, emotes, and v14 save migration.
+- Keep Next.js 16, React 19, and MUI v9; never downgrade dependencies.
+- Merge feature work into `main` only after required CI checks pass.
+- The updater checks GitHub but never pulls without user approval. Local changes are protected and restored around an approved fast-forward update.
 
 Run locally with `pnpm install` and `pnpm dev`. The updater checks the current branch every 60 seconds and when requested from the UI. It never pulls automatically: the player reviews the changelog and explicitly selects Update now. Local changes are stashed and restored around the approved fast-forward update; if restoration conflicts, the stash is retained for recovery.
