@@ -49,11 +49,15 @@ export default function GitHubUpdateNotifier() {
       setCheckFailed(!status.githubCheckAvailable);
       if (status.githubCheckAvailable && status.latestMainSha) {
         const relation = status.mainRelation ?? "unknown";
-        setMainStatus(relation === "identical" ? null : {
-          sha: status.latestMainSha,
-          relation,
-          commitsBehind: status.commitsBehind ?? 0,
-        });
+        setMainStatus(
+          relation === "identical" || relation === "unknown" || status.version === "development"
+            ? null
+            : {
+                sha: status.latestMainSha,
+                relation,
+                commitsBehind: status.commitsBehind ?? 0,
+              },
+        );
       } else {
         setMainStatus(null);
       }
