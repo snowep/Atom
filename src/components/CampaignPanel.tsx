@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   Alert,
   Box,
@@ -17,15 +17,25 @@ import {
   ListItemText,
   MenuItem,
   Paper,
-  Stack,
+  Stack as MuiStack,
   TextField,
-  Typography,
+  Typography as MuiTypography,
 } from "@mui/material";
 import { signIn, useSession } from "next-auth/react";
 import { npcsAtLocation, places, questDefinitions, stories } from "@/jianghu/engine";
 import type { Item, Place, QuestId, Save } from "@/jianghu/engine";
 import { mergeCampaignWorld } from "@/lib/campaigns/engine";
 import type { CampaignAction, CampaignWorld } from "@/lib/campaigns/engine";
+
+type ResponsiveValue = string | Record<string, string>;
+
+function Stack({ justifyContent, alignItems, flexWrap, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue; flexWrap?: string }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}), ...(flexWrap ? { flexWrap } : {}) }} />;
+}
+
+function Typography({ fontWeight, letterSpacing, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number; letterSpacing?: string }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}), ...(letterSpacing ? { letterSpacing } : {}) }} />;
+}
 
 type Props = {
   enabled: boolean;
