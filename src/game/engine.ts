@@ -2,12 +2,16 @@ import type { Cost, GameSave, Milestone, ResourceId, StructureId } from "./types
 
 export const SAVE_KEY = "atom-idle-save-v1";
 export const MAX_OFFLINE_SECONDS = 60 * 60 * 24 * 7;
+const HYDROGEN_PER_HELIUM = 4;
+const ENERGY_PER_HELIUM = 10;
+const HELIUM_PER_CORE_SECOND = 0.04;
 
 export const RESOURCE_INFO: Record<ResourceId, { name: string; symbol: string; description: string }> = {
   energy: { name: "Energy", symbol: "E", description: "The first measurable reserve of the young universe." },
   quarks: { name: "Quarks", symbol: "q", description: "Elementary building blocks used here to model early matter." },
   electrons: { name: "Electrons", symbol: "e⁻", description: "Fundamental particles that will participate in atomic formation." },
   hydrogen: { name: "Hydrogen", symbol: "H", description: "The first and simplest atomic element in this model." },
+  helium: { name: "Helium", symbol: "He", description: "A stellar fusion product. Four hydrogen units are abstracted into one helium unit." },
 };
 
 export const MILESTONES: Milestone[] = [
@@ -33,7 +37,15 @@ export const MILESTONES: Milestone[] = [
     era: "Cosmic dawn",
     description: "After a long, starless interval, gravity gathers primordial hydrogen and helium into dense clouds. The first stars ignite during the universe's first few hundred million years.",
     costs: [{ resource: "energy", amount: 2_500 }, { resource: "hydrogen", amount: 500 }],
-    unlocks: "Stellar light, the first heavy-element factories, and the next cosmic chapter.",
+    unlocks: "Stellar fusion and the first heavy-element factories.",
+  },
+  {
+    id: "first-helium",
+    title: "Stellar Helium",
+    era: "Stellar nucleosynthesis",
+    description: "The Observer records helium produced inside stars. In this simplified model, four hydrogen units are consumed for each helium unit, releasing an abstract energy yield.",
+    costs: [{ resource: "energy", amount: 5_000 }, { resource: "helium", amount: 100 }],
+    unlocks: "The helium record in the Chronicle and the next stage of stellar evolution.",
   },
 ];
 
@@ -60,13 +72,19 @@ export const STRUCTURES: Record<StructureId, {
     baseCost: [{ resource: "energy", amount: 180 }, { resource: "quarks", amount: 35 }, { resource: "electrons", amount: 35 }],
     requirement: "first-atoms",
   },
+  stellarCore: {
+    name: "Stellar Fusion Core",
+    description: "Consumes hydrogen to produce helium and release usable energy. Production stops when hydrogen runs out.",
+    baseCost: [{ resource: "energy", amount: 1_500 }, { resource: "hydrogen", amount: 1_000 }],
+    requirement: "first-stars",
+  },
 };
 
 export function createInitialSave(now = Date.now()): GameSave {
   return {
-    version: 1,
-    resources: { energy: 0, quarks: 0, electrons: 0, hydrogen: 0 },
-    structures: { quantumField: 0, particleCondenser: 0, stellarNursery: 0 },
+    version: 2,
+    resources: { energy: 0, quarks: 0, electrons: 0, hydrogen: 0, helium: 0 },
+    structures: { quantumField: 0, particleCondenser: 0, stellarNursery: 0, stellarCore: 0 },
     unlockedMilestones: [],
     lastSavedAt: now,
     totalPlaySeconds: 0,
@@ -74,21 +92,38 @@ export function createInitialSave(now = Date.now()): GameSave {
 }
 
 export function getRates(save: GameSave): Record<ResourceId, number> {
+  const stellarUnlocked = save.unlockedMilestones.includes("first-stars");
+  const potentialHeliumRate = stellarUnlocked && save.resources.hydrogen > 0
+    ? save.structures.stellarCore * HELIUM_PER_CORE_SECOND
+    : 0;
   return {
-    energy: 1 + save.structures.quantumField * 0.5,
+    energy: 1 + save.structures.quantumField * 0.5 + potentialHeliumRate * ENERGY_PER_HELIUM,
     quarks: save.unlockedMilestones.includes("first-particles") ? save.structures.particleCondenser * 0.25 : 0,
     electrons: save.unlockedMilestones.includes("first-particles") ? save.structures.particleCondenser * 0.25 : 0,
-    hydrogen: save.unlockedMilestones.includes("first-atoms") ? save.structures.stellarNursery * 0.1 : 0,
+    hydrogen: (save.unlockedMilestones.includes("first-atoms") ? save.structures.stellarNursery * 0.1 : 0) - potentialHeliumRate * HYDROGEN_PER_HELIUM,
+    helium: potentialHeliumRate,
   };
 }
 
 export function advanceTime(save: GameSave, elapsedSeconds: number): GameSave {
   const elapsed = Math.max(0, Math.min(elapsedSeconds, MAX_OFFLINE_SECONDS));
-  const rates = getRates(save);
   const resources = { ...save.resources };
-  (Object.keys(rates) as ResourceId[]).forEach((id) => {
-    resources[id] += rates[id] * elapsed;
-  });
+  const rates = getRates(save);
+  const stellarUnlocked = save.unlockedMilestones.includes("first-stars");
+
+  resources.energy += (1 + save.structures.quantumField * 0.5) * elapsed;
+  resources.quarks += rates.quarks * elapsed;
+  resources.electrons += rates.electrons * elapsed;
+  resources.hydrogen += (save.unlockedMilestones.includes("first-atoms") ? save.structures.stellarNursery * 0.1 : 0) * elapsed;
+
+  if (stellarUnlocked && save.structures.stellarCore > 0) {
+    const potentialHelium = save.structures.stellarCore * HELIUM_PER_CORE_SECOND * elapsed;
+    const producedHelium = Math.min(potentialHelium, resources.hydrogen / HYDROGEN_PER_HELIUM);
+    resources.hydrogen -= producedHelium * HYDROGEN_PER_HELIUM;
+    resources.helium += producedHelium;
+    resources.energy += producedHelium * ENERGY_PER_HELIUM;
+  }
+
   return {
     ...save,
     resources,
@@ -169,18 +204,36 @@ export function parseSave(raw: string): GameSave | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const candidate = value as GameSave;
-    if (candidate.version !== 1 || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
+    type SaveCandidate = {
+      version?: number;
+      resources?: Partial<GameSave["resources"]>;
+      structures?: Partial<GameSave["structures"]>;
+      unlockedMilestones?: unknown;
+      lastSavedAt?: number;
+      totalPlaySeconds?: number;
+    };
+    const candidate = value as SaveCandidate;
+    const sourceVersion = Number(candidate.version);
+    if ((sourceVersion !== 1 && sourceVersion !== 2) || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
     const initial = createInitialSave();
-    const resourceIds: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen"];
-    const structureIds: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery"];
+    const resources = { ...initial.resources, ...candidate.resources, helium: sourceVersion === 1 ? 0 : candidate.resources.helium };
+    const structures = { ...initial.structures, ...candidate.structures, stellarCore: sourceVersion === 1 ? 0 : candidate.structures.stellarCore };
+    const resourceIds: ResourceId[] = ["energy", "quarks", "electrons", "hydrogen", "helium"];
+    const structureIds: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery", "stellarCore"];
     for (const id of resourceIds) {
-      if (typeof candidate.resources[id] !== "number" || !Number.isFinite(candidate.resources[id]) || candidate.resources[id] < 0) return null;
+      if (typeof resources[id] !== "number" || !Number.isFinite(resources[id]) || resources[id]! < 0) return null;
     }
     for (const id of structureIds) {
-      if (typeof candidate.structures[id] !== "number" || !Number.isInteger(candidate.structures[id]) || candidate.structures[id] < 0) return null;
+      if (typeof structures[id] !== "number" || !Number.isInteger(structures[id]) || structures[id]! < 0) return null;
     }
-    return { ...initial, ...candidate };
+    return {
+      ...initial,
+      ...candidate,
+      version: 2,
+      resources: resources as GameSave["resources"],
+      structures: structures as GameSave["structures"],
+      unlockedMilestones: candidate.unlockedMilestones.filter((id): id is string => typeof id === "string"),
+    };
   } catch {
     return null;
   }

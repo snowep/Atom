@@ -7,6 +7,7 @@ import {
   getRates,
   getStructureCost,
   MAX_OFFLINE_SECONDS,
+  parseSave,
   purchaseStructure,
   unlockMilestone,
 } from "./engine";
@@ -76,11 +77,10 @@ test("first atoms require the particle milestone and all listed resources", () =
 
 test("affordability checks every resource in a multi-resource cost", () => {
   assert.equal(canAfford(
-    { energy: 100, quarks: 10, electrons: 20, hydrogen: 0 },
+    { energy: 100, quarks: 10, electrons: 20, hydrogen: 0, helium: 0 },
     [{ resource: "energy", amount: 100 }, { resource: "quarks", amount: 11 }],
   ), false);
 });
-
 
 test("first stars require the atomic epoch and the hydrogen reserve", () => {
   const initial = createInitialSave();
@@ -105,4 +105,71 @@ test("idle time never authorizes the first stars automatically", () => {
   save.resources.hydrogen = 10_000;
   const advanced = advanceTime(save, MAX_OFFLINE_SECONDS);
   assert.equal(advanced.unlockedMilestones.includes("first-stars"), false);
+});
+
+test("stellar fusion core consumes four hydrogen per helium and produces energy", () => {
+  const save = createInitialSave();
+  save.unlockedMilestones = ["first-particles", "first-atoms", "first-stars"];
+  save.resources.energy = 10_000;
+  save.resources.hydrogen = 2_000;
+  const built = purchaseStructure(save, "stellarCore");
+  assert.ok(built);
+  const advanced = advanceTime(built, 10);
+  assert.equal(advanced.resources.helium, 0.4);
+  assert.equal(advanced.resources.hydrogen, 998.4);
+  assert.equal(advanced.resources.energy, built.resources.energy + 14);
+});
+
+test("stellar fusion stops at available hydrogen and never creates negative reserves", () => {
+  const save = createInitialSave();
+  save.unlockedMilestones = ["first-particles", "first-atoms", "first-stars"];
+  save.resources.energy = 10_000;
+  save.resources.hydrogen = 1_002;
+  const built = purchaseStructure(save, "stellarCore");
+  assert.ok(built);
+  const advanced = advanceTime(built, 100);
+  assert.equal(advanced.resources.hydrogen, 0);
+  assert.equal(advanced.resources.helium, 0.5);
+  assert.equal(advanced.resources.energy, built.resources.energy + 105);
+  assert.ok(advanced.resources.hydrogen >= 0);
+});
+
+test("helium discovery requires the preceding first-stars milestone and player authorization", () => {
+  const save = createInitialSave();
+  save.unlockedMilestones = ["first-particles", "first-atoms"];
+  save.resources.energy = 10_000;
+  save.resources.helium = 1_000;
+  assert.equal(unlockMilestone(save, "first-helium"), null);
+  save.unlockedMilestones.push("first-stars");
+  const discovered = unlockMilestone(save, "first-helium");
+  assert.ok(discovered);
+  assert.ok(discovered.unlockedMilestones.includes("first-helium"));
+});
+
+test("version 1 saves migrate with zero helium and no stellar cores", () => {
+  const legacy = {
+    version: 1,
+    resources: { energy: 500, quarks: 10, electrons: 10, hydrogen: 5 },
+    structures: { quantumField: 1, particleCondenser: 0, stellarNursery: 0 },
+    unlockedMilestones: ["first-particles"],
+    lastSavedAt: 123,
+    totalPlaySeconds: 45,
+  };
+  const migrated = parseSave(JSON.stringify(legacy));
+  assert.ok(migrated);
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.resources.helium, 0);
+  assert.equal(migrated.structures.stellarCore, 0);
+  assert.equal(migrated.resources.energy, 500);
+});
+
+test("idle time never discovers helium automatically", () => {
+  const save = createInitialSave();
+  save.resources.energy = 10_000;
+  save.resources.hydrogen = 10_000;
+  save.unlockedMilestones = ["first-particles", "first-atoms", "first-stars"];
+  const built = purchaseStructure(save, "stellarCore");
+  assert.ok(built);
+  const advanced = advanceTime(built, 100_000);
+  assert.equal(advanced.unlockedMilestones.includes("first-helium"), false);
 });

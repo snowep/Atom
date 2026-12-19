@@ -1,13 +1,13 @@
-export type ResourceId = "energy" | "quarks" | "electrons" | "hydrogen";
+export type ResourceId = "energy" | "quarks" | "electrons" | "hydrogen" | "helium";
 
 export type ResourceState = Record<ResourceId, number>;
 
-export type StructureId = "quantumField" | "particleCondenser" | "stellarNursery";
+export type StructureId = "quantumField" | "particleCondenser" | "stellarNursery" | "stellarCore";
 
 export type StructureState = Record<StructureId, number>;
 
 export interface GameSave {
-  version: 1;
+  version: 2;
   resources: ResourceState;
   structures: StructureState;
   unlockedMilestones: string[];
