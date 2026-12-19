@@ -11,7 +11,7 @@ function checksum(payload: string): string {
   return createHash("sha256").update(payload).digest("hex");
 }
 
-export function loadLocalSave(): Save | null {
+export function loadLocalSaveRecord(): { save: Save; updatedAt: number } | null {
   const { orm } = getLocalDatabase();
   const [snapshot] = orm
     .select()
@@ -28,7 +28,11 @@ export function loadLocalSave(): Save | null {
 
   const save = restore(snapshot.payload);
   if (!save) throw new Error("Local save payload is invalid or unsupported.");
-  return save;
+  return { save, updatedAt: snapshot.createdAt.getTime() };
+}
+
+export function loadLocalSave(): Save | null {
+  return loadLocalSaveRecord()?.save ?? null;
 }
 
 export function persistLocalSave(save: Save): void {
