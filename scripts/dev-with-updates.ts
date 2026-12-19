@@ -27,8 +27,8 @@ async function checkAndPull() {
 
   try {
     const branch = await git(["branch", "--show-current"]);
-    if (branch !== "main") {
-      log(`Automatic pull paused: current branch is "${branch || "detached HEAD"}", not main.`);
+    if (!branch) {
+      log("Automatic pull paused: HEAD is detached. Check out a local branch to enable updates.");
       return;
     }
 
@@ -39,11 +39,11 @@ async function checkAndPull() {
     }
 
     const previousHead = await git(["rev-parse", "HEAD"]);
-    await git(["fetch", "--quiet", "origin", "main"]);
+    await git(["fetch", "--quiet", "origin", branch]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
 
     if (previousHead === remoteHead) {
-      log(`Already up to date (${previousHead.slice(0, 7)}).`);
+      log(`Already up to date on ${branch} (${previousHead.slice(0, 7)}).`);
       return;
     }
 
@@ -53,12 +53,12 @@ async function checkAndPull() {
     }).then(() => true).catch(() => false);
 
     if (!isFastForward) {
-      log("Local main and GitHub main have diverged. No files were changed; resolve the Git history manually.");
+      log(`Local branch "${branch}" and origin/${branch} have diverged. No files were changed; resolve the Git history manually.`);
       return;
     }
 
-    log(`GitHub main has a newer commit (${remoteHead.slice(0, 7)}). Pulling with --ff-only…`);
-    await git(["pull", "--ff-only", "origin", "main"]);
+    log(`GitHub branch "${branch}" has a newer commit (${remoteHead.slice(0, 7)}). Pulling with --ff-only…`);
+    await git(["pull", "--ff-only", "origin", branch]);
 
     const changedFiles = await git(["diff", "--name-only", previousHead, "HEAD"]);
     const dependencyFilesChanged = changedFiles
@@ -80,7 +80,7 @@ async function checkAndPull() {
       });
     }
 
-    log(`Updated to ${(await git(["rev-parse", "--short", "HEAD"]))}. Next.js dev server will reload changed files automatically.`);
+    log(`Updated ${branch} to ${(await git(["rev-parse", "--short", "HEAD"]))}. Next.js dev server will reload changed files automatically.`);
   } catch (error) {
     log(`Update check failed: ${error instanceof Error ? error.message : String(error)}. Will retry.`);
   } finally {
