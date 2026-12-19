@@ -40,6 +40,19 @@ test("atlas, quest journal, and social views are reachable",async({page})=>{
   await expect(page.getByRole("heading",{name:"People of the Jianghu"})).toBeVisible();
   await expect(page.getByText("Mei the Herbalist",{exact:true})).toBeVisible();
 });
+test("mobile tabletop navigation and portrait stay within the viewport",async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  const save=fresh("Mobile Tester");
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  const mapTab=page.getByRole("tab",{name:"Map"});
+  await mapTab.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading",{name:"Jianghu atlas"})).toBeVisible();
+  await page.getByRole("tab",{name:"Wardrobe"}).click();
+  await expect(page.getByRole("img",{name:"Portrait of Mobile Tester, Wandering Disciple"})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test("initial render and primary tabs do not emit hydration errors",async({page})=>{
   const errors:string[]=[];
   page.on("pageerror",error=>errors.push(error.message));
