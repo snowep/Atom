@@ -50,6 +50,8 @@ export default function AtomGame() {
   const [view, setView] = useState<View>("universe");
   const [offlineGain, setOfflineGain] = useState(0);
 
+  // Restore persisted browser state once after hydration; these state updates intentionally initialize the client game.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const raw = window.localStorage.getItem(SAVE_KEY);
     const stored = raw ? parseSave(raw) : null;
@@ -61,6 +63,7 @@ export default function AtomGame() {
     }
     setReady(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!ready) return;
