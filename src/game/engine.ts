@@ -204,11 +204,13 @@ export function parseSave(raw: string): GameSave | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const candidate = value as Partial<GameSave> & {
+    const candidate = value as {
       version?: number;
       resources?: Partial<GameSave["resources"]>;
       structures?: Partial<GameSave["structures"]>;
       unlockedMilestones?: unknown;
+      lastSavedAt?: number;
+      totalPlaySeconds?: number;
     };
     if ((candidate.version !== 1 && candidate.version !== 2) || !candidate.resources || !candidate.structures || !Array.isArray(candidate.unlockedMilestones)) return null;
     const initial = createInitialSave();
