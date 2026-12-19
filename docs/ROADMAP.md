@@ -53,7 +53,7 @@
 - [x] Attribute allocation bounds and invalid input rejection.
 - [x] Save schema v3 with v1/v2 backward migration.
 - [x] Unit tests for validation, origin modifiers, martial paths, and migration.
-- [ ] Browser E2E coverage for the complete creation flow.
+- [x] Browser E2E coverage for character creation, background/path selection, and persistence.
 
 **Remaining deterministic RPG systems**
 - [x] Seven deterministic skills with XP, increasing level thresholds, level caps, and activity-based progression.
@@ -64,7 +64,8 @@
 - [x] Bleeding, poison, crippled, and exposed conditions with deterministic duration, damage, and combat penalties.
 - [x] Three deterministic quest chains with prerequisite gating, activity/story/combat progression, and reward claiming.
 - [x] Corrupted-save recovery UI with raw backup export, validated backup import, and explicit reset.
-- [ ] Expand unit and browser E2E coverage for all core loops.
+- [x] Add browser E2E coverage for character creation, save persistence, world travel, training, stories, Chronicle, save recovery, and hydration checks.
+- [ ] Expand browser E2E coverage for every combat, quest, crafting, and migration edge case.
 
 Already implemented:
 - [x] Equipment slots, purchasable weapons, and armor properties.
@@ -111,7 +112,8 @@ Already implemented:
 ## Current implementation checkpoint
 
 - Production/playtest branch: `main`. Keep it stable while the user tests locally.
-- Active implementation branch: `feature/manual-update-flow`.
+- Active implementation branch: `feature/m1-browser-e2e-mainline`.
+- Save recovery (PR #18) is merged into `main`.
 - Manual update approval and changelog review are in progress.
 - Quest chains (PR #16) are merged into `main`.
 - Deterministic combat conditions (PR #15) are merged into `main`.

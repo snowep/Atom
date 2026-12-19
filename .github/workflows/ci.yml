@@ -31,5 +31,9 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
+      - name: Browser dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser E2E
+        run: pnpm test:e2e
       - name: Production build
         run: pnpm build
