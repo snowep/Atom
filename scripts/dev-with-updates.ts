@@ -10,7 +10,7 @@ const localDir = join(cwd, ".local");
 const statusPath = join(localDir, "update-status.json");
 const requestPath = join(localDir, "update-request.json");
 type Change = { hash: string; subject: string };
-type Status = { available: boolean; currentRevision: string; targetRevision: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
+type Status = { available: boolean; currentRevision: string; targetRevision: string; targetCommit: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
 let checking = false;
 let applying = false;
 let shuttingDown = false;
@@ -28,7 +28,7 @@ async function writeStatus(status: Status) {
 }
 async function readStatus(): Promise<Status> {
   try { return JSON.parse(await readFile(statusPath, "utf8")) as Status; }
-  catch { return { available: false, currentRevision: "unknown", targetRevision: "unknown", changelog: [], checkedAt: "", applying: false }; }
+  catch { return { available: false, currentRevision: "unknown", targetRevision: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
 }
 async function restoreStash(created: boolean) {
   if (!created) return true;
@@ -53,7 +53,7 @@ async function checkForUpdates() {
     const fastForward = count === 0 || await execFile("git", ["merge-base", "--is-ancestor", "HEAD", target], { cwd, windowsHide: true }).then(() => true).catch(() => false);
     const previous = await readStatus();
     await writeStatus({
-      available: count > 0, currentRevision, targetRevision: target.slice(0, 7), changelog,
+      available: count > 0, currentRevision, targetRevision: target.slice(0, 7), targetCommit: target, changelog,
       checkedAt: new Date().toISOString(), applying: false,
       ...(previous.appliedRevision ? { appliedRevision: previous.appliedRevision } : {}),
       ...(!fastForward ? { blockedReason: "Local and GitHub branches have diverged. Update is blocked to protect local history." } : {}),
@@ -85,10 +85,14 @@ async function applyUpdate() {
     }
     await git(["fetch", "--quiet", "origin", branch]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
+    if (remoteHead !== available.targetCommit) {
+      await writeStatus({ ...available, available: false, targetCommit: "", changelog: [], applying: false, checkedAt: new Date().toISOString(), error: "GitHub changed after you reviewed the changelog. Check again to review the newer update." });
+      return;
+    }
     const fastForward = await execFile("git", ["merge-base", "--is-ancestor", previousHead, remoteHead], { cwd, windowsHide: true }).then(() => true).catch(() => false);
     if (!fastForward) throw new Error("Branches diverged while waiting for approval; no remote changes applied.");
     await writeStatus({ ...available, applying: true, error: undefined });
-    await git(["pull", "--ff-only", "origin", branch]);
+    await git(["merge", "--ff-only", available.targetCommit]);
     const restored = await restoreStash(stashCreated);
     stashRestored = true;
     const changed = await git(["diff", "--name-only", previousHead, "HEAD"]);
@@ -101,7 +105,7 @@ async function applyUpdate() {
       });
     }
     const revision = await git(["rev-parse", "--short", "HEAD"]);
-    await writeStatus({ available: false, currentRevision: revision, targetRevision: revision, changelog: [], checkedAt: new Date().toISOString(), applying: false, appliedRevision: revision, ...(!restored ? { error: "Update installed, but local changes remain in Git stash and need manual recovery." } : {}) });
+    await writeStatus({ available: false, currentRevision: revision, targetRevision: revision, targetCommit: revision, changelog: [], checkedAt: new Date().toISOString(), applying: false, appliedRevision: revision, ...(!restored ? { error: "Update installed, but local changes remain in Git stash and need manual recovery." } : {}) });
     log(`Update applied: ${revision}.`);
   } catch (error) {
     const previous = await readStatus();
