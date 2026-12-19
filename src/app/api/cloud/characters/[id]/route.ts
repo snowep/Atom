@@ -55,10 +55,10 @@ export async function PUT(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
     const body = await request.json() as { save?: unknown; expectedRevision?: number };
-    const expectedRevision = body.expectedRevision;
-    if (!Number.isInteger(expectedRevision) || expectedRevision === undefined || expectedRevision < 1) {
+    if (typeof body.expectedRevision !== "number" || !Number.isInteger(body.expectedRevision) || body.expectedRevision < 1) {
       return NextResponse.json({ error: "A valid expectedRevision is required." }, { status: 400 });
     }
+    const expectedRevision: number = body.expectedRevision;
     const save = restore(JSON.stringify(body.save ?? null));
     if (!save) return NextResponse.json({ error: "Invalid character save." }, { status: 400 });
     const payload = JSON.parse(stableStringify(save));
