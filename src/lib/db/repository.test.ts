@@ -3,17 +3,18 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fresh } from "@/jianghu/engine";
+import { fresh } from "../../jianghu/engine";
+import { clearLocalSave, loadLocalSave, persistLocalSave } from "./repository";
+import { getLocalDatabase } from "./database";
 
 test("local SQLite stores checksummed saves and clears them safely", () => {
   const directory = mkdtempSync(join(tmpdir(), "jianghu-local-db-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
 
   try {
-    const { clearLocalSave, loadLocalSave, persistLocalSave } = require("./repository") as typeof import("./repository");
-    const { getLocalDatabase } = require("./database") as typeof import("./database");
     const database = getLocalDatabase();
-
+    sqlite = database.sqlite;
     assert.equal(database.sqlite.pragma("journal_mode", { simple: true }), "wal");
     assert.equal(database.sqlite.pragma("foreign_keys", { simple: true }), 1);
 
@@ -26,8 +27,8 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
 
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
-    database.sqlite.close();
   } finally {
+    sqlite?.close();
     delete process.env.JIANGHU_DB_PATH;
     rmSync(directory, { recursive: true, force: true });
   }
