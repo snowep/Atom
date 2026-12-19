@@ -10,6 +10,7 @@ import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
 import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import TimelineOutlinedIcon from "@mui/icons-material/TimelineOutlined";
+import CosmicOriginTimeline from "@/components/CosmicOriginTimeline";
 import {
   advanceTime, canAfford, createInitialSave, formatAmount, formatDuration,
   getRates, getStructureCost, MILESTONES, parseSave, purchaseStructure,
@@ -105,7 +106,7 @@ export default function AtomGame() {
   };
 
   const elapsed = save.totalPlaySeconds;
-  const currentEra = has("first-atoms") ? "Atomic epoch" : has("first-particles") ? "Particle epoch" : "Cosmic origin";
+  const currentEra = has("first-stars") ? "Cosmic dawn" : has("first-atoms") ? "Atomic epoch" : has("first-particles") ? "Particle epoch" : "Cosmic origin";
   const structures: StructureId[] = ["quantumField", "particleCondenser", "stellarNursery"];
 
   if (!ready) {
@@ -163,9 +164,9 @@ export default function AtomGame() {
           <Box sx={{ mt: 4, height: 1, bgcolor: "rgba(188,202,220,.12)" }} />
           <Stack direction="row" sx={{ mt: 2 }} style={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="caption" color="text.secondary">UNIVERSE DEVELOPMENT</Typography>
-            <Typography variant="caption" color="text.secondary">{has("first-atoms") ? "2 / 2 milestones" : has("first-particles") ? "1 / 2 milestones" : "0 / 2 milestones"}</Typography>
+            <Typography variant="caption" color="text.secondary">{has("first-stars") ? "3 / 3 milestones" : has("first-atoms") ? "2 / 3 milestones" : has("first-particles") ? "1 / 3 milestones" : "0 / 3 milestones"}</Typography>
           </Stack>
-          <LinearProgress variant="determinate" value={has("first-atoms") ? 100 : has("first-particles") ? 50 : 0} sx={{ mt: 1, height: 4, borderRadius: 4, bgcolor: "rgba(255,255,255,.08)", "& .MuiLinearProgress-bar": { bgcolor: "primary.main" } }} />
+          <LinearProgress variant="determinate" value={has("first-stars") ? 100 : has("first-atoms") ? 66.67 : has("first-particles") ? 33.33 : 0} sx={{ mt: 1, height: 4, borderRadius: 4, bgcolor: "rgba(255,255,255,.08)", "& .MuiLinearProgress-bar": { bgcolor: "primary.main" } }} />
         </Paper>
 
         <Tabs value={view} onChange={(_, value: View) => setView(value)} sx={{ mb: 3, borderBottom: 1, borderColor: "divider", "& .MuiTab-root": { minHeight: 52, px: 2, color: "text.secondary" }, "& .Mui-selected": { color: "primary.main" } }}>
@@ -297,6 +298,7 @@ export default function AtomGame() {
 
         {view === "chronicle" && (
           <Stack spacing={2}>
+            <CosmicOriginTimeline discoveredStars={has("first-stars")} />
             <Box sx={{ mb: 1 }}>
               <Typography variant="h4" style={{ fontWeight: 700 }}>Chronicle of the universe</Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>A growing record of discoveries. Historical and Biblical chapters will be added with source labels and clear distinctions between evidence and interpretation.</Typography>

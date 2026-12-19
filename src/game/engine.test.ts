@@ -80,3 +80,29 @@ test("affordability checks every resource in a multi-resource cost", () => {
     [{ resource: "energy", amount: 100 }, { resource: "quarks", amount: 11 }],
   ), false);
 });
+
+
+test("first stars require the atomic epoch and the hydrogen reserve", () => {
+  const initial = createInitialSave();
+  initial.resources.energy = 10_000;
+  initial.resources.quarks = 100;
+  initial.resources.electrons = 100;
+  initial.resources.hydrogen = 1_000;
+  assert.equal(unlockMilestone(initial, "first-stars"), null);
+  const particles = unlockMilestone(initial, "first-particles");
+  assert.ok(particles);
+  const atoms = unlockMilestone(particles, "first-atoms");
+  assert.ok(atoms);
+  const stars = unlockMilestone(atoms, "first-stars");
+  assert.ok(stars);
+  assert.ok(stars.unlockedMilestones.includes("first-stars"));
+  assert.equal(stars.resources.hydrogen, 500);
+});
+
+test("idle time never authorizes the first stars automatically", () => {
+  const save = createInitialSave();
+  save.resources.energy = 10_000;
+  save.resources.hydrogen = 10_000;
+  const advanced = advanceTime(save, MAX_OFFLINE_SECONDS);
+  assert.equal(advanced.unlockedMilestones.includes("first-stars"), false);
+});
