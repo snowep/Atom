@@ -109,8 +109,8 @@ Already implemented:
 - [x] Dedicated quest journal with objective progress, prerequisites, and rewards.
 - [x] Dedicated social view with NPC schedules, personalities, relationships, and interaction controls.
 - [x] Generated character portrait with origin, martial-path, and equipped-cosmetic variations.
-- [ ] Illustrated story chapter presentation and scene-specific artwork.
-- [ ] Refine Chronicle presentation and history navigation.
+- [x] Story chapter cards include location-specific illustrated vignettes alongside narrative and choice presentation.
+- [x] Searchable Chronicle timeline with day markers and empty-search feedback.
 
 **Player identity and wardrobe**
 - [x] Cosmetic outfits, hairstyles, accessories, and weapon appearance finishes.
@@ -124,7 +124,7 @@ Already implemented:
 
 **Responsive experience**
 - [x] Responsive MUI layout foundation and scrollable game navigation.
-- [ ] Complete desktop/mobile layout acceptance across all game views.
+- [ ] Complete desktop/mobile layout acceptance across all game views (mobile navigation and portrait viewport tests added).
 - [ ] Keyboard, screen-reader, contrast, and reduced-motion audit for M4 screens.
 
 ### M5 — Public beta and sustainable operations
