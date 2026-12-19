@@ -1,72 +1,43 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { execFile as execFileCallback } from "node:child_process";
+import { promisify } from "node:util";
+import { NextResponse } from "next/server";
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+export const runtime = "nodejs";
 
-const repository = "snowep/Atom";
-const mainCommitUrl = `https://api.github.com/repos/${repository}/commits/main`;
-
-type GitHubCommitResponse = {
-  sha?: string;
-};
-
-type GitHubCompareResponse = {
-  status?: "ahead" | "behind" | "identical" | "diverged";
-  ahead_by?: number;
-  head_commit?: { sha?: string };
-};
-
-async function githubRequest<T>(url: string): Promise<T | null> {
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(8000),
-    });
-
-    if (!response.ok) return null;
-    return (await response.json()) as T;
-  } catch {
-    return null;
-  }
-}
+const execFile = promisify(execFileCallback);
 
 export async function GET() {
-  const version =
-    process.env.VERCEL_GIT_COMMIT_SHA ??
-    process.env.GITHUB_SHA ??
-    process.env.ATOM_BUILD_SHA ??
-    "development";
+  let version = "0.1.0";
+  let revision =
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ??
+    process.env.GITHUB_SHA?.slice(0, 7) ??
+    "local";
 
-  let latestMainSha: string | null = null;
-  let mainRelation: "ahead" | "behind" | "identical" | "diverged" | "unknown" =
-    "unknown";
-  let commitsBehind = 0;
-
-  if (/^[0-9a-f]{40}$/i.test(version)) {
-    const comparison = await githubRequest<GitHubCompareResponse>(
-      `https://api.github.com/repos/${repository}/compare/${version}...main`,
-    );
-
-    if (comparison?.head_commit?.sha) {
-      latestMainSha = comparison.head_commit.sha;
-      mainRelation = comparison.status ?? "unknown";
-      commitsBehind = comparison.ahead_by ?? 0;
-    }
-  } else {
-    const latest = await githubRequest<GitHubCommitResponse>(mainCommitUrl);
-    latestMainSha = latest?.sha ?? null;
+  try {
+    const packageJson = JSON.parse(
+      await readFile(join(process.cwd(), "package.json"), "utf8"),
+    ) as { version?: string };
+    version = packageJson.version ?? version;
+  } catch {
+    // Keep the safe fallback when package metadata is unavailable.
   }
 
-  return Response.json(
-    {
-      version,
-      latestMainSha,
-      mainRelation,
-      commitsBehind,
-      githubCheckAvailable: latestMainSha !== null,
-    },
+  try {
+    const { stdout } = await execFile("git", ["rev-parse", "--short", "HEAD"], {
+      cwd: process.cwd(),
+      windowsHide: true,
+    });
+    revision = stdout.trim();
+  } catch {
+    // Production deployments may not include the Git working tree.
+  }
+
+  return NextResponse.json(
+    { version, revision },
     {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate",
