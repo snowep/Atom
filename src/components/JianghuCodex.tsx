@@ -43,11 +43,11 @@ function Entry({ title, subtitle, description, chips = [], detail }: {
   return (
     <Paper variant="outlined" sx={{ p: 2, height: "100%", display: "flex", flexDirection: "column", gap: 1 }}>
       <Box>
-        <Typography fontWeight={750}>{title}</Typography>
+        <Typography sx={{ fontWeight: 750 }}>{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>{description}</Typography>
-      {chips.length > 0 && <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">{chips.map((chip) => <Chip key={chip} size="small" variant="outlined" label={chip}/>)}</Stack>}
+      {chips.length > 0 && <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>{chips.map((chip) => <Chip key={chip} size="small" variant="outlined" label={chip}/>)}</Stack>}
       {detail && <Typography variant="caption" color="primary.main" sx={{ mt: "auto", pt: 0.5 }}>{detail}</Typography>}
     </Paper>
   );
@@ -113,8 +113,8 @@ export default function JianghuCodex() {
       {tab === "realms" && <Stack spacing={1.25}>
         <Alert severity="info" variant="outlined">Realm names and breakthrough conditions are authored. Realm costs, stage progress and save migration are being integrated separately.</Alert>
         {CULTIVATION_REALMS.map((realm) => <Paper key={realm.id} variant="outlined" sx={{ p: 2 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-            <Box><Typography fontWeight={750}>{realm.order}. {realm.name}</Typography><Typography variant="caption" color="text.secondary">{realm.stages} stages</Typography></Box>
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+            <Box><Typography sx={{ fontWeight: 750 }}>{realm.order}. {realm.name}</Typography><Typography variant="caption" color="text.secondary">{realm.stages} stages</Typography></Box>
             <Chip size="small" label={realm.order <= 4 ? "Mortal ranks" : "Cultivation"} variant="outlined"/>
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{realm.description}</Typography>
@@ -137,13 +137,13 @@ export default function JianghuCodex() {
       {tab === "secrets" && <Stack spacing={2}>
         <Alert severity="warning" variant="outlined">These quest chains are intentionally hidden in normal play. The codex reveals their existence for playtest review; NPC dialogue and quest activation remain condition-gated.</Alert>
         {SECRET_QUEST_CHAINS.map((chain) => <Paper key={chain.id} variant="outlined" sx={{ p: 2 }}>
-          <Stack direction="row" justifyContent="space-between" gap={1} alignItems="center">
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
             <Typography variant="h6">{chain.title}</Typography><Chip size="small" label={chain.rarity} color="warning" variant="outlined"/>
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{chain.reveal}</Typography>
           <Stack spacing={1.25} sx={{ mt: 2 }}>
             {chain.stages.map((stage, index) => <Box key={stage.id} sx={{ pl: 1.5, borderLeft: 2, borderColor: "divider" }}>
-              <Typography fontWeight={700}>{index + 1}. {stage.title}</Typography>
+              <Typography sx={{ fontWeight: 700 }}>{index + 1}. {stage.title}</Typography>
               <Typography variant="caption" color="text.secondary">Given by {stage.giverNpcId}</Typography>
               <Typography variant="body2" sx={{ mt: 0.5 }}>{stage.objective}</Typography>
               <Typography variant="caption" color="primary.main">Requires: {requirementText(stage.requirements)}</Typography>
