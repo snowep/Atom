@@ -37,7 +37,7 @@ Status: simulation foundations implemented; broader game integration remains.
 - [x] World clock, scheduled NPCs, faction standing and territorial pressure.
 - [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
 - [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
-- [ ] Persist world events and projections in the local database.
+- [x] Persist ordered world-event history in local SQLite (PR #79); projection snapshots and replay recovery remain open.
 - [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
 - [ ] Add deterministic event replay, audit history and save recovery coverage.
 
@@ -58,7 +58,7 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 
 ### M5 — Character identity and progression foundation
 Priority: current workstream.
-- [ ] Persist primary martial class and multiple secondary professions with individual XP, ranks and unlock conditions.
+- [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); full per-path mastery XP/ranks remain open.
 - [ ] Separate class rarity from cultivation realm, class mastery and profession mastery.
 - [ ] Support Common, Rare, Epic and Legendary rarity tiers. Legendary availability is globally unique per class/profession identity; ownership/succession UI is deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
@@ -130,3 +130,22 @@ Release only when all are true:
 5. Update this roadmap and related GitHub issues whenever scope or status changes.
 6. Do not claim placeholder image slots are finished artwork.
 7. Keep MUI v9 and existing app architecture intact.
+
+
+## Current implementation references
+
+Merged foundations:
+- PR #61 — semantic app version and player-facing changelog; current baseline v0.1.1.
+- PR #60 — persisted player class, profession, sect, faction and cultivation selections.
+- PR #79 — durable ordered world-event log in local SQLite with replay cursors and idempotent retries.
+- PR #62 — this canonical roadmap.
+
+Open focused implementation PRs (status must be checked against their latest head and CI before merge):
+- PR #80 — accelerated calendar, age/life stages, sickness, natural death and combat death saves.
+- PR #81 — rarity-based holder capacity for primary classes and secondary professions.
+- PR #82 — configurable class and profession mastery ranks, independent of rarity and cultivation realm.
+- PR #83 — immediate successor quest projection and Descendant of [Legendary Class] reward after natural death; stacked on PR #80.
+- PR #84 — global world-event enforcement for unique legendary class/profession holders and capacity release.
+- PR #79 is merged; world projection persistence and deterministic full-state replay remain follow-up work.
+
+The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
