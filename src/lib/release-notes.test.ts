@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import testCase from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isGreaterVersion, parseReleaseNotes } from "./release-notes";
 
 testCase("parses the exact dated release heading and player-facing categories", () => {
@@ -72,4 +74,15 @@ testCase("compares stable semantic versions numerically", () => {
 
 testCase("compares large semantic version components without precision loss", () => {
   assert.equal(isGreaterVersion("9007199254740993.0.0", "9007199254740992.999.999"), true);
+});
+
+
+testCase("keeps package version and latest player changelog entry in sync", () => {
+  const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as { version: string };
+  const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
+  const latestHeading = changelog.split(/\\r?\\n/).find(line => /^##\\s+\\[/.test(line.trim()));
+  assert.ok(latestHeading, "CHANGELOG.md must contain a release heading");
+  const latestVersion = latestHeading!.trim().match(/^##\\s+\\[(\\d+\\.\\d+\\.\\d+)\\]/)?.[1];
+  assert.equal(latestVersion, packageJson.version, "package.json version must match the newest changelog release");
+  assert.ok(parseReleaseNotes(changelog, packageJson.version).length > 0, "the current release must contain player-facing notes");
 });
