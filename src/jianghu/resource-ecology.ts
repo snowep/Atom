@@ -155,3 +155,58 @@ export function harvestPlantPopulation(
   if (quantity > population.stock) throw new Error("Harvest quantity exceeds available plant stock.");
   return { ...population, stock: population.stock - quantity };
 }
+
+export type PlantSiteDefinition = {
+  id: string;
+  speciesId: string;
+  rarityBasisPoints: number;
+  initialStockRange: readonly [number, number];
+  capacity: number;
+};
+
+function stableHash(value: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+export function generatePlantPopulation(
+  worldSeed: string,
+  site: PlantSiteDefinition,
+  species: PlantSpeciesDefinition,
+  environment: PlantEnvironment,
+  worldTick: number,
+): PlantPopulation | null {
+  if (!worldSeed.trim() || !site.id.trim() || site.speciesId !== species.id) {
+    throw new Error("Plant generation requires a world seed, site ID and matching species ID.");
+  }
+  if (!Number.isSafeInteger(site.rarityBasisPoints)
+    || site.rarityBasisPoints < 0 || site.rarityBasisPoints > BASIS_POINT_SCALE) {
+    throw new Error("Plant site rarity must be between 0 and 10000 basis points.");
+  }
+  const [minimumStock, maximumStock] = site.initialStockRange;
+  if (!Number.isSafeInteger(minimumStock) || !Number.isSafeInteger(maximumStock)
+    || minimumStock < 0 || maximumStock < minimumStock
+    || !Number.isSafeInteger(site.capacity) || site.capacity < maximumStock) {
+    throw new Error("Plant site stock range and capacity are invalid.");
+  }
+  if (!Number.isSafeInteger(worldTick) || worldTick < 0) {
+    throw new Error("Plant generation tick must be a non-negative safe integer.");
+  }
+  if (!plantCanGrow(species, environment)) return null;
+
+  const key = `${worldSeed}:${site.id}:${species.id}`;
+  const spawnRoll = stableHash(key) % BASIS_POINT_SCALE;
+  if (spawnRoll >= site.rarityBasisPoints) return null;
+  const stockRoll = stableHash(`${key}:stock`);
+  const stock = minimumStock + (stockRoll % (maximumStock - minimumStock + 1));
+  return {
+    stock,
+    capacity: site.capacity,
+    growthRemainderBasisPoints: 0,
+    lastGrowthTick: worldTick,
+  };
+}
