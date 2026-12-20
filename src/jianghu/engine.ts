@@ -166,7 +166,7 @@ if(values.some(value=>!Number.isInteger(value)||value<0||value>3)||values.reduce
 const n=fresh(name),origin=originCatalog[input.origin],path=martialPathCatalog[input.martialPath];
 const selectedClassId=input.classId??(input.martialPath==="iron-body"?"iron-body":"sword-disciple");
 const selectedProfessionIds=input.professionIds??["herbalist"];
-const selectedSectId=input.sectId??(input.origin==="sect-disciple"?"azure-mountain":null);
+const selectedSectId=input.sectId??null;
 const selectedFactionId=input.factionId??"independent";
 const selectedClass=PLAYER_CLASSES.find(item=>item.id===selectedClassId);
 const validProfessions=selectedProfessionIds.length>0&&selectedProfessionIds.every(id=>PROFESSIONS.some(item=>item.id===id&&item.unlock.length===0))&&new Set(selectedProfessionIds).size===selectedProfessionIds.length;
