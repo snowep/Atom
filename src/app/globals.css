@@ -106,7 +106,7 @@ a { color: var(--atom-link); text-decoration-thickness: .08em; text-underline-of
 }
 .atom-streaming-shell .MuiPaper-outlined {
   border-color: rgba(220, 230, 238, .075);
-  border-radius: 14px;
+  border-radius: var(--atom-radius-card);
   background: linear-gradient(145deg, rgba(20, 25, 31, .92), rgba(13, 17, 21, .94));
   transition: border-color 200ms ease, background-color 200ms ease;
 }
