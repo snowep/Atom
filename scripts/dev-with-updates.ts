@@ -4,6 +4,7 @@ import { execFile as execFileCallback } from "node:child_process";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isGreaterVersion, parseReleaseNotes } from "../src/lib/release-notes";
+import { restoreUpdaterStash } from "../src/lib/updater-stash";
 
 const execFile = promisify(execFileCallback);
 const cwd = process.cwd();
@@ -30,11 +31,6 @@ async function writeStatus(status: Status) {
 async function readStatus(): Promise<Status> {
   try { return JSON.parse(await readFile(statusPath, "utf8")) as Status; }
   catch { return { available: false, currentVersion: "unknown", targetVersion: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
-}
-async function restoreStash(created: boolean) {
-  if (!created) return true;
-  try { await git(["stash", "pop"]); log("Local changes restored."); return true; }
-  catch { log("Local changes remain preserved in Git stash; resolve conflicts before dropping the stash."); return false; }
 }
 async function checkForUpdates() {
   if (checking || applying || shuttingDown) return;
@@ -73,7 +69,7 @@ async function checkForUpdates() {
 async function applyUpdate() {
   if (applying || checking || shuttingDown) return;
   applying = true;
-  let stashCreated = false;
+  let stashOid: string | undefined;
   let stashRestored = false;
   try {
     const available = await readStatus();
@@ -82,11 +78,12 @@ async function applyUpdate() {
     const branch = await git(["branch", "--show-current"]);
     const previousHead = await git(["rev-parse", "HEAD"]);
     if (await git(["status", "--porcelain"])) {
-      const oldStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
-      await git(["stash", "push", "--include-untracked", "--message", "ATOM updater: preserve local work"]);
-      const newStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
-      stashCreated = Boolean(newStash && newStash !== oldStash);
-      if (!stashCreated) throw new Error("Could not safely stash local changes; update cancelled.");
+      const stashMessage = `ATOM updater: preserve local work (${process.pid}-${Date.now()})`;
+      await git(["stash", "push", "--include-untracked", "--message", stashMessage]);
+      const stashEntries = await git(["stash", "list", "--format=%H%x09%gs"]);
+      const updaterEntry = stashEntries.split("\n").find(line => line.includes(stashMessage));
+      stashOid = updaterEntry?.split("\t", 1)[0];
+      if (!stashOid) throw new Error("Could not identify the updater's exact stash; update cancelled.");
     }
     await git(["fetch", "--quiet", "origin", branch]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
@@ -98,8 +95,10 @@ async function applyUpdate() {
     if (!fastForward) throw new Error("Branches diverged while waiting for approval; no remote changes applied.");
     await writeStatus({ ...available, applying: true, error: undefined });
     await git(["merge", "--ff-only", available.targetCommit]);
-    const restored = await restoreStash(stashCreated);
+    const restored = await restoreUpdaterStash(stashOid ?? "", git);
     stashRestored = true;
+    if (restored) log("Local changes restored.");
+    else log(`Local changes remain preserved in Git stash (${stashOid}); resolve conflicts before dropping the stash.`);
     const changed = await git(["diff", "--name-only", previousHead, "HEAD"]);
     if (changed.split("\n").some(file => file === "package.json" || file === "pnpm-lock.yaml")) {
       const pm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
@@ -119,7 +118,10 @@ async function applyUpdate() {
     await writeStatus({ ...previous, applying: false, checkedAt: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) });
     log(`Update not completed: ${error instanceof Error ? error.message : String(error)}.`);
   } finally {
-    if (stashCreated && !stashRestored) await restoreStash(true);
+    if (stashOid && !stashRestored) {
+      const restored = await restoreUpdaterStash(stashOid, git);
+      if (!restored) log(`Local changes remain preserved in Git stash (${stashOid}); resolve conflicts before dropping the stash.`);
+    }
     applying = false;
   }
 }
