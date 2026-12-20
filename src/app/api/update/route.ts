@@ -30,7 +30,9 @@ const empty: Status = {
 export async function GET() {
   let status = empty;
   try { status = JSON.parse(await readFile(statusPath, "utf8")) as Status; } catch { /* Created by updater after first check. */ }
-  return NextResponse.json(status, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
+  const { targetCommit, ...playerStatus } = status;
+  void targetCommit;
+  return NextResponse.json(playerStatus, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
 }
 
 export async function POST(request: NextRequest) {
