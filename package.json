@@ -1,6 +1,6 @@
 {
   "name": "jianghu-wuxia-rpg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "scripts": {
     "dev": "tsx scripts/dev-with-updates.ts",
@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/jianghu/engine.test.ts src/jianghu/character-raster-assets.test.ts src/jianghu/world-simulation.test.ts src/jianghu/quest-conditions.test.ts src/jianghu/player-content.test.ts src/jianghu/player-progression.test.ts src/jianghu/resource-ecology.test.ts src/jianghu/path-mastery.test.ts src/lib/db/repository.test.ts",
+    "test": "tsx --test src/jianghu/engine.test.ts src/jianghu/character-raster-assets.test.ts src/jianghu/world-simulation.test.ts src/jianghu/quest-conditions.test.ts src/jianghu/player-content.test.ts src/jianghu/player-progression.test.ts src/jianghu/resource-ecology.test.ts src/lib/release-notes.test.ts src/jianghu/path-mastery.test.ts src/lib/db/repository.test.ts",
     "test:e2e": "playwright test",
     "dev:next": "next dev",
     "db:generate": "drizzle-kit generate",
