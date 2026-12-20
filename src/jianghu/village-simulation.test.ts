@@ -152,3 +152,11 @@ test("village herb and wildlife harvesting deplete the same populations used by 
   assert.equal(village.resources.find((resource) => resource.id === herb.id)?.stock, herb.stock);
   assert.throws(() => harvestVillageResource(village, herb.id, herb.stock + 1), /Insufficient/);
 });
+
+test("village households reject travelling NPCs and mismatched canonical household IDs", () => {
+  const errors = validateVillageHouseholds([
+    { id: "lin-household", residentPersonIds: ["duan-kai"], wealth: 1, foodStores: 1, occupation: "trade" },
+  ], regionOnePeople);
+  assert.ok(errors.some((error) => error.includes("not an active resident")));
+  assert.ok(errors.some((error) => error.includes("belongs to household")));
+});
