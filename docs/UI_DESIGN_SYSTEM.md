@@ -42,6 +42,7 @@
 ## Implementation constraints
 
 - Use MUI v9 components and theme overrides for shared UI behavior.
+- Use the installed MUI icon set for consistent navigation and action iconography; keep icons decorative when the control already has a text label.
 - Keep Server Components by default; isolate interactive client behavior.
 - Do not add a second component framework.
 - Do not invent placeholder SVG artwork. Use the existing static image slots until supplied artwork is available.
