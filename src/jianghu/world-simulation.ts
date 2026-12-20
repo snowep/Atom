@@ -15,7 +15,9 @@ export type WorldEvent =
   | (EventEnvelope & { type: "location.discovered"; data: { locationId: string } })
   | (EventEnvelope & { type: "infrastructure.destroyed"; data: { structureId: string } })
   | (EventEnvelope & { type: "market.traded"; data: { marketId: string; itemId: string; direction: "purchase" | "sale"; quantity: number } })
-  | (EventEnvelope & { type: "territory.captured"; data: { regionId: string; factionId: string } });
+  | (EventEnvelope & { type: "territory.captured"; data: { regionId: string; factionId: string } })
+  | (EventEnvelope & { type: "path.claimed"; data: { pathKind: "class" | "profession"; pathId: string; characterId: string; rarity: "common" | "uncommon" | "rare" | "epic" | "legendary"; holderLimit?: number } })
+  | (EventEnvelope & { type: "path.released"; data: { pathKind: "class" | "profession"; pathId: string; characterId: string } });
 
 export type ResourceNode = {
   speciesId: string;
@@ -38,6 +40,7 @@ export type WorldPartition = {
   structures: Record<string, { status: "intact" | "destroyed"; destroyedBy?: string }>;
   markets: Record<string, MarketItem>;
   territories: Record<string, { controllerFactionId: string; sequence: number }>;
+  pathHolders: Record<string, { characterId: string; rarity: "common" | "uncommon" | "rare" | "epic" | "legendary"; claimedAtTick: number }[]>;
 };
 
 export type WorldState = {
@@ -55,7 +58,7 @@ export type WorldAudience = {
 };
 
 function emptyPartition(): WorldPartition {
-  return { npcs: {}, resources: {}, discoveries: {}, structures: {}, markets: {}, territories: {} };
+  return { npcs: {}, resources: {}, discoveries: {}, structures: {}, markets: {}, territories: {}, pathHolders: {} };
 }
 
 export function createWorldState(seed?: {
@@ -155,6 +158,29 @@ export function applyWorldEvent(state: WorldState, event: WorldEvent): WorldStat
     case "territory.captured":
       partition.territories[event.data.regionId] = { controllerFactionId: event.data.factionId, sequence: event.sequence };
       break;
+    case "path.claimed": {
+      if (event.scope !== "global") throw new Error("Class and profession availability must be global.");
+      if (!event.data.pathId.trim() || !event.data.characterId.trim()) throw new Error("Path ID and character ID are required.");
+      const key = `${event.data.pathKind}:${event.data.pathId}`;
+      const holders = partition.pathHolders[key] ?? [];
+      if (holders.some((holder) => holder.characterId === event.data.characterId)) throw new Error("Character already holds this class or profession.");
+      const limit = event.data.rarity === "common" ? null : event.data.rarity === "legendary" ? 1 : event.data.holderLimit;
+      if (limit === undefined) throw new Error("A holder limit must be authored for uncommon, rare and epic paths.");
+      if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error("Path holder limit must be a positive integer.");
+      if (limit !== null && holders.length >= limit) throw new Error("Class or profession holder capacity has been reached.");
+      partition.pathHolders[key] = [...holders, { characterId: event.data.characterId, rarity: event.data.rarity, claimedAtTick: event.tick }];
+      break;
+    }
+    case "path.released": {
+      if (event.scope !== "global") throw new Error("Class and profession availability must be global.");
+      const key = `${event.data.pathKind}:${event.data.pathId}`;
+      const holders = partition.pathHolders[key] ?? [];
+      if (!holders.some((holder) => holder.characterId === event.data.characterId)) throw new Error("Character does not hold this class or profession.");
+      const remaining = holders.filter((holder) => holder.characterId !== event.data.characterId);
+      if (remaining.length) partition.pathHolders[key] = remaining;
+      else delete partition.pathHolders[key];
+      break;
+    }
   }
 
   next.lastSequence = event.sequence;
@@ -184,6 +210,7 @@ export function readWorldProjection(state: WorldState, audience: WorldAudience):
     overlay(result.structures, partition.structures);
     overlay(result.markets, partition.markets);
     overlay(result.territories, partition.territories);
+    overlay(result.pathHolders, partition.pathHolders);
   }
   return result;
 }
