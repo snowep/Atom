@@ -1,4 +1,4 @@
-import { npcCatalog, places, type Item, type NpcId, type Place, type Save, type SkillId } from "./engine";
+import { advanceWorldTime, npcCatalog, places, type Item, type NpcId, type Place, type Save, type SkillId } from "./engine";
 
 export type FreeActivity =
   | { type: "read"; subject?: "manual" | "poem" | "travelogue" | "inscription" }
@@ -68,13 +68,6 @@ function addSkillXp(save: Save, skill: SkillId, amount: number): void {
     progress.level++;
   }
   if (progress.level >= 10) progress.xp = 0;
-}
-function advanceTime(save: Save, minutes: number): void {
-  const total = save.hour * 60 + save.minute + minutes;
-  save.day += Math.floor(total / 1440);
-  const withinDay = total % 1440;
-  save.hour = Math.floor(withinDay / 60);
-  save.minute = withinDay % 60;
 }
 function record(save: Save, title: string, text: string): void {
   const eventId = `free-${save.day}-${save.hour}-${save.minute}-${save.worldEvents.length}-${hash(title + text)}`;
@@ -233,7 +226,7 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
     }
   }
 
-  advanceTime(save, minutes);
+  advanceWorldTime(save, minutes);
   save.seed = hash(`${save.seed}:${key}:${save.day}:${save.hour}:${save.minute}`);
   record(save, title, message);
   return { save, ok: true, message, outcome: message, timeSpentMinutes: minutes };
