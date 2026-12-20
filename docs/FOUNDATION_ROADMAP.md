@@ -215,3 +215,23 @@ Priority: staged implementation after core persistence acceptance. Initial deter
 - [ ] Verify all new state transitions through local SQLite save/restart/replay and multiplayer ownership tests before acceptance.
 
 See [NARRATIVE_EXCELLENCE.md](./NARRATIVE_EXCELLENCE.md) for the full narrative contract and current implementation boundaries.
+
+
+## Village-first world simulation — current execution
+
+Priority: complete Willowbank as the first reusable simulation unit before scaling to sub-district, district, province or kingdom.
+
+- [x] Add deterministic village-template instantiation with independent IDs, copied household/resource/authority state and seeded variation.
+- [x] Add explicit, validated civil-government, sect and military authority chains; keep martial capability separate from office.
+- [x] Add deterministic monthly settlement condition projections for prosperity, public trust, safety, food security, stability and population movement.
+- [x] Model first-pass pressure and recovery inputs for corruption, taxation, famine, disease, banditry, sect coercion/attacks, unsafe roads, natural disasters, harvests, trade, leadership, relief and security.
+- [x] Connect Willowbank's moon-herb and frost-lotus stocks to the existing seasonal herb ecology engine.
+- [ ] Connect every resident person ID to the canonical NPC identity/genealogy registry and household persistence.
+- [ ] Add fauna species behavior, habitat suitability, reproduction, migration, hunting pressure and extinction safeguards; current animal stock is a bounded first-pass resource population.
+- [ ] Connect crop, food storage, hunger, wages, shop inventory, prices, debt, taxation and household consumption into one village economy.
+- [ ] Persist monthly village reports through the SQLite world-event log and prove identical replay after restart.
+- [ ] Add player-facing actions and consequences for local leadership, sect pressure, bandit threats, relief, trade and public works.
+- [ ] Add neighboring village travel, shared roads and deterministic spillover of trade, migration, threats and aid.
+- [ ] Validate long-running performance and bounded population/resource simulation before creating additional village instances.
+
+Do not expand the world map just to increase settlement count. A village is accepted only when its people, ecology, economy, threats, player actions and save/reload behavior operate as one coherent loop. Only then instantiate more villages and aggregate them into higher administrative levels.
