@@ -212,6 +212,30 @@ export function validateAuthorityHierarchy(offices: readonly AuthorityOffice[]):
   return errors;
 }
 
+export function validateVillageHouseholds(
+  households: readonly VillageHousehold[],
+  people: readonly { personId: string }[],
+): string[] {
+  const errors: string[] = [];
+  const householdIds = new Set<string>();
+  const knownPeople = new Set(people.map((person) => person.personId));
+  const assignedPeople = new Set<string>();
+  for (const household of households) {
+    if (!household.id.trim() || householdIds.has(household.id)) errors.push(`Household ID is empty or duplicated: ${household.id}`);
+    householdIds.add(household.id);
+    if (!Number.isSafeInteger(household.wealth) || household.wealth < 0
+      || !Number.isSafeInteger(household.foodStores) || household.foodStores < 0) {
+      errors.push(`Household ${household.id} has invalid wealth or food stores.`);
+    }
+    for (const personId of household.residentPersonIds) {
+      if (!knownPeople.has(personId)) errors.push(`Household ${household.id} references unknown person ${personId}.`);
+      if (assignedPeople.has(personId)) errors.push(`Person ${personId} is assigned to more than one household.`);
+      assignedPeople.add(personId);
+    }
+  }
+  return errors;
+}
+
 export function instantiateVillage(
   template: VillageTemplate,
   villageId: string,
