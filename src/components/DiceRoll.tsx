@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Box, Chip, Paper, Typography } from "@mui/material";
 
 export type DiceRollResult = {
   roll: number;
@@ -38,7 +38,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
         },
       }}
     >
-      <Stack direction="row" spacing={0.75} alignItems="center">
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
         {dice.map((value, index) => (
           <Box
             key={`${result.sequence}-${index}`}
@@ -61,7 +61,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
             {value}
           </Box>
         ))}
-      </Stack>
+      </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography variant="overline" color="text.secondary">{result.label ?? "D20 CHECK"} · {modeLabel}</Typography>
         <Typography sx={{ fontWeight: 800 }}>
