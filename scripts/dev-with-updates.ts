@@ -32,11 +32,25 @@ async function readStatus(): Promise<Status> {
   try { return JSON.parse(await readFile(statusPath, "utf8")) as Status; }
   catch { return { available: false, currentVersion: "unknown", targetVersion: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
 }
-async function restoreStash(created: boolean) {
-  if (!created) return true;
-  try { await git(["stash", "pop"]); log("Local changes restored."); return true; }
-  catch { log("Local changes remain preserved in Git stash; resolve conflicts before dropping the stash."); return false; }
+async function restoreStash(stashSha: string) {
+  if (!stashSha) return true;
+  try {
+    await git(["stash", "apply", stashSha]);
+    const entries = (await git(["stash", "list", "--format=%H"])).split("\n").filter(Boolean);
+    const index = entries.indexOf(stashSha);
+    if (index >= 0) {
+      await git(["stash", "drop", `stash@{${index}}`]).catch(() => {
+        log("Local changes were restored; the updater's backup stash was retained because it could not be dropped.");
+      });
+    }
+    log("Local changes restored.");
+    return true;
+  } catch {
+    log(`Local changes remain preserved in Git stash ${stashSha}; resolve conflicts before dropping the stash.`);
+    return false;
+  }
 }
+
 async function checkForUpdates() {
   if (checking || applying || shuttingDown) return;
   checking = true;
@@ -80,7 +94,7 @@ async function checkForUpdates() {
 async function applyUpdate() {
   if (applying || checking || shuttingDown) return;
   applying = true;
-  let stashCreated = false;
+  let stashSha = "";
   let stashRestored = false;
   try {
     const available = await readStatus();
@@ -93,8 +107,8 @@ async function applyUpdate() {
       const oldStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
       await git(["stash", "push", "--include-untracked", "--message", "ATOM updater: preserve local work"]);
       const newStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
-      stashCreated = Boolean(newStash && newStash !== oldStash);
-      if (!stashCreated) throw new Error("Could not safely stash local changes; update cancelled.");
+      stashSha = newStash && newStash !== oldStash ? newStash : "";
+      if (!stashSha) throw new Error("Could not safely stash local changes; update cancelled.");
     }
     await git(["fetch", "--quiet", "origin", "main"]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
@@ -115,7 +129,7 @@ async function applyUpdate() {
     }
     await writeStatus({ ...available, applying: true, error: undefined });
     await git(["merge", "--ff-only", available.targetCommit]);
-    const restored = await restoreStash(stashCreated);
+    const restored = await restoreStash(stashSha);
     stashRestored = true;
     const changed = await git(["diff", "--name-only", previousHead, "HEAD"]);
     if (changed.split("\n").some(file => file === "package.json" || file === "pnpm-lock.yaml")) {
@@ -136,7 +150,7 @@ async function applyUpdate() {
     await writeStatus({ ...previous, applying: false, checkedAt: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) });
     log(`Update not completed: ${error instanceof Error ? error.message : String(error)}.`);
   } finally {
-    if (stashCreated && !stashRestored) await restoreStash(true);
+    if (stashSha && !stashRestored) await restoreStash(stashSha);
     applying = false;
   }
 }
