@@ -4,13 +4,13 @@ export type ReleaseNote = {
   description: string;
 };
 
-const stableVersionPattern = /^\\d+\\.\\d+\\.\\d+$/;
+const stableVersionPattern = /^\d+\.\d+\.\d+$/;
 
 export function parseReleaseNotes(markdown: string, version: string): ReleaseNote[] {
   if (!stableVersionPattern.test(version)) return [];
 
-  const lines = markdown.split(/\\r?\\n/);
-  const headingPattern = /^##\\s+\\[(\\d+\\.\\d+\\.\\d+)\\](?:\\s+-\\s+.*)?$/;
+  const lines = markdown.split(/\r?\n/);
+  const headingPattern = /^##\s+\[(\d+\.\d+\.\d+)\](?:\s+-\s+.*)?$/;
   const start = lines.findIndex(line => {
     const heading = line.trim();
     return headingPattern.exec(heading)?.[1] === version;
@@ -21,20 +21,20 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
   let category = "Player update";
   for (const rawLine of lines.slice(start + 1)) {
     const line = rawLine.trim();
-    if (/^##\\s+\\[/.test(line)) break;
+    if (/^##\s+\[/.test(line)) break;
 
-    const categoryHeading = line.match(/^###\\s+(.+)$/);
+    const categoryHeading = line.match(/^###\s+(.+)$/);
     if (categoryHeading) {
       category = categoryHeading[1].trim();
       continue;
     }
 
-    const bullet = line.match(/^[-*]\\s+(.+)$/);
+    const bullet = line.match(/^[-*]\s+(.+)$/);
     if (!bullet) continue;
 
     const text = bullet[1].trim();
-    const detail = text.match(/^\\*\\*(.+?):\\*\\*\\s*(.+)$/)
-      ?? text.match(/^\\*\\*(.+?)\\*\\*\\s*[—:]\\s*(.+)$/);
+    const detail = text.match(/^\*\*(.+?):\*\*\s*(.+)$/)
+      ?? text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
     changes.push({
       category,
       title: detail?.[1]?.trim() ?? text,
