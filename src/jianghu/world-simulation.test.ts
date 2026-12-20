@@ -185,3 +185,31 @@ test("a regional event cannot kill an NPC already killed globally", () => {
     data: { npcId: "merchant-han" },
   })), /already dead/);
 });
+
+test("legendary class and profession paths are globally unique and release on permanent death", () => {
+  const first = event({ id: "claim-1", type: "path.claimed", data: { pathKind: "class", pathId: "sword-saint", characterId: "holder-1", rarity: "legendary" } });
+  const claimed = applyWorldEvent(createWorldState(), first);
+  assert.equal(readWorldProjection(claimed, { playerId: "p1", regionId: "north" }).pathHolders["class:sword-saint"]?.[0]?.characterId, "holder-1");
+  assert.throws(() => applyWorldEvent(claimed, event({ id: "claim-2", sequence: 2, type: "path.claimed", data: { pathKind: "class", pathId: "sword-saint", characterId: "holder-2", rarity: "legendary" } })), /capacity/);
+  const released = applyWorldEvent(claimed, event({ id: "release-1", sequence: 2, type: "path.released", data: { pathKind: "class", pathId: "sword-saint", characterId: "holder-1" } }));
+  const successor = applyWorldEvent(released, event({ id: "claim-3", sequence: 3, type: "path.claimed", data: { pathKind: "class", pathId: "sword-saint", characterId: "holder-2", rarity: "legendary" } }));
+  assert.equal(successor.partitions.global.pathHolders["class:sword-saint"]?.[0]?.characterId, "holder-2");
+});
+
+test("common paths are unlimited and limited rarities require authored capacities", () => {
+  let state = createWorldState();
+  state = applyWorldEvent(state, event({ id: "common-1", type: "path.claimed", data: { pathKind: "profession", pathId: "blacksmith", characterId: "a", rarity: "common" } }));
+  state = applyWorldEvent(state, event({ id: "common-2", sequence: 2, type: "path.claimed", data: { pathKind: "profession", pathId: "blacksmith", characterId: "b", rarity: "common" } }));
+  assert.equal(state.partitions.global.pathHolders["profession:blacksmith"]?.length, 2);
+  assert.throws(() => applyWorldEvent(state, event({ id: "epic-no-cap", sequence: 3, type: "path.claimed", data: { pathKind: "profession", pathId: "master-smith", characterId: "c", rarity: "epic" } })), /must be authored/);
+  state = applyWorldEvent(state, event({ id: "epic-cap", sequence: 3, type: "path.claimed", data: { pathKind: "profession", pathId: "master-smith", characterId: "c", rarity: "epic", holderLimit: 2 } }));
+  state = applyWorldEvent(state, event({ id: "epic-cap-2", sequence: 4, type: "path.claimed", data: { pathKind: "profession", pathId: "master-smith", characterId: "d", rarity: "epic", holderLimit: 2 } }));
+  assert.throws(() => applyWorldEvent(state, event({ id: "epic-cap-3", sequence: 5, type: "path.claimed", data: { pathKind: "profession", pathId: "master-smith", characterId: "e", rarity: "epic", holderLimit: 2 } })), /capacity/);
+});
+
+test("class and profession availability events cannot be scoped to one player or region", () => {
+  assert.throws(() => applyWorldEvent(createWorldState(), event({
+    scope: "personal", scopeId: "p1", type: "path.claimed",
+    data: { pathKind: "class", pathId: "heavenly-doctor", characterId: "p1", rarity: "legendary" },
+  })), /must be global/);
+});
