@@ -16,7 +16,9 @@ type Props = {
 
 const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
 const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
-  front: { viewBox: "0 0 460 520", width: 920, height: 1040 },
+  // The source atlas places the head study above the full-body figure. Keep
+  // the crop within the head and upper-torso area for a true identity portrait.
+  front: { viewBox: "65 0 330 420", width: 990, height: 1260 },
   heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
@@ -40,6 +42,8 @@ export default function CharacterAssetCanvas(props: Props) {
 
     canvas.width = viewport.width;
     canvas.height = viewport.height;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     onCanvasReady?.(null);
 
     const markup = new XMLSerializer().serializeToString(svg);
@@ -65,7 +69,7 @@ export default function CharacterAssetCanvas(props: Props) {
     };
   }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
-  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : size * 1.13;
+  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : size * 1.27;
 
   return (
     <Box
@@ -76,9 +80,9 @@ export default function CharacterAssetCanvas(props: Props) {
         mx: "auto",
         overflow: "hidden",
         borderRadius: 2,
-        border: "1px solid rgba(194,161,107,.38)",
-        bgcolor: "#17191b",
-        boxShadow: "0 12px 35px rgba(0,0,0,.28)",
+        border: "1px solid rgba(194,161,107,.3)",
+        background: "linear-gradient(155deg, #242629 0%, #17191b 58%, #20201f 100%)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.045), 0 10px 26px rgba(0,0,0,.22)",
       }}
     >
       <svg
@@ -89,7 +93,14 @@ export default function CharacterAssetCanvas(props: Props) {
         xmlns="http://www.w3.org/2000/svg"
         width={viewport.width}
         height={viewport.height}
-        style={{ display: "block", width: "100%", height: "100%" }}
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          imageRendering: "auto",
+          shapeRendering: "geometricPrecision",
+          filter: "saturate(.94) contrast(1.015)",
+        }}
       >
         <image
           href={SPRITE_ATLAS_SRC}
