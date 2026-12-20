@@ -343,14 +343,17 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   if (context.intent === "deceive" && !knownFact) {
     return { ok: false, text: `${profile.canonicalName} studies your explanation. “Your story has a gap.”`, tone: "guarded", trustDelta: -1, reason: "No authored supporting fact is available for this deception." };
   }
+  if (context.topic === "personal") {
+    if (affinity + trust < 10) {
+      return { ok: false, text: `${profile.canonicalName} gives you a guarded look. “That is not a story I share with strangers.”`, tone: "guarded", trustDelta: 0, reason: "Personal disclosure requires an established relationship." };
+    }
+    return { ok: true, text: npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: "Positive relationship state permits character-specific personal disclosure." };
+  }
   if (secretKnown) {
     return { ok: true, text: `${profile.canonicalName} lowers their voice. “So you found the thread I hoped would stay buried. Ask carefully.”`, tone, trustDelta: 1, reason: "The player has an authored discovery flag relevant to this topic." };
   }
   if (context.intent === "persuade" && affinity + trust < 10) {
     return { ok: false, text: `${profile.canonicalName} considers your request, then declines. “You have not given me a reason to take that risk.”`, tone: "guarded", trustDelta: 0, reason: "Relationship evidence is below the authored persuasion threshold." };
-  }
-  if (context.topic === "personal" && affinity >= 10) {
-    return { ok: true, text: `${profile.canonicalName} speaks more freely. ${profile.motivation}`, tone: "warm", trustDelta: 1, reason: "Positive relationship state permits personal disclosure." };
   }
   if (context.intent === "accuse") return { ok: false, text: `${profile.canonicalName} falls silent. “Accusations are easy. Evidence is harder.”`, tone: "guarded", trustDelta: -1, reason: "An accusation without a verified supporting fact damages trust." };
   if (context.intent === "offer") return { ok: true, text: `${profile.canonicalName} considers the offer. “Tell me exactly what you are offering, and what you expect in return.”`, tone, trustDelta: 0, reason: "The NPC invites a concrete, authored offer before committing." };
