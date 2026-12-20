@@ -16,7 +16,7 @@ type Props = {
 
 const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
 const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
-  front: { viewBox: "0 250 460 520", width: 920, height: 1040 },
+  front: { viewBox: "0 0 460 520", width: 920, height: 1040 },
   heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
