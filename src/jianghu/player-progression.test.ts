@@ -41,7 +41,7 @@ test("hidden classes and gated professions cannot be selected as starting option
     origin: "wandering-orphan",
     martialPath: "balanced-sword",
     attributes,
-    classId: "sword-saint",
+    classId: "shadow-walker",
   });
   assert.equal(result.ok, false);
 });
