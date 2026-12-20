@@ -90,7 +90,19 @@ function ManhwaCharacter({ parts, title }: { parts: CharacterParts; title: strin
       <g clipPath={url("face-clip")}><path d="M322 88Q386 111 391 197Q390 273 335 325Q405 296 424 215L425 80Z" fill="#8e5d4e" opacity=".17"/><path d="M224 224Q251 256 282 252Q257 283 231 265Z" fill="#f6d8c0" opacity=".45"/><path d="M320 91Q286 157 298 224Q303 269 320 292Q335 255 339 218Q348 150 320 91Z" fill="#fff0dc" opacity=".12"/><path d="M232 255Q264 280 291 270M408 255Q376 280 349 270" fill="none" stroke="#8c5548" strokeWidth="4" opacity=".22"/>{weathered && <g fill="none" stroke="#8e5f50" strokeWidth="2.5" opacity=".55"><path d="M240 224l20 5m-15 8 15 3m120-11 20-5m-18 13 15-3M274 290q15 8 28 2m36-1q14 5 28-3"/></g>}</g>
 
       {/* Tapered eyes, layered lids, iris highlights */}
-      <g><path d={sharp?"M244 194Q273 163 302 190Q278 211 244 194Z":"M244 194Q272 174 302 190Q278 207 244 194Z"} fill="#fff4e8" stroke="#17171b" strokeWidth="5" strokeLinejoin="round"/><path d={sharp?"M338 190Q367 163 396 194Q362 211 338 190Z":"M338 190Q368 174 396 190Q362 207 338 190Z"} fill="#fff4e8" stroke="#17171b" strokeWidth="5" strokeLinejoin="round"/><ellipse cx="277" cy="191" rx="8" ry={tired?7:12} fill={eyes.color}/><ellipse cx="363" cy="191" rx="8" ry={tired?7:12} fill={eyes.color}/><ellipse cx="279" cy="188" rx="3.2" ry="5" fill="#08090d"/><ellipse cx="365" cy="188" rx="3.2" ry="5" fill="#08090d"/><circle cx="281" cy="185" r="2.7" fill="#fff"/><circle cx="367" cy="185" r="2.7" fill="#fff"/><path d="M237 188Q269 160 307 182M333 182Q371 160 403 188" fill="none" stroke="#17171b" strokeWidth="11" strokeLinecap="round"/><path d="M246 204Q275 218 301 202M339 202Q365 218 394 204" fill="none" stroke="#9a6659" strokeWidth="2.5" opacity=".8"/>{tired&&<path d="M246 215Q274 226 300 215M340 215Q366 226 394 215" fill="none" stroke="#946c65" strokeWidth="3" opacity=".65"/>}</g>
+      <g>
+        <path d={sharp ? "M244 194Q273 163 302 190Q278 211 244 194Z" : "M244 194Q272 174 302 190Q278 207 244 194Z"} fill="#fff4e8" stroke="#17171b" strokeWidth="5" strokeLinejoin="round" />
+        <path d={sharp ? "M338 190Q367 163 396 194Q362 211 338 190Z" : "M338 190Q368 174 396 190Q362 207 338 190Z"} fill="#fff4e8" stroke="#17171b" strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="277" cy="191" rx="8" ry={tired ? 7 : 12} fill={eyes.color} />
+        <ellipse cx="363" cy="191" rx="8" ry={tired ? 7 : 12} fill={eyes.color} />
+        <ellipse cx="279" cy="188" rx="3.2" ry="5" fill="#08090d" />
+        <ellipse cx="365" cy="188" rx="3.2" ry="5" fill="#08090d" />
+        <circle cx="281" cy="185" r="2.7" fill="#fff" />
+        <circle cx="367" cy="185" r="2.7" fill="#fff" />
+        <path d="M237 188Q269 160 307 182M333 182Q371 160 403 188" fill="none" stroke="#17171b" strokeWidth="11" strokeLinecap="round" />
+        <path d="M246 204Q275 218 301 202M339 202Q365 218 394 204" fill="none" stroke="#9a6659" strokeWidth="2.5" opacity=".8" />
+        {tired ? <path d="M246 215Q274 226 300 215M340 215Q366 226 394 215" fill="none" stroke="#946c65" strokeWidth="3" opacity=".65" /> : null}
+      </g>
       <path d="M320 198Q310 231 303 247Q315 256 327 248" fill="none" stroke="#9a6655" strokeWidth="4" strokeLinecap="round"/>
       <path d="M310 250Q320 255 330 250" fill="none" stroke="#f8dfc7" strokeWidth="3"/>
       <path d={smirk?"M293 280Q323 293 347 274Q332 302 305 289Z":determined?"M298 282Q320 286 342 282":"M302 281Q320 289 338 281"} fill={smirk?"#8d4e4b":"none"} stroke="#754a45" strokeWidth="4" strokeLinecap="round"/>
