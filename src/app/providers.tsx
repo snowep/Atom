@@ -11,33 +11,33 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
         palette: {
           mode: "dark",
           background: {
-            default: "#10161d",
-            paper: "#18212b",
+            default: "#090b0e",
+            paper: "#11151a",
           },
           primary: {
-            main: "#d79b4b",
-            light: "#f0b965",
-            dark: "#a76e2b",
-            contrastText: "#17130e",
+            main: "#c6a16a",
+            light: "#e4c18a",
+            dark: "#8f7046",
+            contrastText: "#171614",
           },
           secondary: {
-            main: "#789bb8",
-            light: "#a5c6e1",
+            main: "#8b9aa6",
+            light: "#d7c09a",
             dark: "#4f718e",
           },
           success: { main: "#78a88a" },
           warning: { main: "#d8a45a" },
           error: { main: "#d47b72" },
-          info: { main: "#82b3d6" },
+          info: { main: "#8b9aa6" },
           text: {
-            primary: "#e6edf3",
-            secondary: "#9eacb9",
+            primary: "#f2f4f5",
+            secondary: "#9ba5ad",
           },
-          divider: "#344453",
+          divider: "rgba(220, 230, 238, 0.1)",
         },
         shape: { borderRadius: 8 },
         typography: {
-          fontFamily: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+          fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
           h1: { fontWeight: 750, letterSpacing: "-0.035em" },
           h2: { fontWeight: 740, letterSpacing: "-0.03em" },
           h3: { fontWeight: 720, letterSpacing: "-0.025em" },
@@ -52,16 +52,16 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
           MuiCssBaseline: {
             styleOverrides: {
               body: {
-                backgroundColor: "#10161d",
-                color: "#e6edf3",
+                backgroundColor: "#090b0e",
+                color: "#f2f4f5",
                 minHeight: "100vh",
               },
               "::selection": {
-                backgroundColor: "rgba(215, 155, 75, 0.32)",
+                backgroundColor: "rgba(198, 161, 106, 0.34)",
                 color: "#fff7e9",
               },
               "a:focus-visible, button:focus-visible, [role=button]:focus-visible": {
-                outline: "2px solid #f0b965",
+                outline: "2px solid #e4c18a",
                 outlineOffset: 3,
               },
             },
@@ -70,20 +70,20 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
             styleOverrides: {
               root: {
                 backgroundImage: "none",
-                backgroundColor: "#18212b",
+                backgroundColor: "#11151a",
               },
               outlined: {
-                borderColor: "#344453",
-                backgroundColor: "#18212b",
+                borderColor: "rgba(220, 230, 238, 0.1)",
+                backgroundColor: "#11151a",
               },
             },
           },
           MuiAppBar: {
             styleOverrides: {
               root: {
-                backgroundColor: "rgba(16, 22, 29, 0.94)",
+                backgroundColor: "rgba(9, 11, 14, 0.9)",
                 backgroundImage: "none",
-                borderBottom: "1px solid #344453",
+                borderBottom: "1px solid rgba(220, 230, 238, 0.1)",
               },
             },
           },
@@ -98,21 +98,21 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
                 "&:active": { transform: "translateY(0) scale(0.985)" },
               },
               contained: {
-                backgroundColor: "#d79b4b",
-                color: "#17130e",
-                "&:hover": { backgroundColor: "#f0b965" },
+                backgroundColor: "#c6a16a",
+                color: "#171614",
+                "&:hover": { backgroundColor: "#e4c18a" },
               },
               outlined: {
-                borderColor: "#526575",
-                color: "#dce6ee",
+                borderColor: "rgba(220, 230, 238, 0.14)",
+                color: "#e6eaed",
                 "&:hover": {
-                  borderColor: "#d79b4b",
-                  backgroundColor: "rgba(215, 155, 75, 0.08)",
+                  borderColor: "#c6a16a",
+                  backgroundColor: "rgba(198, 161, 106, 0.08)",
                 },
               },
               text: {
-                color: "#a5c6e1",
-                "&:hover": { backgroundColor: "rgba(141, 185, 220, 0.09)" },
+                color: "#d7c09a",
+                "&:hover": { backgroundColor: "rgba(215, 192, 154, 0.09)" },
               },
             },
           },
@@ -121,7 +121,7 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
               root: {
                 borderRadius: 5,
                 fontWeight: 650,
-                borderColor: "#526575",
+                borderColor: "rgba(220, 230, 238, 0.14)",
               },
               outlined: { backgroundColor: "rgba(151, 173, 193, 0.045)" },
             },
@@ -132,14 +132,14 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
                 minHeight: 48,
                 fontWeight: 650,
                 textTransform: "none",
-                color: "#9eacb9",
-                "&.Mui-selected": { color: "#f0b965" },
+                color: "#9ba5ad",
+                "&.Mui-selected": { color: "#e4c18a" },
               },
             },
           },
           MuiTabs: {
             styleOverrides: {
-              indicator: { height: 2, backgroundColor: "#d79b4b" },
+              indicator: { height: 2, backgroundColor: "#c6a16a" },
             },
           },
           MuiTextField: {
@@ -150,26 +150,26 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
               root: {
                 borderRadius: 7,
                 backgroundColor: "#111922",
-                "& .MuiOutlinedInput-notchedOutline": { borderColor: "#40515f" },
-                "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#71889a" },
-                "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#d79b4b" },
+                "& .MuiOutlinedInput-notchedOutline": { borderColor: "rgba(220, 230, 238, 0.12)" },
+                "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "rgba(220, 230, 238, 0.28)" },
+                "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#c6a16a" },
               },
             },
           },
           MuiLinearProgress: {
             styleOverrides: {
-              root: { borderRadius: 4, backgroundColor: "#2b3945" },
+              root: { borderRadius: 4, backgroundColor: "#252d36" },
               bar: { borderRadius: 4 },
             },
           },
           MuiSlider: {
             styleOverrides: {
-              thumb: { boxShadow: "0 0 0 4px rgba(215, 155, 75, 0.14)" },
-              markLabel: { color: "#9eacb9" },
+              thumb: { boxShadow: "0 0 0 4px rgba(198, 161, 106, 0.14)" },
+              markLabel: { color: "#9ba5ad" },
             },
           },
           MuiDivider: {
-            styleOverrides: { root: { borderColor: "#344453" } },
+            styleOverrides: { root: { borderColor: "rgba(220, 230, 238, 0.1)" } },
           },
         },
       }),
