@@ -7,7 +7,7 @@ This catalog is the authored source of truth for player-facing identity and worl
 - **Classes** describe a character's martial or specialist combat identity.
 - **Professions** describe non-combat work such as herbalism, medicine, forging, trade, scholarship and formation craft. A character can pursue a profession without changing their combat class.
 - **Sects** define formal schools, doctrine, entry rules, ranks and signature arts.
-- **Factions** define broader political allegiance and reputation tracks. A sect and a faction are intentionally separate affiliations.
+- **Factions** define broader political allegiance, reputation tracks, rank ladders and deterministic rank thresholds. A sect and a faction are intentionally separate affiliations.
 - **Cultivation realms** define the long-form power ladder from Third-Tier Warrior to Heavenly Transcendent. Each realm has authored stages and a breakthrough condition.
 - **NPC Codex** records named characters, roles, affiliations, disposition, secrets, quest hooks and appearance schedules.
 - **Herb Codex** records rarity, habitats, seasons, appearance, properties, uses, cautions and lore. Ecology simulation controls actual growth and stock separately.
