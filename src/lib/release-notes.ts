@@ -6,9 +6,10 @@ export type ReleaseNote = {
 
 export function parseReleaseNotes(markdown: string, version: string): ReleaseNote[] {
   const lines = markdown.split(/\r?\n/);
-  const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const heading = new RegExp(`^## \\\\\[${escapedVersion}\\\\\](?:\\\\s+-.*)?$`);
-  const start = lines.findIndex(line => heading.test(line.trim()));
+  const start = lines.findIndex(line => {
+    const heading = line.trim();
+    return heading === `## [${version}]` || heading.startsWith(`## [${version}] - `);
+  });
   if (start < 0) return [];
 
   const changes: ReleaseNote[] = [];
