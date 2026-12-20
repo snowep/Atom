@@ -53,7 +53,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography variant="overline" color="text.secondary">D20 CHECK</Typography>
-        <Typography fontWeight={800}>
+        <Typography sx={{ fontWeight: 800 }}>
           {result.roll} {result.modifier >= 0 ? "+" : "−"} {Math.abs(result.modifier)} = {result.total}
         </Typography>
         <Typography variant="caption" color="text.secondary">
