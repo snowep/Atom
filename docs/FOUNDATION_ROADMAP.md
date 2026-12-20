@@ -144,11 +144,52 @@ Merged foundations:
 - PR #96 — immediate natural-death successor quest projection and Descendant reward.
 - PR #62 — canonical roadmap; PR #85 and #90 — roadmap progress updates.
 
-Open focused implementation PRs (status must be checked against their latest head and CI before merge):
-- PR #100 — deterministic reconstruction of world projections from the persistent event log (merged).
-- PR #101 — release all held class/profession capacity through global events on natural or combat permanent death (merged).
-- PR #104 — deterministic quest graph validation for dead ends, dangling branches and missing NPC fallback.
-- PR #79 and #100 are merged; write-through integration, event replay recovery acceptance and quest/NPC runtime integration remain follow-up work.
-- Earlier stacked drafts were closed as superseded or redundant after clean mainline PRs were opened.
+## Repository truth and execution policy (reviewed 2026-12-20)
+
+The repository contains substantial domain and persistence foundations, but the existence of a module, endpoint, migration, test file, or merged PR is not evidence that the full player journey works. Status labels in this document mean:
+
+- **Implemented foundation:** code and focused tests exist.
+- **Integrated:** the feature is connected to the real gameplay/save/world path.
+- **Accepted:** end-to-end acceptance has passed on the supported local runtime and, where relevant, the target Windows PC.
+- **Future:** deliberately deferred; not a current implementation target.
+
+Current truthful status:
+
+- **M0/M1:** a local playable slice and core RPG systems exist. The remaining gate is a complete uninterrupted player loop, target-PC playtest, old-save migration verification, updater recovery, and balance acceptance.
+- **M2:** SQLite save persistence, ordered world-event storage, deterministic world-state replay, ecology and quest condition foundations exist. Not every gameplay mutation is yet proven to write through to the event log and recover into the same player-visible state after restart.
+- **M3:** Auth.js/Google OAuth, cloud character endpoints and shared-campaign routes exist in source. They are not accepted as production multiplayer until authorization boundaries, concurrent writes, reconnect, event ordering, and offline/solo fallback are exercised end to end. Cloud is not a blocker for local play.
+- **M4:** MUI v9 shell and WebP compositing infrastructure exist. The WebP art manifest is not a finished character/scenery asset library; artwork remains a separate gradual workstream.
+- **M5/M6:** rarity, mastery, lifecycle, mortality and succession domain foundations exist. Save integration, Chronicle/UI behavior and full journey acceptance remain incomplete.
+- **M7+:** quest/NPC/world integration, deeper professions/economy, operations and release acceptance remain future/integration work.
+
+### Immediate execution order
+
+1. **P0 — Repository truth and safety:** this roadmap is canonical; remove contradictory status claims from secondary docs; keep CI mandatory; preserve local saves and migrations.
+2. **P1 — Save and lifecycle integration:** verify create/load/save/restart/export/import/migration/recovery; connect calendar, aging, sickness, combat death, permanent retirement, Chronicle and succession to persisted player state.
+3. **P2 — One complete campaign:** validate actual authored quest graphs, NPC availability/death fallbacks, rewards and hidden-chain prerequisites; prove no blocking softlocks.
+4. **P3 — World-event write-through:** prove one real player action updates its domain state, persists a sequenced event, rebuilds the same projection after restart, and is visible in the correct scope. Expand only after this acceptance path works.
+5. **P4 — Local release acceptance:** Windows playtest, updater/local-change recovery, mobile/desktop, hydration, accessibility, performance and balance.
+
+### Explicitly deferred (retain as future backlog)
+
+- Transcendence and Immortal Realm (Issue #105): retain the design contract; do not implement until mortal cultivation and save/lifecycle integration are accepted.
+- Broad martial-arts/cultivation expansion: retain the proposed design; first integrate current progression persistence and build one coherent primary/secondary art loop.
+- Large catalogue expansion for classes, jobs, sects, factions, herbs and NPCs: no bulk content expansion until each category has working unlock, interaction, persistence and quest integration.
+- Full title ownership UI, large shared-world infrastructure, matchmaking, leaderboards, monetization, payments, public launch and admin write APIs.
+- Bespoke WebP art production: continue gradually without blocking deterministic gameplay.
+- New UI redesign: keep the existing MUI v9 hybrid/balanced direction stable.
+
+### Engineering guardrails
+
+- One canonical roadmap: `docs/FOUNDATION_ROADMAP.md`. Root `ROADMAP.md` points here; `docs/ROADMAP.md` is a historical pointer.
+- Local SQLite is the source of truth for local play. PostgreSQL/cloud is a separate future deployment boundary; never share the local database file with clients.
+- Domain rules remain deterministic and independent of persistence/UI. Persistence adapters validate input and preserve transaction boundaries.
+- Persisted events require stable IDs, monotonic sequence, explicit scope, actor, tick and immutable payload. Replays must be deterministic and idempotent.
+- Save schema changes require forward migration tests, backup-before-migration, checksum validation and JSON recovery coverage.
+- Never silently discard player data. Corrupt or unsupported saves must be recoverable or explicitly reset by the player.
+- Keep server-only database and privileged cloud operations out of client bundles. Validate ownership and authorization at every cloud route.
+- Keep MUI v9; do not add a second UI framework or replace the app architecture with a rewrite.
+- Every PR must pass lint, typecheck, unit tests, browser E2E and production build. Merge only after checking the exact latest PR head SHA and all required checks.
+- A feature is not marked accepted from unit tests alone; acceptance must cover the real player path and persisted state.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
