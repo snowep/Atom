@@ -13,7 +13,6 @@ type Update = {
   available: boolean;
   currentVersion: string;
   targetVersion: string;
-  targetCommit: string;
   changelog: Change[];
   checkedAt: string;
   applying: boolean;
