@@ -49,7 +49,12 @@ export default function CharacterAssetCanvas({
           src={imageSrc}
           alt={label}
           draggable={false}
-          sx={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top" }}
+          sx={{
+            width: "100%",
+            height: "100%",
+            objectFit: isFull ? "contain" : "cover",
+            objectPosition: isFull ? "center bottom" : "center top",
+          }}
         />
       ) : (
         <Box sx={{ px: 2, textAlign: "center" }}>
