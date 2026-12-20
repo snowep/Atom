@@ -50,7 +50,7 @@ testCase("households buy rice when stored food and relief cannot meet monthly ne
     reliefFoodUnits: 0,
   });
   assert.equal(result.ledger.foodPurchased, 4);
-  assert.equal(result.state.resources.find((resource) => resource.speciesId === "rice")?.stock, 61);
+  assert.equal(result.state.resources.find((resource) => resource.speciesId === "rice")?.stock, village.resources.find((resource) => resource.speciesId === "rice")!.stock - 4);
   assert.equal(result.shops[0].inventory.rice, 6);
   assert.equal(result.shops[0].cash, 12);
 });
