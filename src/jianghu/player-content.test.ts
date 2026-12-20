@@ -36,6 +36,18 @@ test("player codex IDs are unique and every major content category is populated"
   }
 });
 
+
+test("faction reputation ranks have matching deterministic thresholds", () => {
+  for (const faction of FACTIONS) {
+    assert.ok(faction.ranks.length > 0);
+    assert.equal(faction.ranks.length, faction.rankThresholds.length);
+    assert.equal(faction.rankThresholds[0], 0);
+    for (let index = 1; index < faction.rankThresholds.length; index += 1) {
+      assert.ok(faction.rankThresholds[index] > faction.rankThresholds[index - 1]);
+    }
+  }
+});
+
 test("starting content is available while advanced and hidden paths remain gated", () => {
   const classes = getAvailableClasses(emptyProfile);
   assert.ok(classes.some((entry) => entry.id === "sword-disciple"));
