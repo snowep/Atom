@@ -6,6 +6,8 @@ import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, 
 import CharacterImageSlot from "@/components/CharacterImageSlot";
 import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
 import { CHARACTER_RASTER_ASSET_MANIFEST } from "@/jianghu/character-raster-assets";
+import { CULTIVATION_REALMS, FACTIONS, PLAYER_CLASSES, PROFESSIONS, SECTS, getAvailableClasses, getAvailableProfessions } from "@/jianghu/player-content";
+import { playerContentProfileFromSave } from "@/jianghu/player-content-profile";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -31,6 +33,14 @@ export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: num
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
   const equipped = save.appearance.equipped;
   const title = cosmeticCatalog[equipped.title]?.name ?? "Wanderer";
+  const playerClass = PLAYER_CLASSES.find((item) => item.id === save.classId);
+  const professionNames = save.professionIds.map((id) => PROFESSIONS.find((item) => item.id === id)?.name).filter(Boolean);
+  const sect = SECTS.find((item) => item.id === save.sectId);
+  const faction = FACTIONS.find((item) => item.id === save.factionId);
+  const realm = CULTIVATION_REALMS.find((item) => item.id === save.cultivationRealmId);
+  const unlockProfile = playerContentProfileFromSave(save);
+  const availableClasses = getAvailableClasses(unlockProfile);
+  const availableProfessions = getAvailableProfessions(unlockProfile);
   const change = (id: string) => {
     const result = save.appearance.unlocked.includes(id) ? equipCosmetic(save, id) : purchaseCosmetic(save, id);
     if (result.ok) onSaveChange(result.save);
@@ -55,6 +65,29 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         <Typography variant="h4" sx={{ mt: .5 }}>Character Studio</Typography>
         <Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography>
       </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
+        <Typography variant="overline" color="primary.main">Jianghu identity</Typography>
+        <Grid container spacing={2} sx={{ mt: 0.25 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">CLASS</Typography><Typography fontWeight={700}>{playerClass?.name ?? "Unassigned"}</Typography></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">PROFESSIONS</Typography><Typography fontWeight={700}>{professionNames.join(", ") || "None"}</Typography></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">SECT</Typography><Typography fontWeight={700}>{sect?.name ?? "Unaffiliated"}{save.sectRank ? " · " + save.sectRank : ""}</Typography></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">FACTION</Typography><Typography fontWeight={700}>{faction?.name ?? "Independent Jianghu"}</Typography><Typography variant="caption" color="text.secondary">Reputation {save.factionReputation[save.factionId] ?? 0}</Typography></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">CULTIVATION</Typography><Typography fontWeight={700}>{realm?.name ?? save.realm} · Stage {save.cultivationStage}</Typography></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Typography variant="caption" color="text.secondary">HERB KNOWLEDGE</Typography><Typography fontWeight={700}>{save.knownHerbs.length} discovered</Typography></Grid>
+        </Grid>
+      </Paper>
+      <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
+        <Typography variant="overline" color="primary.main">Paths currently available</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>Unlocks are evaluated from saved quests, NPC trust, skills, cultivation, faction reputation and discovered herbs.</Typography>
+        <Typography variant="subtitle2" sx={{ mt: 1.5, mb: 0.75 }}>Classes</Typography>
+        <MuiStack direction="row" spacing={0.75} sx={{ flexWrap: "wrap" }}>
+          {availableClasses.map((item) => <Chip key={item.id} size="small" variant="outlined" color={item.rarity === "legendary" ? "warning" : "default"} label={item.name} />)}
+        </MuiStack>
+        <Typography variant="subtitle2" sx={{ mt: 1.5, mb: 0.75 }}>Professions</Typography>
+        <MuiStack direction="row" spacing={0.75} sx={{ flexWrap: "wrap" }}>
+          {availableProfessions.map((item) => <Chip key={item.id} size="small" variant="outlined" color={item.rarity === "legendary" ? "warning" : "default"} label={item.name} />)}
+        </MuiStack>
+      </Paper>
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
