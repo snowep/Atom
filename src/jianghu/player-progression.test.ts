@@ -95,7 +95,7 @@ test("player content unlock profile reads persisted player facts", () => {
   save.completed.push("the-last-pulse", "the-sword-without-a-name");
   save.npcStates.herbalist.trust = 96;
   save.npcStates["shen-yue"].trust = 92;
-  save.npcStates["mu-qing"].trust = 95;
+  save.npcStates["mu-qing"].trust = 80;
   save.skills.herbalism.level = 5;
   save.skills.swordsmanship.level = 8;
   save.factionReputation["justice-alliance"] = 55;
