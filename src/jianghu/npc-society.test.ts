@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getNpcAgeAtGameMinute, getNpcFamilyTree, regionOneFamilyLinks, regionOnePeople, validateFamilyGraph } from "./npc-society";
+import { getNpcAgeAtGameMinute, getNpcBirthYear, getNpcFamilyTree, regionOneFamilyLinks, regionOnePeople, validateFamilyGraph } from "./npc-society";
 import { GAME_MINUTES_PER_YEAR } from "./character-lifecycle";
 
 test("Region 1 has a complete identity record for every runtime NPC", () => {
@@ -23,7 +23,7 @@ test("Lin's family tree resolves parents, grandmother, spouse and descendants by
 
 test("NPC age advances deterministically with the shared game calendar", () => {
   const lin = regionOnePeople.find((person) => person.personId === "lin-hao")!;
-  assert.equal(getNpcAgeAtGameMinute(lin, 0), 13);
+  assert.equal(getNpcBirthYear(lin), 87);\n  assert.equal(getNpcAgeAtGameMinute(lin, 0), 13);
   assert.equal(getNpcAgeAtGameMinute(lin, GAME_MINUTES_PER_YEAR - 1), 13);
   assert.equal(getNpcAgeAtGameMinute(lin, GAME_MINUTES_PER_YEAR), 14);
 });
@@ -42,4 +42,10 @@ test("family validation rejects cycles, duplicate runtime IDs and underage spous
   assert.ok(errors.some((error) => error.includes("Duplicate runtime NPC identity")));
   assert.ok(errors.some((error) => error.includes("below adult age")));
   assert.ok(errors.some((error) => error.includes("cycles")));
+});
+
+test("authored Region 1 marriages begin only after both spouses reach adulthood", () => {
+  const invalid = regionOneFamilyLinks.map((link) => link.id === "lin-wei-chen-xia-marriage" && link.kind === "spouse" ? { ...link, sinceYear: 79 } : link);
+  const errors = validateFamilyGraph(regionOnePeople, invalid);
+  assert.ok(errors.some((error) => error.includes("below adult age when the marriage began")));
 });
