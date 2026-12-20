@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Box } from "@mui/material";
 import type { CharacterParts } from "@/jianghu/character-assets";
 
-export type CharacterSpriteView = "front" | "heads" | "atlas";
+export type CharacterSpriteView = "half" | "full" | "heads" | "atlas";
 
 type Props = {
   parts: CharacterParts;
@@ -16,9 +16,10 @@ type Props = {
 
 const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
 const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
-  // The full-body sprite begins at y=250 and is centered near x=225. Frame its
-  // head, shoulders, and upper chest without including the lower body or head-study strip.
-  front: { viewBox: "90 250 270 342", width: 1080, height: 1368 },
+  // Shared character framing: UI portraits show head through belly; Character
+  // Studio uses the complete sprite bounds so the figure remains head-to-toe.
+  half: { viewBox: "90 250 270 440", width: 1080, height: 1760 },
+  full: { viewBox: "90 250 270 900", width: 1080, height: 3600 },
   heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
@@ -69,7 +70,7 @@ export default function CharacterAssetCanvas(props: Props) {
     };
   }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
-  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : size * 1.27;
+  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : view === "full" ? size * (900 / 270) : size * (440 / 270);
 
   return (
     <Box
