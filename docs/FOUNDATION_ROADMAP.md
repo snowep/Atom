@@ -217,72 +217,21 @@ Priority: staged implementation after core persistence acceptance. Initial deter
 See [NARRATIVE_EXCELLENCE.md](./NARRATIVE_EXCELLENCE.md) for the full narrative contract and current implementation boundaries.
 
 
-## Cross-cultural connected Jianghu and generational society — approved direction
+## Village-first world simulation — current execution
 
-### World structure and regional progression
+Priority: complete Willowbank as the first reusable simulation unit before scaling to sub-district, district, province or kingdom.
 
-The product is one connected martial world spanning multiple distinct regions and kingdoms. Regional cultures may draw inspiration from Chinese, Korean and Japanese martial-fiction traditions, alongside original cultures. They must not be flattened into a single interchangeable aesthetic or treated as direct historical simulations.
+- [x] Add deterministic village-template instantiation with independent IDs, copied household/resource/authority state and seeded variation.
+- [x] Add explicit, validated civil-government, sect and military authority chains; keep martial capability separate from office.
+- [x] Add deterministic monthly settlement condition projections for prosperity, public trust, safety, food security, stability and population movement.
+- [x] Model first-pass pressure and recovery inputs for corruption, taxation, famine, disease, banditry, sect coercion/attacks, unsafe roads, natural disasters, harvests, trade, leadership, relief and security.
+- [x] Connect Willowbank's moon-herb and frost-lotus stocks to the existing seasonal herb ecology engine.
+- [ ] Connect every resident person ID to the canonical NPC identity/genealogy registry and household persistence.
+- [ ] Add fauna species behavior, habitat suitability, reproduction, migration, hunting pressure and extinction safeguards; current animal stock is a bounded first-pass resource population.
+- [ ] Connect crop, food storage, hunger, wages, shop inventory, prices, debt, taxation and household consumption into one village economy.
+- [ ] Persist monthly village reports through the SQLite world-event log and prove identical replay after restart.
+- [ ] Add player-facing actions and consequences for local leadership, sect pressure, bandit threats, relief, trade and public works.
+- [ ] Add neighboring village travel, shared roads and deterministic spillover of trade, migration, threats and aid.
+- [ ] Validate long-running performance and bounded population/resource simulation before creating additional village instances.
 
-- [x] Record the approved product direction: one connected world with multiple culturally distinct regions.
-- [x] Record the progression invariant: starting-region stories and local rewards may differ, but core progression rules and reward standards remain common.
-- [ ] Define a canonical world/region/kingdom data model with stable IDs, borders, travel links, calendars, trade routes and regional ownership.
-- [ ] Define starting-region selection as a character-origin choice that selects an authored opening and local context, not a separate campaign or progression track.
-- [ ] Ensure travel allows characters and parties to move between regions with persistent identity, inventory, quest history and relationships.
-- [ ] Define shared reward equivalence and progression normalization across regional opening stories; regional flavor and opportunity can differ without creating a mandatory best start.
-- [ ] Add cross-region quest prerequisites, NPC migration, trade, faction diplomacy and shared world-event scopes.
-- [ ] Keep later regions as data/content expansion; do not build them before Region 1 has a complete playable vertical slice.
-
-### Region 1 delivery boundary
-
-Current focus: the existing first-region footprint anchored by Willowbank / Azure Mountain and its already-authored connected locations.
-
-- [ ] Audit the canonical location, settlement, faction, sect and NPC registries before adding new names or geography.
-- [ ] Complete Region 1's core loop: character origin, local introduction, exploration, NPC relationships, quest chain, progression, reward, save/reload and a meaningful regional consequence.
-- [ ] Establish representative families, occupations, schools/sect links, local trade and resource flows in Region 1.
-- [ ] Keep Region 1 data compatible with future regional travel and shared-world identities.
-- [ ] Do not populate all 12 major sects or 12–24 minor schools as empty catalogues; author them where they have actual territory, people, story and gameplay.
-
-### NPC identity, relationships and genealogy
-
-Target: NPCs become persistent simulated people rather than disposable dialogue records.
-
-- [ ] Extend canonical NPC records with stable identity, full name, age/birth date, origin, household, occupation, affiliations, cultivation, personality, motivations, knowledge and life status.
-- [ ] Add explicit family relationships: biological/adoptive parents, children, siblings, spouses, guardians and lineage links. Model relationships by stable NPC/player IDs, not copied display names.
-- [ ] Add a family-tree query/projection that can show ancestors, descendants and collateral relatives without duplicating the source of truth.
-- [ ] Add deterministic relationship state and life events: courtship, marriage, separation, adoption, birth, education, apprenticeship, migration, illness, death and succession.
-- [ ] Support NPC-to-NPC marriage and family formation first; design the same relationship contract to later support player-to-NPC and player-to-player relationships.
-- [ ] Support children progressing through life stages, education, apprenticeship, sect admission, professions and adult independence.
-- [ ] Connect inheritance to property, businesses, techniques, titles, reputation, debts and succession rules.
-- [ ] Define consent, age-appropriate life-stage boundaries, eligibility, kinship restrictions and deterministic conflict handling before romance/marriage becomes player-facing.
-- [ ] Add event history so family changes are explainable, reversible only through explicit game rules, and recoverable after save reload.
-
-### Population and generational simulation
-
-- [ ] Build deterministic population rules for birth, ageing, migration, household formation, education, employment and mortality.
-- [ ] Ensure simulation advances through the shared world clock and does not require every NPC to run an expensive per-frame update.
-- [ ] Use scheduled/aggregated ticks and event-driven updates so performance remains bounded as families and populations grow.
-- [ ] Preserve causal ordering and stable event IDs across local save/reload and eventual shared-world execution.
-- [ ] Add population caps, lifecycle pacing, migration rules and background simulation budgets to prevent unbounded entity growth.
-- [ ] Test long-run determinism, save/reload equivalence, family-link integrity, orphan/guardian handling, inheritance conflicts and multiplayer consistency.
-
-### Living regional economy
-
-- [ ] Connect households, NPC occupations, businesses, production, consumption, wages, trade routes, storage and prices.
-- [ ] Model supply/demand and regional scarcity using bounded deterministic rules, not unbounded resource generation.
-- [ ] Allow family businesses and property to transfer through inheritance or explicit succession.
-- [ ] Connect sects, factions, markets and territory changes to regional economic consequences.
-- [ ] Make economic changes visible through NPC dialogue, market prices, rumours, quests and world events.
-- [ ] Verify that economy simulation is persistent, replayable and performant under long-running world progression.
-
-### Delivery sequence and acceptance
-
-1. Finish and validate the Region 1 narrative/activity vertical slice and its save/reload behavior.
-2. Audit and normalize canonical NPC identities, names, ages, origins, roles and existing relationship facts.
-3. Add the genealogy and relationship domain model with NPC-to-NPC relationships and event persistence.
-4. Add a small tested NPC family cohort in Region 1; demonstrate marriage, child birth, ageing and education progression in deterministic simulation.
-5. Connect one child/descendant path to apprenticeship or sect admission and one inheritance/succession path.
-6. Expand the simulation to household occupations and a small regional economy.
-7. Only then enable player relationships and expand population scale.
-8. Add further regions as content/data packages connected to the same world and progression contracts.
-
-Acceptance requires deterministic tests, persistence and restart coverage, bounded simulation performance, no broken family references, and a player-visible Region 1 journey. Merely defining schemas or displaying a family tree does not count as a completed generational system.
+Do not expand the world map just to increase settlement count. A village is accepted only when its people, ecology, economy, threats, player actions and save/reload behavior operate as one coherent loop. Only then instantiate more villages and aggregate them into higher administrative levels.
