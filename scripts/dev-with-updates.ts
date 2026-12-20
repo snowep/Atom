@@ -14,6 +14,7 @@ type Change = { category: string; title: string; description: string };
 type Status = { available: boolean; currentVersion: string; targetVersion: string; targetCommit: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedVersion?: string; error?: string; blockedReason?: string };
 let checking = false;
 let applying = false;
+let processingRequest = false;
 let shuttingDown = false;
 
 function log(message: string) { console.log(`[ATOM updater] ${message}`); }
@@ -41,10 +42,10 @@ async function checkForUpdates() {
   checking = true;
   try {
     const branch = await git(["branch", "--show-current"]);
-    if (!branch) throw new Error("Check out a local branch before using the updater.");
+    if (branch !== "main") throw new Error("The local updater only tracks main. Switch to main to check for updates.");
     const localPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: string };
     const currentVersion = localPackage.version ?? "0.0.0";
-    await git(["fetch", "--quiet", "origin", branch]);
+    await git(["fetch", "--quiet", "origin", "main"]);
     const target = await git(["rev-parse", "FETCH_HEAD"]);
     const count = Number(await git(["rev-list", "--count", `HEAD..${target}`]));
     const targetPackage = JSON.parse(await git(["show", `${target}:package.json`])) as { version?: string };
@@ -80,6 +81,7 @@ async function applyUpdate() {
     if (!available.available) { log("No update is available."); return; }
     if (available.blockedReason) throw new Error(available.blockedReason);
     const branch = await git(["branch", "--show-current"]);
+    if (branch !== "main") throw new Error("The local updater only applies updates on main.");
     const previousHead = await git(["rev-parse", "HEAD"]);
     if (await git(["status", "--porcelain"])) {
       const oldStash = await git(["rev-parse", "--quiet", "--verify", "refs/stash"]).catch(() => "");
@@ -88,7 +90,7 @@ async function applyUpdate() {
       stashCreated = Boolean(newStash && newStash !== oldStash);
       if (!stashCreated) throw new Error("Could not safely stash local changes; update cancelled.");
     }
-    await git(["fetch", "--quiet", "origin", branch]);
+    await git(["fetch", "--quiet", "origin", "main"]);
     const remoteHead = await git(["rev-parse", "FETCH_HEAD"]);
     if (remoteHead !== available.targetCommit) {
       await writeStatus({ ...available, available: false, targetCommit: "", changelog: [], applying: false, checkedAt: new Date().toISOString(), error: "GitHub changed after you reviewed the changelog. Check again to review the newer update." });
@@ -96,6 +98,15 @@ async function applyUpdate() {
     }
     const fastForward = await execFile("git", ["merge-base", "--is-ancestor", previousHead, remoteHead], { cwd, windowsHide: true }).then(() => true).catch(() => false);
     if (!fastForward) throw new Error("Branches diverged while waiting for approval; no remote changes applied.");
+    const remotePackage = JSON.parse(await git(["show", `${remoteHead}:package.json`])) as { version?: string };
+    const remoteVersion = remotePackage.version ?? "0.0.0";
+    const remoteChangelog = await git(["show", `${remoteHead}:CHANGELOG.md`]).catch(() => "");
+    if (remoteVersion !== available.targetVersion || !isGreaterVersion(remoteVersion, available.currentVersion)) {
+      throw new Error("The reviewed release version is no longer valid. Check for updates again.");
+    }
+    if (parseReleaseNotes(remoteChangelog, remoteVersion).length === 0) {
+      throw new Error("The reviewed release has no valid player-facing changelog. Update cancelled.");
+    }
     await writeStatus({ ...available, applying: true, error: undefined });
     await git(["merge", "--ff-only", available.targetCommit]);
     const restored = await restoreStash(stashCreated);
@@ -124,7 +135,8 @@ async function applyUpdate() {
   }
 }
 async function processRequest() {
-  if (checking || applying || shuttingDown) return;
+  if (checking || applying || processingRequest || shuttingDown) return;
+  processingRequest = true;
   try {
     const raw = await readFile(requestPath, "utf8");
     await unlink(requestPath).catch(() => undefined);
@@ -133,6 +145,8 @@ async function processRequest() {
     if (request.action === "apply") await applyUpdate();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") log(`Request error: ${String(error)}`);
+  } finally {
+    processingRequest = false;
   }
 }
 
