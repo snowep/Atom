@@ -3,19 +3,21 @@ import testCase from "node:test";
 import { isGreaterVersion, parseReleaseNotes } from "./release-notes";
 
 testCase("parses the exact dated release heading and player-facing categories", () => {
-  const notes = parseReleaseNotes(\`# Changelog
-
-## [0.1.2] - 2026-12-21
-
-### Gameplay
-- **New herb journal:** Players can review discovered herbs and their habitats.
-
-### Saves
-- **No save changes:** Existing characters remain compatible.
-
-## [0.1.1] - 2026-12-20
-- Older release.
-\`, "0.1.2");
+  const markdown = [
+    "# Changelog",
+    "",
+    "## [0.1.2] - 2026-12-21",
+    "",
+    "### Gameplay",
+    "- **New herb journal:** Players can review discovered herbs and their habitats.",
+    "",
+    "### Saves",
+    "- **No save changes:** Existing characters remain compatible.",
+    "",
+    "## [0.1.1] - 2026-12-20",
+    "- Older release.",
+  ].join("\n");
+  const notes = parseReleaseNotes(markdown, "0.1.2");
 
   assert.equal(notes.length, 2);
   assert.deepEqual(notes[0], {
@@ -27,13 +29,13 @@ testCase("parses the exact dated release heading and player-facing categories", 
 });
 
 testCase("parses indented markdown headings and bullets", () => {
-  const notes = parseReleaseNotes(\`## [0.1.2] - 2026-12-21
-
-  ### Player experience
-  - **Update dialog:** Release notes remain visible.
-\`, "0.1.2");
-
-  assert.deepEqual(notes, [{
+  const markdown = [
+    "## [0.1.2] - 2026-12-21",
+    "",
+    "  ### Player experience",
+    "  - **Update dialog:** Release notes remain visible.",
+  ].join("\n");
+  assert.deepEqual(parseReleaseNotes(markdown, "0.1.2"), [{
     category: "Player experience",
     title: "Update dialog",
     description: "Release notes remain visible.",
@@ -41,11 +43,12 @@ testCase("parses indented markdown headings and bullets", () => {
 });
 
 testCase("matches an exact semantic version rather than a version prefix", () => {
-  const markdown = \`## [0.1.20] - 2026-12-21
-- Wrong release.
-## [0.1.2] - 2026-12-21
-- Correct release.
-\`;
+  const markdown = [
+    "## [0.1.20] - 2026-12-21",
+    "- Wrong release.",
+    "## [0.1.2] - 2026-12-21",
+    "- Correct release.",
+  ].join("\n");
   assert.deepEqual(parseReleaseNotes(markdown, "0.1.2"), [{
     category: "Player update",
     title: "Correct release.",
