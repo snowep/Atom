@@ -1,0 +1,209 @@
+import { expect, test } from "@playwright/test";
+import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
+
+test.beforeEach(async ({ request }) => {
+  const response = await request.delete("/api/save");
+  if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
+});
+
+test("all primary navigation controls switch to their destination without runtime errors", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Navigation Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  const destinations = [
+    ["World map", "Jianghu Map"],
+    ["Stories", "Stories of the Jianghu"],
+    ["Quest journal", "Quest Journal"],
+    ["Chronicle", "Chronicle"],
+    ["Character", "Character Studio"],
+    ["World", "Explore the Jianghu"],
+  ] as const;
+
+  for (const [control, heading] of destinations) {
+    await page.getByRole("button", { name: control, exact: true }).click();
+    await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
+  }
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("world action buttons execute and preserve the page", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Action Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  for (const actionName of ["Gather Wood", "Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
+    const control = page.getByRole("button", { name: actionName, exact: true });
+    await expect(control).toBeEnabled();
+    await control.click();
+    await expect(page.getByRole("alert").last()).toBeVisible();
+  }
+
+  await page.getByRole("button", { name: "Stories", exact: true }).click();
+  await page.getByRole("button", { name: "Begin story", exact: true }).click();
+  await page.getByRole("button", { name: "Question the woodcutter" }).click();
+  await expect(page.getByText("Tracks in the Bamboo", { exact: true })).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("market purchase, equip, repair, manual, crafting, and medicine controls work", async ({ page }) => {
+  const base = fresh("Market Button Audit");
+  const save = {
+    ...base,
+    place: "market" as const,
+    coins: 5000,
+    inventory: { ...base.inventory, herb: 8, spiritGrass: 4 },
+    equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
+    skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
+  };
+  await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: SAVE_KEY,
+    raw: JSON.stringify(save),
+  });
+  await page.goto("/");
+
+  const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
+  while (await buyButtons.count()) {
+    const first = buyButtons.first();
+    if (!(await first.isEnabled())) break;
+    await first.click();
+  }
+
+  const equipButtons = page.getByRole("button", { name: /^Equip$/ });
+  while (await equipButtons.count()) {
+    const first = equipButtons.first();
+    if (!(await first.isEnabled())) break;
+    await first.click();
+  }
+
+  const learnButtons = page.getByRole("button", { name: /^Learn$/ });
+  while (await learnButtons.count()) {
+    const first = learnButtons.first();
+    if (!(await first.isEnabled())) break;
+    await first.click();
+  }
+
+  const repairButtons = page.getByRole("button", { name: /^Repair ·/ });
+  while (await repairButtons.count()) {
+    const first = repairButtons.first();
+    if (!(await first.isEnabled())) break;
+    await first.click();
+  }
+
+  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
+  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
+  await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
+  await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
+
+  const useButtons = page.getByRole("button", { name: "Use", exact: true });
+  while (await useButtons.count()) {
+    const first = useButtons.first();
+    if (!(await first.isEnabled())) break;
+    await first.click();
+  }
+
+  await expect(page.getByRole("heading", { name: "South Gate Armorer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
+});
+
+test("character rename and save export/import controls work", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Save Button Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "Character name" }).fill("Renamed Audit");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Renamed Audit", { exact: true }).first()).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export save" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("jianghu-save.json");
+
+  const raw = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+  expect(raw).not.toBeNull();
+  await page.getByRole("button", { name: "Import save" }).click();
+  await page.locator('input[type="file"]').last().setInputFiles({
+    name: "audit-save.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(raw ?? "{}"),
+  });
+  await expect(page.getByText("Save imported successfully.")).toBeVisible();
+});
+
+test("reset button respects confirmation and returns to character creation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Reset Button Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Reset local journey" }).click();
+  await expect(page.getByText("Reset Button Audit", { exact: true }).first()).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Reset local journey" }).click();
+  await expect(page.getByRole("heading", { name: "Create your character" })).toBeVisible();
+});
+
+test("streaming presentation survives narrow, tablet, laptop, and desktop viewports", async ({ page }) => {
+  const pageErrors: string[] = [];
+  const svgRequests: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("request", (request) => {
+    if (/\.svg(?:$|\?)/i.test(request.url())) svgRequests.push(request.url());
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Responsive Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await expect(page.getByRole("img", { name: /Scene artwork slot/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Portrait image slot/ }).first()).toBeVisible();
+
+  for (const viewport of [
+    { width: 320, height: 740 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(page.getByRole("heading", { name: "Explore the Jianghu" })).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.document, `horizontal overflow at ${viewport.width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+
+  expect(svgRequests).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("every visible button in the primary game shell has an accessible name", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Accessibility Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  const buttons = page.locator("button:visible");
+  const count = await buttons.count();
+  expect(count).toBeGreaterThan(0);
+
+  for (let index = 0; index < count; index += 1) {
+    const button = buttons.nth(index);
+    const accessibleName = await button.evaluate((element) => {
+      const ariaLabel = element.getAttribute("aria-label")?.trim();
+      const title = element.getAttribute("title")?.trim();
+      const text = element.textContent?.replace(/\s+/g, " ").trim();
+      return ariaLabel || title || text || "";
+    });
+    expect(accessibleName, `button at visible index ${index} has no accessible name`).not.toBe("");
+  }
+});
