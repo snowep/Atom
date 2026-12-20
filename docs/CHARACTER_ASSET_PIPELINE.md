@@ -4,7 +4,7 @@ Atom now uses **static image assets** for character presentation. SVG character 
 
 ## Current behavior
 
-- Character portraits render through `src/components/CharacterAssetCanvas.tsx`, which is now a presentation wrapper for a single ordinary image URL.
+- Character portraits render through `src/components/CharacterImageSlot.tsx`, which is now a presentation wrapper for a single ordinary image URL.
 - The component accepts an optional `imageSrc` prop. When no image is supplied, it renders a neutral artwork slot instead of attempting to generate or compose art.
 - Character Studio and the compact character portraits share the same image slot component.
 - Scene artwork uses `src/components/JianghuArtwork.tsx`. It accepts optional static scene-image paths through the `sceneImages` map.
