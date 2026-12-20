@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useRef, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
-import CharacterAssetCanvas, { type CharacterSpriteView } from "@/components/CharacterAssetCanvas";
+import CharacterAssetCanvas from "@/components/CharacterAssetCanvas";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -28,7 +28,6 @@ export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: num
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
   const portraitCanvas = useRef<HTMLCanvasElement | null>(null);
-  const [spriteView, setSpriteView] = useState<CharacterSpriteView>("front");
   const setPortraitCanvas = useCallback((canvas: HTMLCanvasElement | null) => { portraitCanvas.current = canvas; }, []);
   const exportPortrait = () => {
     const canvas = portraitCanvas.current;
@@ -38,7 +37,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${save.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "jianghu-character"}-${spriteView}.png`;
+      anchor.download = `${save.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "jianghu-character"}-portrait.png`;
       anchor.click();
       URL.revokeObjectURL(url);
     }, "image/png");
@@ -56,7 +55,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
         <Typography variant="h4" sx={{ mt: .5 }}>Character Studio</Typography>
         <Typography color="text.secondary" sx={{ mt: .75 }}>
-          Build your Jianghu identity from the supplied transparent sprite atlas. The atlas is the source artwork for character previews and exports.
+          Your character portrait and appearance.
         </Typography>
       </Box>
       <Grid container spacing={2.5}>
@@ -65,29 +64,11 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
             <CharacterAssetCanvas
               parts={save.appearance.parts}
               size={210}
-              label={`Sprite atlas character view of ${save.name}`}
-              view={spriteView}
+              label={`Portrait of ${save.name}`}
+              view="front"
               onCanvasReady={setPortraitCanvas}
             />
-            <Stack direction="row" spacing={0.75} justifyContent="center" sx={{ mt: 1.5, flexWrap: "wrap" }}>
-              {([
-                ["front", "Front"],
-                ["heads", "Head studies"],
-                ["atlas", "Full atlas"],
-              ] as const).map(([view, label]) => (
-                <Button
-                  key={view}
-                  size="small"
-                  variant={spriteView === view ? "contained" : "outlined"}
-                  aria-pressed={spriteView === view}
-                  onClick={() => setSpriteView(view)}
-                  disabled={disabled || spriteView === view}
-                >
-                  {label}
-                </Button>
-              ))}
-            </Stack>
-            <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export sprite PNG</Button>
+            <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export portrait PNG</Button>
             <Typography variant="h5" sx={{ mt: 2 }}>{save.name}</Typography>
             <Chip label={title} color="primary" variant="outlined" sx={{ mt: 1 }}/>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{save.realm} · Level {save.level}</Typography>
@@ -98,19 +79,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         </Grid>
         <Grid size={{ xs: 12, md: 8 }}>
           <Stack spacing={2}>
-            <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
-              <Typography variant="h6">Character sprite atlas</Typography>
-              <Typography variant="caption" color="text.secondary">
-                Original 2048 × 1152 transparent SVG. The sheet contains the supplied full-body poses, face and expression studies, hair, clothing, limbs, and weapon pieces. It is retained as vector artwork for crisp scaling.
-              </Typography>
-              <Box
-                component="img"
-                src="/assets/characters/jianghu-sprite-atlas.svg"
-                alt="Jianghu character sprite atlas showing separate character poses and modular art pieces"
-                sx={{ display: "block", width: "100%", height: "auto", mt: 1.5, borderRadius: 1, bgcolor: "#17191b" }}
-              />
-            </Paper>
-            <Typography variant="overline" color="text.secondary">WARDROBE COLLECTION</Typography>
+            <Typography variant="overline" color="text.secondary">APPEARANCE</Typography>
             {slots.map((slot) => (
               <Paper key={slot.id} variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1.5 }}>
