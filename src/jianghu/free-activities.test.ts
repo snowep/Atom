@@ -68,7 +68,7 @@ test("following an NPC requires their current authored schedule location", () =>
   const save = fresh("Observer");
   save.place = "village";
   save.hour = 8;
-  const result = resolveFreeActivity(save, { type: "follow-npc", npc: "herbalist" });
+  const result = resolveFreeActivity(save, { type: "follow-npc", npc: "caravan-scout" });
   assert.equal(result.ok, false);
   const market = { ...save, place: "market" as const, hour: 18 };
   const followed = resolveFreeActivity(market, { type: "follow-npc", npc: "herbalist" });
