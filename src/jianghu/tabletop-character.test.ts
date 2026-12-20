@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { attemptSkillCheck, fresh } from "./engine";
+import { attemptSkillCheck, combatTurn, fresh, startCombat } from "./engine";
 
 test("tabletop skill checks adapt Atom attributes and advance the persisted deterministic seed", () => {
   const save = fresh("Tabletop");
@@ -35,4 +35,15 @@ test("advantage and disadvantage show both dice and persist the final random see
   assert.equal(advantage.roll, Math.max(...advantage.dice.map((die) => die.value)));
   assert.equal(disadvantage.roll, Math.min(...disadvantage.dice.map((die) => die.value)));
   assert.equal(advantage.save.seed, disadvantage.save.seed);
+});
+
+test("combat attacks use the shared tabletop attack roll and expose the d20 result", () => {
+  const save = fresh("Combat d20");
+  const encounter = startCombat(save, "Bamboo Bandit").save;
+  const first = combatTurn(encounter, "attack");
+  const replay = combatTurn(encounter, "attack");
+  assert.ok("attack" in first && first.attack);
+  assert.equal(first.attack.roll, replay.attack?.roll);
+  assert.equal(first.attack.total, replay.attack?.total);
+  assert.notEqual(first.save.seed, encounter.seed);
 });
