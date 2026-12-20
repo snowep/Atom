@@ -150,7 +150,6 @@ export function pickCampaignWorld(save: Save): CampaignWorld {
     worldEvents: save.worldEvents,
     eventKeys: save.eventKeys,
     territories: save.territories,
-    eventKeys: save.eventKeys,
     npcStates: save.npcStates,
     factionStanding: save.factionStanding,
     flags: save.flags,
