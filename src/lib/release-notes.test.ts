@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import testCase from "node:test";
 import { isGreaterVersion, parseReleaseNotes } from "./release-notes";
 
-testCase("parses dated release headings and player-facing categories", () => {
+testCase("parses the exact dated release heading and player-facing categories", () => {
   const notes = parseReleaseNotes(`# Changelog
 
-## [0.1.1] - 2026-12-20
+## [0.1.2] - 2026-12-21
 
 ### Gameplay
 - **New herb journal:** Players can review discovered herbs and their habitats.
@@ -13,9 +13,9 @@ testCase("parses dated release headings and player-facing categories", () => {
 ### Saves
 - **No save changes:** Existing characters remain compatible.
 
-## [0.1.0] - 2026-12-19
+## [0.1.1] - 2026-12-20
 - Older release.
-`, "0.1.1");
+`, "0.1.2");
 
   assert.equal(notes.length, 2);
   assert.deepEqual(notes[0], {
@@ -26,15 +26,47 @@ testCase("parses dated release headings and player-facing categories", () => {
   assert.equal(notes[1].category, "Saves");
 });
 
-testCase("returns no notes when a version has no matching release entry", () => {
-  assert.deepEqual(parseReleaseNotes("## [0.1.0] - 2026-12-19\n- Old", "0.1.1"), []);
+testCase("parses indented markdown headings and bullets", () => {
+  const notes = parseReleaseNotes(`## [0.1.2] - 2026-12-21
+
+  ### Player experience
+  - **Update dialog:** Release notes remain visible.
+`, "0.1.2");
+
+  assert.deepEqual(notes, [{
+    category: "Player experience",
+    title: "Update dialog",
+    description: "Release notes remain visible.",
+  }]);
+});
+
+testCase("matches an exact semantic version rather than a version prefix", () => {
+  const markdown = `## [0.1.20] - 2026-12-21
+- Wrong release.
+## [0.1.2] - 2026-12-21
+- Correct release.
+`;
+  assert.deepEqual(parseReleaseNotes(markdown, "0.1.2"), [{
+    category: "Player update",
+    title: "Correct release.",
+    description: "See the release notes for details.",
+  }]);
+});
+
+testCase("returns no notes for missing or invalid release versions", () => {
+  assert.deepEqual(parseReleaseNotes("## [0.1.0] - 2026-12-19\\n- Old", "0.1.1"), []);
+  assert.deepEqual(parseReleaseNotes("## [v0.1.2] - 2026-12-21\\n- Note", "v0.1.2"), []);
 });
 
 testCase("compares stable semantic versions numerically", () => {
-  assert.equal(isGreaterVersion("0.1.1", "0.1.0"), true);
+  assert.equal(isGreaterVersion("0.1.2", "0.1.1"), true);
   assert.equal(isGreaterVersion("0.2.0", "0.1.9"), true);
   assert.equal(isGreaterVersion("1.0.0", "0.9.9"), true);
-  assert.equal(isGreaterVersion("0.1.1", "0.1.1"), false);
-  assert.equal(isGreaterVersion("0.1.0", "0.1.1"), false);
+  assert.equal(isGreaterVersion("0.1.2", "0.1.2"), false);
+  assert.equal(isGreaterVersion("0.1.1", "0.1.2"), false);
   assert.equal(isGreaterVersion("v0.2.0", "0.1.9"), false);
+});
+
+testCase("compares large semantic version components without precision loss", () => {
+  assert.equal(isGreaterVersion("9007199254740993.0.0", "9007199254740992.999.999"), true);
 });
