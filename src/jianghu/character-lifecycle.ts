@@ -16,9 +16,16 @@ export type GameCalendar = {
 
 export type LifeStage = "juvenile" | "young-adult" | "adult" | "mature" | "elder" | "venerable";
 export type DeathCause = "old_age" | "sickness" | "combat";
+export type HeldPathReference = {
+  kind: "class" | "profession";
+  id: string;
+  rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+};
+
 export type CharacterDeath = {
   cause: DeathCause;
   gameMinute: number;
+  releasedPaths: HeldPathReference[];
 };
 
 export type SicknessCondition = {
@@ -38,6 +45,7 @@ export type CharacterLifeState = {
   sickness: SicknessCondition | null;
   deathSaves: DeathSavingState | null;
   death: CharacterDeath | null;
+  heldPaths: HeldPathReference[];
 };
 
 export type SuccessionQuestAvailableEvent = {
@@ -104,6 +112,7 @@ export function createCharacterLife(
   characterId: string,
   birthGameMinute: number,
   naturalLifespanYears: number,
+  heldPaths: readonly HeldPathReference[] = [],
 ): CharacterLifeState {
   if (!characterId.trim()) throw new Error("Character ID is required.");
   assertNonNegativeSafeInteger(birthGameMinute, "Birth game minute");
@@ -118,6 +127,7 @@ export function createCharacterLife(
     sickness: null,
     deathSaves: null,
     death: null,
+    heldPaths: heldPaths.map((path) => ({ ...path })),
   };
 }
 
@@ -155,7 +165,7 @@ export function resolveDeathSavingThrow(
   };
 
   if (deathSaves.failures >= DEATH_SAVE_FAILURE_LIMIT) {
-    return { ...life, status: "dead", deathSaves: null, death: { cause: "combat", gameMinute: currentGameMinute } };
+    return { ...life, status: "dead", deathSaves: null, death: { cause: "combat", gameMinute: currentGameMinute, releasedPaths: life.heldPaths.map((path) => ({ ...path })) } };
   }
   if (deathSaves.successes >= DEATH_SAVE_SUCCESS_LIMIT) {
     return { ...life, status: "stabilized", deathSaves: null };
@@ -189,7 +199,7 @@ export function resolveNaturalDeath(
 
   if (!cause) return { life, death: null, events: [] };
 
-  const death = { cause, gameMinute: currentGameMinute };
+  const death = { cause, gameMinute: currentGameMinute, releasedPaths: life.heldPaths.map((path) => ({ ...path })) };
   const deceased = { ...life, status: "dead" as const, sickness: null, deathSaves: null, death };
   const events: SuccessionQuestAvailableEvent[] =
     classRarity === "legendary" && legendaryClassId
@@ -213,4 +223,38 @@ export function reviveStabilizedCharacter(life: CharacterLifeState): CharacterLi
 
 export function canCharacterTakeActions(life: CharacterLifeState): boolean {
   return life.status === "alive";
+}
+
+/**
+ * Converts permanent-death path releases into global reducer events.
+ * The caller supplies the next authoritative sequence and persists these
+ * alongside the death event so rarity capacity is freed across the shared world.
+ */
+export type PathReleaseWorldEvent = {
+  id: string;
+  sequence: number;
+  tick: number;
+  scope: "global";
+  actorId: string;
+  type: "path.released";
+  data: { pathKind: "class" | "profession"; pathId: string; characterId: string };
+};
+
+export function createPathReleaseWorldEvents(
+  characterId: string,
+  death: CharacterDeath,
+  actorId: string,
+  firstSequence: number,
+): PathReleaseWorldEvent[] {
+  if (!characterId.trim() || !actorId.trim()) throw new Error("Character and actor IDs are required.");
+  if (!Number.isSafeInteger(firstSequence) || firstSequence < 1) throw new Error("First world event sequence must be a positive safe integer.");
+  return death.releasedPaths.map((path, index) => ({
+    id: `path-release:${characterId}:${path.kind}:${path.id}:${death.gameMinute}`,
+    sequence: firstSequence + index,
+    tick: death.gameMinute,
+    scope: "global" as const,
+    actorId,
+    type: "path.released" as const,
+    data: { pathKind: path.kind, pathId: path.id, characterId },
+  }));
 }
