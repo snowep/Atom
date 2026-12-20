@@ -254,3 +254,43 @@ test("primary navigation uses consistent MUI iconography without emoji glyphs", 
     await expect(control).toHaveAccessibleName(label);
   }
 });
+
+test("mobile navigation drawer opens, routes, closes, and hydrates without mismatch warnings", async ({ page }) => {
+  const pageErrors: string[] = [];
+  const hydrationWarnings: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (/hydration|did not match|server html|server-rendered html|text content does not match/i.test(text)) {
+      hydrationWarnings.push(text);
+    }
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Mobile Navigation Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  const openNavigation = page.getByRole("button", { name: "Open navigation" });
+  await expect(openNavigation).toBeVisible();
+
+  for (const [destination, heading] of [
+    ["World map", "Jianghu Map"],
+    ["Stories", "Stories of the Jianghu"],
+    ["Quest journal", "Quest Journal"],
+    ["Chronicle", "Chronicle"],
+    ["Character", "Character Studio"],
+    ["World", "Explore the Jianghu"],
+  ] as const) {
+    await openNavigation.click();
+    const destinationButton = page.getByRole("button", { name: destination, exact: true });
+    await expect(destinationButton).toBeVisible();
+    await destinationButton.click();
+    await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
+    await expect(destinationButton).toBeHidden();
+  }
+
+  expect(pageErrors).toEqual([]);
+  expect(hydrationWarnings).toEqual([]);
+});
