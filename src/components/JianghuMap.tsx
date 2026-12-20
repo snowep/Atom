@@ -73,7 +73,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
               borderRadius: "50%",
               transform: "rotate(-4deg)",
             }}/>
-          </Box>    </svg>
+          </Box>
           {(Object.keys(places) as Place[]).map((id) => {
             const active = id === save.place;
             const reachable = places[save.place].links.includes(id);
