@@ -24,7 +24,7 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     if (!bullet) continue;
     const text = bullet[1].trim();
-    const detail = text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
+    const detail = text.match(/^\*\*(.+?)(?:[:—])\*\*\s*(.+)$/) ?? text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
     changes.push({
       category,
       title: detail?.[1] ?? text,
