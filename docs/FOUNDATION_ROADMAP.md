@@ -37,7 +37,7 @@ Status: simulation foundations implemented; broader game integration remains.
 - [x] World clock, scheduled NPCs, faction standing and territorial pressure.
 - [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
 - [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
-- [x] Persist ordered world-event history in local SQLite (PR #79); projection snapshots and replay recovery remain open.
+- [x] Persist ordered world-event history in local SQLite (PR #79) and rebuild deterministic global/regional projections from the event log (PR #100); write-through integration and recovery acceptance remain open.
 - [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
 - [ ] Add deterministic event replay, audit history and save recovery coverage.
 
@@ -60,7 +60,7 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 Priority: current workstream.
 - [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); configurable class/profession mastery XP and ranks are implemented (PR #93).
 - [x] Separate class rarity from cultivation realm, class mastery and profession mastery (PR #84 and #93).
-- [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Ownership/succession UI remains deferred.
+- [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Permanent death releases held path capacity globally (PR #101). Ownership/succession UI remains deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
 - [ ] Complete character creation, progression UI, migration and deterministic test coverage.
 - [ ] Implement sect membership/ranks and faction rank ladders as independent affiliations.
@@ -145,9 +145,10 @@ Merged foundations:
 - PR #62 — canonical roadmap; PR #85 and #90 — roadmap progress updates.
 
 Open focused implementation PRs (status must be checked against their latest head and CI before merge):
-- PR #100 — deterministic reconstruction of world projections from the persistent event log.
-- PR #101 — release all held class/profession capacity through global events on natural or combat permanent death.
-- PR #79 is merged; full-state replay/recovery acceptance and integration of reducer writes with the event log remain follow-up work.
+- PR #100 — deterministic reconstruction of world projections from the persistent event log (merged).
+- PR #101 — release all held class/profession capacity through global events on natural or combat permanent death (merged).
+- PR #104 — deterministic quest graph validation for dead ends, dangling branches and missing NPC fallback.
+- PR #79 and #100 are merged; write-through integration, event replay recovery acceptance and quest/NPC runtime integration remain follow-up work.
 - Earlier stacked drafts were closed as superseded or redundant after clean mainline PRs were opened.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
