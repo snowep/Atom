@@ -60,7 +60,7 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 Priority: current workstream.
 - [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); full per-path mastery XP/ranks remain open.
 - [ ] Separate class rarity from cultivation realm, class mastery and profession mastery.
-- [ ] Support Common, Rare, Epic and Legendary rarity tiers. Legendary availability is globally unique per class/profession identity; ownership/succession UI is deferred.
+- [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Ownership/succession UI remains deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
 - [ ] Complete character creation, progression UI, migration and deterministic test coverage.
 - [ ] Implement sect membership/ranks and faction rank ladders as independent affiliations.
@@ -138,14 +138,14 @@ Merged foundations:
 - PR #61 — semantic app version and player-facing changelog; current baseline v0.1.1.
 - PR #60 — persisted player class, profession, sect, faction and cultivation selections.
 - PR #79 — durable ordered world-event log in local SQLite with replay cursors and idempotent retries.
-- PR #62 — this canonical roadmap.
+- PR #84 — global rarity capacity enforcement for class/profession holders, including legendary uniqueness and release events.
+- PR #62 — canonical roadmap; PR #85 — implementation status and PR references.
 
 Open focused implementation PRs (status must be checked against their latest head and CI before merge):
-- PR #80 — accelerated calendar, age/life stages, sickness, natural death and combat death saves.
-- PR #81 — rarity-based holder capacity for primary classes and secondary professions.
-- PR #82 — configurable class and profession mastery ranks, independent of rarity and cultivation realm.
-- PR #83 — immediate successor quest projection and Descendant of [Legendary Class] reward after natural death; stacked on PR #80.
-- PR #84 — global world-event enforcement for unique legendary class/profession holders and capacity release.
-- PR #79 is merged; world projection persistence and deterministic full-state replay remain follow-up work.
+- PR #86 — accelerated calendar, age/life stages, sickness, natural death and combat death saves.
+- PR #88 — configurable class and profession mastery ranks, independent of rarity and cultivation realm.
+- PR #89 — immediate successor quest projection and Descendant of [Legendary Class] reward after natural death; stacked on PR #86.
+- PR #79 is merged; connecting the reducer to the log, persisting projections and full-state replay remain follow-up work.
+- PR #87 and earlier stacked drafts were closed as superseded or redundant after clean mainline PRs were opened.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
