@@ -39,16 +39,16 @@ test("roadside reading is available without accepting a quest and is determinist
   assert.equal(first.save.completed.length, 0);
 });
 
-test("picking up objects is constrained by the current location's resources", () => {
+test("picking up objects uses the current location's loose-object table", () => {
   const save = fresh("Collector");
   const result = resolveFreeActivity(save, { type: "pick-up" });
   assert.equal(result.ok, true);
   assert.ok(Object.values(result.save.inventory).some((value, index) => value > Object.values(save.inventory)[index]));
   const sect = fresh("Sect Visitor");
   sect.place = "sect";
-  const rejected = resolveFreeActivity(sect, { type: "pick-up" });
-  assert.equal(rejected.ok, false);
-  assert.deepEqual(rejected.save, sect);
+  const pickedUp = resolveFreeActivity(sect, { type: "pick-up" });
+  assert.equal(pickedUp.ok, true);
+  assert.ok(pickedUp.save.coins > sect.coins || Object.keys(sect.inventory).some((item) => pickedUp.save.inventory[item as keyof typeof sect.inventory] > sect.inventory[item as keyof typeof sect.inventory]));
 });
 
 test("wildlife interaction and hunting are independent of quest progression", () => {
