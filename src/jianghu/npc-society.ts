@@ -60,15 +60,15 @@ export const regionOnePeople: NpcIdentityRecord[] = [
 ];
 
 export const regionOneFamilyLinks: FamilyLink[] = [
-  { id: "lin-zhen-lin-shun-marriage", kind: "spouse", personAId: "lin-zhen", personBId: "lin-shun", sinceYear: 48 },
+  { id: "lin-zhen-lin-shun-marriage", kind: "spouse", personAId: "lin-zhen", personBId: "lin-shun", sinceYear: 55 },
   { id: "lin-zhen-lin-wei-parent", kind: "parent-child", parentId: "lin-zhen", childId: "lin-wei", parentage: "biological" },
   { id: "lin-shun-lin-wei-parent", kind: "parent-child", parentId: "lin-shun", childId: "lin-wei", parentage: "biological" },
-  { id: "lin-wei-chen-xia-marriage", kind: "spouse", personAId: "lin-wei", personBId: "chen-xia", sinceYear: 78 },
+  { id: "lin-wei-chen-xia-marriage", kind: "spouse", personAId: "lin-wei", personBId: "chen-xia", sinceYear: 81 },
   { id: "lin-wei-lin-hao-parent", kind: "parent-child", parentId: "lin-wei", childId: "lin-hao", parentage: "biological" },
   { id: "chen-xia-lin-hao-parent", kind: "parent-child", parentId: "chen-xia", childId: "lin-hao", parentage: "biological" }
 ];
 
-export function getNpcAgeAtGameMinute(person: NpcIdentityRecord, currentGameMinute: number): number {
+export function getNpcBirthYear(person: NpcIdentityRecord): number {\n  return REGION_ONE_WORLD_START_YEAR - person.ageAtWorldStart;\n}\n\nexport function getNpcAgeAtGameMinute(person: NpcIdentityRecord, currentGameMinute: number): number {
   if (!Number.isSafeInteger(currentGameMinute) || currentGameMinute < 0) throw new Error("Current game minute must be a non-negative safe integer.");
   return person.ageAtWorldStart + Math.floor(currentGameMinute / GAME_MINUTES_PER_YEAR);
 }
@@ -89,8 +89,11 @@ export function validateFamilyGraph(people: readonly NpcIdentityRecord[], links:
 
   const parentEdges = new Map<string, string[]>();
   const spousePairs = new Set<string>();
+  const linkIds = new Set<string>();
   for (const link of links) {
     if (!link.id.trim()) errors.push("Family link IDs must not be empty.");
+    if (linkIds.has(link.id)) errors.push(`Duplicate family link ID: ${link.id}`);
+    linkIds.add(link.id);
     const endpoints = link.kind === "spouse" ? [link.personAId, link.personBId] : link.kind === "parent-child" ? [link.parentId, link.childId] : [link.guardianId, link.dependentId];
     if (endpoints.some((id) => !byId.has(id))) { errors.push(`Family link ${link.id} references an unknown person.`); continue; }
     if (endpoints[0] === endpoints[1]) errors.push(`Family link ${link.id} cannot connect a person to themselves.`);
@@ -98,7 +101,9 @@ export function validateFamilyGraph(people: readonly NpcIdentityRecord[], links:
       const pair = [link.personAId, link.personBId].sort().join(":");
       if (spousePairs.has(pair)) errors.push(`Duplicate spouse link: ${link.id}`);
       spousePairs.add(pair);
-      if (byId.get(link.personAId)!.ageAtWorldStart < 18 || byId.get(link.personBId)!.ageAtWorldStart < 18) errors.push(`Spouse link ${link.id} includes a person below adult age.`);
+      const yearsBeforeStart = REGION_ONE_WORLD_START_YEAR - link.sinceYear;
+      if (!Number.isSafeInteger(link.sinceYear) || link.sinceYear < 0 || link.sinceYear > REGION_ONE_WORLD_START_YEAR) errors.push(`Spouse link ${link.id} has an invalid marriage year.`);
+      if (byId.get(link.personAId)!.ageAtWorldStart - yearsBeforeStart < 18 || byId.get(link.personBId)!.ageAtWorldStart - yearsBeforeStart < 18) errors.push(`Spouse link ${link.id} includes a person below adult age when the marriage began.`);
     }
     if (link.kind === "parent-child") {
       const parents = parentEdges.get(link.childId) ?? [];
@@ -124,12 +129,12 @@ export function getNpcFamilyTree(personId: string, people: readonly NpcIdentityR
   const byId = new Map(people.map((person) => [person.personId, person]));
   const person = byId.get(personId);
   if (!person) throw new Error(`Unknown person: ${personId}`);
-  const parents = links.filter((link) => link.kind === "parent-child" && link.childId === personId).map((link) => byId.get(link.parentId)!).filter(Boolean);
+  const parentChildLinks = links.filter((link): link is Extract<FamilyLink, { kind: "parent-child" }> => link.kind === "parent-child");\n  const spouseLinks = links.filter((link): link is Extract<FamilyLink, { kind: "spouse" }> => link.kind === "spouse");\n  const guardianLinks = links.filter((link): link is Extract<FamilyLink, { kind: "guardian" }> => link.kind === "guardian");\n  const parents = parentChildLinks.filter((link) => link.childId === personId).map((link) => byId.get(link.parentId)!).filter(Boolean);
   const parentIds = new Set(parents.map((entry) => entry.personId));
-  const siblings = people.filter((candidate) => candidate.personId !== personId && links.some((link) => link.kind === "parent-child" && link.childId === candidate.personId && parentIds.has(link.parentId)));
-  const spouses = links.filter((link) => link.kind === "spouse" && (link.personAId === personId || link.personBId === personId)).map((link) => byId.get(link.personAId === personId ? link.personBId : link.personAId)!).filter(Boolean);
-  const children = links.filter((link) => link.kind === "parent-child" && link.parentId === personId).map((link) => byId.get(link.childId)!).filter(Boolean);
-  const guardians = links.filter((link) => link.kind === "guardian" && link.dependentId === personId).map((link) => byId.get(link.guardianId)!).filter(Boolean);
-  const dependents = links.filter((link) => link.kind === "guardian" && link.guardianId === personId).map((link) => byId.get(link.dependentId)!).filter(Boolean);
+  const siblings = people.filter((candidate) => candidate.personId !== personId && parentChildLinks.some((link) => link.childId === candidate.personId && parentIds.has(link.parentId)));
+  const spouses = spouseLinks.filter((link) => link.personAId === personId || link.personBId === personId).map((link) => byId.get(link.personAId === personId ? link.personBId : link.personAId)!).filter(Boolean);
+  const children = parentChildLinks.filter((link) => link.parentId === personId).map((link) => byId.get(link.childId)!).filter(Boolean);
+  const guardians = guardianLinks.filter((link) => link.dependentId === personId).map((link) => byId.get(link.guardianId)!).filter(Boolean);
+  const dependents = guardianLinks.filter((link) => link.guardianId === personId).map((link) => byId.get(link.dependentId)!).filter(Boolean);
   return { person, parents, spouses, siblings, children, guardians, dependents };
 }
