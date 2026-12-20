@@ -6,6 +6,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const runtime = "nodejs";
 
+const stableVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
 export async function GET() {
   let version = "unknown";
 
@@ -13,7 +15,7 @@ export async function GET() {
     const packageJson = JSON.parse(
       await readFile(join(process.cwd(), "package.json"), "utf8"),
     ) as { version?: unknown };
-    if (typeof packageJson.version === "string" && /^\d+\.\d+\.\d+$/.test(packageJson.version)) {
+    if (typeof packageJson.version === "string" && stableVersionPattern.test(packageJson.version)) {
       version = packageJson.version;
     }
   } catch {
