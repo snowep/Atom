@@ -121,6 +121,7 @@ test("permanent death releases all held class and profession paths through globa
   assert.equal(events[0].type, "path.released");
   assert.equal(events[0].sequence, 50);
   assert.equal(events[1].sequence, 51);
+  if (events[1].type !== "path.released") throw new Error("Expected a path release event.");
   assert.equal(events[1].data.pathId, "heavenly-physician");
 });
 
