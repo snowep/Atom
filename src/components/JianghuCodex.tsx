@@ -43,7 +43,7 @@ function Entry({ title, subtitle, description, chips = [], detail }: {
   return (
     <Paper variant="outlined" sx={{ p: 2, height: "100%", display: "flex", flexDirection: "column", gap: 1 }}>
       <Box>
-        <Typography fontWeight={750}>{title}</Typography>
+        <Typography sx={{ fontWeight: 750 }}>{title}</Typography>
         {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>{description}</Typography>
@@ -143,7 +143,7 @@ export default function JianghuCodex() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{chain.reveal}</Typography>
           <Stack spacing={1.25} sx={{ mt: 2 }}>
             {chain.stages.map((stage, index) => <Box key={stage.id} sx={{ pl: 1.5, borderLeft: 2, borderColor: "divider" }}>
-              <Typography fontWeight={700}>{index + 1}. {stage.title}</Typography>
+              <Typography sx={{ fontWeight: 700 }}>{index + 1}. {stage.title}</Typography>
               <Typography variant="caption" color="text.secondary">Given by {stage.giverNpcId}</Typography>
               <Typography variant="body2" sx={{ mt: 0.5 }}>{stage.objective}</Typography>
               <Typography variant="caption" color="primary.main">Requires: {requirementText(stage.requirements)}</Typography>
