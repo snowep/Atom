@@ -69,3 +69,8 @@ Settlement conditions are deterministic and may decline or recover. Corruption, 
 Willowbank uses a bounded fauna population model for mountain deer and river carp. Species definitions include suitable habitats, seasonal reproduction, minimum food and water conditions, disturbance tolerance and hunting sensitivity. Population updates use integer basis-point arithmetic and the shared deterministic world month. Unsuitable habitat, environmental disturbance and hunting pressure can reduce stocks; reproduction cannot exceed carrying capacity.
 
 The current village slice is not yet a full animal simulation: migration between habitats, breeding cohorts, predator/prey relationships, disease, domestication, individual animal identities and player-facing hunting inventory remain future integration work.
+
+
+## Village household economy
+
+Willowbank now has a deterministic monthly economy projection for household wages, taxation, food requirements, relief distribution, rice purchases, remaining food stores and shortages. It uses integer currency and food units, validates policy bounds, and returns an immutable updated village projection with a monthly ledger. This is a domain foundation only: durable shop inventory, debt and credit, price discovery, employer labour demand, household-level NPC assignment, and SQLite event write-through remain open.
