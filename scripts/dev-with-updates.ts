@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isGreaterVersion, parseReleaseNotes } from "../src/lib/release-notes";
 
 const execFile = promisify(execFileCallback);
 const cwd = process.cwd();
@@ -29,39 +30,6 @@ async function writeStatus(status: Status) {
 async function readStatus(): Promise<Status> {
   try { return JSON.parse(await readFile(statusPath, "utf8")) as Status; }
   catch { return { available: false, currentVersion: "unknown", targetVersion: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
-}
-function parseReleaseNotes(markdown: string, version: string): Change[] {
-  const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex(line => line.trim() === `## [${version}]`);
-  if (start < 0) return [];
-  const changes: Change[] = [];
-  let category = "Player update";
-  for (const line of lines.slice(start + 1)) {
-    if (/^## \[/.test(line.trim())) break;
-    const heading = line.match(/^###\s+(.+)$/);
-    if (heading) { category = heading[1].trim(); continue; }
-    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
-    if (!bullet) continue;
-    const text = bullet[1].trim();
-    const detail = text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
-    changes.push({
-      category,
-      title: detail?.[1] ?? text,
-      description: detail?.[2] ?? "See the release notes for details.",
-    });
-  }
-  return changes;
-}
-function isGreaterVersion(next: string, current: string): boolean {
-  const parse = (value: string) => value.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number);
-  const a = parse(next);
-  const b = parse(current);
-  if (!a || !b) return false;
-  for (let index = 0; index < 3; index += 1) {
-    if (a[index] > b[index]) return true;
-    if (a[index] < b[index]) return false;
-  }
-  return false;
 }
 async function restoreStash(created: boolean) {
   if (!created) return true;
