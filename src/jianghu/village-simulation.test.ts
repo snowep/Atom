@@ -100,3 +100,14 @@ test("kingdom civil, sect and military ladders are complete and remain independe
     injured: false,
   }).length > 0);
 });
+
+
+test("Willowbank herb populations use seasonal ecology and clone independently", () => {
+  const first = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "herb-village-a", "herb-seed");
+  const second = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "herb-village-b", "herb-seed");
+  const before = first.resources.find((resource) => resource.speciesId === "moon-herb")!;
+  const after = advanceVillageMonth(first).state.resources.find((resource) => resource.speciesId === "moon-herb")!;
+  assert.equal(after.plantPopulation?.lastGrowthTick, 1);
+  assert.equal(second.resources.find((resource) => resource.speciesId === "moon-herb")?.plantPopulation?.lastGrowthTick, 0);
+  assert.ok(after.stock >= before.stock);
+});
