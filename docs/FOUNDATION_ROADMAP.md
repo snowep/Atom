@@ -58,8 +58,8 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 
 ### M5 — Character identity and progression foundation
 Priority: current workstream.
-- [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); full per-path mastery XP/ranks remain open.
-- [ ] Separate class rarity from cultivation realm, class mastery and profession mastery.
+- [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); configurable class/profession mastery XP and ranks are implemented (PR #93).
+- [x] Separate class rarity from cultivation realm, class mastery and profession mastery (PR #84 and #93).
 - [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Ownership/succession UI remains deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
 - [ ] Complete character creation, progression UI, migration and deterministic test coverage.
@@ -68,10 +68,10 @@ Priority: current workstream.
 ### M6 — Character lifecycle, calendar and mortality
 Priority: after progression profile persistence is stable.
 - [x] Define deterministic calendar conversion at 3x real elapsed time, age calculation and life stages (PR #86).
-- [ ] Time conversion: three in-game time units elapse for every equivalent real-world time unit. All calculations use integer game ticks, not floating-point elapsed time.
+- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); live/offline clock integration remains open.
 - [x] Add domain rules for life stages, sickness/treatment, natural death, combat death saves and stabilization (PR #86 and #95); save/UI integration remains open.
-- [ ] Natural death from old age or sickness; death is an explicit character lifecycle state, never an implicit deletion.
-- [ ] Combat death: dying state and configurable death-saving checks; repeated failed saves cause permanent death.
+- [x] Resolve old-age and fatal-sickness natural death as explicit lifecycle states (PR #86); persistence/Chronicle integration remains open.
+- [x] Combat death-saving state machine: three failures cause permanent death; three successes stabilize the character until revived (PR #86 and #95).
 - [ ] Permanent death closes the character's active journey, records a Chronicle / memorial event, and starts a new character at the beginning.
 - [x] Natural death of a legendary-class holder immediately emits a successor-quest availability event (PR #86 and #96).
 - [x] Successor quest completion returns the “Descendant of [Legendary Class]” reward key. Full unique title ownership/UI remains deferred (PR #96).
