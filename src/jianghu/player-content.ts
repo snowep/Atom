@@ -42,6 +42,8 @@ export const PLAYER_CLASSES = [
   { id: "sword-saint", name: "Sword Saint", category: "martial", rarity: "legendary", description: "A sword path attained through insight, restraint and a deed witnessed by the Jianghu.", combatRole: "Legendary single-target sword master", signatureSkills: ["swordsmanship", "perception", "cultivation"], startingTechnique: "One Thought, One Sword", unlock: [{ kind: "quest", id: "the-sword-without-a-name" }, { kind: "npc-trust", npcId: "mu-qing", minimum: 90 }, { kind: "realm", minimumRealmId: "martial-saint" }, { kind: "flag", id: "sheath-the-sword-at-dawn" }] },
 ] as const satisfies readonly PlayerClassDefinition[];
 
+export type PlayerClassId = (typeof PLAYER_CLASSES)[number]["id"];
+
 export type ProfessionDefinition = {
   id: string;
   name: string;
@@ -66,6 +68,8 @@ export const PROFESSIONS = [
   { id: "beast-tamer", name: "Beast Tamer", rarity: "rare", category: "beast", description: "Understand animal behavior and build trust with Jianghu beasts.", specialties: ["tracking", "bonding"], unlock: [{ kind: "flag", id: "saved-the-white-fox" }] },
   { id: "heavenly-physician", name: "Heavenly Physician", rarity: "legendary", category: "service", description: "A legendary occupation title reserved for the one who restores a broken meridian without demanding payment.", specialties: ["meridian restoration", "soul-pulse diagnosis"], unlock: [{ kind: "quest", id: "the-last-pulse" }, { kind: "npc-trust", npcId: "shen-yue", minimum: 90 }, { kind: "herb-knowledge", herbId: "nine-leaf-soul-lotus" }] },
 ] as const satisfies readonly ProfessionDefinition[];
+
+export type ProfessionId = (typeof PROFESSIONS)[number]["id"];
 
 export const SECTS = [
   { id: "azure-mountain", name: "Azure Mountain Sect", alignment: "orthodox", region: "Cloudstep Mountains", doctrine: "Discipline, measured technique and service to the local people.", entry: "Pass the outer-court trial or receive a personal recommendation.", ranks: ["Outer Disciple", "Inner Disciple", "Core Disciple", "Hall Elder", "Peak Master", "Sect Master"], signatureArts: ["Cloudstep Sword", "Still Lake Breathing"] },
