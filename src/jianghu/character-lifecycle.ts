@@ -230,12 +230,22 @@ export function canCharacterTakeActions(life: CharacterLifeState): boolean {
  * The caller supplies the next authoritative sequence and persists these
  * alongside the death event so rarity capacity is freed across the shared world.
  */
+export type PathReleaseWorldEvent = {
+  id: string;
+  sequence: number;
+  tick: number;
+  scope: "global";
+  actorId: string;
+  type: "path.released";
+  data: { pathKind: "class" | "profession"; pathId: string; characterId: string };
+};
+
 export function createPathReleaseWorldEvents(
   characterId: string,
   death: CharacterDeath,
   actorId: string,
   firstSequence: number,
-): import("./world-simulation").WorldEvent[] {
+): PathReleaseWorldEvent[] {
   if (!characterId.trim() || !actorId.trim()) throw new Error("Character and actor IDs are required.");
   if (!Number.isSafeInteger(firstSequence) || firstSequence < 1) throw new Error("First world event sequence must be a positive safe integer.");
   return death.releasedPaths.map((path, index) => ({
