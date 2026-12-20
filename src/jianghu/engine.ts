@@ -1,4 +1,4 @@
-import { defaultCharacterParts, restoreCharacterParts, type CharacterParts } from "./character-assets";
+import { defaultCharacterParts, restoreCharacterParts, type CharacterPartSlot, type CharacterParts } from "./character-assets";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
 export type Item="herb"|"spiritGrass"|"ore"|"wood"|"healingPill"|"qiPill";
@@ -51,7 +51,27 @@ export const cosmeticCatalog:Record<string,CosmeticDefinition>={
 export function freshAppearance():AppearanceState{return {equipped:{outfit:"outfit-wanderer",hair:"hair-topknot",accessory:"accessory-none",weapon:"weapon-steel",title:"title-wanderer",emote:"emote-bow"},unlocked:["outfit-wanderer","outfit-scholar","hair-topknot","hair-loose","accessory-none","accessory-straw-hat","weapon-steel","weapon-jade","title-wanderer","emote-bow","emote-meditate"],parts:defaultCharacterParts()};}
 export function restoreAppearance(raw?:Partial<AppearanceState>):AppearanceState{const base=freshAppearance(),unlocked=Array.isArray(raw?.unlocked)?[...new Set([...base.unlocked,...raw.unlocked.filter(id=>Object.hasOwn(cosmeticCatalog,id))])]:base.unlocked,equipped={...base.equipped};for(const slot of Object.keys(equipped) as AppearanceSlot[]){const id=raw?.equipped?.[slot];if(typeof id==="string"&&unlocked.includes(id)&&cosmeticCatalog[id]?.slot===slot)equipped[slot]=id;}return {equipped,unlocked,parts:restoreCharacterParts(raw?.parts)};}
 export function purchaseCosmetic(s:Save,id:string){const item=cosmeticCatalog[id];if(!item)return {save:s,message:"That cosmetic is unavailable.",ok:false};if(s.appearance.unlocked.includes(id))return {save:s,message:"You already own this cosmetic.",ok:false};if(s.coins<item.price)return {save:s,message:"Not enough coins for this cosmetic.",ok:false};const n=structuredClone(s);n.coins-=item.price;n.appearance.unlocked.push(id);return {save:record(n,"Cosmetic acquired",item.name+" added to your wardrobe."),message:item.name+" added to your wardrobe.",ok:true};}
-export function equipCosmetic(s:Save,id:string){const item=cosmeticCatalog[id];if(!item)return {save:s,message:"That cosmetic is unavailable.",ok:false};if(!s.appearance.unlocked.includes(id))return {save:s,message:"Unlock this cosmetic before equipping it.",ok:false};if(s.appearance.equipped[item.slot]===id)return {save:s,message:"That cosmetic is already equipped.",ok:false};const n=structuredClone(s);n.appearance.equipped[item.slot]=id;return {save:record(n,"Appearance changed",item.name+" equipped. Appearance changes do not affect combat statistics."),message:item.name+" equipped. Combat statistics are unchanged.",ok:true};}
+const cosmeticRasterBindings: Record<string, Partial<Record<CharacterPartSlot, string>>> = {
+  "outfit-wanderer": { outfit: "outfit-ivory" },
+  "outfit-scholar": { outfit: "outfit-charcoal" },
+  "outfit-azure": { outfit: "outfit-azure" },
+  "outfit-moon": { outfit: "outfit-moon" },
+  "outfit-river": { outfit: "outfit-river" },
+  "hair-topknot": { hair: "hair-topknot" },
+  "hair-loose": { hair: "hair-long" },
+  "hair-braid": { hair: "hair-braid" },
+  "hair-long": { hair: "hair-long" },
+  "accessory-none": { accessory: "accessory-none", headwear: "headwear-none" },
+  "accessory-straw-hat": { accessory: "accessory-none", headwear: "headwear-hat" },
+  "accessory-jade": { accessory: "accessory-jade", headwear: "headwear-none" },
+  "accessory-beads": { accessory: "accessory-beads", headwear: "headwear-none" },
+  "weapon-steel": { weapon: "weapon-straight-sword" },
+  "weapon-jade": { weapon: "weapon-jade-sword" },
+  "weapon-black-iron": { weapon: "weapon-black-iron-sword" },
+  "weapon-moon-silver": { weapon: "weapon-moon-silver-sword" },
+};
+
+export function equipCosmetic(s:Save,id:string){const item=cosmeticCatalog[id];if(!item)return {save:s,message:"That cosmetic is unavailable.",ok:false};if(!s.appearance.unlocked.includes(id))return {save:s,message:"Unlock this cosmetic before equipping it.",ok:false};if(s.appearance.equipped[item.slot]===id)return {save:s,message:"That cosmetic is already equipped.",ok:false};const n=structuredClone(s);n.appearance.equipped[item.slot]=id;for(const [slot,partId] of Object.entries(cosmeticRasterBindings[id]??{})){n.appearance.parts[slot as CharacterPartSlot]=partId;}return {save:record(n,"Appearance changed",item.name+" equipped. Appearance changes do not affect combat statistics."),message:item.name+" equipped. Combat statistics are unchanged.",ok:true};}
 export type Save={version:14;appearance:AppearanceState;name:string;territories:Record<Place,TerritoryState>;npcStates:Record<NpcId,NpcState>;factionStanding:Record<FactionId,number>;hour:number;minute:number;worldEvents:WorldEventRecord[];eventKeys:string[];manuals:ManualId[];origin:OriginId;martialPath:MartialPathId;skills:SkillSet;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null;trainingSessions:number;techniques:string[];activeTechnique:string;quests:Record<QuestId,QuestProgress>;weapon:EquipmentId;armor:EquipmentId;ownedEquipment:EquipmentId[];equipmentDurability:Record<EquipmentId,number>};
 export type ConditionId="bleeding"|"poison"|"crippled"|"exposed";
 export type ConditionEffect={id:ConditionId;remaining:number;damage:number;attackPenalty:number;defensePenalty:number};
