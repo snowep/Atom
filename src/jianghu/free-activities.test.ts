@@ -95,3 +95,11 @@ test("repeated practice remains available but mastery gains diminish instead of 
   assert.equal(save.skills.swordsmanship.level, 0);
   assert.equal(save.skills.swordsmanship.xp, 51);
 });
+
+test("free activities cannot bypass an active combat encounter", () => {
+  const save = fresh("Fighter");
+  save.combat = { enemy: "River Thug", enemyHealth: 10, enemyMaxHealth: 10, enemyAttack: 4, enemyDefense: 2, guarding: false, round: 1, playerEffects: [] };
+  const result = resolveFreeActivity(save, { type: "read", subject: "poem" });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.save, save);
+});
