@@ -240,3 +240,17 @@ test("hybrid balanced UI tokens are applied consistently across gameplay views",
     expect(buttonHeight).toBeGreaterThanOrEqual(44);
   }
 });
+
+
+test("primary navigation uses consistent MUI iconography without emoji glyphs", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Navigation Icon Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  for (const label of ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character"]) {
+    const control = page.getByRole("button", { name: label, exact: true });
+    await expect(control).toBeVisible();
+    await expect(control.locator("svg.MuiSvgIcon-root")).toHaveCount(1);
+    await expect(control).toHaveAccessibleName(label);
+  }
+});
