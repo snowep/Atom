@@ -25,6 +25,7 @@ export type VillageEconomyLedger = {
   reliefDistributed: number;
   householdWealthDelta: number;
   marketPrice: number;
+  foodSecurityDelta: number;
 };
 
 export type VillageEconomyResult = {
@@ -65,6 +66,7 @@ export function simulateVillageEconomy(
   let foodConsumed = 0;
   let foodPurchased = 0;
   let foodShortage = 0;
+  let totalFoodNeed = 0;
   let householdWealthDelta = 0;
   let reliefRemaining = policy.reliefFoodUnits;
   let riceStock = rice.stock;
@@ -78,6 +80,7 @@ export function simulateVillageEconomy(
     taxesCollected += tax;
     let wealth = household.wealth + wages - tax;
     const need = residents * policy.foodUnitsPerPerson;
+    totalFoodNeed += need;
     const relief = Math.min(need, reliefRemaining);
     reliefRemaining -= relief;
     let available = household.foodStores + relief;
@@ -109,7 +112,10 @@ export function simulateVillageEconomy(
     };
   });
   const resources = state.resources.map((resource) => resource.id === rice.id ? { ...resource, stock: riceStock } : resource);
-  const nextState: VillageState = { ...state, households: nextHouseholds, resources };
+  const foodSecurityDelta = totalFoodNeed === 0 ? 0 : -Math.ceil(foodShortage * 20 / totalFoodNeed);
+  const foodSecurity = Math.max(0, Math.min(100, state.foodSecurity + foodSecurityDelta));
+  const stability = Math.max(0, Math.min(100, Math.round((foodSecurity + state.safety + state.publicTrust + state.prosperity) / 4)));
+  const nextState: VillageState = { ...state, households: nextHouseholds, resources, foodSecurity, stability };
   return {
     state: nextState,
     shops: nextShops,
@@ -123,6 +129,7 @@ export function simulateVillageEconomy(
       reliefDistributed: policy.reliefFoodUnits - reliefRemaining,
       householdWealthDelta,
       marketPrice: policy.ricePrice,
+      foodSecurityDelta: foodSecurity - state.foodSecurity,
     },
   };
 }
