@@ -175,6 +175,122 @@ export type DialogueIntent = "ask" | "persuade" | "intimidate" | "deceive" | "of
 export type DialogueContext = { topic: DialogueTopic; intent: DialogueIntent; fact?: string };
 export type DialogueResult = { ok: boolean; text: string; tone: "warm" | "neutral" | "guarded" | "hostile"; trustDelta: number; reason: string };
 
+
+export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, string>>> = {
+  herbalist: {
+    greeting: "Mei wipes her hands on a linen cloth. “If you are hurt, sit. If you are well, tell me what you have seen.”",
+    personal: "“I learned medicine from women who could not afford to be wrong. A remedy is a promise, not a performance.”",
+    rumour: "“Three travellers came back with the same fever and different wounds. That is not a coincidence.”",
+    quest: "“Lin is still young enough to mistake danger for proof of courage. I will not force you to look for him.”",
+    history: "“Our village remedies are older than the sect road. Some knowledge survives because no one thought it worth stealing.”",
+    trade: "“Bring clean ingredients and I will pay fairly. Bring a sick person's secret and I will send you away.”",
+    faction: "“The village needs neighbours more than banners. Do not ask me to choose a faction over a patient.”"
+  },
+  grandmother: {
+    greeting: "“Come in from the road. A person speaks better after warm tea.”",
+    personal: "“I have buried enough people who thought the Jianghu owed them a glorious ending.”",
+    rumour: "“Children hear what adults whisper. Lin has been asking about the old shrine again.”",
+    quest: "“I will ask you once: help him if you can, but do not throw your life away to impress me.”",
+    history: "“Before the sect built its gate, this village already had names for every bend in the river.”",
+    faction: "“A banner does not mend a roof. Remember who has to live here after the warriors leave.”"
+  },
+  lin: {
+    greeting: "“Did you come from the forest? Did you see the red thread I tied to the low branches?”",
+    personal: "“I know I am not strong yet. I just hate watching everyone else do the dangerous work.”",
+    rumour: "“I heard something moving near the shrine, but it sounded too heavy to be a person.”",
+    quest: "“If you go looking, take a bandage. I thought I was prepared. I was not.”",
+    history: "“The old shrine letters look like plant roots. Mei says I should stop guessing.”"
+  },
+  gatekeeper: {
+    greeting: "“State your business at Azure Mountain. Entry is granted by conduct, not by volume.”",
+    personal: "“I have turned away talented people. Talent is not the same as discipline.”",
+    rumour: "“An unfamiliar face has been asking about the outer court's evening patrol. I have recorded the description.”",
+    quest: "“Request a trial if you seek admission. A challenge is not an application.”",
+    faction: "“The sect serves its own rules. Do not mistake our gate for an alliance pledge.”"
+  },
+  "outer-disciple": {
+    greeting: "“You are the traveller everyone has been talking about. Do not expect me to believe every rumour.”",
+    personal: "“I train after the lamps are lowered. Some of us cannot afford to waste a season.”",
+    rumour: "“A senior student has been practising a form that is not in our public curriculum.”",
+    quest: "“Challenge me if you mean it. But stop when the instructor calls the match.”",
+    faction: "“The outer court is full of people who want a rank. Few ask what the rank requires.”"
+  },
+  instructor: {
+    greeting: "“Stand naturally. Your posture tells me more than your introduction.”",
+    personal: "“A technique is not mastered when it succeeds once. It is mastered when you can choose not to use it.”",
+    rumour: "“Someone has been copying a form from an incomplete manual. Incomplete knowledge is often more dangerous than ignorance.”",
+    quest: "“Show me the foundation first. I will not give an advanced lesson to someone who cannot control the basic stance.”",
+    history: "“I once learned from a man who refused to name his sword art. I have spent years understanding why.”"
+  },
+  "market-trader": {
+    greeting: "“A road brings every kind of customer. What do you need, and what are you willing to pay?”",
+    personal: "“I trust a ledger more than a promise, but I still leave room for people to surprise me.”",
+    rumour: "“The ferry crews are charging less at dawn. Someone is paying to keep the crossing quiet.”",
+    quest: "“I can point you toward a problem. Solving it is your choice, and the price of information is separate.”",
+    trade: "“We can bargain. We cannot bargain with arithmetic.”",
+    faction: "“Guilds remember debts longer than friends remember favours.”"
+  },
+  "caravan-scout": {
+    greeting: "“Keep to the packed earth. The reeds hide more than snakes this season.”",
+    personal: "“I count the people who return, not the distance we cover.”",
+    rumour: "“The toll ledger has a seal from a province that does not administer this crossing.”",
+    quest: "“Walk the road with me if you want the truth. A rumour from a safe chair is still only a rumour.”",
+    history: "“This ferry has been rebuilt three times. Each time someone tried to make the river belong to them.”",
+    faction: "“The caravan needs a safe road, not another speech about righteousness.”"
+  },
+  "mine-foreman": {
+    greeting: "“Mind the loose stones. The mountain does not care how brave you are.”",
+    personal: "“I closed the mine because I heard the lower gallery breathe. Men laughed until the supports cracked.”",
+    rumour: "“The iron seam is not the thing that makes the shaft dangerous. Listen beneath it.”",
+    quest: "“If you go below, decide whether you mean to protect the mountain or strip it bare.”",
+    history: "“The mine was old before the sect marked this pass on its maps.”"
+  },
+  "grove-hermit": {
+    greeting: "“Sit. The water is already moving; you need not chase it.”",
+    personal: "“I left the sect when students began measuring every breath by how much power it produced.”",
+    rumour: "“The shrine inscription and this pool share a rhythm. Someone once carried the same lesson between them.”",
+    quest: "“I can offer a practice, not a shortcut. Whether you remain is your decision.”",
+    history: "“The old method was written for people who expected to live long enough to understand it.”"
+  },
+  "shen-yue": {
+    greeting: "“Do not call me doctor until you can describe the injury accurately.”",
+    personal: "“The court wanted a cure that could be ordered. Bodies do not obey decrees.”",
+    rumour: "“A patient vanished from the White Crane ruins. The record says they died. The pulse I felt said otherwise.”",
+    quest: "“If you seek the final page, first show me that you understand what it must never be used for.”",
+    history: "“I served the imperial clinic. That title explains my training, not my loyalties.”",
+    faction: "“Every faction claims to protect life until a useful death becomes politically convenient.”"
+  },
+  "mu-qing": {
+    greeting: "“Your steps are hurried. The mountain has not moved.”",
+    personal: "“I refused the Sword Saint title because people began asking what it permitted me to do.”",
+    rumour: "“A blade has appeared bearing a mark from a forge that should have gone cold years ago.”",
+    quest: "“If you want to learn the sword, first tell me what you would refuse to cut.”",
+    history: "“The nameless art has no owner. It has only people who fail to carry it responsibly.”"
+  },
+  "qiao-forgemaster": {
+    greeting: "“Do not touch the tongs. Tell me what the blade must endure.”",
+    personal: "“A smith can make a weapon sharp. The person holding it decides what that sharpness means.”",
+    rumour: "“Someone has been buying old iron with a maker's mark they do not understand.”",
+    quest: "“Bring the right metal and a reason worth the work. I will not forge a monument to your vanity.”",
+    trade: "“The price is in the material, the hours and the risk. Not in how loudly you ask.”"
+  },
+  "abbess-lian": {
+    greeting: "“The shrine is open to those who arrive without trying to own it.”",
+    personal: "“I keep records because memory bends toward whoever holds power.”",
+    rumour: "“A page was removed from the archive, but the dust around its place is newer than the theft.”",
+    quest: "“Translate what is written before you decide what should be done with it.”",
+    history: "“The Moon Shrine did not fall in a single night. Its silence was negotiated over generations.”",
+    faction: "“The shrine's records belong to no faction. That is why every faction wants them.”"
+  },
+  "black-veil-envoy": {
+    greeting: "“A traveller may pass through many gates. The wise remember which gate remembers them.”",
+    personal: "“A succession dispute is rarely about who deserves to rule. It is about who can survive the answer.”",
+    rumour: "“Two claimants have sent the same message through different messengers. One of them is testing who reads carefully.”",
+    quest: "“I have not asked for your loyalty. I am observing what you do when no reward is promised.”",
+    faction: "“The Heavenly Demon is not a single will. It is a contest of wills held under one name.”"
+  }
+};
+
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function validateNpcNarrativeRegistry(): string[] {
@@ -218,6 +334,10 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   if (context.topic === "personal" && affinity >= 10) {
     return { ok: true, text: `${profile.canonicalName} speaks more freely. ${profile.motivation}`, tone: "warm", trustDelta: 1, reason: "Positive relationship state permits personal disclosure." };
   }
+  if (context.intent === "accuse") return { ok: false, text: `${profile.canonicalName} falls silent. “Accusations are easy. Evidence is harder.”`, tone: "guarded", trustDelta: -1, reason: "An accusation without a verified supporting fact damages trust." };
+  if (context.intent === "offer") return { ok: true, text: `${profile.canonicalName} considers the offer. “Tell me exactly what you are offering, and what you expect in return.”`, tone, trustDelta: 0, reason: "The NPC invites a concrete, authored offer before committing." };
+  const authoredLine = npcDialogueLines[npcId]?.[context.topic];
+  if (authoredLine) return { ok: true, text: authoredLine, tone, trustDelta: 0, reason: "Character-specific authored dialogue selected by topic and current relationship state." };
   const line = context.topic === "rumour" ? `${profile.canonicalName} weighs the room before answering. “I know something of ${profile.knowledge[0]}, but rumours have a price.”`
     : context.topic === "faction" ? `${profile.canonicalName} answers carefully. “${npc.faction} has its own rules. Learn them before you choose a side.”`
     : context.topic === "history" ? `${profile.canonicalName} considers the question. “I know ${profile.knowledge[0]}. The rest is not mine to claim.”`
