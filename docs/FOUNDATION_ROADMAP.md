@@ -226,6 +226,7 @@ Priority: complete Willowbank as the first reusable simulation unit before scali
 - [x] Add deterministic monthly settlement condition projections for prosperity, public trust, safety, food security, stability and population movement.
 - [x] Model first-pass pressure and recovery inputs for corruption, taxation, famine, disease, banditry, sect coercion/attacks, unsafe roads, natural disasters, harvests, trade, leadership, relief and security.
 - [x] Connect Willowbank's moon-herb and frost-lotus stocks to the existing seasonal herb ecology engine.
+- [x] Add deterministic, bounded harvesting for village herb and fauna stocks; player-action and event-log write-through remain open.
 - [ ] Connect every resident person ID to the canonical NPC identity/genealogy registry and household persistence.
 - [x] Add first-pass fauna species, habitat suitability, seasonal reproduction, carrying capacity and hunting-pressure effects for Willowbank deer and river fish.
 - [ ] Add migration between habitats, predator/prey relationships, disease, domestication, individual animal identities and extinction safeguards.
