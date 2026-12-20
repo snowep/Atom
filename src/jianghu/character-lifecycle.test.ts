@@ -4,6 +4,7 @@ import {
   GAME_MINUTES_PER_YEAR,
   advanceCalendarByRealMilliseconds,
   canCharacterTakeActions,
+  createPathReleaseWorldEvents,
   contractSickness,
   createCharacterLife,
   createGameCalendar,
@@ -101,4 +102,36 @@ test("repeated natural-death evaluation is idempotent", () => {
   const first = resolveNaturalDeath(life, GAME_MINUTES_PER_YEAR * 60);
   const second = resolveNaturalDeath(first.life, GAME_MINUTES_PER_YEAR * 61, "sword-saint", "legendary");
   assert.equal(second.events.length, 0);
+});
+
+
+test("permanent death releases all held class and profession paths through global world events", () => {
+  const heldPaths = [
+    { kind: "class" as const, id: "sword-saint", rarity: "legendary" as const },
+    { kind: "profession" as const, id: "heavenly-physician", rarity: "legendary" as const },
+  ];
+  let life = startDeathSaving(createCharacterLife("holder-1", 0, 80, heldPaths));
+  life = resolveDeathSavingThrow(life, "failure", 100);
+  life = resolveDeathSavingThrow(life, "failure", 101);
+  life = resolveDeathSavingThrow(life, "failure", 102);
+  assert.deepEqual(life.death?.releasedPaths, heldPaths);
+  const events = createPathReleaseWorldEvents("holder-1", life.death!, "system:permanent-death", 50);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].scope, "global");
+  assert.equal(events[0].type, "path.released");
+  assert.equal(events[0].sequence, 50);
+  assert.equal(events[1].sequence, 51);
+  if (events[1].type !== "path.released") throw new Error("Expected a path release event.");
+  assert.equal(events[1].data.pathId, "heavenly-physician");
+});
+
+test("natural death also releases held paths for succession and capacity reuse", () => {
+  const life = createCharacterLife("holder-2", 0, 60, [
+    { kind: "class", id: "sword-saint", rarity: "legendary" },
+  ]);
+  const result = resolveNaturalDeath(life, GAME_MINUTES_PER_YEAR * 60, "sword-saint", "legendary");
+  const events = createPathReleaseWorldEvents("holder-2", result.death!, "system:natural-death", 80);
+  assert.equal(result.events.length, 1);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].data.pathId, "sword-saint");
 });
