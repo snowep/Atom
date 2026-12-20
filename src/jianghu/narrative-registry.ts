@@ -199,7 +199,7 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   const npc = npcCatalog[npcId];
   const affinity = save.relations[npcId] ?? save.npcStates[npcId]?.affinity ?? 0;
   const trust = save.npcStates[npcId]?.trust ?? 0;
-  const hostile = affinity <= -20 || trust <= -30 || context.intent === "threat" || context.intent === "intimidate";
+  const hostile = affinity <= -20 || trust <= -30 || context.intent === "intimidate" || context.topic === "threat";
   const knownFact = context.fact ? save.flags.includes(context.fact) : false;
   const secretKnown = context.topic === "history" && knownFact;
   const tone: DialogueResult["tone"] = hostile ? "hostile" : affinity >= 20 && trust >= 10 ? "warm" : affinity < 0 ? "guarded" : "neutral";
