@@ -15,7 +15,7 @@ export type StartingAttributes=Record<Attribute,number>;
 export type ManualId="rising-spear-manual"|"iron-guard-manual"|"silent-step-manual";
 export type WorldPhase="morning"|"afternoon"|"evening"|"night";
 export type WorldEventRecord={id:string;day:number;hour:number;minute:number;place:Place;title:string;text:string};
-export type NpcId="herbalist"|"grandmother"|"lin"|"gatekeeper"|"outer-disciple"|"instructor"|"market-trader"|"caravan-scout"|"mine-foreman"|"grove-hermit";
+export type NpcId="herbalist"|"grandmother"|"lin"|"gatekeeper"|"outer-disciple"|"instructor"|"market-trader"|"caravan-scout"|"mine-foreman"|"grove-hermit"|"shen-yue"|"mu-qing"|"qiao-forgemaster"|"abbess-lian"|"black-veil-envoy";
 export type FactionId="willowbank"|"azure-sect"|"merchant-guild"|"bamboo-bandits"|"moon-shrine"|"independent";
 export type TerritoryState={controller:FactionId;pressure:number;stability:number;contested:boolean;lastShiftDay:number};
 export type NpcState={affinity:number;trust:number;hunger:number;fatigue:number;mood:number;memories:string[];lastInteractionDay:number};
@@ -194,7 +194,12 @@ lin:{name:"Lin",role:"Herbalist apprentice",faction:"willowbank",home:"village",
 gatekeeper:{name:"Azure Gatekeeper",role:"Sect gatekeeper",faction:"azure-sect",home:"sect",personality:"Disciplined, formal, and attentive to outsiders.",schedule:schedule("sect","sect","sect",null)},
 "outer-disciple":{name:"Outer Court Disciple",role:"Martial student",faction:"azure-sect",home:"sect",personality:"Competitive but respectful of proven skill.",schedule:schedule("sect","sect","market",null)},
 instructor:{name:"Instructor Han",role:"Outer Court instructor",faction:"azure-sect",home:"sect",personality:"Measured, demanding, and committed to proper form.",schedule:schedule(null,"sect","sect",null)},
-"market-trader":{name:"South Gate Trader",role:"Traveling merchant",faction:"merchant-guild",home:"market",personality:"Shrewd, sociable, and always tracking prices.",schedule:schedule("market","market","market",null)}
+"market-trader":{name:"South Gate Trader",role:"Traveling merchant",faction:"merchant-guild",home:"market",personality:"Shrewd, sociable, and always tracking prices.",schedule:schedule("market","market","market",null)},
+"shen-yue":{name:"Shen Yue",role:"Disgraced physician",faction:"independent",home:"shrine",personality:"Cold, exacting, and unwilling to teach those who seek fame.",schedule:schedule(null,null,null,null),afterFlag:{flag:"visited-white-crane-ruins-at-night",schedule:schedule(null,null,"shrine",null)}},
+"mu-qing":{name:"Mu Qing",role:"Blind sword hermit",faction:"independent",home:"hidden-grove",personality:"Quiet, observant, and severe about needless violence.",schedule:schedule(null,null,null,null),afterFlag:{flag:"visited-nameless-ridge-at-dawn",schedule:schedule("hidden-grove",null,null,null)}},
+"qiao-forgemaster":{name:"Qiao the Forgemaster",role:"Retired forgemaster",faction:"independent",home:"abandoned-mine",personality:"Gruff, loyal to craft, and suspicious of wealthy patrons.",schedule:schedule("abandoned-mine","abandoned-mine","mountain-pass",null)},
+"abbess-lian":{name:"Abbess Lian",role:"Moon Shrine keeper",faction:"moon-shrine",home:"shrine",personality:"Measured and protective of old records.",schedule:schedule(null,null,null,null),afterFlag:{flag:"decoded-moon-shrine-inscription",schedule:schedule(null,null,"shrine","shrine")}},
+"black-veil-envoy":{name:"The Black Veil Envoy",role:"Heavenly Demon intermediary",faction:"independent",home:"mountain-pass",personality:"Courteous, dangerous, and interested in deeds rather than titles.",schedule:schedule(null,null,null,null),afterFlag:{flag:"heavenly-demon-recognition-40",schedule:schedule(null,"mountain-pass","mountain-pass",null)}}
 };
 export function freshNpcStates():Record<NpcId,NpcState>{return Object.fromEntries((Object.keys(npcCatalog) as NpcId[]).map(id=>[id,{affinity:0,trust:0,hunger:20,fatigue:10,mood:75,memories:[],lastInteractionDay:0}])) as unknown as Record<NpcId,NpcState>;}
 export const factionCatalog:Record<FactionId,{name:string;description:string;allies:FactionId[];rivals:FactionId[]}>={
