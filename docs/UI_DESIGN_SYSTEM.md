@@ -50,4 +50,4 @@
 
 ## Regression checks
 
-The UI suite should cover primary navigation, visible button names, core interactions, viewport overflow at 320/768/1024/1440px, runtime errors, and consistent shared-surface styling across gameplay views.
+The UI suite should cover primary navigation, mobile drawer open/route/close behavior, hydration mismatch warnings, visible button names, core interactions, viewport overflow at 320/768/1024/1440px, runtime errors, and consistent shared-surface styling across gameplay views.
