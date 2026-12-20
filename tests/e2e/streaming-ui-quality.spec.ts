@@ -101,8 +101,8 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
   }
 
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
   await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
+  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
   await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
 
   const useButtons = page.getByRole("button", { name: "Use", exact: true });
@@ -168,7 +168,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
   await page.getByLabel("Character name").fill("Responsive Audit");
   await page.getByRole("button", { name: "Begin your journey" }).click();
   await expect(page.getByRole("img", { name: /Scene artwork slot/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Portrait image slot/ }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /Jianghu half-body portrait of/ }).first()).toBeVisible();
   await expect(page.locator("svg")).toHaveCount(0);
 
   for (const viewport of [
