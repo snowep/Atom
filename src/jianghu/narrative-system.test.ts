@@ -10,7 +10,7 @@ test("every runtime NPC has a complete narrative profile and valid story referen
 
 test("NPC dialogue responds to authored relationship context without mutating the source save", () => {
   const save = fresh("Dialogue Test");
-  const result = resolveNpcDialogue(save, "herbalist", { topic: "personal", intent: "ask" });
+  const result = resolveNpcDialogue(save, "herbalist", { topic: "greeting", intent: "ask" });
   assert.equal(result.ok, true);
   assert.equal(save.relations.herbalist, undefined);
   const next = applyDialogueResult(save, "herbalist", result);
@@ -96,4 +96,14 @@ test("every canonical NPC has distinct authored personal dialogue", () => {
     assert.ok(lines.personal, `Missing personal dialogue for ${id}`);
   }
   assert.notEqual(npcDialogueLines.herbalist.personal, npcDialogueLines["black-veil-envoy"].personal);
+});
+
+test("personal NPC disclosures require an earned relationship", () => {
+  const stranger = fresh("Stranger");
+  const refused = resolveNpcDialogue(stranger, "mu-qing", { topic: "personal", intent: "ask" });
+  assert.equal(refused.ok, false);
+  stranger.relations["mu-qing"] = 12;
+  const trusted = resolveNpcDialogue(stranger, "mu-qing", { topic: "personal", intent: "ask" });
+  assert.equal(trusted.ok, true);
+  assert.match(trusted.text, /Sword Saint/);
 });
