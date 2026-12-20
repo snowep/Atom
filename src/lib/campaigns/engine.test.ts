@@ -67,3 +67,29 @@ test("shared combat is deterministic and can be resolved through validated campa
   assert.equal(attacked.ok, true);
   assert.ok(attacked.save.combat === null || attacked.save.combat.enemy === "River Thug");
 });
+
+test("campaign parser exposes free activities and contextual NPC dialogue with strict validation", () => {
+  assert.deepEqual(parseCampaignAction({ type: "read", subject: "poem" }), { type: "read", subject: "poem" });
+  assert.deepEqual(parseCampaignAction({ type: "play-animal" }), { type: "play-animal" });
+  assert.deepEqual(parseCampaignAction({ type: "hunt" }), { type: "hunt" });
+  assert.deepEqual(parseCampaignAction({ type: "follow-npc", npc: "caravan-scout" }), { type: "follow-npc", npc: "caravan-scout" });
+  assert.deepEqual(parseCampaignAction({ type: "dialogue", npc: "herbalist", context: { topic: "personal", intent: "ask" } }), { type: "dialogue", npc: "herbalist", context: { topic: "personal", intent: "ask" } });
+  assert.equal(parseCampaignAction({ type: "dialogue", npc: "unknown", context: { topic: "personal", intent: "ask" } }), null);
+  assert.equal(parseCampaignAction({ type: "dialogue", npc: "herbalist", context: { topic: "system", intent: "ask" } }), null);
+  assert.equal(parseCampaignAction({ type: "practice", skill: "invented-skill" }), null);
+});
+
+test("free activities execute through the campaign action boundary without quest acceptance", () => {
+  const save = fresh("Roadside Reader");
+  const result = runCampaignAction(save, { type: "read", subject: "poem" });
+  assert.equal(result.ok, true);
+  assert.equal(result.save.completed.length, 0);
+  assert.ok(result.save.flags.includes("free-reading:village:poem"));
+});
+
+test("contextual dialogue is resolved through the campaign action boundary", () => {
+  const save = fresh("Polite Visitor");
+  const result = runCampaignAction(save, { type: "dialogue", npc: "herbalist", context: { topic: "greeting", intent: "ask" } });
+  assert.equal(result.ok, true);
+  assert.match(result.message, /Mei/);
+});
