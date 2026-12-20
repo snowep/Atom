@@ -82,8 +82,8 @@ export function validateQuestGraph(graph: QuestGraphDefinition): QuestGraphValid
   const reachable = new Set<string>();
   const pending = nodeById.has(graph.entryNodeId) ? [graph.entryNodeId] : [];
   while (pending.length) {
-    const nodeId = pending.pop()!;
-    if (reachable.has(nodeId)) continue;
+    const nodeId = pending.pop();
+    if (!nodeId || reachable.has(nodeId)) continue;
     reachable.add(nodeId);
     const node = nodeById.get(nodeId);
     if (!node) continue;
