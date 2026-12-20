@@ -60,6 +60,8 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
     ...base,
     place: "market" as const,
     coins: 5000,
+    health: 40,
+    qi: 0,
     inventory: { ...base.inventory, herb: 8, spiritGrass: 4 },
     equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
     skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
