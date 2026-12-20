@@ -1,5 +1,7 @@
 import { action as applyGameAction, acceptQuest, begin, claimQuest, combatTurn, decide, enemyCatalog, interactWithNpc, npcCatalog, places, questDefinitions, startCombat } from "@/jianghu/engine";
-import type { Item, NpcId, Place, QuestId, Save } from "@/jianghu/engine";
+import type { Item, NpcId, Place, QuestId, Save, SkillId } from "@/jianghu/engine";
+import { resolveFreeActivity, type FreeActivity } from "@/jianghu/free-activities";
+import { applyDialogueResult, resolveNpcDialogue, type DialogueContext } from "@/jianghu/narrative-registry";
 
 export type CampaignAction =
   | { type: "travel"; place: Place }
@@ -10,8 +12,41 @@ export type CampaignAction =
   | { type: "start-combat"; enemy: string }
   | { type: "combat-turn"; move: "attack" | "guard" | "flee" }
   | { type: "interact-npc"; npc: NpcId; interaction: "talk" | "rumor" }
+  | { type: "dialogue"; npc: NpcId; context: DialogueContext }
+  | FreeActivity
   | { type: "accept-quest"; questId: QuestId }
   | { type: "claim-quest"; questId: QuestId };
+
+const dialogueTopics = ["greeting", "personal", "rumour", "quest", "faction", "history", "trade", "threat"] as const;
+const dialogueIntents = ["ask", "persuade", "intimidate", "deceive", "offer", "accuse"] as const;
+const skills: SkillId[] = ["swordsmanship", "unarmed", "footwork", "polearms", "staff", "herbalism", "cultivation", "perception", "social"];
+
+function parseFreeActivity(input: Record<string, unknown>): FreeActivity | null {
+  switch (input.type) {
+    case "read":
+      return input.subject === undefined || ["manual", "poem", "travelogue", "inscription"].includes(String(input.subject))
+        ? { type: "read", ...(input.subject ? { subject: input.subject as "manual" | "poem" | "travelogue" | "inscription" } : {}) }
+        : null;
+    case "observe":
+    case "pick-up":
+    case "play-animal":
+    case "hunt":
+    case "fish":
+    case "meditate":
+    case "camp":
+      return { type: input.type };
+    case "practice":
+      return input.skill === undefined || (typeof input.skill === "string" && skills.includes(input.skill as SkillId))
+        ? { type: "practice", ...(input.skill ? { skill: input.skill as SkillId } : {}) }
+        : null;
+    case "follow-npc":
+      return typeof input.npc === "string" && Object.hasOwn(npcCatalog, input.npc)
+        ? { type: "follow-npc", npc: input.npc as NpcId }
+        : null;
+    default:
+      return null;
+  }
+}
 
 export function parseCampaignAction(value: unknown): CampaignAction | null {
   if (!value || typeof value !== "object" || !("type" in value)) return null;
@@ -26,11 +61,9 @@ export function parseCampaignAction(value: unknown): CampaignAction | null {
         ? { type: "gather", item: input.item as Item }
         : null;
     case "cultivate":
-      return { type: "cultivate" };
     case "train":
-      return { type: "train" };
     case "rest":
-      return { type: "rest" };
+      return { type: input.type };
     case "begin-story":
       return typeof input.storyId === "string" && input.storyId.length <= 80
         ? { type: "begin-story", storyId: input.storyId }
@@ -51,6 +84,24 @@ export function parseCampaignAction(value: unknown): CampaignAction | null {
       return typeof input.npc === "string" && Object.hasOwn(npcCatalog, input.npc) && (input.interaction === "talk" || input.interaction === "rumor")
         ? { type: "interact-npc", npc: input.npc as NpcId, interaction: input.interaction }
         : null;
+    case "dialogue": {
+      if (typeof input.npc !== "string" || !Object.hasOwn(npcCatalog, input.npc) || !input.context || typeof input.context !== "object") return null;
+      const context = input.context as Record<string, unknown>;
+      if (!dialogueTopics.includes(context.topic as typeof dialogueTopics[number]) || !dialogueIntents.includes(context.intent as typeof dialogueIntents[number])) return null;
+      if (context.fact !== undefined && (typeof context.fact !== "string" || context.fact.length > 100)) return null;
+      return { type: "dialogue", npc: input.npc as NpcId, context: context as DialogueContext };
+    }
+    case "read":
+    case "observe":
+    case "pick-up":
+    case "play-animal":
+    case "hunt":
+    case "fish":
+    case "practice":
+    case "meditate":
+    case "camp":
+    case "follow-npc":
+      return parseFreeActivity(input) ?? null;
     case "accept-quest":
       return typeof input.questId === "string" && Object.hasOwn(questDefinitions, input.questId)
         ? { type: "accept-quest", questId: input.questId as QuestId }
@@ -137,6 +188,21 @@ export function runCampaignAction(save: Save, action: CampaignAction) {
       return combatTurn(save, action.move);
     case "interact-npc":
       return interactWithNpc(save, action.npc, action.interaction);
+    case "dialogue": {
+      const result = resolveNpcDialogue(save, action.npc, action.context);
+      return { save: applyDialogueResult(save, action.npc, result), ok: result.ok, message: result.text, dialogue: result };
+    }
+    case "read":
+    case "observe":
+    case "pick-up":
+    case "play-animal":
+    case "hunt":
+    case "fish":
+    case "practice":
+    case "meditate":
+    case "camp":
+    case "follow-npc":
+      return resolveFreeActivity(save, action);
     case "accept-quest":
       return acceptQuest(save, action.questId);
     case "claim-quest":

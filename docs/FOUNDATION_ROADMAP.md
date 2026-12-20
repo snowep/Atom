@@ -194,3 +194,24 @@ Current truthful status:
 - A feature is not marked accepted from unit tests alone; acceptance must cover the real player path and persisted state.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
+
+## Narrative Excellence & Living Jianghu — Issue #109
+
+Priority: staged implementation after core persistence acceptance. Initial deterministic domain foundations are being developed in PR #110.
+
+- [x] Define narrative scales (Encounter, Personal, Faction, Regional Saga, Jianghu Legend) independently from N1–N5 narrative quality.
+- [x] Define cinematic story acceptance criteria: emotional investment, foreshadowing/payoff, moral ambiguity, escalation, consequences, set pieces, atmosphere and aftermath.
+- [x] Add an enriched canonical NPC narrative profile registry for all runtime NPC IDs.
+- [x] Add an initial contextual dialogue resolver using authored topics, intents, relationship state and known facts.
+- [x] Add deterministic free activities: reading, observation, local object pickup, wildlife interaction, hunting, fishing, practice, meditation, camping and following scheduled NPCs.
+- [x] Expose dialogue and free activities through the campaign action parser/runner.
+- [ ] Complete story-by-story N1–N5 grading, continuity audit and consequence coverage.
+- [ ] Replace generic dialogue fallbacks with authored, character-specific topic/intent branches.
+- [ ] Integrate all NPC schedule, after-flag, needs, goals, mortality and faction changes into deterministic world ticks and persisted event replay.
+- [ ] Add NPC knowledge propagation and cross-campaign continuity rules.
+- [ ] Add dedicated survival inventory (meat, hide, bone, fish, cooking and tools); current activity prototype records hunting/fishing tallies in the generic progress map.
+- [ ] Integrate player-facing activity and dialogue UI; campaign API parser/runner support alone is not a finished player-facing feature.
+- [ ] Add cinematic scene presentation and authored scene-beat tooling.
+- [ ] Verify all new state transitions through local SQLite save/restart/replay and multiplayer ownership tests before acceptance.
+
+See [NARRATIVE_EXCELLENCE.md](./NARRATIVE_EXCELLENCE.md) for the full narrative contract and current implementation boundaries.

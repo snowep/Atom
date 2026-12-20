@@ -1,0 +1,425 @@
+import { npcCatalog, npcsAtLocation, stories, type NpcId, type Save } from "./engine";
+
+export type NpcNarrativeProfile = {
+  id: NpcId;
+  canonicalName: string;
+  publicIdentity: string;
+  background: string;
+  motivation: string;
+  fear: string;
+  secret: string;
+  voice: string;
+  values: string[];
+  boundaries: string[];
+  knowledge: string[];
+  storyIds: string[];
+  identityReview?: "possible-duplicate";
+};
+
+export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
+  herbalist: {
+    id: "herbalist", canonicalName: "Mei", publicIdentity: "Willowbank village herbalist",
+    background: "A practical healer who learned village medicine from several generations of local women.",
+    motivation: "Keep Willowbank's people alive and preserve remedies that cannot be bought in the market.",
+    fear: "A preventable illness spreading while rare ingredients are wasted on vanity.",
+    secret: "She quietly keeps notes on unusual injuries and symptoms that do not match ordinary beasts.",
+    voice: "Measured, warm but unsentimental; speaks in concrete observations.",
+    values: ["care", "craft", "reciprocity"], boundaries: ["will not sell a patient's confidence", "will not teach poison recipes to a reckless stranger"],
+    knowledge: ["local herbs", "village illnesses", "Lin's apprenticeship"], storyIds: ["herbalist"]
+  },
+  grandmother: {
+    id: "grandmother", canonicalName: "Lin's Grandmother", publicIdentity: "Willowbank elder",
+    background: "A village matriarch who has watched several generations leave for the Jianghu and fewer return.",
+    motivation: "Keep her family safe and preserve the village's ordinary life.",
+    fear: "Losing the last of her family to martial ambition.",
+    secret: "She knows Lin has been sneaking beyond the safe paths to prove he is useful.",
+    voice: "Plain-spoken, affectionate when trust is earned, sharp when people posture.",
+    values: ["family", "stability", "honesty"], boundaries: ["will not tolerate threats against children", "will not trade family secrets for coin"],
+    knowledge: ["Lin's habits", "Willowbank families", "village rumours"], storyIds: ["herbalist"]
+  },
+  lin: {
+    id: "lin", canonicalName: "Lin", publicIdentity: "Herbalist apprentice",
+    background: "A curious apprentice who learned plants by following Mei and testing his memory in the forest.",
+    motivation: "Become capable enough that the adults stop treating him as a child.",
+    fear: "Being useless when someone he cares about needs help.",
+    secret: "He has marked a few unsafe paths with small knots of red thread.",
+    voice: "Quick, curious and occasionally defensive; asks more questions than he answers.",
+    values: ["courage", "recognition", "curiosity"], boundaries: ["backs away from cruelty toward animals", "does not knowingly endanger his grandmother"],
+    knowledge: ["common herbs", "forest paths", "local children"], storyIds: ["herbalist"]
+  },
+  gatekeeper: {
+    id: "gatekeeper", canonicalName: "Azure Gatekeeper", publicIdentity: "Keeper of the Azure Mountain gate",
+    background: "A disciplined sect retainer entrusted with deciding who may cross the outer threshold.",
+    motivation: "Protect the sect from spies, opportunists and needless internal disputes.",
+    fear: "A careless admission causing harm to the disciples under his watch.",
+    secret: "He records outsiders who show restraint as carefully as those who show strength.",
+    voice: "Formal, economical and observant; asks for reasons before accepting claims.",
+    values: ["discipline", "duty", "proof"], boundaries: ["will not waive entry rules for flattery", "will not ignore a credible threat"],
+    knowledge: ["sect entry rules", "outer court routines", "visitors"], storyIds: ["azure"]
+  },
+  "outer-disciple": {
+    id: "outer-disciple", canonicalName: "Outer Court Disciple", publicIdentity: "Azure Mountain student",
+    background: "A junior martial student competing for recognition in a crowded outer court.",
+    motivation: "Earn a place in the inner curriculum without becoming a bully.",
+    fear: "Being surpassed and forgotten.",
+    secret: "He practises after curfew because his official training is behind his peers.",
+    voice: "Competitive and direct; respect grows when the player keeps their word.",
+    values: ["recognition", "effort", "fairness"], boundaries: ["will not attack a helpless opponent", "will not betray a fellow disciple lightly"],
+    knowledge: ["outer court gossip", "basic forms", "training rivalries"], storyIds: ["azure"]
+  },
+  instructor: {
+    id: "instructor", canonicalName: "Instructor Han", publicIdentity: "Azure Mountain outer court instructor",
+    background: "A martial instructor who values correct foundations over spectacular but wasteful techniques.",
+    motivation: "Produce students who can survive real conflict and control their strength.",
+    fear: "A talented student causing irreversible harm through arrogance.",
+    secret: "He once studied under a wandering swordsman whose teaching he still cannot fully explain.",
+    voice: "Precise, restrained and demanding; praise is brief and specific.",
+    values: ["discipline", "restraint", "mastery"], boundaries: ["will not reward cruelty", "will not teach advanced forms to an unsafe student"],
+    knowledge: ["outer court curriculum", "martial fundamentals", "sect conduct"], storyIds: ["azure", "sword-without-a-name"]
+  },
+  "market-trader": {
+    id: "market-trader", canonicalName: "South Gate Trader", publicIdentity: "Independent market trader",
+    background: "A travelling broker who survives by knowing what is scarce, who is desperate and which rumours are worth a copper.",
+    motivation: "Keep a profitable network of suppliers and customers.",
+    fear: "Being trapped by a debt or a faction that expects loyalty without payment.",
+    secret: "He sometimes withholds a rumour until he knows whether the listener can act on it.",
+    voice: "Conversational, quick with prices and careful with promises.",
+    values: ["profit", "information", "reciprocity"], boundaries: ["will not extend credit without trust", "will not openly defy a powerful local faction"],
+    knowledge: ["market prices", "caravan schedules", "public rumours"], storyIds: ["moon", "river-toll"]
+  },
+  "caravan-scout": {
+    id: "caravan-scout", canonicalName: "Rui", publicIdentity: "Jade River caravan scout",
+    background: "A route scout responsible for keeping merchants and ferry crews moving through dangerous roads.",
+    motivation: "Keep the river route open and bring people home alive.",
+    fear: "A preventable ambush caused by ignored information.",
+    secret: "He keeps a private ledger of safe houses and people who have helped travellers.",
+    voice: "Alert, pragmatic and concise; asks what the player actually saw.",
+    values: ["loyalty", "preparedness", "fair dealing"], boundaries: ["will not abandon a protected caravan", "will not trust an unverified route report"],
+    knowledge: ["river road", "caravan traffic", "ferry crews"], storyIds: ["river-toll"]
+  },
+  "mine-foreman": {
+    id: "mine-foreman", canonicalName: "Old Qiao", publicIdentity: "Retired mine foreman",
+    background: "A former mine supervisor who knows the mountain's supports, ore seams and dangerous galleries.",
+    motivation: "Prevent another collapse and keep scavengers away from the lower shaft.",
+    fear: "The buried Qi vein destabilising the mountain and killing people who do not understand it.",
+    secret: "He heard the lower gallery pulse long before the mine was abandoned.",
+    voice: "Gruff, cautious and practical; uses mining metaphors.",
+    values: ["safety", "memory", "craft"], boundaries: ["will not guide reckless miners", "will not conceal an imminent collapse"],
+    knowledge: ["mine structure", "mountain geology", "abandoned galleries"], storyIds: ["silent-vein"]
+  },
+  "grove-hermit": {
+    id: "grove-hermit", canonicalName: "Stillwater Hermit", publicIdentity: "Reclusive cultivator",
+    background: "A cultivator who withdrew from sect politics after seeing ambition damage students and teachers alike.",
+    motivation: "Preserve a method of calm Qi circulation and teach only those capable of restraint.",
+    fear: "His teaching being turned into another shortcut for domination.",
+    secret: "He recognises the Moon Shrine inscription as part of a larger breathing method.",
+    voice: "Quiet, elliptical and patient; answers the question beneath the question.",
+    values: ["restraint", "clarity", "patience"], boundaries: ["will not teach under coercion", "will not reward performative humility"],
+    knowledge: ["Qi circulation", "Stillwater Grove", "Moon Shrine breathing clues"], storyIds: ["hermits-promise", "silent-vein"]
+  },
+  "shen-yue": {
+    id: "shen-yue", canonicalName: "Shen Yue", publicIdentity: "Disgraced physician",
+    background: "A physician who left imperial service after a medical decision was used to justify political violence.",
+    motivation: "Preserve the knowledge needed to save lives without allowing it to become a weapon of court or sect.",
+    fear: "A gifted but unprincipled cultivator gaining access to her medical inheritance.",
+    secret: "She carries the final page of a forbidden meridian treatment record.",
+    voice: "Cold, exacting and clinically precise; distrusts grand claims.",
+    values: ["medical ethics", "competence", "privacy"], boundaries: ["will not reveal patient identities", "will not teach dangerous procedures to an unprepared student"],
+    knowledge: ["advanced medicine", "meridian injuries", "White Crane Pavilion history"], storyIds: ["last-pulse"]
+  },
+  "mu-qing": {
+    id: "mu-qing", canonicalName: "Mu Qing", publicIdentity: "Blind sword hermit",
+    background: "A wandering sword master who abandoned titles and settled away from the sects.",
+    motivation: "Find a successor who understands when not to draw a sword.",
+    fear: "His art becoming a badge used to justify violence.",
+    secret: "He once defeated the previous Sword Saint and refused the succession.",
+    voice: "Sparse, exact and attentive to breath, footfall and intent.",
+    values: ["restraint", "clarity", "responsibility"], boundaries: ["will not teach a killer who boasts of cruelty", "will not accept a title in exchange for instruction"],
+    knowledge: ["sword intent", "old masters", "nameless sword lineage"], storyIds: ["sword-without-a-name"]
+  },
+  "qiao-forgemaster": {
+    id: "qiao-forgemaster", canonicalName: "Qiao the Forgemaster", publicIdentity: "Retired weaponsmith",
+    background: "A retired smith whose best work was made before a faction dispute ended his career.",
+    motivation: "Finish a blade whose design requires a worthy purpose, not merely rare materials.",
+    fear: "His craft being used to arm another purge.",
+    secret: "He remembers the maker's mark on a broken sword associated with Mu Qing.",
+    voice: "Blunt, tactile and exact about materials and workmanship.",
+    values: ["craft", "honour", "patience"], boundaries: ["will not forge for indiscriminate violence", "will not work with stolen materials"],
+    knowledge: ["weapon forging", "rare alloys", "old sword marks"], storyIds: ["sword-without-a-name"],
+    identityReview: "possible-duplicate"
+  },
+  "abbess-lian": {
+    id: "abbess-lian", canonicalName: "Abbess Lian", publicIdentity: "Keeper of the Ruined Moon Shrine",
+    background: "A custodian of old records who remained after the shrine's influence faded.",
+    motivation: "Keep dangerous history intact until someone can understand it responsibly.",
+    fear: "The shrine's records being destroyed or selectively rewritten by a faction.",
+    secret: "She knows the inscription is a fragment of a route to a sealed archive.",
+    voice: "Ceremonial but not vague; speaks in careful distinctions and old sayings.",
+    values: ["memory", "truth", "stewardship"], boundaries: ["will not surrender sealed records to force", "will not lie about what she does not know"],
+    knowledge: ["Moon Shrine history", "inscriptions", "archive protocols"], storyIds: ["moon"]
+  },
+  "black-veil-envoy": {
+    id: "black-veil-envoy", canonicalName: "Black Veil Envoy", publicIdentity: "Heavenly Demon intermediary",
+    background: "An emissary navigating a succession struggle inside the Heavenly Demon faction.",
+    motivation: "Identify capable people who can change the balance without exposing the faction's internal weakness.",
+    fear: "A rival claimant using the succession crisis to fracture the palace.",
+    secret: "The envoy's public assignment conceals a private test of competing candidates.",
+    voice: "Polite, indirect and controlled; rarely makes a threat explicit.",
+    values: ["leverage", "competence", "secrecy"], boundaries: ["will not reveal the true claimant without proof of loyalty", "will not tolerate public humiliation"],
+    knowledge: ["faction protocols", "succession rumours", "coded messages"], storyIds: ["northern-marches"]
+  }
+};
+
+export type DialogueTopic = "greeting" | "personal" | "rumour" | "quest" | "faction" | "history" | "trade" | "threat";
+export type DialogueIntent = "ask" | "persuade" | "intimidate" | "deceive" | "offer" | "accuse";
+export type DialogueContext = { topic: DialogueTopic; intent: DialogueIntent; fact?: string };
+export type DialogueResult = { ok: boolean; text: string; tone: "warm" | "neutral" | "guarded" | "hostile"; trustDelta: number; reason: string };
+
+
+export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, string>>> = {
+  herbalist: {
+    greeting: "Mei wipes her hands on a linen cloth. “If you are hurt, sit. If you are well, tell me what you have seen.”",
+    personal: "“I learned medicine from women who could not afford to be wrong. A remedy is a promise, not a performance.”",
+    rumour: "“Three travellers came back with the same fever and different wounds. That is not a coincidence.”",
+    quest: "“Lin is still young enough to mistake danger for proof of courage. I will not force you to look for him.”",
+    history: "“Our village remedies are older than the sect road. Some knowledge survives because no one thought it worth stealing.”",
+    trade: "“Bring clean ingredients and I will pay fairly. Bring a sick person's secret and I will send you away.”",
+    faction: "“The village needs neighbours more than banners. Do not ask me to choose a faction over a patient.”"
+  },
+  grandmother: {
+    greeting: "“Come in from the road. A person speaks better after warm tea.”",
+    personal: "“I have buried enough people who thought the Jianghu owed them a glorious ending.”",
+    rumour: "“Children hear what adults whisper. Lin has been asking about the old shrine again.”",
+    quest: "“I will ask you once: help him if you can, but do not throw your life away to impress me.”",
+    history: "“Before the sect built its gate, this village already had names for every bend in the river.”",
+    faction: "“A banner does not mend a roof. Remember who has to live here after the warriors leave.”"
+  },
+  lin: {
+    greeting: "“Did you come from the forest? Did you see the red thread I tied to the low branches?”",
+    personal: "“I know I am not strong yet. I just hate watching everyone else do the dangerous work.”",
+    rumour: "“I heard something moving near the shrine, but it sounded too heavy to be a person.”",
+    quest: "“If you go looking, take a bandage. I thought I was prepared. I was not.”",
+    history: "“The old shrine letters look like plant roots. Mei says I should stop guessing.”"
+  },
+  gatekeeper: {
+    greeting: "“State your business at Azure Mountain. Entry is granted by conduct, not by volume.”",
+    personal: "“I have turned away talented people. Talent is not the same as discipline.”",
+    rumour: "“An unfamiliar face has been asking about the outer court's evening patrol. I have recorded the description.”",
+    quest: "“Request a trial if you seek admission. A challenge is not an application.”",
+    faction: "“The sect serves its own rules. Do not mistake our gate for an alliance pledge.”"
+  },
+  "outer-disciple": {
+    greeting: "“You are the traveller everyone has been talking about. Do not expect me to believe every rumour.”",
+    personal: "“I train after the lamps are lowered. Some of us cannot afford to waste a season.”",
+    rumour: "“A senior student has been practising a form that is not in our public curriculum.”",
+    quest: "“Challenge me if you mean it. But stop when the instructor calls the match.”",
+    faction: "“The outer court is full of people who want a rank. Few ask what the rank requires.”"
+  },
+  instructor: {
+    greeting: "“Stand naturally. Your posture tells me more than your introduction.”",
+    personal: "“A technique is not mastered when it succeeds once. It is mastered when you can choose not to use it.”",
+    rumour: "“Someone has been copying a form from an incomplete manual. Incomplete knowledge is often more dangerous than ignorance.”",
+    quest: "“Show me the foundation first. I will not give an advanced lesson to someone who cannot control the basic stance.”",
+    history: "“I once learned from a man who refused to name his sword art. I have spent years understanding why.”"
+  },
+  "market-trader": {
+    greeting: "“A road brings every kind of customer. What do you need, and what are you willing to pay?”",
+    personal: "“I trust a ledger more than a promise, but I still leave room for people to surprise me.”",
+    rumour: "“The ferry crews are charging less at dawn. Someone is paying to keep the crossing quiet.”",
+    quest: "“I can point you toward a problem. Solving it is your choice, and the price of information is separate.”",
+    trade: "“We can bargain. We cannot bargain with arithmetic.”",
+    faction: "“Guilds remember debts longer than friends remember favours.”"
+  },
+  "caravan-scout": {
+    greeting: "“Keep to the packed earth. The reeds hide more than snakes this season.”",
+    personal: "“I count the people who return, not the distance we cover.”",
+    rumour: "“The toll ledger has a seal from a province that does not administer this crossing.”",
+    quest: "“Walk the road with me if you want the truth. A rumour from a safe chair is still only a rumour.”",
+    history: "“This ferry has been rebuilt three times. Each time someone tried to make the river belong to them.”",
+    faction: "“The caravan needs a safe road, not another speech about righteousness.”"
+  },
+  "mine-foreman": {
+    greeting: "“Mind the loose stones. The mountain does not care how brave you are.”",
+    personal: "“I closed the mine because I heard the lower gallery breathe. Men laughed until the supports cracked.”",
+    rumour: "“The iron seam is not the thing that makes the shaft dangerous. Listen beneath it.”",
+    quest: "“If you go below, decide whether you mean to protect the mountain or strip it bare.”",
+    history: "“The mine was old before the sect marked this pass on its maps.”"
+  },
+  "grove-hermit": {
+    greeting: "“Sit. The water is already moving; you need not chase it.”",
+    personal: "“I left the sect when students began measuring every breath by how much power it produced.”",
+    rumour: "“The shrine inscription and this pool share a rhythm. Someone once carried the same lesson between them.”",
+    quest: "“I can offer a practice, not a shortcut. Whether you remain is your decision.”",
+    history: "“The old method was written for people who expected to live long enough to understand it.”"
+  },
+  "shen-yue": {
+    greeting: "“Do not call me doctor until you can describe the injury accurately.”",
+    personal: "“The court wanted a cure that could be ordered. Bodies do not obey decrees.”",
+    rumour: "“A patient vanished from the White Crane ruins. The record says they died. The pulse I felt said otherwise.”",
+    quest: "“If you seek the final page, first show me that you understand what it must never be used for.”",
+    history: "“I served the imperial clinic. That title explains my training, not my loyalties.”",
+    faction: "“Every faction claims to protect life until a useful death becomes politically convenient.”"
+  },
+  "mu-qing": {
+    greeting: "“Your steps are hurried. The mountain has not moved.”",
+    personal: "“I refused the Sword Saint title because people began asking what it permitted me to do.”",
+    rumour: "“A blade has appeared bearing a mark from a forge that should have gone cold years ago.”",
+    quest: "“If you want to learn the sword, first tell me what you would refuse to cut.”",
+    history: "“The nameless art has no owner. It has only people who fail to carry it responsibly.”"
+  },
+  "qiao-forgemaster": {
+    greeting: "“Do not touch the tongs. Tell me what the blade must endure.”",
+    personal: "“A smith can make a weapon sharp. The person holding it decides what that sharpness means.”",
+    rumour: "“Someone has been buying old iron with a maker's mark they do not understand.”",
+    quest: "“Bring the right metal and a reason worth the work. I will not forge a monument to your vanity.”",
+    trade: "“The price is in the material, the hours and the risk. Not in how loudly you ask.”"
+  },
+  "abbess-lian": {
+    greeting: "“The shrine is open to those who arrive without trying to own it.”",
+    personal: "“I keep records because memory bends toward whoever holds power.”",
+    rumour: "“A page was removed from the archive, but the dust around its place is newer than the theft.”",
+    quest: "“Translate what is written before you decide what should be done with it.”",
+    history: "“The Moon Shrine did not fall in a single night. Its silence was negotiated over generations.”",
+    faction: "“The shrine's records belong to no faction. That is why every faction wants them.”"
+  },
+  "black-veil-envoy": {
+    greeting: "“A traveller may pass through many gates. The wise remember which gate remembers them.”",
+    personal: "“A succession dispute is rarely about who deserves to rule. It is about who can survive the answer.”",
+    rumour: "“Two claimants have sent the same message through different messengers. One of them is testing who reads carefully.”",
+    quest: "“I have not asked for your loyalty. I am observing what you do when no reward is promised.”",
+    faction: "“The Heavenly Demon is not a single will. It is a contest of wills held under one name.”"
+  }
+};
+
+const npcKnowledgeFlags: Partial<Record<NpcId, string[]>> = {
+  herbalist: ["lin-rescued", "treated-lin"],
+  grandmother: ["lin-rescued", "treated-lin", "heard-woodcutter"],
+  lin: ["lin-rescued", "found-pouch"],
+  gatekeeper: ["azure-recognized", "azure-noticed"],
+  "outer-disciple": ["challenged-disciple", "azure-noticed"],
+  instructor: ["azure-recognized", "azure-noticed", "challenged-disciple"],
+  "market-trader": ["river-trade-secured", "river-ledger-burned"],
+  "caravan-scout": ["river-crossing-restored", "river-compact", "river-bandits-defeated"],
+  "mine-foreman": ["mine-stabilized", "mine-exploited", "mine-sealed"],
+  "grove-hermit": ["hermit-taught-breath", "grove-pact"],
+  "shen-yue": ["visited-white-crane-ruins-at-night"],
+  "mu-qing": ["visited-nameless-ridge-at-dawn"],
+  "qiao-forgemaster": ["sword-manual-clue"],
+  "abbess-lian": ["decoded-moon-shrine-inscription", "studied-inscription"],
+  "black-veil-envoy": ["heavenly-demon-recognition-40"]
+};
+
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+export function validateNpcNarrativeRegistry(): string[] {
+  const errors: string[] = [];
+  const ids = Object.keys(npcNarrativeRegistry) as NpcId[];
+  for (const id of ids) {
+    const profile = npcNarrativeRegistry[id];
+    if (!Object.hasOwn(npcCatalog, id)) errors.push(`Unknown NPC identity: ${id}`);
+    if (!profile.canonicalName.trim() || !profile.background.trim() || !profile.motivation.trim()) errors.push(`Incomplete identity profile: ${id}`);
+    for (const storyId of profile.storyIds) {
+      if (!stories.some((story) => story.id === storyId) && !["last-pulse", "sword-without-a-name", "northern-marches"].includes(storyId)) {
+        errors.push(`Unknown story reference ${storyId} on NPC ${id}`);
+      }
+    }
+  }
+  for (const id of Object.keys(npcCatalog)) if (!Object.hasOwn(npcNarrativeRegistry, id)) errors.push(`NPC missing narrative profile: ${id}`);
+  return errors;
+}
+
+export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueContext): DialogueResult {
+  const profile = npcNarrativeRegistry[npcId];
+  if (!npcsAtLocation(save).some((person) => person.id === npcId)) {
+    return { ok: false, text: `${profile.canonicalName} is not here at this time.`, tone: "neutral", trustDelta: 0, reason: "NPC dialogue requires the NPC to be present at the player's current location and time." };
+  }
+  const npc = npcCatalog[npcId];
+  const affinity = save.relations[npcId] ?? save.npcStates[npcId]?.affinity ?? 0;
+  const trust = save.npcStates[npcId]?.trust ?? 0;
+  const hostile = affinity <= -20 || trust <= -30 || context.intent === "intimidate" || context.topic === "threat";
+  const knownFact = context.fact ? save.flags.includes(context.fact) && (npcKnowledgeFlags[npcId] ?? []).includes(context.fact) : false;
+  const secretKnown = context.topic === "history" && knownFact;
+  const tone: DialogueResult["tone"] = hostile ? "hostile" : affinity >= 20 && trust >= 10 ? "warm" : affinity < 0 ? "guarded" : "neutral";
+  if (hostile) {
+    return { ok: false, text: context.topic === "threat" || context.intent === "intimidate" ? `${profile.canonicalName} watches you without moving. “Threats are not proof.”` : `${profile.canonicalName} keeps the conversation brief. “We have nothing to discuss.”`, tone: "hostile", trustDelta: -2, reason: "The NPC's current trust and relationship state makes this interaction unwelcome." };
+  }
+  if (context.intent === "deceive" && !knownFact) {
+    return { ok: false, text: `${profile.canonicalName} studies your explanation. “Your story has a gap.”`, tone: "guarded", trustDelta: -1, reason: "No authored supporting fact is available for this deception." };
+  }
+  if (context.topic === "personal") {
+    if (affinity + trust < 10) {
+      return { ok: false, text: `${profile.canonicalName} gives you a guarded look. “That is not a story I share with strangers.”`, tone: "guarded", trustDelta: 0, reason: "Personal disclosure requires an established relationship." };
+    }
+    return { ok: true, text: npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: "Positive relationship state permits character-specific personal disclosure." };
+  }
+  if (secretKnown) {
+    return { ok: true, text: `${profile.canonicalName} lowers their voice. “So you found the thread I hoped would stay buried. Ask carefully.”`, tone, trustDelta: 1, reason: "The player has an authored discovery flag relevant to this topic." };
+  }
+  if (context.intent === "persuade" && affinity + trust < 10) {
+    return { ok: false, text: `${profile.canonicalName} considers your request, then declines. “You have not given me a reason to take that risk.”`, tone: "guarded", trustDelta: 0, reason: "Relationship evidence is below the authored persuasion threshold." };
+  }
+  if (context.intent === "accuse") return { ok: false, text: `${profile.canonicalName} falls silent. “Accusations are easy. Evidence is harder.”`, tone: "guarded", trustDelta: -1, reason: "An accusation without a verified supporting fact damages trust." };
+  if (context.intent === "offer") return { ok: true, text: `${profile.canonicalName} considers the offer. “Tell me exactly what you are offering, and what you expect in return.”`, tone, trustDelta: 0, reason: "The NPC invites a concrete, authored offer before committing." };
+  const authoredLine = npcDialogueLines[npcId]?.[context.topic];
+  if (authoredLine) return { ok: true, text: authoredLine, tone, trustDelta: 0, reason: "Character-specific authored dialogue selected by topic and current relationship state." };
+  const line = context.topic === "rumour" ? `${profile.canonicalName} weighs the room before answering. “I know something of ${profile.knowledge[0]}, but rumours have a price.”`
+    : context.topic === "faction" ? `${profile.canonicalName} answers carefully. “${npc.faction} has its own rules. Learn them before you choose a side.”`
+    : context.topic === "history" ? `${profile.canonicalName} considers the question. “I know ${profile.knowledge[0]}. The rest is not mine to claim.”`
+    : context.topic === "trade" ? `${profile.canonicalName} gives a small shrug. “A fair exchange begins with an honest offer.”`
+    : context.topic === "quest" ? `${profile.canonicalName} looks toward the road. “There is work to be done, but you are free to refuse it.”`
+    : context.topic === "threat" ? `${profile.canonicalName} steps back and remembers your manner.`
+    : `${profile.canonicalName} acknowledges you. “Speak plainly. I will answer what I can.”`;
+  return { ok: true, text: line, tone, trustDelta: 0, reason: "Authored fallback selected from topic, identity and current relationship context." };
+}
+
+export function applyDialogueResult(save: Save, npcId: NpcId, result: DialogueResult): Save {
+  const next = structuredClone(save);
+  const state = next.npcStates[npcId];
+  if (state) {
+    state.trust = clamp(state.trust + result.trustDelta, -100, 100);
+    state.lastInteractionDay = next.day;
+    state.memories = [...state.memories, `dialogue:${result.tone}:${next.day}`].slice(-40);
+  }
+  next.relations[npcId] = clamp((next.relations[npcId] ?? 0) + result.trustDelta, -100, 100);
+  next.journal = [...next.journal, { id: `dialogue-${npcId}-${next.day}-${next.journal.length}`, day: next.day, title: `Spoke with ${profileName(npcId)}`, text: result.text }].slice(-200);
+  return next;
+}
+
+function profileName(id: NpcId): string { return npcNarrativeRegistry[id].canonicalName; }
+
+export function auditNarrativeStories(): string[] {
+  const errors: string[] = [];
+  for (const story of stories) {
+    const nodeIds = new Set<string>();
+    const choiceIds = new Set<string>();
+    for (const node of story.nodes) {
+      if (nodeIds.has(node.id)) errors.push(`Story ${story.id} has duplicate scene ID ${node.id}`);
+      nodeIds.add(node.id);
+      if (node.choices.length === 0) errors.push(`Story ${story.id} scene ${node.id} has no player response`);
+      for (const choice of node.choices) {
+        const key = `${node.id}:${choice.id}`;
+        if (choiceIds.has(key)) errors.push(`Story ${story.id} has duplicate choice ID ${key}`);
+        choiceIds.add(key);
+      }
+    }
+    if (story.nodes.length === 0) {
+      errors.push(`Story ${story.id} has no scenes`);
+      continue;
+    }
+    const known = new Set(story.nodes.map((node) => node.id));
+    for (const node of story.nodes) for (const choice of node.choices) {
+      if (choice.next !== null && !known.has(choice.next)) errors.push(`Story ${story.id} choice ${node.id}:${choice.id} targets missing scene ${choice.next}`);
+    }
+    const visited = new Set<string>();
+    const visit = (id: string) => {
+      if (visited.has(id) || !known.has(id)) return;
+      visited.add(id);
+      const node = story.nodes.find((candidate) => candidate.id === id);
+      if (node) for (const choice of node.choices) if (choice.next) visit(choice.next);
+    };
+    visit(story.nodes[0].id);
+    for (const id of known) if (!visited.has(id)) errors.push(`Story ${story.id} scene ${id} is unreachable from entry ${story.nodes[0].id}`);
+    if (!story.nodes.some((node) => node.choices.some((choice) => choice.next === null))) errors.push(`Story ${story.id} has no authored terminal choice`);
+  }
+  return errors;
+}
