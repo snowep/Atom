@@ -1,3 +1,5 @@
+import { advancePlantPopulation, HERB_SPECIES, type PlantEnvironment, type PlantPopulation } from "./resource-ecology";
+
 export type VillageThreat =
   | "banditry"
   | "sect-coercion"
@@ -35,6 +37,8 @@ export type VillageResource = {
   stock: number;
   capacity: number;
   regenerationPerMonth: number;
+  plantPopulation?: PlantPopulation;
+  plantEnvironment?: PlantEnvironment;
 };
 
 export type VillageTemplate = {
@@ -278,12 +282,26 @@ export function advanceVillageMonth(
   const stability = clamp((foodSecurity + safety + publicTrust + prosperity) / 4 - threatLoad * 0.025);
   const populationDelta = stability < 25 ? -Math.max(1, Math.ceil(state.population * 0.02))
     : stability > 75 && foodSecurity > 55 && safety > 55 ? Math.max(0, Math.floor(state.population * 0.005)) : 0;
-  const resources = state.resources.map((resource) => ({
-    ...resource,
-    stock: Math.min(resource.capacity, Math.max(0, resource.stock + resource.regenerationPerMonth
-      - (resource.kind === "crop" ? Math.ceil(values.famine / 25) : 0)
-      - (resource.kind === "animal" ? Math.ceil(banditry / 40) : 0))),
-  }));
+  const seasons = ["spring", "summer", "autumn", "winter"] as const;
+  const resources = state.resources.map((resource) => {
+    if (resource.kind === "herb" && resource.plantPopulation && resource.plantEnvironment) {
+      const species = HERB_SPECIES.find((entry) => entry.id === resource.speciesId);
+      if (!species) throw new Error(`Unknown herb species in village resource: ${resource.speciesId}`);
+      const population = advancePlantPopulation(
+        resource.plantPopulation,
+        species,
+        { ...resource.plantEnvironment, season: seasons[state.month % seasons.length] },
+        state.month + 1,
+      );
+      return { ...resource, stock: population.stock, plantPopulation: population };
+    }
+    return {
+      ...resource,
+      stock: Math.min(resource.capacity, Math.max(0, resource.stock + resource.regenerationPerMonth
+        - (resource.kind === "crop" ? Math.ceil(values.famine / 25) : 0)
+        - (resource.kind === "animal" ? Math.ceil(banditry / 40) : 0))),
+    };
+  });
   const activeThreats = THREATS.filter((key) => values[key] > 0);
   const nextState: VillageState = {
     ...state,
@@ -332,8 +350,8 @@ export const WILLOWBANK_VILLAGE_TEMPLATE: VillageTemplate = {
     { id: "smith-household", residentPersonIds: [], wealth: 51, foodStores: 44, occupation: "smithing and tool repair" },
   ],
   resources: [
-    { id: "willowbank-moon-herb", kind: "herb", speciesId: "moon-herb", stock: 12, capacity: 24, regenerationPerMonth: 2 },
-    { id: "willowbank-frost-lotus", kind: "herb", speciesId: "frost-lotus", stock: 7, capacity: 16, regenerationPerMonth: 1 },
+    { id: "willowbank-moon-herb", kind: "herb", speciesId: "moon-herb", stock: 12, capacity: 24, regenerationPerMonth: 0, plantPopulation: { stock: 12, capacity: 24, growthRemainderBasisPoints: 0, lastGrowthTick: 0 }, plantEnvironment: { habitat: "mountain", season: "spring", weather: "fog", soilFertility: 70, moisture: 60, sunlight: 45 } },
+    { id: "willowbank-frost-lotus", kind: "herb", speciesId: "frost-lotus", stock: 7, capacity: 16, regenerationPerMonth: 0, plantPopulation: { stock: 7, capacity: 16, growthRemainderBasisPoints: 0, lastGrowthTick: 0 }, plantEnvironment: { habitat: "riverbank", season: "spring", weather: "rain", soilFertility: 75, moisture: 90, sunlight: 25 } },
     { id: "willowbank-rice-fields", kind: "crop", speciesId: "rice", stock: 65, capacity: 100, regenerationPerMonth: 8 },
     { id: "willowbank-deer-range", kind: "animal", speciesId: "mountain-deer", stock: 18, capacity: 30, regenerationPerMonth: 1 },
     { id: "willowbank-river-fish", kind: "fish", speciesId: "river-carp", stock: 24, capacity: 40, regenerationPerMonth: 3 },
