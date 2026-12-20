@@ -21,31 +21,26 @@ const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; h
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
 
-export default function CharacterAssetCanvas({
-  parts: _parts,
-  size = 190,
-  label = "Jianghu sprite character",
-  view = "front",
-  onCanvasReady,
-}: Props) {
+export default function CharacterAssetCanvas(props: Props) {
+  const {
+    size = 190,
+    label = "Jianghu sprite character",
+    view = "front",
+    onCanvasReady,
+  } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement>(null);
   const viewport = VIEWPORTS[view];
-
-  useEffect(() => {
-    const canvas = exportCanvasRef.current;
-    if (!canvas) return;
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    onCanvasReady?.(canvas);
-    return () => onCanvasReady?.(null);
-  }, [onCanvasReady, viewport.height, viewport.width]);
 
   useEffect(() => {
     const svg = svgRef.current;
     const canvas = exportCanvasRef.current;
     const context = canvas?.getContext("2d");
     if (!svg || !canvas || !context) return;
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    onCanvasReady?.(null);
 
     const markup = new XMLSerializer().serializeToString(svg);
     const objectUrl = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml;charset=utf-8" }));
@@ -56,6 +51,7 @@ export default function CharacterAssetCanvas({
       if (!cancelled) {
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        onCanvasReady?.(canvas);
       }
       URL.revokeObjectURL(objectUrl);
     };
@@ -64,9 +60,10 @@ export default function CharacterAssetCanvas({
 
     return () => {
       cancelled = true;
+      onCanvasReady?.(null);
       URL.revokeObjectURL(objectUrl);
     };
-  }, [view]);
+  }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
   const height = view === "atlas" ? size * 0.5625 : view === "back" ? size * 1.125 : size * 1.9;
 
