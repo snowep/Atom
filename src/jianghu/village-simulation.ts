@@ -1,5 +1,5 @@
-import { advanceFaunaPopulation, FAUNA_SPECIES, type FaunaEnvironment, type FaunaPopulation } from "./fauna-ecology";
-import { advancePlantPopulation, HERB_SPECIES, type PlantEnvironment, type PlantPopulation } from "./resource-ecology";
+import { advanceFaunaPopulation, FAUNA_SPECIES, harvestFaunaPopulation, type FaunaEnvironment, type FaunaPopulation } from "./fauna-ecology";
+import { advancePlantPopulation, harvestPlantPopulation, HERB_SPECIES, type PlantEnvironment, type PlantPopulation } from "./resource-ecology";
 
 export type VillageThreat =
   | "banditry"
@@ -289,6 +289,30 @@ export function instantiateVillage(
     })),
     activeThreats: [],
   };
+}
+
+export function harvestVillageResource(
+  state: VillageState,
+  resourceId: string,
+  quantity: number,
+): VillageState {
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Harvest quantity must be a positive integer.");
+  const resource = state.resources.find((entry) => entry.id === resourceId);
+  if (!resource) throw new Error(`Unknown village resource: ${resourceId}`);
+  if (quantity > resource.stock) throw new Error(`Insufficient village resource stock: ${resourceId}`);
+  const resources = state.resources.map((entry) => {
+    if (entry.id !== resourceId) return entry;
+    if (entry.kind === "herb" && entry.plantPopulation) {
+      const population = harvestPlantPopulation(entry.plantPopulation, quantity);
+      return { ...entry, stock: population.stock, plantPopulation: population };
+    }
+    if ((entry.kind === "animal" || entry.kind === "fish") && entry.faunaPopulation) {
+      const population = harvestFaunaPopulation(entry.faunaPopulation, quantity);
+      return { ...entry, stock: population.stock, faunaPopulation: population };
+    }
+    return { ...entry, stock: entry.stock - quantity };
+  });
+  return { ...state, resources };
 }
 
 export function advanceVillageMonth(
