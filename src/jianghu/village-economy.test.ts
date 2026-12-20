@@ -54,3 +54,22 @@ testCase("households buy rice when stored food and relief cannot meet monthly ne
   assert.equal(result.shops[0].inventory.rice, 6);
   assert.equal(result.shops[0].cash, 12);
 });
+
+testCase("unmet household food demand lowers village food security", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-shortage-test", "economy-seed");
+  const starving = {
+    ...village,
+    households: village.households.map((household, index) => index === 0 ? { ...household, foodStores: 0, wealth: 0 } : household),
+    resources: village.resources.map((resource) => resource.speciesId === "rice" ? { ...resource, stock: 0 } : resource),
+  };
+  const result = simulateVillageEconomy(starving, [], {
+    monthlyWagePerWorker: 0,
+    taxRateBasisPoints: 0,
+    foodUnitsPerPerson: 2,
+    ricePrice: 3,
+    reliefFoodUnits: 0,
+  });
+  assert.equal(result.ledger.foodShortage, 4);
+  assert.ok(result.state.foodSecurity < starving.foodSecurity);
+  assert.ok(result.state.stability < starving.stability);
+});
