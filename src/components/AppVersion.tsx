@@ -7,22 +7,22 @@ import {
   Stack, Typography,
 } from "@mui/material";
 
-type Build = { version: string; revision: string };
-type Change = { hash: string; subject: string };
+type Build = { version: string };
+type Change = { category: string; title: string; description: string };
 type Update = {
   available: boolean;
-  currentRevision: string;
-  targetRevision: string;
+  currentVersion: string;
+  targetVersion: string;
   targetCommit: string;
   changelog: Change[];
   checkedAt: string;
   applying: boolean;
-  appliedRevision?: string;
+  appliedVersion?: string;
   error?: string;
   blockedReason?: string;
 };
 const empty: Update = {
-  available: false, currentRevision: "unknown", targetRevision: "unknown",
+  available: false, currentVersion: "unknown", targetVersion: "unknown",
   targetCommit: "", changelog: [], checkedAt: "", applying: false,
 };
 
@@ -50,16 +50,16 @@ export default function AppVersion() {
       const next = await updateResponse.json() as Update;
       setUpdate(next);
 
-      if (next.available && notified.current !== next.targetRevision) {
-        notified.current = next.targetRevision;
-        setSnack("Update available: " + next.targetRevision);
+      if (next.available && notified.current !== next.targetVersion) {
+        notified.current = next.targetVersion;
+        setSnack("Update available: v" + next.targetVersion);
       }
       if (!initialized.current) {
-        installed.current = next.appliedRevision ?? "";
+        installed.current = next.appliedVersion ?? "";
         initialized.current = true;
-      } else if (next.appliedRevision && installed.current !== next.appliedRevision) {
-        installed.current = next.appliedRevision;
-        setSnack("Update installed: " + next.appliedRevision + ". Reload to use it.");
+      } else if (next.appliedVersion && installed.current !== next.appliedVersion) {
+        installed.current = next.appliedVersion;
+        setSnack("Updated to v" + next.appliedVersion + ". Reload to use it.");
       }
       if (next.error && pendingAction.current) setSnack(next.error);
       if (next.applying) {
@@ -72,7 +72,7 @@ export default function AppVersion() {
         setBusy(false);
       } else if (
         pendingAction.current === "apply" &&
-        (Boolean(next.error) || next.appliedRevision === pendingTarget.current)
+        (Boolean(next.error) || next.appliedVersion === pendingTarget.current)
       ) {
         pendingAction.current = null;
         pendingTarget.current = "";
@@ -95,7 +95,7 @@ export default function AppVersion() {
   const request = async (action: "check" | "apply") => {
     pendingAction.current = action;
     pendingSince.current = Date.now();
-    pendingTarget.current = action === "apply" ? update.targetRevision : "";
+    pendingTarget.current = action === "apply" ? update.targetVersion : "";
     setBusy(true);
     try {
       const response = await fetch("/api/update", {
@@ -105,7 +105,7 @@ export default function AppVersion() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Update request failed.");
-      setSnack(action === "check" ? "Checking GitHub for updates…" : "Update approved. Preparing local files…");
+      setSnack(action === "check" ? "Checking for updates…" : "Update approved. Preparing local files…");
       if (action === "apply") setDialogOpen(false);
     } catch (error) {
       pendingAction.current = null;
@@ -122,7 +122,7 @@ export default function AppVersion() {
         <Chip
           size="small"
           variant="outlined"
-          label={build ? "v" + build.version + " · " + build.revision : "VERSION CHECKING"}
+          label={build ? "v" + build.version : "VERSION CHECKING"}
           sx={{
             display: { xs: "none", sm: "flex" },
             height: 25,
@@ -161,7 +161,7 @@ export default function AppVersion() {
               <Button color="inherit" size="small" onClick={() => setDialogOpen(true)}>
                 View changes
               </Button>
-            ) : update.appliedRevision ? (
+            ) : update.appliedVersion ? (
               <Button color="inherit" size="small" onClick={() => window.location.reload()}>
                 Reload
               </Button>
@@ -179,27 +179,32 @@ export default function AppVersion() {
         maxWidth="sm"
         aria-labelledby="update-dialog-title"
       >
-        <DialogTitle id="update-dialog-title">A new Jianghu update is available</DialogTitle>
+        <DialogTitle>Jianghu v{update.targetVersion} is available</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={1.5}>
             <Typography variant="body2" color="text.secondary">
-              Current {update.currentRevision} · Available {update.targetRevision}
+              Installed v{update.currentVersion} · Available v{update.targetVersion}
             </Typography>
-            <Typography variant="subtitle2">Changelog</Typography>
+            <Typography variant="subtitle2">What changed</Typography>
             {update.changelog.length ? (
               <List dense disablePadding>
-                {update.changelog.map((change) => (
-                  <ListItem key={change.hash} disableGutters alignItems="flex-start">
+                {update.changelog.map((change, index) => (
+                  <ListItem key={change.category + change.title + index} disableGutters alignItems="flex-start">
                     <ListItemText
-                      primary={<Typography variant="body2">{change.subject}</Typography>}
-                      secondary={<Typography variant="caption" sx={{ fontFamily: "monospace" }}>{change.hash}</Typography>}
+                      primary={
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                          <Chip size="small" variant="outlined" label={change.category} />
+                          <Typography variant="body2" fontWeight={600}>{change.title}</Typography>
+                        </Stack>
+                      }
+                      secondary={<Typography variant="body2" color="text.secondary">{change.description}</Typography>}
                     />
                   </ListItem>
                 ))}
               </List>
             ) : (
               <Typography variant="body2" color="text.secondary">
-                No changelog entries were provided.
+                No player-facing release notes are available. This update cannot be installed until its changelog is published.
               </Typography>
             )}
             {update.blockedReason ? <Alert severity="warning">{update.blockedReason}</Alert> : null}
@@ -216,7 +221,7 @@ export default function AppVersion() {
           <Button disabled={busy || update.applying} onClick={() => setDialogOpen(false)}>Later</Button>
           <Button
             variant="contained"
-            disabled={busy || update.applying || !hasUpdate || Boolean(update.blockedReason)}
+            disabled={busy || update.applying || !hasUpdate || Boolean(update.blockedReason) || !update.changelog.length}
             onClick={() => void request("apply")}
           >
             Update now
