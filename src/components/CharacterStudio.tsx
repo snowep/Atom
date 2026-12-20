@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useRef, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import type { ComponentProps } from "react";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 import CharacterAssetCanvas from "@/components/CharacterAssetCanvas";
 
@@ -23,25 +23,10 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} view="half" />;
+  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Portrait image slot for ${save.name}`} view="half" />;
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
-  const portraitCanvas = useRef<HTMLCanvasElement | null>(null);
-  const setPortraitCanvas = useCallback((canvas: HTMLCanvasElement | null) => { portraitCanvas.current = canvas; }, []);
-  const exportPortrait = () => {
-    const canvas = portraitCanvas.current;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${save.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "jianghu-character"}-portrait.png`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    }, "image/png");
-  };
   const equipped = save.appearance.equipped;
   const title = cosmeticCatalog[equipped.title]?.name ?? "Wanderer";
   const change = (id: string) => {
@@ -54,21 +39,15 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Box>
         <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
         <Typography variant="h4" sx={{ mt: .5 }}>Character Studio</Typography>
-        <Typography color="text.secondary" sx={{ mt: .75 }}>
-          Your character portrait and appearance.
-        </Typography>
+        <Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography>
       </Box>
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterAssetCanvas
-              parts={save.appearance.parts}
-              height={500}
-              label={`Full-body character of ${save.name}`}
-              view="full"
-              onCanvasReady={setPortraitCanvas}
-            />
-            <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export portrait PNG</Button>
+            <CharacterAssetCanvas parts={save.appearance.parts} height={500} label={`Full-body image slot for ${save.name}`} view="full" />
+            <Alert severity="info" variant="outlined" sx={{ mt: 1.5, textAlign: "left" }}>
+              Character artwork will appear here when image assets are supplied.
+            </Alert>
             <Typography variant="h5" sx={{ mt: 2 }}>{save.name}</Typography>
             <Chip label={title} color="primary" variant="outlined" sx={{ mt: 1 }}/>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{save.realm} · Level {save.level}</Typography>
@@ -92,7 +71,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                     const active = equipped[slot.id] === id;
                     return (
                       <Grid key={id} size={{ xs: 12, sm: 6 }}>
-                        <Paper variant="outlined" sx={{ p: 1.5, height: "100%", borderColor: active ? "primary.main" : "divider", bgcolor: active ? "rgba(194,161,107,.07)" : "background.paper" }}>
+                        <Paper variant="outlined" sx={{ p: 1.5, height: "100%", borderColor: active ? "primary.main" : "divider", bgcolor: active ? "rgba(198,161,106,.08)" : "background.paper" }}>
                           <Stack direction="row" spacing={1.25} alignItems="center">
                             <Box sx={{ width: 34, height: 34, flex: "0 0 auto", borderRadius: 1, border: "1px solid rgba(255,255,255,.16)", background: `linear-gradient(145deg, ${item.accent}, ${item.tone})` }}/>
                             <Box sx={{ minWidth: 0, flex: 1 }}>
