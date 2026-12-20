@@ -78,7 +78,7 @@ function getPartition(state: WorldState, key: string): WorldPartition {
   return (state.partitions[key] ??= emptyPartition());
 }
 
-function inheritedValue<K extends "resources" | "markets">(
+function inheritedValue<K extends "resources" | "markets" | "npcs">(
   state: WorldState,
   event: WorldEvent,
   collection: K,
@@ -122,7 +122,7 @@ export function applyWorldEvent(state: WorldState, event: WorldEvent): WorldStat
 
   switch (event.type) {
     case "npc.killed": {
-      const current = partition.npcs[event.data.npcId];
+      const current = inheritedValue(next, event, "npcs", event.data.npcId);
       if (current?.status === "dead") throw new Error(`NPC ${event.data.npcId} is already dead in this world scope.`);
       partition.npcs[event.data.npcId] = { status: "dead", killedBy: event.actorId, deathEventId: event.id };
       break;
