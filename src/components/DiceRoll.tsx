@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Chip, Paper, Typography } from "@mui/material";
+import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 
 export type DiceRollResult = {
   roll: number;
@@ -9,9 +9,15 @@ export type DiceRollResult = {
   difficulty: number;
   success: boolean;
   sequence: number;
+  dice?: number[];
+  mode?: "normal" | "advantage" | "disadvantage";
+  label?: string;
 };
 
 export default function DiceRoll({ result }: { result: DiceRollResult }) {
+  const dice = result.dice?.length ? result.dice : [result.roll];
+  const modeLabel = result.mode === "advantage" ? "ADVANTAGE"
+    : result.mode === "disadvantage" ? "DISADVANTAGE" : "NORMAL";
   return (
     <Paper
       role="status"
@@ -32,27 +38,32 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
         },
       }}
     >
-      <Box
-        key={result.sequence}
-        sx={{
-          width: 64,
-          height: 64,
-          flex: "0 0 auto",
-          display: "grid",
-          placeItems: "center",
-          clipPath: "polygon(50% 0%, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%)",
-          background: "linear-gradient(145deg, #c8ad7c, #806744)",
-          color: "#171717",
-          fontWeight: 900,
-          fontSize: 25,
-          animation: "diceTumble 760ms cubic-bezier(.2,.8,.2,1) both",
-          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-        }}
-      >
-        {result.roll}
-      </Box>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        {dice.map((value, index) => (
+          <Box
+            key={`${result.sequence}-${index}`}
+            sx={{
+              width: dice.length > 1 ? 52 : 64,
+              height: dice.length > 1 ? 52 : 64,
+              flex: "0 0 auto",
+              display: "grid",
+              placeItems: "center",
+              clipPath: "polygon(50% 0%, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%)",
+              background: value === result.roll ? "linear-gradient(145deg, #c8ad7c, #806744)" : "linear-gradient(145deg, #77736c, #4b4944)",
+              color: "#171717",
+              fontWeight: 900,
+              fontSize: dice.length > 1 ? 21 : 25,
+              animation: "diceTumble 760ms cubic-bezier(.2,.8,.2,1) both",
+              animationDelay: `${index * 80}ms`,
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }}
+          >
+            {value}
+          </Box>
+        ))}
+      </Stack>
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="overline" color="text.secondary">D20 CHECK</Typography>
+        <Typography variant="overline" color="text.secondary">{result.label ?? "D20 CHECK"} · {modeLabel}</Typography>
         <Typography sx={{ fontWeight: 800 }}>
           {result.roll} {result.modifier >= 0 ? "+" : "−"} {Math.abs(result.modifier)} = {result.total}
         </Typography>
