@@ -22,7 +22,7 @@ type Update = {
 };
 const empty: Update = {
   available: false, currentVersion: "unknown", targetVersion: "unknown",
-  targetCommit: "", changelog: [], checkedAt: "", applying: false,
+  changelog: [], checkedAt: "", applying: false,
 };
 
 export default function AppVersion() {
@@ -193,7 +193,7 @@ export default function AppVersion() {
                       primary={
                         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                           <Chip size="small" variant="outlined" label={change.category} />
-                          <Typography variant="body2" fontWeight={600}>{change.title}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{change.title}</Typography>
                         </Stack>
                       }
                       secondary={<Typography variant="body2" color="text.secondary">{change.description}</Typography>}
