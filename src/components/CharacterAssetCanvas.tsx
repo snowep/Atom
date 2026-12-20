@@ -1,101 +1,86 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Box } from "@mui/material";
 import type { CharacterParts } from "@/jianghu/character-assets";
-import { resolveCharacterSvgLayers } from "@/jianghu/character-svg-assets";
+
+export type CharacterSpriteView = "half" | "full" | "heads" | "atlas";
 
 type Props = {
   parts: CharacterParts;
   size?: number;
   height?: number;
   label?: string;
-  view?: "half" | "full" | "heads" | "atlas";
+  view?: CharacterSpriteView;
   onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
 };
 
-const OUTPUT_WIDTH = 1280;
-const OUTPUT_HEIGHT = 1600;
-const HALF_BODY_HEIGHT = 560;
+const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
+const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
+  // Shared character framing: UI portraits show head through belly; Character
+  // Studio uses the complete sprite bounds so the figure remains head-to-toe.
+  half: { viewBox: "90 250 270 440", width: 1080, height: 1760 },
+  full: { viewBox: "90 0 270 1152", width: 1080, height: 4608 },
+  heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
+  atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
+};
 
-export default function CharacterAssetCanvas({
-  parts,
-  size = 190,
-  height: fixedHeight,
-  label = "Jianghu character",
-  view = "half",
-  onCanvasReady,
-}: Props) {
+export default function CharacterAssetCanvas(props: Props) {
+  const {
+    size = 190,
+    height: fixedHeight,
+    label = "Jianghu sprite character",
+    view = "half",
+    onCanvasReady,
+  } = props;
+  const svgRef = useRef<SVGSVGElement>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement>(null);
-  const layers = useMemo(() => resolveCharacterSvgLayers(parts), [parts]);
-  const signature = layers.map((layer) => layer.src).join("|");
-  const isFull = view === "full";
-  const sourceHeight = isFull ? CHARACTER_HEIGHT : HALF_BODY_HEIGHT;
-  const frameHeight = fixedHeight ?? size * (sourceHeight / CHARACTER_WIDTH);
-  const frameWidth = fixedHeight ? fixedHeight * (CHARACTER_WIDTH / sourceHeight) : size;
+  const viewport = VIEWPORTS[view];
 
   useEffect(() => {
+    const svg = svgRef.current;
     const canvas = exportCanvasRef.current;
     const context = canvas?.getContext("2d");
-    if (!canvas || !context || layers.length === 0) {
-      onCanvasReady?.(null);
-      return;
-    }
+    if (!svg || !canvas || !context) return;
 
-    let cancelled = false;
-    const images = layers.map((layer) => {
-      const image = new Image();
-      image.src = layer.src;
-      return image;
-    });
-
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     onCanvasReady?.(null);
-    Promise.all(images.map((image) => new Promise<void>((resolve, reject) => {
-      if (image.complete && image.naturalWidth > 0) {
-        resolve();
-        return;
+
+    const markup = new XMLSerializer().serializeToString(svg);
+    const objectUrl = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml;charset=utf-8" }));
+    const image = new Image();
+    let cancelled = false;
+
+    image.onload = () => {
+      if (!cancelled) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        onCanvasReady?.(canvas);
       }
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Character SVG layer failed to load"));
-    }))).then(() => {
-      if (cancelled) return;
-      canvas.width = OUTPUT_WIDTH;
-      canvas.height = isFull ? OUTPUT_HEIGHT : OUTPUT_WIDTH * (HALF_BODY_HEIGHT / CHARACTER_WIDTH);
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = "high";
-      for (const image of images) {
-        context.drawImage(
-          image,
-          0,
-          0,
-          CHARACTER_WIDTH,
-          sourceHeight,
-          0,
-          0,
-          OUTPUT_WIDTH,
-          canvas.height,
-        );
-      }
-      onCanvasReady?.(canvas);
-    }).catch(() => {
-      if (!cancelled) onCanvasReady?.(null);
-    });
+      URL.revokeObjectURL(objectUrl);
+    };
+    image.onerror = () => URL.revokeObjectURL(objectUrl);
+    image.src = objectUrl;
 
     return () => {
       cancelled = true;
       onCanvasReady?.(null);
+      URL.revokeObjectURL(objectUrl);
     };
-  }, [signature, layers, isFull, sourceHeight, onCanvasReady]);
+  }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
+
+  const height = fixedHeight ?? size * (viewport.height / viewport.width);
+  const width = fixedHeight ? height * (viewport.width / viewport.height) : size;
 
   return (
     <Box
-      role="img"
-      aria-label={label}
       sx={{
         position: "relative",
-        width: frameWidth,
-        height: frameHeight,
+        width,
+        height,
         mx: "auto",
         overflow: "hidden",
         borderRadius: 2,
@@ -104,39 +89,39 @@ export default function CharacterAssetCanvas({
         boxShadow: "inset 0 1px 0 rgba(255,255,255,.045), 0 10px 26px rgba(0,0,0,.22)",
       }}
     >
-      {layers.map((layer) => (
-        <Box
-          key={layer.slot}
-          component="img"
-          src={layer.src}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: isFull ? 0 : "auto",
-            display: "block",
-            width: "100%",
-            height: isFull ? "100%" : "auto",
-            maxWidth: "none",
-            userSelect: "none",
-            pointerEvents: "none",
-          }}
+      <svg
+        ref={svgRef}
+        viewBox={viewport.viewBox}
+        role="img"
+        aria-label={label}
+        xmlns="http://www.w3.org/2000/svg"
+        width={viewport.width}
+        height={viewport.height}
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          imageRendering: "auto",
+          shapeRendering: "geometricPrecision",
+          filter: "saturate(.94) contrast(1.015)",
+        }}
+      >
+        <image
+          href={SPRITE_ATLAS_SRC}
+          x="0"
+          y="0"
+          width="2048"
+          height="1152"
+          preserveAspectRatio="none"
         />
-      ))}
+      </svg>
       <canvas
         ref={exportCanvasRef}
-        width={OUTPUT_WIDTH}
-        height={OUTPUT_HEIGHT}
+        width={viewport.width}
+        height={viewport.height}
         aria-hidden="true"
         style={{ display: "none" }}
       />
     </Box>
   );
 }
-
-const CHARACTER_WIDTH = 640;
-const CHARACTER_HEIGHT = 800;
