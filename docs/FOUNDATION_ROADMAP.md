@@ -58,7 +58,7 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 
 ### M5 — Character identity and progression foundation
 Priority: current workstream.
-- [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); configurable class/profession mastery XP and ranks are implemented (PR #93).
+- [x] Persist selected primary martial class and secondary professions plus basic profession progress values (PR #60). Add configurable class/profession mastery calculation (PR #93); per-path mastery save persistence and UI integration remain open.
 - [x] Separate class rarity from cultivation realm, class mastery and profession mastery (PR #84 and #93).
 - [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Permanent death releases held path capacity globally (PR #101). Ownership/succession UI remains deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
