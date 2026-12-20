@@ -9,6 +9,7 @@ export type CharacterSpriteView = "half" | "full" | "heads" | "atlas";
 type Props = {
   parts: CharacterParts;
   size?: number;
+  height?: number;
   label?: string;
   view?: CharacterSpriteView;
   onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
@@ -27,6 +28,7 @@ const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; h
 export default function CharacterAssetCanvas(props: Props) {
   const {
     size = 190,
+    height: fixedHeight,
     label = "Jianghu sprite character",
     view = "half",
     onCanvasReady,
@@ -70,13 +72,14 @@ export default function CharacterAssetCanvas(props: Props) {
     };
   }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
-  const height = size * (viewport.height / viewport.width);
+  const height = fixedHeight ?? size * (viewport.height / viewport.width);
+  const width = fixedHeight ? height * (viewport.width / viewport.height) : size;
 
   return (
     <Box
       sx={{
         position: "relative",
-        width: size,
+        width,
         height,
         mx: "auto",
         overflow: "hidden",
