@@ -1,6 +1,6 @@
 # Character Asset System
 
-Atom's character appearance is built from independent, data-driven parts. The current character renderer composites project-authored SVG layers in the browser; Canvas 2D is used only for high-resolution PNG export. It does not use AI image generation or a remote image service.
+Atom's character appearance is built from independent, data-driven parts. The current renderer is a deterministic Canvas 2D painter; it does not use SVG avatars, AI image generation, or a remote image service.
 
 ## Modular slots
 
@@ -19,7 +19,7 @@ The first character pack exposes twelve independently selectable slots:
 - Portrait backdrop
 - Expression
 
-The slot definitions and available variants live in `src/jianghu/character-assets.ts`. The SVG layer registry lives in `src/jianghu/character-svg-assets.ts`, and the compositor lives in `src/components/CharacterAssetCanvas.tsx`. The editor and save integration live in `src/components/CharacterStudio.tsx`.
+The slot definitions and available variants live in `src/jianghu/character-assets.ts`. The painter lives in `src/components/CharacterAssetCanvas.tsx`. The editor and save integration live in `src/components/CharacterStudio.tsx`.
 
 ## Adding a variant
 
@@ -72,17 +72,3 @@ The first non-AI art workflow uses the browser's native Canvas 2D API. No image-
 - Part selections remain data-driven and persist in the save. Exporting a portrait does not alter game state.
 - This is an initial procedural-art prototype, not a finished hand-painted manhwa asset collection. Its current output still uses stylized geometric brushwork; future iterations can improve each part's silhouette, anatomy, fabric folds, hair strands, ink texture and environmental detail while keeping the same slot IDs.
 - The raster pack loader remains available for replacing procedural output with authored transparent layers later.
-
-## Project-authored SVG manhwa pack
-
-A first modular SVG character pack is now present at `public/assets/characters/murim-manwha-v1/`.
-
-- All parts use a shared transparent 640 × 800 viewBox.
-- The initial set includes a trained body, ivory robe, charcoal mantle, oxblood sash, angular face, sharp eyes, topknot, jade pin and pendant, straight jian, mist backdrop, and three expression overlays.
-- Layer registry and ordering: `src/jianghu/character-svg-assets.ts`.
-- Runtime composition and high-resolution PNG export: `src/components/CharacterAssetCanvas.tsx`.
-- The full-body studio view and head-to-belly in-game portrait use the same aligned layers.
-- Existing save IDs remain unchanged. Options without dedicated artwork currently resolve to the nearest included base artwork; they do not yet represent unique visual variants.
-- The original user-supplied atlas and its extracted source crops remain preserved.
-
-This is the first code-authored visual pass for review. It is not a substitute for final hand-illustrated production art; additional hair, face, clothing, body-build, and weapon variants can be added as independent SVGs without changing save data.
