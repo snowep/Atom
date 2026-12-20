@@ -13,7 +13,7 @@ export async function GET() {
     const packageJson = JSON.parse(
       await readFile(join(process.cwd(), "package.json"), "utf8"),
     ) as { version?: unknown };
-    if (typeof packageJson.version === "string" && /^\\d+\\.\\d+\\.\\d+$/.test(packageJson.version)) {
+    if (typeof packageJson.version === "string" && /^\d+\.\d+\.\d+$/.test(packageJson.version)) {
       version = packageJson.version;
     }
   } catch {
