@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  CULTIVATION_REALMS,
+  FACTIONS,
+  HERB_CODEX,
+  NPC_CODEX,
+  PLAYER_CLASSES,
+  PROFESSIONS,
+  SECRET_QUEST_CHAINS,
+  SECTS,
+  WORLD_BACKGROUND_ART,
+  evaluateUnlockRequirements,
+  getAvailableClasses,
+  getAvailableProfessions,
+  getNextCultivationRealm,
+  type PlayerContentProfile,
+} from "./player-content";
+
+const emptyProfile: PlayerContentProfile = {
+  flags: [],
+  completedQuests: [],
+  npcTrust: {},
+  skills: {},
+  realmId: "third-rate-warrior",
+  factionReputation: {},
+  knownHerbs: [],
+};
+
+test("player codex IDs are unique and every major content category is populated", () => {
+  for (const collection of [PLAYER_CLASSES, PROFESSIONS, SECTS, FACTIONS, CULTIVATION_REALMS, NPC_CODEX, HERB_CODEX, SECRET_QUEST_CHAINS, WORLD_BACKGROUND_ART]) {
+    const ids = collection.map((entry) => entry.id);
+    assert.ok(ids.length > 0);
+    assert.equal(new Set(ids).size, ids.length);
+  }
+});
+
+test("starting content is available while advanced and hidden paths remain gated", () => {
+  const classes = getAvailableClasses(emptyProfile);
+  assert.ok(classes.some((entry) => entry.id === "sword-disciple"));
+  assert.ok(classes.some((entry) => entry.id === "iron-body"));
+  assert.ok(!classes.some((entry) => entry.id === "heavenly-doctor"));
+  assert.ok(!classes.some((entry) => entry.id === "sword-saint"));
+  const professions = getAvailableProfessions(emptyProfile);
+  assert.ok(professions.some((entry) => entry.id === "herbalist"));
+  assert.ok(!professions.some((entry) => entry.id === "heavenly-physician"));
+});
+
+test("Heavenly Doctor requires its full secret quest, trust, herb and oath conditions", () => {
+  const definition = PLAYER_CLASSES.find((entry) => entry.id === "heavenly-doctor");
+  assert.ok(definition);
+  const ready: PlayerContentProfile = {
+    ...emptyProfile,
+    flags: ["refused-the-imperial-seal"],
+    completedQuests: ["the-last-pulse"],
+    npcTrust: { "shen-yue": 90 },
+    knownHerbs: ["nine-leaf-soul-lotus"],
+  };
+  assert.equal(evaluateUnlockRequirements(definition.unlock, ready), true);
+  assert.equal(evaluateUnlockRequirements(definition.unlock, { ...ready, flags: [] }), false);
+});
+
+test("Sword Saint requires Martial Saint realm, trust, quest and restraint oath", () => {
+  const definition = PLAYER_CLASSES.find((entry) => entry.id === "sword-saint");
+  assert.ok(definition);
+  const ready: PlayerContentProfile = {
+    ...emptyProfile,
+    realmId: "martial-saint",
+    flags: ["sheath-the-sword-at-dawn"],
+    completedQuests: ["the-sword-without-a-name"],
+    npcTrust: { "mu-qing": 90 },
+  };
+  assert.equal(evaluateUnlockRequirements(definition.unlock, ready), true);
+  assert.equal(evaluateUnlockRequirements(definition.unlock, { ...ready, realmId: "great-grandmaster" }), false);
+});
+
+test("cultivation realms have a stable ascending progression and terminal realm", () => {
+  for (let index = 1; index < CULTIVATION_REALMS.length; index += 1) {
+    assert.ok(CULTIVATION_REALMS[index].order > CULTIVATION_REALMS[index - 1].order);
+  }
+  assert.equal(getNextCultivationRealm("third-rate-warrior")?.id, "second-rate-warrior");
+  assert.equal(getNextCultivationRealm("heavenly-transcendent"), null);
+  assert.equal(getNextCultivationRealm("unknown-realm"), null);
+});
+
+test("secret quest stages reference known NPCs and each chain grants a registered hidden class", () => {
+  const npcIds = new Set(NPC_CODEX.map((npc) => npc.id));
+  const classIds = new Set(PLAYER_CLASSES.map((definition) => definition.id));
+  for (const chain of SECRET_QUEST_CHAINS) {
+    assert.ok(npcIds.has(chain.giverNpcId));
+    assert.ok(classIds.has(chain.hiddenRewardId));
+    for (const stage of chain.stages) assert.ok(npcIds.has(stage.giverNpcId));
+    assert.ok(chain.stages.length >= 3);
+  }
+});
+
+test("herb entries include discovery, ecological and usage information", () => {
+  for (const herb of HERB_CODEX) {
+    assert.ok(herb.habitats.length > 0);
+    assert.ok(herb.seasons.length > 0);
+    assert.ok(herb.properties.length > 0);
+    assert.ok(herb.uses.length > 0);
+    assert.ok(herb.cautions.length > 0);
+    assert.ok(herb.lore.length > 0);
+  }
+});
+
+test("world background art slots use the agreed WebP asset convention", () => {
+  for (const background of WORLD_BACKGROUND_ART) {
+    assert.ok(background.asset.startsWith("/assets/scenes/"));
+    assert.ok(background.asset.endsWith(".webp"));
+  }
+});
