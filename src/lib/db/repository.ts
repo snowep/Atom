@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { restore, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
-import { characterSaves, characters, chronicleEntries } from "./schema";
+import { characterSaves, characters, chronicleEntries, worldEventLog } from "./schema";
+import type { WorldEvent } from "@/jianghu/world-simulation";
 
 const LOCAL_CHARACTER_ID = "local-player";
 const MAX_SAVE_SNAPSHOTS = 20;
@@ -99,4 +100,83 @@ export function persistLocalSave(save: Save): void {
 export function clearLocalSave(): void {
   const { orm } = getLocalDatabase();
   orm.delete(characters).where(eq(characters.id, LOCAL_CHARACTER_ID)).run();
+}
+
+
+export function appendWorldEvents(events: readonly WorldEvent[]): void {
+  if (events.length === 0) return;
+  const { orm } = getLocalDatabase();
+  const ordered = [...events].sort((a, b) => a.sequence - b.sequence);
+  const now = new Date();
+
+  orm.transaction((transaction) => {
+    const [latest] = transaction
+      .select({ sequence: worldEventLog.sequence })
+      .from(worldEventLog)
+      .orderBy(desc(worldEventLog.sequence))
+      .limit(1)
+      .all();
+    let lastSequence = latest?.sequence ?? 0;
+
+    for (const event of ordered) {
+      if (!event.id.trim() || !event.actorId.trim()) throw new Error("World event ID and actor ID are required.");
+      if (!Number.isSafeInteger(event.sequence) || event.sequence < 1) throw new Error("World event sequence must be a positive safe integer.");
+      if (!Number.isSafeInteger(event.tick) || event.tick < 0) throw new Error("World event tick must be a non-negative safe integer.");
+      const payload = JSON.stringify(event);
+      const [existing] = transaction
+        .select({ id: worldEventLog.id, payload: worldEventLog.payload })
+        .from(worldEventLog)
+        .where(eq(worldEventLog.id, event.id))
+        .limit(1)
+        .all();
+      if (existing) {
+        if (existing.payload !== payload) throw new Error("World event ID was replayed with a different payload.");
+        continue;
+      }
+      if (event.sequence <= lastSequence) throw new Error("World event sequence must increase beyond the persisted sequence.");
+      const [sequenceCollision] = transaction
+        .select({ id: worldEventLog.id })
+        .from(worldEventLog)
+        .where(eq(worldEventLog.sequence, event.sequence))
+        .limit(1)
+        .all();
+      if (sequenceCollision) throw new Error("World event sequence is already occupied by another event.");
+
+      transaction.insert(worldEventLog).values({
+        id: event.id,
+        sequence: event.sequence,
+        scope: event.scope,
+        scopeId: event.scopeId ?? null,
+        actorId: event.actorId,
+        eventType: event.type,
+        tick: event.tick,
+        payload,
+        createdAt: now,
+      }).run();
+      lastSequence = event.sequence;
+    }
+  });
+}
+
+export function loadWorldEventsAfter(sequence = 0): WorldEvent[] {
+  if (!Number.isSafeInteger(sequence) || sequence < 0) throw new Error("World event cursor must be a non-negative safe integer.");
+  const { orm } = getLocalDatabase();
+  return orm
+    .select({ payload: worldEventLog.payload })
+    .from(worldEventLog)
+    .where(gt(worldEventLog.sequence, sequence))
+    .orderBy(asc(worldEventLog.sequence))
+    .all()
+    .map((row) => JSON.parse(row.payload) as WorldEvent);
+}
+
+export function getLastWorldEventSequence(): number {
+  const { orm } = getLocalDatabase();
+  const [latest] = orm
+    .select({ sequence: worldEventLog.sequence })
+    .from(worldEventLog)
+    .orderBy(desc(worldEventLog.sequence))
+    .limit(1)
+    .all();
+  return latest?.sequence ?? 0;
 }
