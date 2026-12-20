@@ -100,6 +100,8 @@ test("every canonical NPC has distinct authored personal dialogue", () => {
 
 test("personal NPC disclosures require an earned relationship", () => {
   const stranger = fresh("Stranger");
+  stranger.place = "hidden-grove";
+  stranger.flags.push("visited-nameless-ridge-at-dawn");
   const refused = resolveNpcDialogue(stranger, "mu-qing", { topic: "personal", intent: "ask" });
   assert.equal(refused.ok, false);
   stranger.relations["mu-qing"] = 12;
