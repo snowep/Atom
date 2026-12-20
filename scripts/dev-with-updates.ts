@@ -9,8 +9,8 @@ const cwd = process.cwd();
 const localDir = join(cwd, ".local");
 const statusPath = join(localDir, "update-status.json");
 const requestPath = join(localDir, "update-request.json");
-type Change = { hash: string; subject: string };
-type Status = { available: boolean; currentRevision: string; targetRevision: string; targetCommit: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedRevision?: string; error?: string; blockedReason?: string };
+type Change = { category: string; title: string; description: string };
+type Status = { available: boolean; currentVersion: string; targetVersion: string; targetCommit: string; changelog: Change[]; checkedAt: string; applying: boolean; appliedVersion?: string; error?: string; blockedReason?: string };
 let checking = false;
 let applying = false;
 let shuttingDown = false;
@@ -28,7 +28,40 @@ async function writeStatus(status: Status) {
 }
 async function readStatus(): Promise<Status> {
   try { return JSON.parse(await readFile(statusPath, "utf8")) as Status; }
-  catch { return { available: false, currentRevision: "unknown", targetRevision: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
+  catch { return { available: false, currentVersion: "unknown", targetVersion: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false }; }
+}
+function parseReleaseNotes(markdown: string, version: string): Change[] {
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex(line => line.trim() === `## [${version}]`);
+  if (start < 0) return [];
+  const changes: Change[] = [];
+  let category = "Player update";
+  for (const line of lines.slice(start + 1)) {
+    if (/^## \[/.test(line.trim())) break;
+    const heading = line.match(/^###\s+(.+)$/);
+    if (heading) { category = heading[1].trim(); continue; }
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    if (!bullet) continue;
+    const text = bullet[1].trim();
+    const detail = text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
+    changes.push({
+      category,
+      title: detail?.[1] ?? text,
+      description: detail?.[2] ?? "See the release notes for details.",
+    });
+  }
+  return changes;
+}
+function isGreaterVersion(next: string, current: string): boolean {
+  const parse = (value: string) => value.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number);
+  const a = parse(next);
+  const b = parse(current);
+  if (!a || !b) return false;
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] > b[index]) return true;
+    if (a[index] < b[index]) return false;
+  }
+  return false;
 }
 async function restoreStash(created: boolean) {
   if (!created) return true;
@@ -41,24 +74,28 @@ async function checkForUpdates() {
   try {
     const branch = await git(["branch", "--show-current"]);
     if (!branch) throw new Error("Check out a local branch before using the updater.");
-    const currentRevision = await git(["rev-parse", "--short", "HEAD"]);
+    const localPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: string };
+    const currentVersion = localPackage.version ?? "0.0.0";
     await git(["fetch", "--quiet", "origin", branch]);
     const target = await git(["rev-parse", "FETCH_HEAD"]);
     const count = Number(await git(["rev-list", "--count", `HEAD..${target}`]));
-    const logOutput = count ? await git(["log", "-n", "30", "--format=%h%x09%s", `HEAD..${target}`]) : "";
-    const changelog = logOutput.split("\n").filter(Boolean).map(line => {
-      const [hash, ...subject] = line.split("\t");
-      return { hash, subject: subject.join("\t") };
-    });
+    const targetPackage = JSON.parse(await git(["show", `${target}:package.json`])) as { version?: string };
+    const targetVersion = targetPackage.version ?? "0.0.0";
+    const releaseNotes = await git(["show", `${target}:CHANGELOG.md`]).catch(() => "");
+    const changelog = parseReleaseNotes(releaseNotes, targetVersion);
     const fastForward = count === 0 || await execFile("git", ["merge-base", "--is-ancestor", "HEAD", target], { cwd, windowsHide: true }).then(() => true).catch(() => false);
     const previous = await readStatus();
+    let blockedReason: string | undefined;
+    if (!fastForward) blockedReason = "Local and GitHub branches have diverged. Update is blocked to protect local history.";
+    else if (count > 0 && !isGreaterVersion(targetVersion, currentVersion)) blockedReason = "This build contains changes but its app version was not increased. The update is blocked until a new semantic version is published.";
+    else if (count > 0 && changelog.length === 0) blockedReason = `Release notes for v${targetVersion} are missing. The update is blocked until player-facing changes are documented.`;
     await writeStatus({
-      available: count > 0, currentRevision, targetRevision: target.slice(0, 7), targetCommit: target, changelog,
+      available: count > 0, currentVersion, targetVersion, targetCommit: target, changelog,
       checkedAt: new Date().toISOString(), applying: false,
-      ...(previous.appliedRevision ? { appliedRevision: previous.appliedRevision } : {}),
-      ...(!fastForward ? { blockedReason: "Local and GitHub branches have diverged. Update is blocked to protect local history." } : {}),
+      ...(previous.appliedVersion ? { appliedVersion: previous.appliedVersion } : {}),
+      ...(blockedReason ? { blockedReason } : {}),
     });
-    log(count ? `Found ${count} update commit(s) on origin/${branch}; waiting for approval.` : `No updates available on ${branch}.`);
+    log(count ? `Found update v${currentVersion} → v${targetVersion} on origin/${branch}; waiting for approval.` : `No updates available on ${branch}.`);
   } catch (error) {
     const previous = await readStatus();
     await writeStatus({ ...previous, checkedAt: new Date().toISOString(), applying: false, error: error instanceof Error ? error.message : String(error) });
@@ -104,9 +141,11 @@ async function applyUpdate() {
         child.once("exit", code => code === 0 ? resolve() : reject(new Error(`pnpm install exited with code ${code}`)));
       });
     }
-    const revision = await git(["rev-parse", "--short", "HEAD"]);
-    await writeStatus({ available: false, currentRevision: revision, targetRevision: revision, targetCommit: revision, changelog: [], checkedAt: new Date().toISOString(), applying: false, appliedRevision: revision, ...(!restored ? { error: "Update installed, but local changes remain in Git stash and need manual recovery." } : {}) });
-    log(`Update applied: ${revision}.`);
+    const installedPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: string };
+    const installedVersion = installedPackage.version ?? available.targetVersion;
+    const revision = await git(["rev-parse", "HEAD"]);
+    await writeStatus({ available: false, currentVersion: installedVersion, targetVersion: installedVersion, targetCommit: revision, changelog: [], checkedAt: new Date().toISOString(), applying: false, appliedVersion: installedVersion, ...(!restored ? { error: "Update installed, but local changes remain in Git stash and need manual recovery." } : {}) });
+    log(`Update applied: v${installedVersion}.`);
   } catch (error) {
     const previous = await readStatus();
     await writeStatus({ ...previous, applying: false, checkedAt: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) });
