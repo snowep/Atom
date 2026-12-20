@@ -87,6 +87,63 @@ export type VillageMonthlyReport = {
   activeThreats: VillageThreat[];
 };
 
+
+/** Separate authority ladders. Martial capability is deliberately not an office. */
+export const KINGDOM_AUTHORITY_HIERARCHIES: Readonly<Record<AuthorityDomain, readonly AuthorityOffice[]>> = {
+  civil: [
+    { id: "civil-sovereign", title: "Monarch / Sovereign", domain: "civil", jurisdiction: "Kingdom", responsibilities: ["law", "sovereignty", "appointments"] },
+    { id: "civil-royal-court", title: "Royal Court and Ministries", domain: "civil", parentId: "civil-sovereign", jurisdiction: "Kingdom", responsibilities: ["national administration", "finance", "justice"] },
+    { id: "civil-governor", title: "Provincial Governor", domain: "civil", parentId: "civil-royal-court", jurisdiction: "Province", responsibilities: ["provincial policy", "taxation", "public works"] },
+    { id: "civil-magistrate", title: "District Magistrate", domain: "civil", parentId: "civil-governor", jurisdiction: "District", responsibilities: ["district courts", "administration"] },
+    { id: "civil-subdistrict", title: "Sub-district Administrator", domain: "civil", parentId: "civil-magistrate", jurisdiction: "Sub-district", responsibilities: ["village coordination", "local services"] },
+    { id: "civil-village-head", title: "Village Head", domain: "civil", parentId: "civil-subdistrict", jurisdiction: "Village", responsibilities: ["local records", "dispute mediation"] },
+    { id: "civil-village-elders", title: "Village Elders / Council", domain: "civil", parentId: "civil-village-head", jurisdiction: "Village", responsibilities: ["household representation", "customary law"] },
+  ],
+  sect: [
+    { id: "sect-master", title: "Sect Master", domain: "sect", jurisdiction: "Sect", responsibilities: ["sect governance", "succession"] },
+    { id: "sect-grand-elder", title: "Grand Elder", domain: "sect", parentId: "sect-master", jurisdiction: "Sect", responsibilities: ["elder council", "discipline"] },
+    { id: "sect-elder", title: "Elder", domain: "sect", parentId: "sect-grand-elder", jurisdiction: "Branch", responsibilities: ["branch oversight", "admissions"] },
+    { id: "sect-hall-master", title: "Hall / Branch Master", domain: "sect", parentId: "sect-elder", jurisdiction: "Hall", responsibilities: ["hall operations", "training"] },
+    { id: "sect-instructor", title: "Instructor", domain: "sect", parentId: "sect-hall-master", jurisdiction: "Training group", responsibilities: ["instruction", "assessment"] },
+    { id: "sect-inner-disciple", title: "Inner Disciple", domain: "sect", parentId: "sect-instructor", jurisdiction: "Sect", responsibilities: ["advanced training", "missions"] },
+    { id: "sect-outer-disciple", title: "Outer Disciple", domain: "sect", parentId: "sect-instructor", jurisdiction: "Sect", responsibilities: ["foundational training", "service"] },
+    { id: "sect-probationer", title: "Probationer", domain: "sect", parentId: "sect-outer-disciple", jurisdiction: "Sect", responsibilities: ["trial duties", "basic study"] },
+  ],
+  military: [
+    { id: "military-sovereign-command", title: "Sovereign Command Authority", domain: "military", jurisdiction: "Kingdom", responsibilities: ["war authorization", "supreme command"] },
+    { id: "military-kingdom-marshal", title: "Kingdom Marshal", domain: "military", parentId: "military-sovereign-command", jurisdiction: "Kingdom", responsibilities: ["strategic command", "force readiness"] },
+    { id: "military-provincial", title: "Provincial Commander", domain: "military", parentId: "military-kingdom-marshal", jurisdiction: "Province", responsibilities: ["provincial defence", "garrisons"] },
+    { id: "military-regional", title: "Regional Garrison Commander", domain: "military", parentId: "military-provincial", jurisdiction: "Region", responsibilities: ["regional patrols", "logistics"] },
+    { id: "military-district", title: "District Commander", domain: "military", parentId: "military-regional", jurisdiction: "District", responsibilities: ["district security", "road protection"] },
+    { id: "military-unit", title: "Unit Commander / Officer", domain: "military", parentId: "military-district", jurisdiction: "Unit", responsibilities: ["unit command", "discipline"] },
+    { id: "military-soldier", title: "Soldier", domain: "military", parentId: "military-unit", jurisdiction: "Unit", responsibilities: ["assigned military duties"] },
+  ],
+};
+
+export type MartialPowerProfile = {
+  cultivationRealmId: string;
+  realmTier: number;
+  combatMastery: number;
+  techniqueMastery: number;
+  equipmentQuality: number;
+  injured: boolean;
+};
+
+/** No automatic conversion from martial strength to civil, sect or military office. */
+export function validateMartialPowerProfile(profile: MartialPowerProfile): string[] {
+  const errors: string[] = [];
+  if (!profile.cultivationRealmId.trim()) errors.push("A cultivation realm ID is required.");
+  for (const [label, value] of [
+    ["Realm tier", profile.realmTier],
+    ["Combat mastery", profile.combatMastery],
+    ["Technique mastery", profile.techniqueMastery],
+    ["Equipment quality", profile.equipmentQuality],
+  ] as const) {
+    if (!Number.isSafeInteger(value) || value < 0 || value > 100) errors.push(`${label} must be an integer from 0 to 100.`);
+  }
+  return errors;
+}
+
 const clamp = (value: number, min = 0, max = 100): number => Math.max(min, Math.min(max, Math.round(value)));
 const DEFAULT_PRESSURE = 0;
 const THREATS: readonly VillageThreat[] = [
