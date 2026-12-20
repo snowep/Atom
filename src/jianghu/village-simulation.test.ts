@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  advanceVillageMonth,
+  instantiateVillage,
+  validateAuthorityHierarchy,
+  WILLOWBANK_VILLAGE_TEMPLATE,
+} from "./village-simulation";
+
+test("Willowbank template creates isolated village instances with stable unique IDs", () => {
+  const first = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-a", "seed");
+  const second = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-b", "seed");
+  assert.notEqual(first.id, second.id);
+  assert.notEqual(first.households[0].id, second.households[0].id);
+  assert.notEqual(first.resources[0].id, second.resources[0].id);
+  first.households[0].residentPersonIds.push("new-person");
+  assert.equal(second.households[0].residentPersonIds.includes("new-person"), false);
+  assert.notEqual(first.population, second.population);
+});
+
+test("village authority chains keep civil, sect and military jurisdictions separate", () => {
+  const errors = validateAuthorityHierarchy(WILLOWBANK_VILLAGE_TEMPLATE.authorities);
+  assert.deepEqual(errors, []);
+  const invalid = [
+    { id: "civil", title: "Head", domain: "civil" as const, jurisdiction: "village", responsibilities: [] },
+    { id: "sect", title: "Elder", domain: "sect" as const, parentId: "civil", jurisdiction: "sect", responsibilities: [] },
+  ];
+  assert.ok(validateAuthorityHierarchy(invalid).some((error) => error.includes("across authority domains")));
+});
+
+test("corruption, famine, sect attacks and bandits degrade village conditions", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank", "crisis-seed");
+  const result = advanceVillageMonth(village, {
+    "corrupt-officials": 70,
+    "excessive-taxation": 65,
+    famine: 80,
+    "sect-attack": 60,
+    banditry: 55,
+    "unsafe-roads": 70,
+  });
+  assert.ok(result.state.prosperity < village.prosperity);
+  assert.ok(result.state.publicTrust < village.publicTrust);
+  assert.ok(result.state.safety < village.safety);
+  assert.ok(result.state.foodSecurity < village.foodSecurity);
+  assert.ok(result.report.activeThreats.includes("sect-attack"));
+});
+
+test("fair leadership, harvests, trade and relief improve a struggling village", () => {
+  const village = {
+    ...instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank", "recovery-seed"),
+    prosperity: 20,
+    publicTrust: 25,
+    safety: 30,
+    foodSecurity: 15,
+  };
+  const result = advanceVillageMonth(village, {
+    harvestQuality: 90,
+    tradeAccess: 85,
+    leadershipQuality: 95,
+    reliefAid: 80,
+    securitySupport: 90,
+  });
+  assert.ok(result.state.prosperity > village.prosperity);
+  assert.ok(result.state.publicTrust > village.publicTrust);
+  assert.ok(result.state.safety > village.safety);
+  assert.ok(result.state.foodSecurity > village.foodSecurity);
+});
+
+test("monthly simulation is deterministic and rejects invalid pressure", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank", "determinism");
+  const input = { banditry: 23, "unsafe-roads": 12, tradeAccess: 45, harvestQuality: 70 };
+  assert.deepEqual(advanceVillageMonth(village, input), advanceVillageMonth(village, input));
+  assert.throws(() => advanceVillageMonth(village, { famine: 101 }), /integers from 0 to 100/);
+});
