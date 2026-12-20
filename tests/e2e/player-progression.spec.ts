@@ -26,7 +26,7 @@ test("character creation saves player class, profession, sect, faction and culti
   await page.getByRole("button", { name: "Character" }).click();
 
   await expect(page.getByText("Iron Body Adept", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Blacksmith", { exact: true })).toBeVisible();
+  await expect(page.getByText("Blacksmith", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Azure Mountain Sect · Outer Disciple", { exact: true })).toBeVisible();
   await expect(page.getByText("Heavenly Demon", { exact: true })).toBeVisible();
   await expect(page.getByText("Third-Tier Warrior · Stage 1", { exact: true })).toBeVisible();
