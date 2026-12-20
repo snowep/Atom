@@ -69,7 +69,7 @@ export default function CharacterAssetCanvas({
           <Typography variant="overline" sx={{ color: "rgba(235,239,242,.55)", letterSpacing: ".16em" }}>
             ARTWORK SLOT
           </Typography>
-          <Typography variant="caption" display="block" sx={{ color: "rgba(235,239,242,.38)" }}>
+          <Typography component="span" variant="caption" sx={{ display: "block", color: "rgba(235,239,242,.38)" }}>
             Image asset pending
           </Typography>
         </Box>
