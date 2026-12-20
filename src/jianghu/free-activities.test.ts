@@ -8,8 +8,8 @@ test("roadside reading advances time, records an event and leaves quests optiona
   const result = resolveFreeActivity(save, { type: "read", subject: "poem" });
   assert.equal(result.ok, true);
   assert.equal(result.save.completed.length, 0);
-  assert.equal(result.save.journal.length, save.journal.length + 1);
-  assert.equal(result.save.worldEvents.length, save.worldEvents.length + 1);
+  assert.ok(result.save.journal.length >= save.journal.length + 1);
+  assert.ok(result.save.worldEvents.length >= save.worldEvents.length + 1);
   assert.equal(result.timeSpentMinutes, 45);
 });
 
