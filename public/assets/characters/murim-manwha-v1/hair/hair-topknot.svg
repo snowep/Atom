@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800">
+<defs><linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#343039"/><stop offset=".42" stop-color="#15151b"/><stop offset="1" stop-color="#080b10"/></linearGradient></defs>
+<!-- Rear hair mass and tied tail -->
+<path d="M232 225q-22 74-2 144l-27 87q-30-48-26-127 1-99 51-148 34-38 94-40 69-2 104 44 38 50 30 143-4 67-35 117l-24-79q15-72-6-111-17-31-48-44-48 26-111 14z" fill="url(#hair)" stroke="#17151a" stroke-width="9" stroke-linejoin="round"/>
+<!-- Crown, topknot and long swept fringe -->
+<path d="M213 232q-10-101 72-151 42-25 87-5 61 26 70 102 5 40-8 76-17-36-44-54-26-18-51-18-25 35-58 47-36 14-68 3z" fill="url(#hair)" stroke="#17151a" stroke-width="9" stroke-linejoin="round"/>
+<path d="M257 150q-12-41 16-67 28-28 58-5 20-31 51-10 27 20 10 56-20 40-72 46-42 5-63-20z" fill="url(#hair)" stroke="#17151a" stroke-width="8"/>
+<path d="M241 205q31-58 88-68-25 34-34 74-24 20-54 24zm83-68q46 8 77 52-37-20-67-8-8-20-10-44z" fill="#0c0d13" stroke="#0a0b10" stroke-width="4"/>
+<!-- Ink strand highlights -->
+<g fill="none" stroke="#70636a" stroke-linecap="round" opacity=".62">
+<path d="M249 188q-17 31-16 74m36-91q-8 44-1 73m107-67q27 28 31 68m-11-80q42 52 31 113" stroke-width="5"/>
+<path d="M260 121q-24 42-22 86m41-105q-13 38-6 74m91-64q29 28 37 64" stroke-width="3" opacity=".6"/>
+</g>
+<path d="M227 237q-17 50-6 100m173-100q20 42 15 91" fill="none" stroke="#090b10" stroke-width="9"/>
+</svg>
