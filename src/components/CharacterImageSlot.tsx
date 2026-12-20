@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 import type { CharacterParts } from "@/jianghu/character-assets";
+import {
+  resolveCharacterRasterLayers,
+  type CharacterRasterPose,
+} from "@/jianghu/character-raster-assets";
+import CharacterRasterStack from "@/components/CharacterRasterStack";
 
 type Props = {
   parts?: CharacterParts;
@@ -10,6 +16,7 @@ type Props = {
   label?: string;
   view?: "half" | "full" | "heads" | "atlas";
   imageSrc?: string | null;
+  pose?: CharacterRasterPose;
 };
 
 export default function CharacterAssetCanvas({
@@ -19,11 +26,15 @@ export default function CharacterAssetCanvas({
   label = "Jianghu character artwork",
   view = "half",
   imageSrc = null,
+  pose = "standing",
 }: Props) {
-  void parts;
   const isFull = view === "full";
   const frameHeight = fixedHeight ?? (isFull ? size * 1.25 : size * 0.88);
   const frameWidth = fixedHeight ? fixedHeight * (isFull ? 0.8 : 1.12) : size;
+  const layers = parts ? resolveCharacterRasterLayers(parts, pose) : [];
+  const rasterSignature = layers.map((layer) => layer.src).join("|");
+  const [failedRasterSignature, setFailedRasterSignature] = useState<string | null>(null);
+  const showRaster = layers.length > 0 && failedRasterSignature !== rasterSignature;
 
   return (
     <Box
@@ -43,7 +54,13 @@ export default function CharacterAssetCanvas({
         border: "1px solid rgba(255,255,255,.08)",
       }}
     >
-      {imageSrc ? (
+      {showRaster ? (
+        <CharacterRasterStack
+          layers={layers}
+          view={view}
+          onLayerError={() => setFailedRasterSignature(rasterSignature)}
+        />
+      ) : imageSrc ? (
         <Box
           component="img"
           src={imageSrc}

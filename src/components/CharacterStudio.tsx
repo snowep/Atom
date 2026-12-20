@@ -1,9 +1,11 @@
 "use client";
 
-import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, MenuItem, Paper, Select, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import type { ComponentProps } from "react";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
+import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
+import { CHARACTER_RASTER_ASSET_MANIFEST } from "@/jianghu/character-raster-assets";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -33,6 +35,18 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
     const result = save.appearance.unlocked.includes(id) ? equipCosmetic(save, id) : purchaseCosmetic(save, id);
     if (result.ok) onSaveChange(result.save);
   };
+  const editablePartSlots = characterPartOptions.flatMap((slot) => {
+    if (["outfit", "hair", "accessory", "weapon"].includes(slot.id)) return [];
+    const options = slot.options.filter((option) => Boolean(CHARACTER_RASTER_ASSET_MANIFEST[slot.id]?.[option.id]));
+    return options.length > 1 && options.some((option) => option.id === save.appearance.parts[slot.id])
+      ? [{ ...slot, options }]
+      : [];
+  });
+  const changePart = (slot: CharacterPartSlot, id: string) => {
+    const next = structuredClone(save);
+    next.appearance.parts[slot] = id;
+    onSaveChange(next);
+  };
 
   return (
     <Stack spacing={2.5}>
@@ -58,6 +72,32 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         </Grid>
         <Grid size={{ xs: 12, md: 7 }}>
           <Stack spacing={2}>
+            {editablePartSlots.length > 0 && (
+              <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
+                <Typography variant="h6">Character details</Typography>
+                <Typography variant="caption" color="text.secondary">Body, facial features and compatible equipment layers.</Typography>
+                <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
+                  {editablePartSlots.map((slot) => (
+                    <Grid key={slot.id} size={{ xs: 12, sm: 6 }}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel id={`character-part-${slot.id}`}>{slot.label}</InputLabel>
+                        <Select
+                          labelId={`character-part-${slot.id}`}
+                          label={slot.label}
+                          value={save.appearance.parts[slot.id]}
+                          disabled={disabled}
+                          onChange={(event) => changePart(slot.id, event.target.value)}
+                        >
+                          {slot.options.map((option) => (
+                            <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Paper>
+            )}
             <Typography variant="overline" color="text.secondary">APPEARANCE</Typography>
             {slots.map((slot) => (
               <Paper key={slot.id} variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>

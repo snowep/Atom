@@ -1,28 +1,62 @@
 # Character artwork integration
 
-Atom now uses **static image assets** for character presentation. SVG character composition and procedural character rendering are not part of the active UI.
+Atom uses static image assets for character artwork. The active character renderer does not use SVG artwork, vector compositing or a procedural Canvas painter.
 
-## Current behavior
+## Layered WebP character packs
 
-- Character portraits render through `src/components/CharacterImageSlot.tsx`, which is now a presentation wrapper for a single ordinary image URL.
-- The component accepts an optional `imageSrc` prop. When no image is supplied, it renders a neutral artwork slot instead of attempting to generate or compose art.
-- Character Studio and the compact character portraits share the same image slot component.
-- Scene artwork uses `src/components/JianghuArtwork.tsx`. It accepts optional static scene-image paths through the `sceneImages` map.
-- No SVG renderer, SVG layer registry, Canvas painter, or AI image service is required by the presentation layer.
+Character customization is rendered from transparent, independently replaceable WebP layers. The compositor is implemented in:
 
-## Supplying character images later
+- `src/jianghu/character-raster-assets.ts`: pack contract, asset manifest, compatibility rules and deterministic layer ordering.
+- `src/components/CharacterRasterStack.tsx`: transparent image-layer renderer.
+- `src/components/CharacterImageSlot.tsx`: shared renderer for Character Studio and compact character portraits.
 
-1. Add the final image files under `public/assets/characters/`.
-2. Use WebP, PNG, or JPEG. Keep each portrait as one flattened image.
-3. Pass the public path to the portrait component through `imageSrc`.
-4. Use `object-fit: cover` and tune `object-position` for the portrait crop.
-5. Keep the full-body image and half-body portrait as separate image files if their framing differs.
+### Asset specifications
 
-The save model continues to preserve existing appearance IDs for backward compatibility. Those IDs no longer drive image generation or SVG composition.
+| Property | Requirement |
+|---|---|
+| Canvas | 640 × 800 pixels |
+| Format | WebP with alpha transparency |
+| Origin | Identical canvas origin for every layer |
+| Naming | `{slot}/{stable-part-id}.webp` |
+| Base layers | Body build, face, eyes, hair and inner outfit |
+| Optional layers | Backdrop, outerwear, belt, headwear, accessories and weapon |
+| Pose variants | Standing, combat, sitting and meditation |
 
-## Supplying scene images later
+Never crop individual layers to their visible bounds. Keep the full canvas so that interchangeable parts stay aligned. Use straight alpha and clean anti-aliased edges.
 
-Place scene images under `public/assets/scenes/` and add their paths to the `sceneImages` map in `JianghuArtwork.tsx`. The component has a CSS-only fallback while no image exists.
+## Registering artwork
+
+1. Add files under `public/assets/characters/murim-ink-v1/{slot}/`.
+2. Register each exact asset ID in `CHARACTER_RASTER_ASSET_MANIFEST` in `src/jianghu/character-raster-assets.ts`.
+3. Add compatibility metadata where needed:
+   - `compatibleBuilds` prevents garments clipping on unsupported body proportions.
+   - `compatiblePoses` prevents a standing-only garment from appearing in a combat or seated pose.
+   - `requires` restricts combinations, such as a mantle designed only for a particular inner robe.
+4. Add tests for each new base set and important compatibility rule.
+
+The compositor will not render a partial base character. It requires body build, face, eyes, hair and inner outfit assets. Optional equipment layers are added only when the selected asset is registered and compatible. Missing or failed images fall back to the existing artwork slot or supplied flattened portrait.
+
+## Customization and save compatibility
+
+The save stores stable part IDs, not image data or generated composites. Changing a wearable updates only that slot's resolved image path; the other selected layers remain unchanged. Existing appearance IDs and local saves remain backward compatible.
+
+## Pose and portrait presentation
+
+- Character Studio uses the full 640 × 800 composition with `contain` and bottom alignment.
+- Compact character placements use the same composition with a top-aligned half-body crop.
+- Pose-specific artwork is registered against its supported pose. Clothing that cannot be reused across poses must have a separate compatible asset.
+
+## Asset quality rules
+
+- Keep anatomy, facial features, garments, equipment and scenery in separate layers.
+- Clothing layers must include their own silhouette and transparent cut-outs where underlying parts should remain visible.
+- Do not bake another equipment slot, pose, lighting effect or backdrop into an interchangeable layer.
+- Rear hair can be included in the hair artwork initially; split rear/front hair into separate slots when a design needs independent layering.
+- Use project-owned artwork. Third-party art requires explicit redistribution permission.
+
+## Scene artwork
+
+Place scene images under `public/assets/scenes/` and register their paths in `JianghuArtwork.tsx`. Scene artwork remains static WebP, PNG or JPEG.
 
 ## Archived source files
 
