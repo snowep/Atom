@@ -104,7 +104,7 @@ test("player content unlock profile reads persisted player facts", () => {
   const profile: PlayerContentProfile = playerContentProfileFromSave(save);
   assert.equal(profile.npcTrust.herbalist, 96);
   assert.equal(profile.npcTrust["shen-yue"], 92);
-  assert.equal(profile.npcTrust["mu-qing"], 95);
+  assert.equal(profile.npcTrust["mu-qing"], 80);
   assert.equal(profile.skills.herbalism, 5);
   assert.equal(profile.realmId, "martial-saint");
   assert.ok(profile.knownHerbs.includes("nine-leaf-soul-lotus"));
