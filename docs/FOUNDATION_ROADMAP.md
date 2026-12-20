@@ -238,21 +238,3 @@ Priority: complete Willowbank as the first reusable simulation unit before scali
 - [ ] Validate long-running performance and bounded population/resource simulation before creating additional village instances.
 
 Do not expand the world map just to increase settlement count. A village is accepted only when its people, ecology, economy, threats, player actions and save/reload behavior operate as one coherent loop. Only then instantiate more villages and aggregate them into higher administrative levels.
-
-## Tabletop-style play layer
-
-The wuxia setting uses a recognizable tabletop resolution model without changing its authored setting, cultivation realms, sects or professions.
-
-- [x] Add the six ability scores and modifiers, level-based proficiency bonus, all 18 standard skill mappings, and expertise.
-- [x] Add deterministic d20 ability checks, skill checks and saving throws with normal, advantage and disadvantage modes.
-- [x] Add attack rolls against armor class, natural-20 critical hits, natural-1 misses and deterministic dice-expression damage.
-- [x] Add initiative ordering with stable tie-breaking.
-- [x] Add turn-resource budgets for action, bonus action, reaction and movement.
-- [x] Integrate skill checks into the player-facing world action panel, including selectable skill, DC, advantage/disadvantage and animated multi-die results; map existing character attributes and mastery without changing the save schema.
-- [ ] Integrate attack rolls, initiative and action budgets into the existing encounter flow and character sheet.
-- [ ] Add encounter rounds with multiple allies/enemies, declared target selection, technique costs, conditions, cover, range and opportunity reactions.
-- [ ] Add exploration/social encounter prompts using skill checks and authored DCs, with persistent outcomes and quest/world consequences.
-- [ ] Add party formation, shared initiative, help actions, short/long rests and campaign-ready encounter rewards.
-- [ ] Verify tabletop rules against existing save migration, deterministic replay and multiplayer authority before acceptance.
-
-The rules module is a tested domain foundation. The existing combat implementation is still a simpler one-player exchange and must not be described as a completed tabletop encounter system until the integration items above pass player-path acceptance.
