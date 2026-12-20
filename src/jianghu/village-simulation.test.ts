@@ -111,3 +111,16 @@ test("Willowbank herb populations use seasonal ecology and clone independently",
   assert.equal(second.resources.find((resource) => resource.speciesId === "moon-herb")?.plantPopulation?.lastGrowthTick, 0);
   assert.ok(after.stock >= before.stock);
 });
+
+
+test("Willowbank deer and river fish populations react to habitat and hunting pressure", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "wildlife-village", "wildlife-seed");
+  const deer = village.resources.find((resource) => resource.speciesId === "mountain-deer")!;
+  const hunted = advanceVillageMonth(village, { huntingPressure: 100 }).state.resources.find((resource) => resource.speciesId === "mountain-deer")!;
+  assert.ok(hunted.stock < deer.stock);
+  assert.equal(hunted.faunaPopulation?.lastGrowthMonth, 1);
+  const fish = village.resources.find((resource) => resource.speciesId === "river-carp")!;
+  const next = advanceVillageMonth(village).state.resources.find((resource) => resource.speciesId === "river-carp")!;
+  assert.equal(next.faunaEnvironment?.habitat, "river");
+  assert.ok(next.stock >= fish.stock);
+});
