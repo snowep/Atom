@@ -1,5 +1,6 @@
 import { defaultCharacterParts, restoreCharacterParts, type CharacterPartSlot, type CharacterParts } from "./character-assets";
 import { CULTIVATION_REALMS, FACTIONS, HERB_CODEX, PLAYER_CLASSES, PROFESSIONS, SECTS, type PlayerClassId, type ProfessionId } from "./player-content";
+import { resolveSkillCheck, type Skill as TabletopSkill, type RollMode } from "./tabletop-rules";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
 export type Item="herb"|"spiritGrass"|"ore"|"wood"|"healingPill"|"qiPill";
@@ -270,6 +271,71 @@ const modifier=(attribute:Attribute)=>Math.floor((s[attribute]-5)/2);
 return {maxHealth:80+s.constitution*4,maxStamina:80+s.agility*4,maxQi:80+s.spirit*4,attackModifier:modifier("strength"),defenseModifier:modifier("constitution"),evasionModifier:modifier("agility"),initiative:s.agility,checkModifiers:{strength:modifier("strength"),agility:modifier("agility"),constitution:modifier("constitution"),perception:modifier("perception"),spirit:modifier("spirit"),charisma:modifier("charisma")}};
 }
 export function attemptCheck(s:Save,attribute:Attribute,difficulty:number){const n=structuredClone(s);n.seed=(n.seed*48271)%2147483647;const roll=Math.floor(n.seed/2147483647*20)+1;const skillModifier=attribute==="perception"?n.skills.perception.level:0;const modifier=deriveStats(n).checkModifiers[attribute]+skillModifier;const total=roll+modifier;const success=roll===20||(roll!==1&&total>=difficulty);const title=`${attribute[0].toUpperCase()+attribute.slice(1)} check`;const detail=`D20 ${roll} ${modifier>=0?"+":""}${modifier} = ${total} against DC ${difficulty}: ${success?"success":"failure"}.`;return {save:record(n,title,detail),message:detail,ok:success,roll,total,difficulty,success};}
+
+const tabletopMastery: Record<TabletopSkill, SkillId> = {
+  acrobatics: "footwork",
+  "animal-handling": "perception",
+  arcana: "cultivation",
+  athletics: "unarmed",
+  deception: "social",
+  history: "perception",
+  insight: "social",
+  intimidation: "social",
+  investigation: "perception",
+  medicine: "herbalism",
+  nature: "herbalism",
+  perception: "perception",
+  performance: "social",
+  persuasion: "social",
+  religion: "cultivation",
+  "sleight-of-hand": "footwork",
+  stealth: "footwork",
+  survival: "perception",
+};
+
+/** Resolve a tabletop skill check against the character's existing wuxia attributes and mastery. */
+export function attemptSkillCheck(s: Save, skill: TabletopSkill, difficultyClass: number, mode: RollMode = "normal") {
+  const n = structuredClone(s);
+  // Existing Atom attributes use 5 as their zero-modifier baseline. Adding five
+  // adapts them to the tabletop 10-point baseline without changing saved data.
+  const scores = {
+    strength: n.strength + 5,
+    dexterity: n.agility + 5,
+    constitution: n.constitution + 5,
+    intelligence: n.spirit + 5,
+    wisdom: n.perception + 5,
+    charisma: n.charisma + 5,
+  };
+  const mastery = n.skills[tabletopMastery[skill]].level;
+  const result = resolveSkillCheck({
+    seed: n.seed,
+    scores,
+    skill,
+    difficultyClass,
+    characterLevel: Math.min(20, Math.max(1, n.level)),
+    proficient: mastery >= 2,
+    expertise: mastery >= 5,
+    mode,
+  });
+  n.seed = result.nextSeed;
+  const label = skill.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+  const diceText = result.dice.map((die) => die.value).join(" / ");
+  const detail = `${label} check: d20 ${diceText} (${mode}), ${result.modifier >= 0 ? "+" : ""}${result.modifier} = ${result.total} against DC ${difficultyClass}: ${result.success ? "success" : "failure"}.`;
+  return {
+    save: record(n, `${label} check`, detail),
+    message: detail,
+    ok: result.success,
+    roll: result.selected,
+    dice: result.dice,
+    mode: result.mode,
+    modifier: result.modifier,
+    total: result.total,
+    difficulty: result.difficultyClass,
+    success: result.success,
+    critical: result.critical,
+  };
+}
+
 
 export const manualCatalog:Record<ManualId,{name:string;description:string;technique:string;requiredSkill:SkillId;requiredLevel:number;cost:number;weapon?:EquipmentId}>={
 "rising-spear-manual":{name:"Spear Ascension Manual",description:"A sequence of thrusts that turns reach into decisive force.",technique:"Rising Spear",requiredSkill:"polearms",requiredLevel:2,cost:40,weapon:"bamboo-spear"},
