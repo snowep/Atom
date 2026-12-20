@@ -17,6 +17,12 @@ Each plant population stores:
 
 Growth uses integer fixed-point arithmetic. Advancing directly to tick 100 produces the same result as advancing through smaller intervals to tick 100 under the same environment. Population stock never exceeds carrying capacity, and excess growth is not banked while full.
 
+## Seeded hidden herb sites
+
+A site can define its species, spawn rarity in basis points, initial stock range and carrying capacity. A stable hash of the world seed, site ID and species ID determines whether the plant population exists and its initial stock. The same world seed and site definition always produce the same result; no runtime random number generator is used. A zero rarity never spawns, while 10000 basis points always spawns when the habitat is suitable.
+
+This can support rare herbs in caves, cliffs, wetlands or other specific locations. The module does not yet place sites on the map or reveal them through exploration; those systems must call the generator using authoritative world seed data.
+
 ## Harvesting
 
 Harvesting validates a positive integer quantity and rejects attempts to collect more than the current stock. It does not alter the population's growth clock.
