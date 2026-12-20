@@ -23,7 +23,7 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Portrait image slot for ${save.name}`} view="half" />;
+  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} view="half" />;
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
