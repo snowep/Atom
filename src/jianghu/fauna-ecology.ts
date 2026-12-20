@@ -85,8 +85,12 @@ export function advanceFaunaPopulation(
     : SCALE;
   const huntingFactor = Math.max(0, SCALE - huntingPressure * 75);
   const seasonalFactor = species.seasonalGrowthBasisPoints[environment.season];
-  const rate = Math.floor(species.baseGrowthBasisPointsPerMonth * seasonalFactor / SCALE
-    * foodFactor / SCALE * waterFactor / SCALE * disturbanceFactor / SCALE * huntingFactor / SCALE);
+  let rate = species.baseGrowthBasisPointsPerMonth;
+  rate = Math.floor(rate * seasonalFactor / SCALE);
+  rate = Math.floor(rate * foodFactor / SCALE);
+  rate = Math.floor(rate * waterFactor / SCALE);
+  rate = Math.floor(rate * disturbanceFactor / SCALE);
+  rate = Math.floor(rate * huntingFactor / SCALE);
   const accumulated = population.growthRemainderBasisPoints + elapsed * rate;
   if (!Number.isSafeInteger(accumulated)) throw new Error("Fauna growth calculation exceeded the safe integer range.");
   const grown = Math.floor(accumulated / SCALE);
