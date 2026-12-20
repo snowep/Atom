@@ -43,7 +43,7 @@ test("event batches are applied in authoritative sequence order", () => {
 test("resource harvesting depletes stock and regrowth is deterministic", () => {
   const state = createWorldState({
     resources: {
-      frost-lotus-pond: {
+      "frost-lotus-pond": {
         speciesId: "frost-lotus",
         stock: 2,
         capacity: 5,
@@ -140,15 +140,19 @@ test("event sequences cannot be applied out of order", () => {
 });
 
 test("invalid harvest quantities and insufficient market stock are rejected", () => {
-  const state = createWorldState({ markets: { "town:ore": { stock: 1, targetStock: 5, basePrice: 10 } } });
+  const state = createWorldState({
+    resources: { "herb-patch": { speciesId: "herb", stock: 1, capacity: 1, regrowthIntervalTicks: 10, lastRegrowthTick: 0 } },
+    markets: { "town:ore": { stock: 1, targetStock: 5, basePrice: 10 } },
+  });
   assert.throws(() => applyWorldEvent(state, event({ type: "market.traded", data: { marketId: "town", itemId: "ore", direction: "purchase", quantity: 2 } })), /Insufficient market stock/);
-  assert.throws(() => applyWorldEvent(state, event({ type: "resource.harvested", data: { nodeId: "missing", quantity: 0 } })), /Unknown resource node/);
+  assert.throws(() => applyWorldEvent(state, event({ type: "resource.harvested", data: { nodeId: "missing", quantity: 1 } })), /Unknown resource node/);
+  assert.throws(() => applyWorldEvent(state, event({ type: "resource.harvested", data: { nodeId: "herb-patch", quantity: 0 } })), /positive integer/);
 });
 
 test("regional harvesting inherits the global resource definition but depletes only that region", () => {
   const seeded = createWorldState({
     resources: {
-      moon-herb-slope: {
+      "moon-herb-slope": {
         speciesId: "moon-herb",
         stock: 5,
         capacity: 5,
