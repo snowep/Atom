@@ -11,6 +11,7 @@ Quest and campaign branches are selected by authored conditions against the curr
 - Market stock comparisons.
 - Regional territory controller.
 - Campaign/quest flags supplied by the quest save.
+- Completion of another quest, supplied by the quest save's completed quest IDs.
 
 Conditions can be combined with `all`, `any` and `not`.
 
