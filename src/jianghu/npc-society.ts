@@ -68,7 +68,11 @@ export const regionOneFamilyLinks: FamilyLink[] = [
   { id: "chen-xia-lin-hao-parent", kind: "parent-child", parentId: "chen-xia", childId: "lin-hao", parentage: "biological" }
 ];
 
-export function getNpcBirthYear(person: NpcIdentityRecord): number {\n  return REGION_ONE_WORLD_START_YEAR - person.ageAtWorldStart;\n}\n\nexport function getNpcAgeAtGameMinute(person: NpcIdentityRecord, currentGameMinute: number): number {
+export function getNpcBirthYear(person: NpcIdentityRecord): number {
+  return REGION_ONE_WORLD_START_YEAR - person.ageAtWorldStart;
+}
+
+export function getNpcAgeAtGameMinute(person: NpcIdentityRecord, currentGameMinute: number): number {
   if (!Number.isSafeInteger(currentGameMinute) || currentGameMinute < 0) throw new Error("Current game minute must be a non-negative safe integer.");
   return person.ageAtWorldStart + Math.floor(currentGameMinute / GAME_MINUTES_PER_YEAR);
 }
@@ -129,7 +133,10 @@ export function getNpcFamilyTree(personId: string, people: readonly NpcIdentityR
   const byId = new Map(people.map((person) => [person.personId, person]));
   const person = byId.get(personId);
   if (!person) throw new Error(`Unknown person: ${personId}`);
-  const parentChildLinks = links.filter((link): link is Extract<FamilyLink, { kind: "parent-child" }> => link.kind === "parent-child");\n  const spouseLinks = links.filter((link): link is Extract<FamilyLink, { kind: "spouse" }> => link.kind === "spouse");\n  const guardianLinks = links.filter((link): link is Extract<FamilyLink, { kind: "guardian" }> => link.kind === "guardian");\n  const parents = parentChildLinks.filter((link) => link.childId === personId).map((link) => byId.get(link.parentId)!).filter(Boolean);
+  const parentChildLinks = links.filter((link): link is Extract<FamilyLink, { kind: "parent-child" }> => link.kind === "parent-child");
+  const spouseLinks = links.filter((link): link is Extract<FamilyLink, { kind: "spouse" }> => link.kind === "spouse");
+  const guardianLinks = links.filter((link): link is Extract<FamilyLink, { kind: "guardian" }> => link.kind === "guardian");
+  const parents = parentChildLinks.filter((link) => link.childId === personId).map((link) => byId.get(link.parentId)!).filter(Boolean);
   const parentIds = new Set(parents.map((entry) => entry.personId));
   const siblings = people.filter((candidate) => candidate.personId !== personId && parentChildLinks.some((link) => link.childId === candidate.personId && parentIds.has(link.parentId)));
   const spouses = spouseLinks.filter((link) => link.personAId === personId || link.personBId === personId).map((link) => byId.get(link.personAId === personId ? link.personBId : link.personAId)!).filter(Boolean);
