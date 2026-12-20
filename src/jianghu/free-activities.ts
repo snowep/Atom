@@ -43,6 +43,22 @@ function addProgress(save: Save, key: string, amount = 1): void {
   save.progress[key] = String((Number.isFinite(current) ? current : 0) + amount);
 }
 function addFlag(save: Save, flag: string): void { if (!save.flags.includes(flag)) save.flags.push(flag); }
+function dailyStock(save: Save, key: string, initial: number): number {
+  const progressKey = `daily-stock:${key}:${save.day}`;
+  const remaining = save.progress[progressKey] === undefined ? initial : Number(save.progress[progressKey]);
+  return Number.isFinite(remaining) ? Math.max(0, remaining) : 0;
+}
+function consumeDailyStock(save: Save, key: string, initial: number): void {
+  const progressKey = `daily-stock:${key}:${save.day}`;
+  save.progress[progressKey] = String(Math.max(0, dailyStock(save, key, initial) - 1));
+}
+function awardDiminishingSkillXp(save: Save, skill: SkillId, amount: number, key: string): void {
+  const progressKey = `daily-practice:${key}:${save.day}`;
+  const uses = Number(save.progress[progressKey] ?? 0);
+  const multiplier = uses < 3 ? 1 : uses < 5 ? 0.25 : 0;
+  save.progress[progressKey] = String(uses + 1);
+  if (multiplier > 0) addSkillXp(save, skill, Math.max(1, Math.floor(amount * multiplier)));
+}
 function addSkillXp(save: Save, skill: SkillId, amount: number): void {
   const progress = save.skills[skill];
   if (!progress) return;
@@ -83,18 +99,20 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       const subject = activity.subject ?? "travelogue";
       if (subject === "inscription" && save.place !== "shrine" && save.place !== "hidden-grove") return fail(original, "There is no inscription here to study.");
       const flag = `free-reading:${save.place}:${subject}`;
-      addFlag(save, flag);
+      const firstStudyToday = !save.flags.includes(`${flag}:${save.day}`);
+      addFlag(save, `${flag}:${save.day}`);
       addProgress(save, `reading:${subject}`);
-      addSkillXp(save, subject === "manual" || subject === "inscription" ? "cultivation" : "perception", 12);
+      if (firstStudyToday) awardDiminishingSkillXp(save, subject === "manual" || subject === "inscription" ? "cultivation" : "perception", 12, `reading:${save.place}:${subject}`);
       message = readingSubjects[subject];
       title = "Read by the roadside";
       break;
     }
     case "observe": {
       minutes = 20;
-      addSkillXp(save, "perception", 10);
       const flag = `observed:${save.place}:${save.day}`;
+      const firstObservationToday = !save.flags.includes(flag);
       addFlag(save, flag);
+      if (firstObservationToday) awardDiminishingSkillXp(save, "perception", 10, `observe:${save.place}`);
       message = d20 + save.perception >= 18
         ? `You notice a detail others overlook around ${currentPlace.name}. A useful clue is recorded.`
         : `You take in the people and surroundings at ${currentPlace.name}. Nothing demands your attention, but you learn the rhythm of the place.`;
@@ -106,6 +124,8 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       const available = currentPlace.resources;
       if (available.length === 0) return fail(original, "There is nothing useful lying loose here.");
       minutes = 5;
+      if (dailyStock(save, `scavenge:${save.place}`, 3) <= 0) return fail(original, "You have already searched the loose materials here. The area needs time to replenish.");
+      consumeDailyStock(save, `scavenge:${save.place}`, 3);
       const item = available[d20 % available.length] as Item;
       const quantity = d20 >= 17 ? 2 : 1;
       save.inventory[item] = Math.max(0, save.inventory[item] ?? 0) + quantity;
@@ -120,7 +140,10 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       minutes = 15;
       const relationKey = `animal:${animal.id}`;
       const current = save.relations[relationKey] ?? 0;
-      const gain = d20 >= animal.difficulty + 10 ? 3 : 1;
+      const dailyBondKey = `animal-bond:${animal.id}:${save.day}`;
+      const firstBondToday = !save.flags.includes(dailyBondKey);
+      const gain = firstBondToday ? (d20 >= animal.difficulty + 10 ? 3 : 1) : 0;
+      addFlag(save, dailyBondKey);
       save.relations[relationKey] = clamp(current + gain, 0, 100);
       if (save.relations[relationKey] >= 10) addFlag(save, `animal-familiar:${animal.id}`);
       message = animal.playText;
@@ -131,6 +154,8 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       const animal = wildlifeCatalog.find((entry) => entry.places.includes(save.place) && entry.temperament !== "calm");
       if (!animal) return fail(original, "There is no suitable game in this area.");
       if (save.stamina < 8) return fail(original, "You are too exhausted to hunt safely.");
+      if (dailyStock(save, `hunt:${save.place}:${animal.id}`, 2) <= 0) return fail(original, "The nearby game has scattered. Try another area or return another day.");
+      consumeDailyStock(save, `hunt:${save.place}:${animal.id}`, 2);
       minutes = 60;
       save.stamina = Math.max(0, save.stamina - 8);
       const success = d20 + save.perception + Math.floor(save.agility / 2) >= 14 + animal.difficulty;
@@ -143,18 +168,20 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       } else {
         message = `${animal.huntText} The trail goes cold; you return with no catch.`;
       }
-      addSkillXp(save, "perception", success ? 18 : 8);
+      awardDiminishingSkillXp(save, "perception", success ? 18 : 8, `hunt:${save.place}`);
       title = "Hunt beyond the road";
       break;
     }
     case "fish": {
       if (save.place !== "river-town" && save.place !== "hidden-grove") return fail(original, "There is no safe fishing access here.");
       minutes = 45;
+      if (dailyStock(save, `fish:${save.place}`, 3) <= 0) return fail(original, "The fish have gone quiet at this spot. Return after the waters replenish.");
+      consumeDailyStock(save, `fish:${save.place}`, 3);
       addProgress(save, "fishing-attempts");
       const success = d20 + save.perception >= 12;
       if (success) { addProgress(save, "fish-caught"); save.coins += 2; message = "You catch a small river fish and keep it for camp."; }
       else message = "The water moves beneath your line. You catch nothing this time.";
-      addSkillXp(save, "perception", 8);
+      awardDiminishingSkillXp(save, "perception", 8, `fish:${save.place}`);
       title = "Fish by the water";
       break;
     }
@@ -163,7 +190,7 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       if (save.stamina < 5) return fail(original, "You need more stamina before practising.");
       save.stamina -= 5;
       const skill = activity.skill ?? "swordsmanship";
-      addSkillXp(save, skill, 15);
+      awardDiminishingSkillXp(save, skill, 15, `practice:${skill}`);
       addProgress(save, `practice:${skill}`);
       message = `You repeat the fundamentals of ${skill} until your breathing steadies.`;
       title = "Practise without a quest";
@@ -173,7 +200,7 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       minutes = 60;
       const recovered = Math.min(12, Math.max(0, 100 - save.qi));
       save.qi += recovered;
-      addSkillXp(save, "cultivation", 15);
+      awardDiminishingSkillXp(save, "cultivation", 15, "meditation");
       addProgress(save, "meditation-sessions");
       message = recovered > 0 ? `You settle your breath and recover ${recovered} Qi.` : "Your Qi is already settled. You gain a little comprehension from stillness.";
       title = "Meditate in seclusion";
