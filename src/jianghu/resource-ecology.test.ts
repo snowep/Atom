@@ -4,6 +4,7 @@ import {
   HERB_SPECIES,
   advancePlantPopulation,
   harvestPlantPopulation,
+  generatePlantPopulation,
   plantCanGrow,
   plantGrowthBasisPointsPerTick,
   type PlantEnvironment,
@@ -88,4 +89,35 @@ test("harvesting depletes a population without changing its growth clock", () =>
 test("invalid environmental percentages and backwards ticks are rejected", () => {
   assert.throws(() => plantCanGrow(frostLotus, { ...coldWetland, moisture: 101 }), /between 0 and 100/);
   assert.throws(() => advancePlantPopulation(population, frostLotus, coldWetland, -1), /not earlier/);
+});
+
+test("seeded plant sites generate stable populations without runtime randomness", () => {
+  const site = {
+    id: "hidden-cave-frost-lotus",
+    speciesId: "frost-lotus",
+    rarityBasisPoints: 10000,
+    initialStockRange: [1, 3] as const,
+    capacity: 5,
+  };
+  const first = generatePlantPopulation("jianghu-world-seed", site, frostLotus, coldWetland, 42);
+  const second = generatePlantPopulation("jianghu-world-seed", site, frostLotus, coldWetland, 42);
+  assert.deepEqual(first, second);
+  assert.ok(first);
+  assert.ok(first.stock >= 1 && first.stock <= 3);
+  assert.equal(first.lastGrowthTick, 42);
+});
+
+test("rare plant sites can be absent and unsuitable habitats cannot spawn herbs", () => {
+  const site = {
+    id: "rare-cave-herb",
+    speciesId: "frost-lotus",
+    rarityBasisPoints: 0,
+    initialStockRange: [1, 2] as const,
+    capacity: 3,
+  };
+  assert.equal(generatePlantPopulation("jianghu-world-seed", site, frostLotus, coldWetland, 0), null);
+  assert.equal(generatePlantPopulation("jianghu-world-seed", { ...site, rarityBasisPoints: 10000 }, frostLotus, {
+    ...coldWetland,
+    habitat: "cave",
+  }, 0), null);
 });
