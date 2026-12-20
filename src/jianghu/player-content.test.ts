@@ -99,6 +99,11 @@ test("secret quest stages reference known NPCs and each chain grants a registere
 test("every codex NPC and secret quest giver is backed by a live persistent NPC record", () => {
   for (const npc of NPC_CODEX) {
     assert.ok(npc.id in npcCatalog, `Missing live NPC record for ${npc.id}`);
+    assert.ok(npc.secrets.length > 0);
+    assert.ok(npc.questHooks.length > 0);
+    assert.ok(npc.relationships.length > 0);
+    assert.ok(npc.tradeInventory.length > 0);
+    assert.ok(npc.knownTopics.length > 0);
   }
   for (const chain of SECRET_QUEST_CHAINS) {
     assert.ok(chain.giverNpcId in npcCatalog);
