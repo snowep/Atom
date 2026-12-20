@@ -23,7 +23,7 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Jianghu sprite portrait of ${save.name}`} />;
+  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} view="half" />;
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
@@ -59,13 +59,13 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
         </Typography>
       </Box>
       <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
             <CharacterAssetCanvas
               parts={save.appearance.parts}
-              size={220}
-              label={`Portrait of ${save.name}`}
-              view="front"
+              size={210}
+              label={`Full-body character of ${save.name}`}
+              view="full"
               onCanvasReady={setPortraitCanvas}
             />
             <Button fullWidth size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={exportPortrait} disabled={disabled}>Export portrait PNG</Button>
@@ -77,7 +77,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
             <Stack direction="row" justifyContent="space-between" sx={{ mt: 1 }}><Typography variant="caption" color="text.secondary">Unlocked cosmetics</Typography><Typography fontWeight={700}>{save.appearance.unlocked.length}</Typography></Stack>
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Stack spacing={2}>
             <Typography variant="overline" color="text.secondary">APPEARANCE</Typography>
             {slots.map((slot) => (
