@@ -19,7 +19,7 @@ const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; h
   // Shared character framing: UI portraits show head through belly; Character
   // Studio uses the complete sprite bounds so the figure remains head-to-toe.
   half: { viewBox: "90 250 270 440", width: 1080, height: 1760 },
-  full: { viewBox: "90 250 270 900", width: 1080, height: 3600 },
+  full: { viewBox: "90 0 270 1152", width: 1080, height: 4608 },
   heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
@@ -70,7 +70,7 @@ export default function CharacterAssetCanvas(props: Props) {
     };
   }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
-  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : view === "full" ? size * (900 / 270) : size * (440 / 270);
+  const height = size * (viewport.height / viewport.width);
 
   return (
     <Box
