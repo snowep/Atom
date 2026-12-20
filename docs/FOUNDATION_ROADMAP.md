@@ -164,7 +164,7 @@ Current truthful status:
 
 ### Immediate execution order
 
-1. **P0 — Repository truth and safety:** this roadmap is canonical; remove contradictory status claims from secondary docs; keep CI mandatory; preserve local saves and migrations.
+1. **P0 — Repository truth and safety:** this roadmap is canonical; remove contradictory status claims from secondary docs; keep CI mandatory; preserve local saves and migrations; add a committed pnpm lockfile and frozen CI installs (Issue #107).
 2. **P1 — Save and lifecycle integration:** verify create/load/save/restart/export/import/migration/recovery; connect calendar, aging, sickness, combat death, permanent retirement, Chronicle and succession to persisted player state.
 3. **P2 — One complete campaign:** validate actual authored quest graphs, NPC availability/death fallbacks, rewards and hidden-chain prerequisites; prove no blocking softlocks.
 4. **P3 — World-event write-through:** prove one real player action updates its domain state, persists a sequenced event, rebuilds the same projection after restart, and is visible in the correct scope. Expand only after this acceptance path works.
@@ -189,6 +189,7 @@ Current truthful status:
 - Never silently discard player data. Corrupt or unsupported saves must be recoverable or explicitly reset by the player.
 - Keep server-only database and privileged cloud operations out of client bundles. Validate ownership and authorization at every cloud route.
 - Keep MUI v9; do not add a second UI framework or replace the app architecture with a rewrite.
+- Commit the pnpm lockfile and use frozen installs in CI; dependency resolution must not drift silently (Issue #107).
 - Every PR must pass lint, typecheck, unit tests, browser E2E and production build. Merge only after checking the exact latest PR head SHA and all required checks.
 - A feature is not marked accepted from unit tests alone; acceptance must cover the real player path and persisted state.
 
