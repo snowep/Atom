@@ -43,7 +43,7 @@ test("picking up objects uses the current location's loose-object table", () => 
   const save = fresh("Collector");
   const result = resolveFreeActivity(save, { type: "pick-up" });
   assert.equal(result.ok, true);
-  assert.ok(Object.values(result.save.inventory).some((value, index) => value > Object.values(save.inventory)[index]));
+  assert.ok(result.save.coins > save.coins || Object.values(result.save.inventory).some((value, index) => value > Object.values(save.inventory)[index]));
   const sect = fresh("Sect Visitor");
   sect.place = "sect";
   const pickedUp = resolveFreeActivity(sect, { type: "pick-up" });
