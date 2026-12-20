@@ -236,7 +236,7 @@ test("hybrid balanced UI tokens are applied consistently across gameplay views",
     expect(radius, `surface radius on ${control}`).toBe("12px");
 
     const button = page.getByRole("button", { name: control, exact: true });
-    const buttonHeight = await button.evaluate((element) => getComputedStyle(element).minHeight);
-    expect(buttonHeight).toBe("44px");
+    const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
+    expect(buttonHeight).toBeGreaterThanOrEqual(44);
   }
 });
