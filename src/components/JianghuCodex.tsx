@@ -114,7 +114,7 @@ export default function JianghuCodex() {
         <Alert severity="info" variant="outlined">Realm names and breakthrough conditions are authored. Realm costs, stage progress and save migration are being integrated separately.</Alert>
         {CULTIVATION_REALMS.map((realm) => <Paper key={realm.id} variant="outlined" sx={{ p: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-            <Box><Typography fontWeight={750}>{realm.order}. {realm.name}</Typography><Typography variant="caption" color="text.secondary">{realm.stages} stages</Typography></Box>
+            <Box><Typography sx={{ fontWeight: 750 }}>{realm.order}. {realm.name}</Typography><Typography variant="caption" color="text.secondary">{realm.stages} stages</Typography></Box>
             <Chip size="small" label={realm.order <= 4 ? "Mortal ranks" : "Cultivation"} variant="outlined"/>
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{realm.description}</Typography>
