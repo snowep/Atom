@@ -4,6 +4,16 @@ This file records changes visible to players. Every published app version must h
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
 
+## [0.1.2] - 2026-12-21
+
+### Updates
+- **Clearer version reporting:** The game now reports its installed version from the package metadata and no longer displays an outdated hard-coded version if that metadata cannot be read.
+- **More reliable update notes:** Release notes are matched against the exact semantic version, including consistently formatted headings and categories, so the update dialog does not silently miss valid notes.
+- **Safer version comparison:** Version components are compared without numeric precision loss, preventing incorrect update decisions for large version values.
+
+### Saves and compatibility
+- **No save format changes:** Existing characters and saves remain compatible.
+
 ## [0.1.1] - 2026-12-20
 
 ### Player experience
