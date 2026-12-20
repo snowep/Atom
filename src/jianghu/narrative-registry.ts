@@ -1,4 +1,4 @@
-import { npcCatalog, stories, type NpcId, type Save } from "./engine";
+import { npcCatalog, npcsAtLocation, stories, type NpcId, type Save } from "./engine";
 
 export type NpcNarrativeProfile = {
   id: NpcId;
@@ -330,6 +330,9 @@ export function validateNpcNarrativeRegistry(): string[] {
 
 export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueContext): DialogueResult {
   const profile = npcNarrativeRegistry[npcId];
+  if (!npcsAtLocation(save).some((person) => person.id === npcId)) {
+    return { ok: false, text: `${profile.canonicalName} is not here at this time.`, tone: "neutral", trustDelta: 0, reason: "NPC dialogue requires the NPC to be present at the player's current location and time." };
+  }
   const npc = npcCatalog[npcId];
   const affinity = save.relations[npcId] ?? save.npcStates[npcId]?.affinity ?? 0;
   const trust = save.npcStates[npcId]?.trust ?? 0;
