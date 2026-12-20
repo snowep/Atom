@@ -62,3 +62,10 @@ A reusable village template creates a new independently identified instance. It 
 Civil government, sect organisation and military command are separate authority domains with validated parent chains. Martial power is represented independently through cultivation realm, combat and technique mastery, equipment and injury. Martial strength does not automatically confer office or command authority.
 
 Settlement conditions are deterministic and may decline or recover. Corruption, excessive taxation, famine, disease, banditry, sect coercion or attacks, disasters and unsafe roads affect food security, safety, trust, prosperity and stability. Harvests, trade, fair leadership, relief and security support can improve conditions. These values are domain foundations; full persistence, player-facing controls and cross-settlement propagation remain integration work.
+
+
+## Village fauna ecology
+
+Willowbank uses a bounded fauna population model for mountain deer and river carp. Species definitions include suitable habitats, seasonal reproduction, minimum food and water conditions, disturbance tolerance and hunting sensitivity. Population updates use integer basis-point arithmetic and the shared deterministic world month. Unsuitable habitat, environmental disturbance and hunting pressure can reduce stocks; reproduction cannot exceed carrying capacity.
+
+The current village slice is not yet a full animal simulation: migration between habitats, breeding cohorts, predator/prey relationships, disease, domestication, individual animal identities and player-facing hunting inventory remain future integration work.
