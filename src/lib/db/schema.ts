@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const characters = sqliteTable("characters", {
   id: text("id").primaryKey(),
@@ -37,4 +37,24 @@ export const chronicleEntries = sqliteTable(
   (table) => [index("chronicle_character_day_idx").on(table.characterId, table.day)],
 );
 
-export const schema = { characters, characterSaves, chronicleEntries };
+
+export const worldEventLog = sqliteTable(
+  "world_event_log",
+  {
+    id: text("id").primaryKey(),
+    sequence: integer("sequence").notNull(),
+    scope: text("scope").notNull(),
+    scopeId: text("scope_id"),
+    actorId: text("actor_id").notNull(),
+    eventType: text("event_type").notNull(),
+    tick: integer("tick").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("world_event_log_sequence_unique").on(table.sequence),
+    index("world_event_log_scope_sequence_idx").on(table.scope, table.scopeId, table.sequence),
+  ],
+);
+
+export const schema = { characters, characterSaves, chronicleEntries, worldEventLog };
