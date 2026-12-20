@@ -13,7 +13,8 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
   const headingPattern = /^##\s+\[(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\](?:\s+-\s+.*)?$/;
   const start = lines.findIndex(line => {
     const heading = line.trim();
-    return headingPattern.exec(heading)?.[0].startsWith(\`## [\${version}]\`) === true;
+    const match = headingPattern.exec(heading);
+    return match !== null && match[1] + "." + match[2] + "." + match[3] === version;
   });
   if (start < 0) return [];
 
