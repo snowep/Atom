@@ -135,7 +135,7 @@ Release only when all are true:
 ## Current implementation references
 
 Merged foundations:
-- PR #61 — semantic app version and player-facing changelog; current baseline v0.1.1.
+- PR #61 — semantic app version and player-facing changelog; current baseline v0.1.2.
 - PR #60 — persisted player class, profession, sect, faction and cultivation selections.
 - PR #79 — durable ordered world-event log in local SQLite with replay cursors and idempotent retries.
 - PR #84 — global rarity capacity enforcement for class/profession holders, including legendary uniqueness.
