@@ -78,6 +78,18 @@ function getPartition(state: WorldState, key: string): WorldPartition {
   return (state.partitions[key] ??= emptyPartition());
 }
 
+function inheritedValue<K extends "resources" | "markets">(
+  state: WorldState,
+  event: WorldEvent,
+  collection: K,
+  entityId: string,
+): WorldPartition[K] extends Record<string, infer V> ? V | undefined : never {
+  const key = partitionKey(event);
+  const local = state.partitions[key]?.[collection] as Record<string, unknown> | undefined;
+  const global = state.partitions.global?.[collection] as Record<string, unknown> | undefined;
+  return (local?.[entityId] ?? global?.[entityId]) as WorldPartition[K] extends Record<string, infer V> ? V | undefined : never;
+}
+
 function validateEnvelope(event: WorldEvent): void {
   if (!event.id.trim()) throw new Error("World event id cannot be empty.");
   if (!event.actorId.trim()) throw new Error(`World event ${event.id} requires an actorId.`);
@@ -116,7 +128,7 @@ export function applyWorldEvent(state: WorldState, event: WorldEvent): WorldStat
       break;
     }
     case "resource.harvested": {
-      const node = partition.resources[event.data.nodeId];
+      const node = inheritedValue(next, event, "resources", event.data.nodeId);
       if (!node) throw new Error(`Unknown resource node: ${event.data.nodeId}.`);
       if (!Number.isSafeInteger(event.data.quantity) || event.data.quantity <= 0) throw new Error("Harvest quantity must be a positive integer.");
       const grown = advanceResource(node, event.tick);
@@ -132,7 +144,7 @@ export function applyWorldEvent(state: WorldState, event: WorldEvent): WorldStat
       break;
     case "market.traded": {
       const key = `${event.data.marketId}:${event.data.itemId}`;
-      const item = partition.markets[key];
+      const item = inheritedValue(next, event, "markets", key);
       if (!item) throw new Error(`Unknown market item: ${key}.`);
       if (!Number.isSafeInteger(event.data.quantity) || event.data.quantity <= 0) throw new Error("Trade quantity must be a positive integer.");
       const delta = event.data.direction === "purchase" ? -event.data.quantity : event.data.quantity;
