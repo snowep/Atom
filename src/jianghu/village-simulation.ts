@@ -214,11 +214,12 @@ export function validateAuthorityHierarchy(offices: readonly AuthorityOffice[]):
 
 export function validateVillageHouseholds(
   households: readonly VillageHousehold[],
-  people: readonly { personId: string }[],
+  people: readonly { personId: string; householdId?: string; status?: string }[],
 ): string[] {
   const errors: string[] = [];
   const householdIds = new Set<string>();
-  const knownPeople = new Set(people.map((person) => person.personId));
+  const peopleById = new Map(people.map((person) => [person.personId, person]));
+  const knownPeople = new Set(peopleById.keys());
   const assignedPeople = new Set<string>();
   for (const household of households) {
     if (!household.id.trim() || householdIds.has(household.id)) errors.push(`Household ID is empty or duplicated: ${household.id}`);
@@ -228,7 +229,12 @@ export function validateVillageHouseholds(
       errors.push(`Household ${household.id} has invalid wealth or food stores.`);
     }
     for (const personId of household.residentPersonIds) {
-      if (!knownPeople.has(personId)) errors.push(`Household ${household.id} references unknown person ${personId}.`);
+      const person = peopleById.get(personId);
+      if (!person) errors.push(`Household ${household.id} references unknown person ${personId}.`);
+      else {
+        if (person.householdId && person.householdId !== household.id) errors.push(`Person ${personId} belongs to household ${person.householdId}, not ${household.id}.`);
+        if (person.status && person.status !== "resident") errors.push(`Person ${personId} is not an active resident of the village.`);
+      }
       if (assignedPeople.has(personId)) errors.push(`Person ${personId} is assigned to more than one household.`);
       assignedPeople.add(personId);
     }
