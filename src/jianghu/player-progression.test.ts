@@ -94,6 +94,8 @@ test("player content unlock profile reads persisted player facts", () => {
   save.flags.push("refused-the-imperial-seal", "sheath-the-sword-at-dawn");
   save.completed.push("the-last-pulse", "the-sword-without-a-name");
   save.npcStates.herbalist.trust = 96;
+  save.npcStates["shen-yue"].trust = 92;
+  save.npcStates["mu-qing"].trust = 95;
   save.skills.herbalism.level = 5;
   save.skills.swordsmanship.level = 8;
   save.factionReputation["justice-alliance"] = 55;
@@ -101,6 +103,8 @@ test("player content unlock profile reads persisted player facts", () => {
   save.cultivationRealmId = "martial-saint";
   const profile: PlayerContentProfile = playerContentProfileFromSave(save);
   assert.equal(profile.npcTrust.herbalist, 96);
+  assert.equal(profile.npcTrust["shen-yue"], 92);
+  assert.equal(profile.npcTrust["mu-qing"], 95);
   assert.equal(profile.skills.herbalism, 5);
   assert.equal(profile.realmId, "martial-saint");
   assert.ok(profile.knownHerbs.includes("nine-leaf-soul-lotus"));
