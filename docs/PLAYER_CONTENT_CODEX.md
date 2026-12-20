@@ -4,10 +4,10 @@ This catalog is the authored source of truth for player-facing identity and worl
 
 ## Content categories
 
-- **Classes** describe a character's martial or specialist combat identity.
-- **Professions** describe non-combat work such as herbalism, medicine, forging, trade, scholarship and formation craft. A character can pursue a profession without changing their combat class.
+- **Classes** describe a character's martial or specialist combat identity. Class rarity controls global availability; class mastery is a separate earned progression track.
+- **Professions** describe non-combat work such as herbalism, medicine, forging, trade, scholarship and formation craft. A character can pursue multiple professions without changing their combat class; profession rarity and mastery are tracked independently.
 - **Sects** define formal schools, doctrine, entry rules, ranks and signature arts.
-- **Factions** define broader political allegiance and reputation tracks. A sect and a faction are intentionally separate affiliations.
+- **Factions** define broader political allegiance, reputation tracks, rank ladders and deterministic rank thresholds. A sect and a faction are intentionally separate affiliations.
 - **Cultivation realms** define the long-form power ladder from Third-Tier Warrior to Heavenly Transcendent. Each realm has authored stages and a breakthrough condition.
 - **NPC Codex** records named characters, roles, affiliations, disposition, secrets, quest hooks and appearance schedules.
 - **Herb Codex** records rarity, habitats, seasons, appearance, properties, uses, cautions and lore. Ecology simulation controls actual growth and stock separately.
@@ -49,4 +49,4 @@ The scouting D20 check now displays an animated roll result with the raw die, mo
 
 ## Integration boundary
 
-This change adds the catalog, requirement evaluator, test coverage, art manifest and scouting dice presentation. The existing save model still uses its earlier origin, martial-path, faction-standing and skill fields. A subsequent player-profile integration must persist selected class, profession progress, sect membership/rank, faction allegiance, cultivation realm ID and herb knowledge, and migrate older saves safely before those values can drive the live Character Studio and quest UI.
+This change adds the catalog, requirement evaluator, test coverage, art manifest and scouting dice presentation. The save model is now version 15 and persists selected class, one or more professions and their progress, sect membership/rank, faction allegiance and reputation, cultivation realm/stage, and discovered herb knowledge. Version 14 and earlier saves receive safe defaults during restore. Character creation offers starting class, profession and faction choices; Azure Mountain membership is available only to a former sect disciple who explicitly selects it. Character Studio displays the persisted identity. Secret quest activation and reward granting still need to be wired into live quest progression.

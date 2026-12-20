@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { npcCatalog } from "./engine";
 import {
   CULTIVATION_REALMS,
   FACTIONS,
@@ -32,6 +33,18 @@ test("player codex IDs are unique and every major content category is populated"
     const ids = collection.map((entry) => entry.id);
     assert.ok(ids.length > 0);
     assert.equal(new Set(ids).size, ids.length);
+  }
+});
+
+
+test("faction reputation ranks have matching deterministic thresholds", () => {
+  for (const faction of FACTIONS) {
+    assert.ok(faction.ranks.length > 0);
+    assert.equal(faction.ranks.length, faction.rankThresholds.length);
+    assert.equal(faction.rankThresholds[0], 0);
+    for (let index = 1; index < faction.rankThresholds.length; index += 1) {
+      assert.ok(faction.rankThresholds[index] > faction.rankThresholds[index - 1]);
+    }
   }
 });
 
@@ -91,6 +104,22 @@ test("secret quest stages reference known NPCs and each chain grants a registere
     assert.ok(classIds.has(chain.hiddenRewardId));
     for (const stage of chain.stages) assert.ok(npcIds.has(stage.giverNpcId));
     assert.ok(chain.stages.length >= 3);
+  }
+});
+
+
+test("every codex NPC and secret quest giver is backed by a live persistent NPC record", () => {
+  for (const npc of NPC_CODEX) {
+    assert.ok(npc.id in npcCatalog, `Missing live NPC record for ${npc.id}`);
+    assert.ok(npc.secrets.length > 0);
+    assert.ok(npc.questHooks.length > 0);
+    assert.ok(npc.relationships.length > 0);
+    assert.ok(npc.tradeInventory.length > 0);
+    assert.ok(npc.knownTopics.length > 0);
+  }
+  for (const chain of SECRET_QUEST_CHAINS) {
+    assert.ok(chain.giverNpcId in npcCatalog);
+    for (const stage of chain.stages) assert.ok(stage.giverNpcId in npcCatalog);
   }
 });
 
