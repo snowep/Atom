@@ -192,7 +192,8 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
     case "follow-npc": {
       const npc = npcCatalog[activity.npc];
       const phase = save.hour >= 5 && save.hour < 11 ? "morning" : save.hour >= 11 && save.hour < 17 ? "afternoon" : save.hour >= 17 && save.hour < 21 ? "evening" : "night";
-      const destination = npc.schedule[phase];
+      const schedule = npc.afterFlag && save.flags.includes(npc.afterFlag.flag) ? npc.afterFlag.schedule : npc.schedule;
+      const destination = schedule[phase];
       if (destination !== save.place) return fail(original, `${npc.name} is not here at this time.`);
       minutes = 20;
       addFlag(save, `observed-routine:${activity.npc}`);
