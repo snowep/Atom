@@ -1,3 +1,4 @@
+import { regionOnePeople } from "./npc-society";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -6,6 +7,7 @@ import {
   validateMartialPowerProfile,
   instantiateVillage,
   validateAuthorityHierarchy,
+  validateVillageHouseholds,
   WILLOWBANK_VILLAGE_TEMPLATE,
 } from "./village-simulation";
 
@@ -123,4 +125,16 @@ test("Willowbank deer and river fish populations react to habitat and hunting pr
   const next = advanceVillageMonth(village).state.resources.find((resource) => resource.speciesId === "river-carp")!;
   assert.equal(next.faunaEnvironment?.habitat, "river");
   assert.ok(next.stock >= fish.stock);
+});
+
+
+test("Willowbank households resolve to canonical stable NPC person IDs", () => {
+  assert.deepEqual(validateVillageHouseholds(WILLOWBANK_VILLAGE_TEMPLATE.households, regionOnePeople), []);
+  const invalid = [
+    { id: "a", residentPersonIds: ["lin-hao"], wealth: 1, foodStores: 1, occupation: "farm" },
+    { id: "b", residentPersonIds: ["lin-hao", "missing-person"], wealth: 1, foodStores: 1, occupation: "trade" },
+  ];
+  const errors = validateVillageHouseholds(invalid, regionOnePeople);
+  assert.ok(errors.some((error) => error.includes("more than one household")));
+  assert.ok(errors.some((error) => error.includes("unknown person")));
 });
