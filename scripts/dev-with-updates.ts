@@ -67,8 +67,14 @@ async function checkForUpdates() {
     log(count ? `Found update v${currentVersion} → v${targetVersion} on origin/${branch}; waiting for approval.` : `No updates available on ${branch}.`);
   } catch (error) {
     const previous = await readStatus();
-    await writeStatus({ ...previous, checkedAt: new Date().toISOString(), applying: false, error: error instanceof Error ? error.message : String(error) });
-    log(`Update check failed: ${error instanceof Error ? error.message : String(error)}.`);
+    const message = error instanceof Error ? error.message : String(error);
+    const branchMismatch = message.includes("only tracks main");
+    await writeStatus({
+      ...previous,
+      ...(branchMismatch ? { available: false, targetCommit: "", changelog: [], blockedReason: message } : {}),
+      checkedAt: new Date().toISOString(), applying: false, error: message,
+    });
+    log(`Update check failed: ${message}.`);
   } finally { checking = false; }
 }
 async function applyUpdate() {
