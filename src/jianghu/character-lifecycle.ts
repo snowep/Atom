@@ -34,7 +34,7 @@ export type CharacterLifeState = {
   characterId: string;
   birthGameMinute: number;
   naturalLifespanYears: number;
-  status: "alive" | "dying" | "dead";
+  status: "alive" | "dying" | "stabilized" | "dead";
   sickness: SicknessCondition | null;
   deathSaves: DeathSavingState | null;
   death: CharacterDeath | null;
@@ -133,7 +133,7 @@ export function contractSickness(life: CharacterLifeState, sickness: SicknessCon
 }
 
 export function treatSickness(life: CharacterLifeState): CharacterLifeState {
-  if (life.status !== "alive") throw new Error("Only a living character can receive sickness treatment.");
+  if (life.status !== "alive" && life.status !== "stabilized") throw new Error("Only a living character can receive sickness treatment.");
   return { ...life, sickness: null };
 }
 
@@ -158,7 +158,7 @@ export function resolveDeathSavingThrow(
     return { ...life, status: "dead", deathSaves: null, death: { cause: "combat", gameMinute: currentGameMinute } };
   }
   if (deathSaves.successes >= DEATH_SAVE_SUCCESS_LIMIT) {
-    return { ...life, status: "alive", deathSaves: null };
+    return { ...life, status: "stabilized", deathSaves: null };
   }
   return { ...life, deathSaves };
 }
@@ -176,7 +176,7 @@ export function resolveNaturalDeath(
 ): NaturalDeathResolution {
   assertNonNegativeSafeInteger(currentGameMinute, "Current game minute");
   if (life.status === "dead") return { life, death: life.death, events: [] };
-  if (life.status !== "alive") return { life, death: null, events: [] };
+  if (life.status === "dying") return { life, death: null, events: [] };
   if (currentGameMinute < life.birthGameMinute) throw new Error("Current game time cannot precede character birth.");
 
   const ageYears = getCharacterAgeYears(life.birthGameMinute, currentGameMinute);
@@ -204,6 +204,11 @@ export function resolveNaturalDeath(
         }]
       : [];
   return { life: deceased, death, events };
+}
+
+export function reviveStabilizedCharacter(life: CharacterLifeState): CharacterLifeState {
+  if (life.status !== "stabilized") throw new Error("Only a stabilized character can be revived.");
+  return { ...life, status: "alive" };
 }
 
 export function canCharacterTakeActions(life: CharacterLifeState): boolean {

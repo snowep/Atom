@@ -11,6 +11,7 @@ import {
   getLifeStage,
   resolveDeathSavingThrow,
   resolveNaturalDeath,
+  reviveStabilizedCharacter,
   startDeathSaving,
   treatSickness,
 } from "./character-lifecycle";
@@ -81,14 +82,18 @@ test("combat permanent death does not emit natural succession quest", () => {
   assert.equal(result.events.length, 0);
 });
 
-test("three successful death saves stabilize the character", () => {
+test("three successful death saves stabilize the character without allowing actions until revived", () => {
   let life = startDeathSaving(createCharacterLife("character-5", 0, 100));
   life = resolveDeathSavingThrow(life, "success", 10);
   life = resolveDeathSavingThrow(life, "success", 11);
   life = resolveDeathSavingThrow(life, "success", 12);
-  assert.equal(life.status, "alive");
+  assert.equal(life.status, "stabilized");
+  assert.equal(canCharacterTakeActions(life), false);
   assert.equal(life.death, null);
   assert.equal(life.deathSaves, null);
+  const revived = reviveStabilizedCharacter(life);
+  assert.equal(revived.status, "alive");
+  assert.equal(canCharacterTakeActions(revived), true);
 });
 
 test("repeated natural-death evaluation is idempotent", () => {
