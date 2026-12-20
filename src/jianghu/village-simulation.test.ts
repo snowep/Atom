@@ -15,7 +15,7 @@ test("Willowbank template creates isolated village instances with stable unique 
   assert.notEqual(first.id, second.id);
   assert.notEqual(first.households[0].id, second.households[0].id);
   assert.notEqual(first.resources[0].id, second.resources[0].id);
-  first.households[0].residentPersonIds.push("new-person");
+  first.households[0] = { ...first.households[0], residentPersonIds: [...first.households[0].residentPersonIds, "new-person"] };
   assert.equal(second.households[0].residentPersonIds.includes("new-person"), false);
   assert.notEqual(first.population, second.population);
 });
