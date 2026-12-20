@@ -1,0 +1,132 @@
+# Atom / Jianghu RPG — Foundation and Release Roadmap
+
+This is the canonical development plan. Update it whenever scope, implementation status, or release gates change. Artwork production is deliberately paced separately and is not a blocker for deterministic gameplay foundations.
+
+## Product invariants
+
+- Original wuxia / murim world; authored narrative plus persistent, deterministic world simulation.
+- Solo play and cooperative shared-world play must both remain viable.
+- No AI Game Master and no AI action-per-day quota. Content, NPC behavior, event resolution and quest branching are authored or rule-driven.
+- Next.js + React + MUI v9 only. Do not downgrade MUI or introduce a second UI framework.
+- Local-first development and SQLite saves; cloud services are not required for the local game.
+- Player-facing versions use Semantic Versioning and plain-language release notes.
+- Cosmetics may be monetized; paid content must not sell combat power or exclusive progression advantage.
+- All permanent progression, death, succession and world events must be deterministic, testable and auditable.
+- Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
+
+## Current baseline
+
+### M0 — Local playable prototype
+Status: implemented foundation; local acceptance remains open.
+- [x] Ten connected locations, exploration, authored stories, gathering, cultivation, training, rest and basic progression.
+- [x] Deterministic D20 checks and turn-based combat.
+- [x] Quest board, crafting, inventory, equipment and Chronicle.
+- [x] Local SQLite persistence, versioned saves, checksums, migration backups and browser/JSON recovery.
+- [ ] User's Windows PC playtest, balance acceptance and updater/local-change recovery.
+- [ ] Full route and interactive-state hydration audit.
+
+### M1 — Deterministic RPG core
+Status: core systems implemented; integration gaps remain.
+- [x] Attributes, skills, equipment, techniques, combat conditions and authored quest chains.
+- [x] Save recovery and gameplay browser coverage.
+- [ ] Complete character lifecycle, progression and quest rewards in one uninterrupted play loop.
+- [ ] Verify all progression and reward paths against old-save migrations.
+
+### M2 — Persistent Jianghu simulation
+Status: simulation foundations implemented; broader game integration remains.
+- [x] World clock, scheduled NPCs, faction standing and territorial pressure.
+- [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
+- [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
+- [ ] Persist world events and projections in the local database.
+- [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
+- [ ] Add deterministic event replay, audit history and save recovery coverage.
+
+### M3 — Shared-world multiplayer
+Status: shared campaign and account foundations exist; production acceptance remains open.
+- [x] Google OAuth, cloud character save API, shared campaigns, party membership, presence and server-validated actions.
+- [ ] Test reconnect, concurrent writes, ownership boundaries and solo/offline fallback under realistic conditions.
+- [ ] Define shared-world clock ownership and event ordering across campaigns.
+- [ ] Add moderation, abuse prevention and player reporting before public beta.
+
+### M4 — Presentation and player identity
+Status: core presentation foundation merged; actual bespoke raster artwork is a separate gradual track.
+- [x] Responsive MUI v9 shell, navigation, map, Chronicle, quest journal and Character Studio.
+- [x] Character image framing and layered WebP renderer infrastructure.
+- [ ] Populate and QA real modular WebP character assets over time.
+- [ ] Populate location/background art over time without blocking gameplay work.
+- [ ] Keep character art modular by body, face, hair, outfit, accessory and expression.
+
+### M5 — Character identity and progression foundation
+Priority: current workstream.
+- [ ] Persist primary martial class and multiple secondary professions with individual XP, ranks and unlock conditions.
+- [ ] Separate class rarity from cultivation realm, class mastery and profession mastery.
+- [ ] Support Common, Rare, Epic and Legendary rarity tiers. Legendary availability is globally unique per class/profession identity; ownership/succession UI is deferred.
+- [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
+- [ ] Complete character creation, progression UI, migration and deterministic test coverage.
+- [ ] Implement sect membership/ranks and faction rank ladders as independent affiliations.
+
+### M6 — Character lifecycle, calendar and mortality
+Priority: after progression profile persistence is stable.
+- [ ] Define canonical in-game calendar and player birth date / age.
+- [ ] Time conversion: three in-game time units elapse for every equivalent real-world time unit. All calculations use integer game ticks, not floating-point elapsed time.
+- [ ] Deterministic aging, life stages, natural lifespan ranges, sickness and recovery rules.
+- [ ] Natural death from old age or sickness; death is an explicit character lifecycle state, never an implicit deletion.
+- [ ] Combat death: dying state and configurable death-saving checks; repeated failed saves cause permanent death.
+- [ ] Permanent death closes the character's active journey, records a Chronicle / memorial event, and starts a new character at the beginning.
+- [ ] Natural death of a legendary-class holder immediately emits a succession-quest availability event.
+- [ ] Eligible successor can earn a non-unique interim identity reward, “Descendant of [Legendary Class]”. The full title / ownership system is deferred.
+- [ ] Define offline-time policy, pause behavior and anti-time-manipulation safeguards before aging is connected to real elapsed time.
+- [ ] Ensure character age, disease, death, quest availability and world events persist and migrate safely.
+
+### M7 — Quest, NPC and world integration
+- [ ] Integrate deterministic quest condition and branching engine into all authored campaign and NPC quest paths.
+- [ ] Secret quest giver discovery, quest chains, cross-region prerequisites and hidden class rewards.
+- [ ] NPC schedules, relationships, trust, skills, inventory, knowledge, sickness, aging and mortality.
+- [ ] Quest fallback rules for dead / missing NPCs and changed faction control; no unresolvable softlocks.
+- [ ] Shared-world consequences across campaigns, parties, factions, markets, resources and locations.
+- [ ] World-event audit trail with source event, actor, scope, tick, before/after state and replay validation.
+
+### M8 — Gameplay depth and economy
+- [ ] Combat depth: technique interactions, enemy intent, positioning, injuries, recovery and balance.
+- [ ] Cultivation breakthroughs, meridian risks, manuals, comprehension and training specializations.
+- [ ] Profession gameplay: medicine, blacksmithing, alchemy, herbalism, merchant trade, cooking, inscription, formations and other crafts.
+- [ ] Gathering, crafting, market scarcity, supply chains and regional economic consequences.
+- [ ] Exploration: hidden areas, environmental clues, discoveries, traps, travel hazards and secret encounters.
+- [ ] Tournaments, duels, sect governance, reputation, rumors and martial knowledge systems.
+- [ ] Keep every system deterministic, content-authored and testable.
+
+### M9 — Admin, persistence and operations
+- [ ] Authenticated read-only audit API for player progression, quest history, NPC state, world events and campaign state.
+- [ ] Authorized write operations with validation, immutable audit records and role checks.
+- [ ] Local SQLite backup/restore, migration validation and corruption recovery acceptance.
+- [ ] Separate cloud database and migration strategy; no direct database exposure to clients or unrestricted assistant access.
+- [ ] Observability, security review, rate limits, moderation, privacy and data-retention policies.
+
+### M10 — 1.0 release acceptance
+Release only when all are true:
+- [ ] A new player can create, progress, save, recover and permanently lose a character without corrupting the world.
+- [ ] Primary class, secondary professions, cultivation, sect and faction progression work end to end.
+- [ ] Natural and combat death resolve correctly, including Chronicle and successor quest triggers.
+- [ ] Main story, secret quest chains, NPCs and world simulation have no known blocking softlocks.
+- [ ] Local persistence, migrations, backups and recovery pass acceptance tests.
+- [ ] Solo play is complete; shared play passes reconnect, concurrency and authorization tests.
+- [ ] Mobile and desktop UX, accessibility, hydration, performance and security pass release review.
+- [ ] Updater, semantic versioning and player changelog are reliable.
+- [ ] User accepts the local playtest and release candidate.
+
+## Release policy
+
+- Patch: compatible fixes, balance changes, small content additions and UI polish.
+- Minor: substantial new systems or playable content.
+- 1.0.0: only after every M10 acceptance gate passes; no date-based or feature-count trigger.
+- Every release must include player-readable changelog notes and explicit save compatibility information.
+
+## Execution rules
+
+1. Work on isolated feature branches and open focused PRs; avoid giant cross-system changes.
+2. PRs may be stacked when a feature depends on another unmerged foundation. Record the base dependency in the PR body.
+3. Run lint, typecheck, unit tests, browser E2E and production build. Fix failures on the owning PR.
+4. Merge only after the latest head SHA is verified and all required checks are green.
+5. Update this roadmap and related GitHub issues whenever scope or status changes.
+6. Do not claim placeholder image slots are finished artwork.
+7. Keep MUI v9 and existing app architecture intact.
