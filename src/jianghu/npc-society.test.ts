@@ -46,7 +46,7 @@ test("family validation rejects cycles, duplicate runtime IDs and underage spous
 });
 
 test("authored Region 1 marriages begin only after both spouses reach adulthood", () => {
-  const invalid = regionOneFamilyLinks.map((link) => link.id === "lin-wei-chen-xia-marriage" && link.kind === "spouse" ? { ...link, sinceYear: 79 } : link);
+  const invalid = regionOneFamilyLinks.map((link) => link.id === "lin-wei-chen-xia-marriage" && link.kind === "spouse" ? { ...link, sinceYear: 78 } : link);
   const errors = validateFamilyGraph(regionOnePeople, invalid);
   assert.ok(errors.some((error) => error.includes("below adult age when the marriage began")));
 });
