@@ -230,7 +230,8 @@ Priority: complete Willowbank as the first reusable simulation unit before scali
 - [ ] Connect every resident person ID to the canonical NPC identity/genealogy registry and household persistence.
 - [x] Add first-pass fauna species, habitat suitability, seasonal reproduction, carrying capacity and hunting-pressure effects for Willowbank deer and river fish.
 - [ ] Add migration between habitats, predator/prey relationships, disease, domestication, individual animal identities and extinction safeguards.
-- [ ] Connect crop, food storage, hunger, wages, shop inventory, prices, debt, taxation and household consumption into one village economy.
+- [x] Add a deterministic household economy projection for wages, taxation, food needs, relief distribution, rice purchases, consumption and shortages.
+- [ ] Complete durable shop inventory and pricing, debt/credit, employer labour demand, household NPC assignment and consumption integration with world events.
 - [ ] Persist monthly village reports through the SQLite world-event log and prove identical replay after restart.
 - [ ] Add player-facing actions and consequences for local leadership, sect pressure, bandit threats, relief, trade and public works.
 - [ ] Add neighboring village travel, shared roads and deterministic spillover of trade, migration, threats and aid.
