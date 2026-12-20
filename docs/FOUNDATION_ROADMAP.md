@@ -296,7 +296,8 @@ The wuxia setting uses a recognizable tabletop resolution model without changing
 - [x] Add attack rolls against armor class, natural-20 critical hits, natural-1 misses and deterministic dice-expression damage.
 - [x] Add initiative ordering with stable tie-breaking.
 - [x] Add turn-resource budgets for action, bonus action, reaction and movement.
-- [ ] Integrate these rules into the player-facing character sheet, dice presentation and existing encounter flow.
+- [x] Integrate skill checks into the player-facing world action panel, including selectable skill, DC, advantage/disadvantage and animated multi-die results; map existing character attributes and mastery without changing the save schema.
+- [ ] Integrate attack rolls, initiative and action budgets into the existing encounter flow and character sheet.
 - [ ] Add encounter rounds with multiple allies/enemies, declared target selection, technique costs, conditions, cover, range and opportunity reactions.
 - [ ] Add exploration/social encounter prompts using skill checks and authored DCs, with persistent outcomes and quest/world consequences.
 - [ ] Add party formation, shared initiative, help actions, short/long rests and campaign-ready encounter rewards.
