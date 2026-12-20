@@ -219,7 +219,6 @@ export function validateVillageHouseholds(
   const errors: string[] = [];
   const householdIds = new Set<string>();
   const peopleById = new Map(people.map((person) => [person.personId, person]));
-  const knownPeople = new Set(peopleById.keys());
   const assignedPeople = new Set<string>();
   for (const household of households) {
     if (!household.id.trim() || householdIds.has(household.id)) errors.push(`Household ID is empty or duplicated: ${household.id}`);
