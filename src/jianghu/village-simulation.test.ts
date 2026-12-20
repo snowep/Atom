@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   advanceVillageMonth,
+  KINGDOM_AUTHORITY_HIERARCHIES,
+  validateMartialPowerProfile,
   instantiateVillage,
   validateAuthorityHierarchy,
   WILLOWBANK_VILLAGE_TEMPLATE,
@@ -71,4 +73,30 @@ test("monthly simulation is deterministic and rejects invalid pressure", () => {
   const input = { banditry: 23, "unsafe-roads": 12, tradeAccess: 45, harvestQuality: 70 };
   assert.deepEqual(advanceVillageMonth(village, input), advanceVillageMonth(village, input));
   assert.throws(() => advanceVillageMonth(village, { famine: 101 }), /integers from 0 to 100/);
+});
+
+
+test("kingdom civil, sect and military ladders are complete and remain independent", () => {
+  for (const hierarchy of Object.values(KINGDOM_AUTHORITY_HIERARCHIES)) {
+    assert.deepEqual(validateAuthorityHierarchy(hierarchy), []);
+  }
+  assert.equal(KINGDOM_AUTHORITY_HIERARCHIES.civil[0].title, "Monarch / Sovereign");
+  assert.equal(KINGDOM_AUTHORITY_HIERARCHIES.sect[0].title, "Sect Master");
+  assert.equal(KINGDOM_AUTHORITY_HIERARCHIES.military[0].title, "Sovereign Command Authority");
+  assert.ok(validateMartialPowerProfile({
+    cultivationRealmId: "third-tier-warrior",
+    realmTier: 3,
+    combatMastery: 45,
+    techniqueMastery: 32,
+    equipmentQuality: 20,
+    injured: false,
+  }).length === 0);
+  assert.ok(validateMartialPowerProfile({
+    cultivationRealmId: "third-tier-warrior",
+    realmTier: 101,
+    combatMastery: 45,
+    techniqueMastery: 32,
+    equipmentQuality: 20,
+    injured: false,
+  }).length > 0);
 });
