@@ -3,7 +3,7 @@
 import { Alert, Box, Button, Chip, Divider, Grid, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import type { ComponentProps } from "react";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
-import CharacterAssetCanvas from "@/components/CharacterAssetCanvas";
+import CharacterAssetCanvas from "@/components/CharacterImageSlot";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -23,7 +23,7 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterAssetCanvas parts={save.appearance.parts} size={size} label={`Portrait image slot for ${save.name}`} view="half" />;
+  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Portrait image slot for ${save.name}`} view="half" />;
 }
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
@@ -44,7 +44,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterAssetCanvas parts={save.appearance.parts} height={500} label={`Full-body image slot for ${save.name}`} view="full" />
+            <CharacterImageSlot parts={save.appearance.parts} height={500} label={`Full-body image slot for ${save.name}`} view="full" />
             <Alert severity="info" variant="outlined" sx={{ mt: 1.5, textAlign: "left" }}>
               Character artwork will appear here when image assets are supplied.
             </Alert>
