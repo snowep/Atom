@@ -16,9 +16,9 @@ type Props = {
 
 const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
 const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
-  // The source atlas places the head study above the full-body figure. Keep
-  // the crop within the head and upper-torso area for a true identity portrait.
-  front: { viewBox: "65 0 330 420", width: 990, height: 1260 },
+  // The source figure is centered near x=225. Frame the head, shoulders, and
+  // upper chest tightly without including the lower-body sprite.
+  front: { viewBox: "90 0 270 342", width: 1080, height: 1368 },
   heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
