@@ -45,3 +45,20 @@ More specific facts override less specific facts for the same entity. A personal
 ## Current boundary
 
 This module implements the deterministic state-transition contract and unit tests. It is not yet connected to the local SQLite event ledger, a cloud database, online party services, a UI, or a live economy. Those integrations should use this reducer rather than inventing separate state rules.
+
+
+## Village-first expansion and explicit authority chains
+
+The smallest complete simulation unit is a village. Region 1 begins with Willowbank. The simulation expands only after the village loop is stable:
+
+1. Village: households, persistent people, leadership, farms, herbs, wildlife, shops, trade, services, security and local threats.
+2. Sub-district: multiple villages connected by roads, markets, officials, patrols and shared services.
+3. District: magistrates, public works, larger markets, sect influence and coordinated security.
+4. Province: governors, major sect territories, provincial taxation and military command.
+5. Kingdom: sovereign government, ministries, national military, law, diplomacy and strategic factions.
+
+A reusable village template creates a new independently identified instance. It copies authored structure and starting conditions, not mutable population, person IDs, resource state or event history. Each instance is deterministically varied by world seed and instance ID.
+
+Civil government, sect organisation and military command are separate authority domains with validated parent chains. Martial power is represented independently through cultivation realm, combat and technique mastery, equipment and injury. Martial strength does not automatically confer office or command authority.
+
+Settlement conditions are deterministic and may decline or recover. Corruption, excessive taxation, famine, disease, banditry, sect coercion or attacks, disasters and unsafe roads affect food security, safety, trust, prosperity and stability. Harvests, trade, fair leadership, relief and security support can improve conditions. These values are domain foundations; full persistence, player-facing controls and cross-settlement propagation remain integration work.
