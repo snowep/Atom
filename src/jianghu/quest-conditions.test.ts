@@ -96,3 +96,11 @@ test("branch resolution uses fallback only when every authored branch is false",
   assert.deepEqual(result, { status: "fallback", value: "independent" });
   assert.deepEqual(resolveQuestBranches([], world), { status: "unmatched" });
 });
+
+test("quest completion dependencies remain unknown until the save supplies completion state", () => {
+  const world = fixture();
+  const condition: QuestCondition = { kind: "quest-completed", questId: "missing-patrol" };
+  assert.equal(evaluateQuestCondition(condition, world), "unknown");
+  assert.equal(evaluateQuestCondition(condition, world, { completedQuestIds: [] }), "false");
+  assert.equal(evaluateQuestCondition(condition, world, { completedQuestIds: ["missing-patrol"] }), "true");
+});
