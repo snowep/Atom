@@ -190,6 +190,7 @@ export function generatePlantPopulation(
   const [minimumStock, maximumStock] = site.initialStockRange;
   if (!Number.isSafeInteger(minimumStock) || !Number.isSafeInteger(maximumStock)
     || minimumStock < 0 || maximumStock < minimumStock
+    || maximumStock - minimumStock + 1 > 0x1_0000_0000
     || !Number.isSafeInteger(site.capacity) || site.capacity < maximumStock) {
     throw new Error("Plant site stock range and capacity are invalid.");
   }
