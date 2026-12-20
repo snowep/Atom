@@ -100,6 +100,7 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       if (subject === "inscription" && save.place !== "shrine" && save.place !== "hidden-grove") return fail(original, "There is no inscription here to study.");
       const flag = `free-reading:${save.place}:${subject}`;
       const firstStudyToday = !save.flags.includes(`${flag}:${save.day}`);
+      addFlag(save, flag);
       addFlag(save, `${flag}:${save.day}`);
       addProgress(save, `reading:${subject}`);
       if (firstStudyToday) awardDiminishingSkillXp(save, subject === "manual" || subject === "inscription" ? "cultivation" : "perception", 12, `reading:${save.place}:${subject}`);
