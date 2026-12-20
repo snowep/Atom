@@ -13,7 +13,8 @@ export type QuestCondition =
   | { kind: "structure-status"; structureId: string; status: "intact" | "destroyed" }
   | { kind: "market-stock"; marketId: string; itemId: string; operator: NumericOperator; value: number }
   | { kind: "territory-controlled"; regionId: string; factionId: string }
-  | { kind: "quest-flag"; flag: string; value?: boolean };
+  | { kind: "quest-flag"; flag: string; value?: boolean }
+  | { kind: "quest-completed"; questId: string };
 
 export type QuestConditionContext = {
   completedQuestIds?: readonly string[];
@@ -93,6 +94,10 @@ export function evaluateQuestCondition(
       if (value === undefined) return "unknown";
       return value === (condition.value ?? true) ? "true" : "false";
     }
+    case "quest-completed":
+      return context.completedQuestIds === undefined
+        ? "unknown"
+        : context.completedQuestIds.includes(condition.questId) ? "true" : "false";
   }
 }
 
