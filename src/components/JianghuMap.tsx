@@ -84,7 +84,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
         </Stack>
       </Paper>
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Stack direction="row" spacing={2} alignItems={{ sm: "center" }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
           <Box sx={{ width: { xs: "100%", sm: 220 }, flex: "0 0 auto" }}><JianghuArtwork place={save.place} height={116}/></Box>
           <Box sx={{ flex: 1 }}><Typography variant="overline" color="primary.main">{current.region}</Typography><Typography variant="h6">{current.name}</Typography><Typography variant="body2" color="text.secondary">{current.description}</Typography><Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: .5 }}>Travel consumes 5 stamina and advances world time by two hours.</Typography></Box>
         </Stack>
