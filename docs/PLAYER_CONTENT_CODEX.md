@@ -4,8 +4,8 @@ This catalog is the authored source of truth for player-facing identity and worl
 
 ## Content categories
 
-- **Classes** describe a character's martial or specialist combat identity.
-- **Professions** describe non-combat work such as herbalism, medicine, forging, trade, scholarship and formation craft. A character can pursue a profession without changing their combat class.
+- **Classes** describe a character's martial or specialist combat identity. Class rarity controls global availability; class mastery is a separate earned progression track.
+- **Professions** describe non-combat work such as herbalism, medicine, forging, trade, scholarship and formation craft. A character can pursue multiple professions without changing their combat class; profession rarity and mastery are tracked independently.
 - **Sects** define formal schools, doctrine, entry rules, ranks and signature arts.
 - **Factions** define broader political allegiance, reputation tracks, rank ladders and deterministic rank thresholds. A sect and a faction are intentionally separate affiliations.
 - **Cultivation realms** define the long-form power ladder from Third-Tier Warrior to Heavenly Transcendent. Each realm has authored stages and a breakthrough condition.
