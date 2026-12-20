@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh } from "./engine";
 import { resolveFreeActivity } from "./free-activities";
-import { applyDialogueResult, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
+import { applyDialogueResult, auditNarrativeStories, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
 
 test("every runtime NPC has a complete narrative profile and valid story references", () => {
   assert.deepEqual(validateNpcNarrativeRegistry(), []);
@@ -84,4 +84,8 @@ test("camping advances the game clock and restores basic resources", () => {
   assert.equal(result.save.stamina, 55);
   assert.equal(result.save.qi, 20);
   assert.equal(result.timeSpentMinutes, 240);
+});
+
+test("all current authored stories pass structural continuity checks", () => {
+  assert.deepEqual(auditNarrativeStories(), []);
 });
