@@ -24,19 +24,56 @@ const positions: Record<Place, { x: number; y: number }> = {
 export default function JianghuMap({ save, onTravel, disabled = false }: { save: Save; onTravel: (place: Place) => void; disabled?: boolean }) {
   const current = places[save.place];
   const links = (Object.keys(places) as Place[]).flatMap((from) => places[from].links.filter((to) => from < to).map((to) => [from, to] as const));
+  const routeGeometry = links.map(([from, to]) => {
+    const start = positions[from];
+    const end = positions[to];
+    const dx = (end.x - start.x) * 10;
+    const dy = (end.y - start.y) * 6.45;
+    return {
+      id: from + to,
+      left: start.x,
+      top: start.y,
+      length: Math.hypot(dx, dy) / 10,
+      angle: Math.atan2(dy, dx),
+    };
+  });
   return (
     <Stack spacing={2.5}>
       <Box><Typography variant="overline" color="primary.main">THE TEN REGIONS</Typography><Typography variant="h4" sx={{ mt: .5 }}>Jianghu Map</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly.</Typography></Box>
       <Paper variant="outlined" sx={{ p: { xs: 1, sm: 2 }, overflow: "hidden" }}>
         <Box sx={{ position: "relative", width: "100%", aspectRatio: "1.55", minHeight: 300, borderRadius: 1, overflow: "hidden", background: "radial-gradient(ellipse at 50% 45%, #64715d 0%, #394b42 48%, #222b27 100%)" }}>
-          <svg viewBox="0 0 1000 645" preserveAspectRatio="none" width="100%" height="100%" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
-            <defs><pattern id="map-grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#e2d0a6" strokeOpacity=".07" strokeWidth="1"/></pattern></defs>
-            <rect width="1000" height="645" fill="url(#map-grid)"/>
-            <path d="M0 470Q230 380 430 450T1000 390" fill="none" stroke="#b3c5b1" strokeOpacity=".22" strokeWidth="42"/>
-            <path d="M0 470Q230 380 430 450T1000 390" fill="none" stroke="#d0d4b8" strokeOpacity=".4" strokeWidth="2" strokeDasharray="8 12"/>
-            {links.map(([from, to]) => <line key={from + to} x1={positions[from].x * 10} y1={positions[from].y * 6.45} x2={positions[to].x * 10} y2={positions[to].y * 6.45} stroke="#d7c49a" strokeOpacity=".42" strokeWidth="3" strokeDasharray="7 8"/>)}
-            <path d="M80 550Q240 515 360 565T690 540T950 560" fill="none" stroke="#d7c49a" strokeOpacity=".2" strokeWidth="2"/>
-          </svg>
+          <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+            <Box sx={{
+              position: "absolute",
+              inset: 0,
+              backgroundImage: "linear-gradient(rgba(226,208,166,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(226,208,166,.07) 1px, transparent 1px)",
+              backgroundSize: "36px 36px",
+            }}/>
+            {routeGeometry.map((route) => (
+              <Box
+                key={route.id}
+                sx={{
+                  position: "absolute",
+                  left: `${route.left}%`,
+                  top: `${route.top}%`,
+                  width: `${route.length}%`,
+                  borderTop: "2px dashed rgba(215,196,154,.48)",
+                  transformOrigin: "0 0",
+                  transform: `rotate(${route.angle}rad)`,
+                }}
+              />
+            ))}
+            <Box sx={{
+              position: "absolute",
+              left: "-12%",
+              top: "70%",
+              width: "124%",
+              height: "24%",
+              borderTop: "18px solid rgba(179,197,177,.16)",
+              borderRadius: "50%",
+              transform: "rotate(-4deg)",
+            }}/>
+          </Box>    </svg>
           {(Object.keys(places) as Place[]).map((id) => {
             const active = id === save.place;
             const reachable = places[save.place].links.includes(id);
