@@ -63,7 +63,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
             <CharacterAssetCanvas
               parts={save.appearance.parts}
-              size={240}
+              height={500}
               label={`Full-body character of ${save.name}`}
               view="full"
               onCanvasReady={setPortraitCanvas}
