@@ -124,7 +124,7 @@ export default function JianghuCodex() {
 
       {tab === "npcs" && <Grid container spacing={1.5}>
         {NPC_CODEX.map((npc) => <Grid key={npc.id} size={{ xs: 12, md: 6 }}>
-          <Entry title={npc.name} subtitle={npc.role + " · " + npc.factionId} description={npc.disposition} chips={[...npc.questHooks]} detail={"Known secret: " + npc.secrets.join(" " ) + " Schedule: " + npc.schedule} />
+          <Entry title={npc.name} subtitle={npc.role + " · " + npc.factionId} description={npc.disposition} chips={[...npc.questHooks, ...npc.relationships]} detail={"Secrets: " + npc.secrets.join(" ") + " Inventory: " + npc.tradeInventory.join(", ") + " Knowledge: " + npc.knownTopics.join(", ") + " Schedule: " + npc.schedule} />
         </Grid>)}
       </Grid>}
 
