@@ -172,3 +172,16 @@ test("regional harvesting inherits the global resource definition but depletes o
   assert.equal(readWorldProjection(state, { playerId: "a", regionId: "north" }).resources["moon-herb-slope"]?.stock, 2);
   assert.equal(readWorldProjection(state, { playerId: "b", regionId: "south" }).resources["moon-herb-slope"]?.stock, 5);
 });
+
+test("a regional event cannot kill an NPC already killed globally", () => {
+  const globalDeath = event({ id: "global-death", sequence: 1, type: "npc.killed", data: { npcId: "merchant-han" } });
+  const state = applyWorldEvent(createWorldState(), globalDeath);
+  assert.throws(() => applyWorldEvent(state, event({
+    id: "regional-repeat",
+    sequence: 2,
+    scope: "regional",
+    scopeId: "north",
+    type: "npc.killed",
+    data: { npcId: "merchant-han" },
+  })), /already dead/);
+});
