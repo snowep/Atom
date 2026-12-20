@@ -85,6 +85,7 @@ function record(save: Save, title: string, text: string): void {
 function fail(save: Save, message: string): FreeActivityResult { return { save, ok: false, message, outcome: message, timeSpentMinutes: 0 }; }
 
 export function resolveFreeActivity(original: Save, activity: FreeActivity): FreeActivityResult {
+  if (original.combat) return fail(original, "You cannot take a quiet activity while combat is underway.");
   const save = structuredClone(original);
   const key = JSON.stringify(activity);
   const d20 = roll(save, key);
