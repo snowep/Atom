@@ -88,7 +88,8 @@ export function simulateVillageEconomy(
     let shortage = need - consumed;
     if (shortage > 0 && riceStock > 0) {
       const affordable = Math.floor(wealth / policy.ricePrice);
-      const bought = Math.min(shortage, riceStock, affordable);
+      const shopStock = nextShops.reduce((total, shop) => total + (shop.inventory.rice ?? 0), 0);
+      const bought = Math.min(shortage, riceStock, affordable, shopStock);
       const cost = bought * policy.ricePrice;
       riceStock -= bought;
       wealth -= cost;
@@ -96,10 +97,14 @@ export function simulateVillageEconomy(
       consumed += bought;
       shortage -= bought;
       foodPurchased += bought;
-      const shop = nextShops.find((candidate) => candidate.inventory.rice && candidate.inventory.rice >= bought);
-      if (shop) {
-        shop.inventory.rice -= bought;
-        shop.cash += cost;
+      let remainingToAllocate = bought;
+      for (const shop of nextShops) {
+        if (remainingToAllocate <= 0) break;
+        const sold = Math.min(remainingToAllocate, shop.inventory.rice ?? 0);
+        if (sold <= 0) continue;
+        shop.inventory.rice -= sold;
+        shop.cash += sold * policy.ricePrice;
+        remainingToAllocate -= sold;
       }
     }
     foodConsumed += consumed;
