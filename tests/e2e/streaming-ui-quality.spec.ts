@@ -210,3 +210,33 @@ test("every visible button in the primary game shell has an accessible name", as
     expect(accessibleName, `button at visible index ${index} has no accessible name`).not.toBe("");
   }
 });
+
+
+test("hybrid balanced UI tokens are applied consistently across gameplay views", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Visual System Audit");
+  await page.getByRole("button", { name: "Begin your journey" }).click();
+
+  const destinations = [
+    ["World map", "Jianghu Map"],
+    ["Stories", "Stories of the Jianghu"],
+    ["Quest journal", "Quest Journal"],
+    ["Chronicle", "Chronicle"],
+    ["Character", "Character Studio"],
+    ["World", "Explore the Jianghu"],
+  ] as const;
+
+  for (const [control, heading] of destinations) {
+    await page.getByRole("button", { name: control, exact: true }).click();
+    await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
+
+    const surface = page.locator(".MuiPaper-outlined:visible").first();
+    await expect(surface).toBeVisible();
+    const radius = await surface.evaluate((element) => getComputedStyle(element).borderRadius);
+    expect(radius, `surface radius on ${control}`).toBe("12px");
+
+    const button = page.getByRole("button", { name: control, exact: true });
+    const buttonHeight = await button.evaluate((element) => getComputedStyle(element).minHeight);
+    expect(buttonHeight).toBe("44px");
+  }
+});
