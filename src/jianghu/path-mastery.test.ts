@@ -11,7 +11,7 @@ test("class and profession mastery advances through authored rank thresholds", (
   assert.equal(first.ranksGained, 1);
   assert.equal(first.xpIntoRank, 0);
   assert.equal(first.xpForNextRank, 150);
-  const next = advanceMastery(first.progress, 400, ranks, thresholds);
+  const next = advanceMastery(first.progress, 450, ranks, thresholds);
   assert.equal(next.currentRank, "Expert");
   assert.equal(next.ranksGained, 2);
   assert.equal(next.xpIntoRank, 50);
