@@ -4,16 +4,16 @@ export type ReleaseNote = {
   description: string;
 };
 
-const stableVersionPattern = /^\d+\.\d+\.\d+$/;
+const stableVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function parseReleaseNotes(markdown: string, version: string): ReleaseNote[] {
   if (!stableVersionPattern.test(version)) return [];
 
   const lines = markdown.split(/\r?\n/);
-  const headingPattern = /^##\s+\[(\d+\.\d+\.\d+)\](?:\s+-\s+.*)?$/;
+  const headingPattern = /^##\s+\[(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\](?:\s+-\s+.*)?$/;
   const start = lines.findIndex(line => {
     const heading = line.trim();
-    return headingPattern.exec(heading)?.[1] === version;
+    return headingPattern.exec(heading)?.[0].startsWith(\`## [\${version}]\`) === true;
   });
   if (start < 0) return [];
 
