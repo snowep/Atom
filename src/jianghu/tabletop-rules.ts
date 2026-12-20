@@ -50,6 +50,8 @@ export const SKILL_ABILITY: Record<Skill, Ability> = {
   survival: "wisdom",
 };
 
+export const TABLETOP_SKILLS: readonly Skill[] = Object.keys(SKILL_ABILITY) as Skill[];
+
 export function abilityModifier(score: number): number {
   if (!Number.isInteger(score) || score < 1 || score > 30) {
     throw new Error("Ability score must be an integer between 1 and 30.");
