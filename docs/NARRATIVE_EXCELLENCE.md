@@ -122,12 +122,12 @@ For each campaign, validate:
 | --- | --- |
 | Canonical runtime NPC IDs | Existing foundation |
 | Enriched NPC profile registry | Initial implementation |
-| Contextual dialogue resolver | Initial deterministic implementation; authored coverage incomplete |
+| Contextual dialogue resolver | Initial deterministic implementation; authored coverage incomplete |\n| Story graph structural audit | Initial validator covers duplicate IDs, dangling edges, reachability and terminal choices |
 | Free activity domain | Initial deterministic implementation; UI and dedicated inventory integration incomplete |
-| Campaign action/API exposure | Implemented at campaign action parser/runner; route and client acceptance pending |
+| Campaign action/API exposure | Implemented at campaign action parser/runner; server route and shared-campaign acceptance pending |
 | NPC autonomous goals | Future integration |
 | Cross-campaign knowledge continuity | Future integration |
-| Cinematic scene presentation | Future integration |
+| Local player-facing activity controls | Initial controls exposed in the location action panel; full interaction design and E2E acceptance pending |\n| Cinematic scene presentation | Future integration |
 | N1-N5 authoring and review rubric | Defined; existing stories not yet fully graded |
 
 ## Non-goals
