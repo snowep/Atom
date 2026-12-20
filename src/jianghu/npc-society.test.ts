@@ -23,7 +23,8 @@ test("Lin's family tree resolves parents, grandmother, spouse and descendants by
 
 test("NPC age advances deterministically with the shared game calendar", () => {
   const lin = regionOnePeople.find((person) => person.personId === "lin-hao")!;
-  assert.equal(getNpcBirthYear(lin), 87);\n  assert.equal(getNpcAgeAtGameMinute(lin, 0), 13);
+  assert.equal(getNpcBirthYear(lin), 87);
+  assert.equal(getNpcAgeAtGameMinute(lin, 0), 13);
   assert.equal(getNpcAgeAtGameMinute(lin, GAME_MINUTES_PER_YEAR - 1), 13);
   assert.equal(getNpcAgeAtGameMinute(lin, GAME_MINUTES_PER_YEAR), 14);
 });
