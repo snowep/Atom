@@ -23,7 +23,7 @@ test("threatening a trusted NPC is rejected and recorded as hostile", () => {
   const save = fresh("Threat Test");
   save.relations.herbalist = 35;
   save.npcStates.herbalist.trust = 20;
-  const result = resolveNpcDialogue(save, "herbalist", { topic: "personal", intent: "threat" });
+  const result = resolveNpcDialogue(save, "herbalist", { topic: "threat", intent: "ask" });
   assert.equal(result.ok, false);
   assert.equal(result.tone, "hostile");
 });
