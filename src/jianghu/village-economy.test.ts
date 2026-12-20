@@ -33,3 +33,24 @@ testCase("village economy rejects invalid tax and missing rice supply", () => {
     monthlyWagePerWorker: 1, taxRateBasisPoints: 0, foodUnitsPerPerson: 1, ricePrice: 1, reliefFoodUnits: 0,
   }), /requires a rice resource/);
 });
+
+testCase("households buy rice when stored food and relief cannot meet monthly needs", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-rice-test", "economy-seed");
+  const strained = {
+    ...village,
+    households: village.households.map((household, index) => index === 0 ? { ...household, foodStores: 0, wealth: 100 } : household),
+  };
+  const result = simulateVillageEconomy(strained, [
+    { id: "rice-shop", ownerHouseholdId: strained.households[0].id, inventory: { rice: 10 }, cash: 0 },
+  ], {
+    monthlyWagePerWorker: 4,
+    taxRateBasisPoints: 500,
+    foodUnitsPerPerson: 2,
+    ricePrice: 3,
+    reliefFoodUnits: 0,
+  });
+  assert.equal(result.ledger.foodPurchased, 4);
+  assert.equal(result.state.resources.find((resource) => resource.speciesId === "rice")?.stock, 61);
+  assert.equal(result.shops[0].inventory.rice, 6);
+  assert.equal(result.shops[0].cash, 12);
+});
