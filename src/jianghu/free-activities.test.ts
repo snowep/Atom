@@ -74,3 +74,24 @@ test("following an NPC requires their current authored schedule location", () =>
   const followed = resolveFreeActivity(market, { type: "follow-npc", npc: "herbalist" });
   assert.equal(followed.ok, true);
 });
+
+test("loose resources deplete locally for the day and become available on a new day", () => {
+  const save = fresh("Scavenger");
+  const first = resolveFreeActivity(save, { type: "pick-up" });
+  const second = resolveFreeActivity(first.save, { type: "pick-up" });
+  const third = resolveFreeActivity(second.save, { type: "pick-up" });
+  const fourth = resolveFreeActivity(third.save, { type: "pick-up" });
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.equal(third.ok, true);
+  assert.equal(fourth.ok, false);
+  const nextDay = { ...third.save, day: third.save.day + 1 };
+  assert.equal(resolveFreeActivity(nextDay, { type: "pick-up" }).ok, true);
+});
+
+test("repeated practice remains available but mastery gains diminish instead of farming infinitely", () => {
+  let save = fresh("Practitioner");
+  for (let index = 0; index < 6; index++) save = resolveFreeActivity(save, { type: "practice", skill: "swordsmanship" }).save;
+  assert.equal(save.skills.swordsmanship.level, 0);
+  assert.equal(save.skills.swordsmanship.xp, 51);
+});
