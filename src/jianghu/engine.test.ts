@@ -141,3 +141,55 @@ test("character construction is persisted and old saves receive modular defaults
   assert.equal(migrated?.appearance.parts.hair,"hair-topknot");
   assert.equal(migrated?.version,15);
 });
+
+
+test("Missing Herbalist quest requires the player to travel through each stage and return Lin home",()=>{
+  let s=fresh();
+  const started=begin(s,"herbalist");
+  assert.equal(started.ok,true);
+  s=started.save;
+
+  const atVillage=decide(s,"herbalist","search");
+  assert.equal(atVillage.ok,true);
+  s=atVillage.save;
+  assert.equal(s.progress.herbalist,"trail");
+  assert.equal(decide(s,"herbalist","careful").ok,false);
+
+  s=action(s,{type:"travel",place:"forest"}).save;
+  const followed=decide(s,"herbalist","careful");
+  assert.equal(followed.ok,true);
+  s=followed.save;
+  assert.equal(s.progress.herbalist,"shrine");
+  assert.equal(decide(s,"herbalist","rescue").ok,false);
+
+  s=action(s,{type:"travel",place:"shrine"}).save;
+  const rescued=decide(s,"herbalist","rescue");
+  assert.equal(rescued.ok,true);
+  s=rescued.save;
+  assert.equal(s.progress.herbalist,"ending");
+  assert.ok(s.flags.includes("lin-rescued"));
+  assert.equal(s.relations.lin,20);
+  assert.equal(decide(s,"herbalist","close").ok,false);
+
+  s=action(s,{type:"travel",place:"forest"}).save;
+  s=action(s,{type:"travel",place:"village"}).save;
+  const completed=decide(s,"herbalist","close");
+  assert.equal(completed.ok,true);
+  assert.ok(completed.save.completed.includes("herbalist"));
+  assert.equal(completed.save.progress.herbalist,undefined);
+});
+
+test("Missing Herbalist treatment branch consumes a real herb and records the injury treatment",()=>{
+  let s=fresh();
+  s=begin(s,"herbalist").save;
+  s=decide(s,"herbalist","search").save;
+  s=action(s,{type:"travel",place:"forest"}).save;
+  s=decide(s,"herbalist","careful").save;
+  s=action(s,{type:"travel",place:"shrine"}).save;
+  const herbs=s.inventory.herb;
+  const treated=decide(s,"herbalist","treat");
+  assert.equal(treated.ok,true);
+  assert.equal(treated.save.inventory.herb,herbs-1);
+  assert.ok(treated.save.flags.includes("treated-lin"));
+  assert.ok(treated.save.flags.includes("lin-rescued"));
+});
