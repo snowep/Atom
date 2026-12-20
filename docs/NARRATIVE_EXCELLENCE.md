@@ -1,6 +1,6 @@
 # Narrative Excellence & Living Jianghu
 
-Issue: #109
+Issue: #109\n\nCurrent story-by-story ratings and upgrade targets are recorded in [STORY_AUDIT_BASELINE.md](./STORY_AUDIT_BASELINE.md). Use [NARRATIVE_QA_CHECKLIST.md](./NARRATIVE_QA_CHECKLIST.md) for new or revised campaigns.
 
 This document defines the approved narrative architecture. It is an authored, deterministic system. It does not introduce an AI Game Master, generated runtime dialogue, or an action quota.
 
