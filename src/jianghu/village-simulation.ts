@@ -1,0 +1,293 @@
+export type VillageThreat =
+  | "banditry"
+  | "sect-coercion"
+  | "sect-attack"
+  | "corrupt-officials"
+  | "excessive-taxation"
+  | "famine"
+  | "disease"
+  | "natural-disaster"
+  | "unsafe-roads";
+
+export type AuthorityDomain = "civil" | "sect" | "military";
+
+export type AuthorityOffice = {
+  id: string;
+  title: string;
+  domain: AuthorityDomain;
+  parentId?: string;
+  jurisdiction: string;
+  responsibilities: readonly string[];
+};
+
+export type VillageHousehold = {
+  id: string;
+  residentPersonIds: readonly string[];
+  wealth: number;
+  foodStores: number;
+  occupation: string;
+};
+
+export type VillageResource = {
+  id: string;
+  kind: "herb" | "animal" | "crop" | "timber" | "ore" | "fish";
+  speciesId: string;
+  stock: number;
+  capacity: number;
+  regenerationPerMonth: number;
+};
+
+export type VillageTemplate = {
+  id: string;
+  name: string;
+  regionId: string;
+  basePopulation: number;
+  baseProsperity: number;
+  baseTrust: number;
+  baseSafety: number;
+  households: readonly VillageHousehold[];
+  resources: readonly VillageResource[];
+  authorities: readonly AuthorityOffice[];
+};
+
+export type VillagePressure = Partial<Record<VillageThreat, number>> & {
+  harvestQuality?: number;
+  tradeAccess?: number;
+  leadershipQuality?: number;
+  reliefAid?: number;
+  securitySupport?: number;
+};
+
+export type VillageState = {
+  id: string;
+  templateId: string;
+  name: string;
+  regionId: string;
+  month: number;
+  population: number;
+  prosperity: number;
+  publicTrust: number;
+  safety: number;
+  foodSecurity: number;
+  stability: number;
+  households: VillageHousehold[];
+  resources: VillageResource[];
+  authorities: AuthorityOffice[];
+  activeThreats: VillageThreat[];
+};
+
+export type VillageMonthlyReport = {
+  month: number;
+  populationDelta: number;
+  prosperityDelta: number;
+  trustDelta: number;
+  safetyDelta: number;
+  foodSecurityDelta: number;
+  stabilityDelta: number;
+  activeThreats: VillageThreat[];
+};
+
+const clamp = (value: number, min = 0, max = 100): number => Math.max(min, Math.min(max, Math.round(value)));
+const DEFAULT_PRESSURE = 0;
+const THREATS: readonly VillageThreat[] = [
+  "banditry", "sect-coercion", "sect-attack", "corrupt-officials", "excessive-taxation",
+  "famine", "disease", "natural-disaster", "unsafe-roads",
+];
+
+function stableHash(value: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function pressure(value: number | undefined): number {
+  if (value === undefined) return DEFAULT_PRESSURE;
+  if (!Number.isSafeInteger(value) || value < 0 || value > 100) {
+    throw new Error("Village pressure values must be integers from 0 to 100.");
+  }
+  return value;
+}
+
+export function validateAuthorityHierarchy(offices: readonly AuthorityOffice[]): string[] {
+  const errors: string[] = [];
+  const byId = new Map<string, AuthorityOffice>();
+  for (const office of offices) {
+    if (!office.id.trim() || byId.has(office.id)) errors.push(`Authority office ID is empty or duplicated: ${office.id}`);
+    byId.set(office.id, office);
+    if (!office.title.trim() || !office.jurisdiction.trim()) errors.push(`Authority office ${office.id} needs a title and jurisdiction.`);
+  }
+  for (const office of offices) {
+    if (office.parentId && !byId.has(office.parentId)) errors.push(`Authority office ${office.id} references missing parent ${office.parentId}.`);
+    if (office.parentId && byId.get(office.parentId)?.domain !== office.domain) {
+      errors.push(`Authority office ${office.id} cannot report across authority domains.`);
+    }
+    if (office.parentId === office.id) errors.push(`Authority office ${office.id} cannot report to itself.`);
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string): boolean => {
+    if (visiting.has(id)) return true;
+    if (visited.has(id)) return false;
+    visiting.add(id);
+    const parentId = byId.get(id)?.parentId;
+    if (parentId && byId.has(parentId) && visit(parentId)) return true;
+    visiting.delete(id);
+    visited.add(id);
+    return false;
+  };
+  for (const id of byId.keys()) {
+    if (visit(id)) {
+      errors.push("Authority reporting chains must not contain cycles.");
+      break;
+    }
+  }
+  return errors;
+}
+
+export function instantiateVillage(
+  template: VillageTemplate,
+  villageId: string,
+  worldSeed: string,
+  name = template.name,
+): VillageState {
+  if (!villageId.trim() || !worldSeed.trim()) throw new Error("Village instance ID and world seed are required.");
+  if (!Number.isSafeInteger(template.basePopulation) || template.basePopulation < 0) {
+    throw new Error("Village template population must be a non-negative integer.");
+  }
+  if (validateAuthorityHierarchy(template.authorities).length) {
+    throw new Error(`Village template ${template.id} has an invalid authority hierarchy.`);
+  }
+  const variation = (stableHash(`${worldSeed}:${villageId}`) % 7) - 3;
+  const households = template.households.map((household) => ({
+    ...household,
+    id: `${villageId}:${household.id}`,
+    residentPersonIds: [...household.residentPersonIds],
+  }));
+  const resources = template.resources.map((resource) => ({
+    ...resource,
+    id: `${villageId}:${resource.id}`,
+    stock: clamp(resource.stock + variation, 0, resource.capacity),
+  }));
+  return {
+    id: villageId,
+    templateId: template.id,
+    name,
+    regionId: template.regionId,
+    month: 0,
+    population: Math.max(0, template.basePopulation + variation),
+    prosperity: clamp(template.baseProsperity + variation),
+    publicTrust: clamp(template.baseTrust + variation),
+    safety: clamp(template.baseSafety + variation),
+    foodSecurity: clamp(70 + variation),
+    stability: clamp((template.baseProsperity + template.baseTrust + template.baseSafety) / 3 + variation),
+    households,
+    resources,
+    authorities: template.authorities.map((office) => ({
+      ...office,
+      id: `${villageId}:${office.id}`,
+      ...(office.parentId ? { parentId: `${villageId}:${office.parentId}` } : {}),
+      responsibilities: [...office.responsibilities],
+    })),
+    activeThreats: [],
+  };
+}
+
+export function advanceVillageMonth(
+  state: VillageState,
+  input: VillagePressure = {},
+): { state: VillageState; report: VillageMonthlyReport } {
+  if (!Number.isSafeInteger(state.month) || state.month < 0) throw new Error("Village month must be a non-negative integer.");
+  const values = Object.fromEntries([
+    ...THREATS.map((key) => [key, pressure(input[key])]),
+    ...(["harvestQuality", "tradeAccess", "leadershipQuality", "reliefAid", "securitySupport"] as const)
+      .map((key) => [key, pressure(input[key])]),
+  ]) as Record<string, number>;
+  const threatLoad = THREATS.reduce((sum, key) => sum + values[key], 0);
+  const banditry = values.banditry + values["unsafe-roads"] * 0.5;
+  const coercion = values["sect-coercion"] + values["sect-attack"] * 1.5;
+  const governanceFailure = values["corrupt-officials"] + values["excessive-taxation"] * 0.75;
+  const foodDelta = values.harvestQuality * 0.25 + values.reliefAid * 0.2 - values.famine * 0.65 - values.disease * 0.1;
+  const safetyDelta = values.securitySupport * 0.35 + values.leadershipQuality * 0.1 - banditry * 0.45 - coercion * 0.55 - values["natural-disaster"] * 0.2;
+  const trustDelta = values.leadershipQuality * 0.25 + values.reliefAid * 0.15 - governanceFailure * 0.5 - coercion * 0.35;
+  const prosperityDelta = values.harvestQuality * 0.15 + values.tradeAccess * 0.25 + values.reliefAid * 0.1
+    - governanceFailure * 0.35 - values.famine * 0.25 - values["natural-disaster"] * 0.3 - banditry * 0.15;
+  const foodSecurity = clamp(state.foodSecurity + foodDelta);
+  const safety = clamp(state.safety + safetyDelta);
+  const publicTrust = clamp(state.publicTrust + trustDelta);
+  const prosperity = clamp(state.prosperity + prosperityDelta);
+  const stability = clamp((foodSecurity + safety + publicTrust + prosperity) / 4 - threatLoad * 0.025);
+  const populationDelta = stability < 25 ? -Math.max(1, Math.ceil(state.population * 0.02))
+    : stability > 75 && foodSecurity > 55 && safety > 55 ? Math.max(0, Math.floor(state.population * 0.005)) : 0;
+  const resources = state.resources.map((resource) => ({
+    ...resource,
+    stock: Math.min(resource.capacity, Math.max(0, resource.stock + resource.regenerationPerMonth
+      - (resource.kind === "crop" ? Math.ceil(values.famine / 25) : 0)
+      - (resource.kind === "animal" ? Math.ceil(banditry / 40) : 0))),
+  }));
+  const activeThreats = THREATS.filter((key) => values[key] > 0);
+  const nextState: VillageState = {
+    ...state,
+    month: state.month + 1,
+    population: Math.max(0, state.population + populationDelta),
+    prosperity,
+    publicTrust,
+    safety,
+    foodSecurity,
+    stability,
+    households: state.households.map((household) => ({
+      ...household,
+      wealth: clamp(household.wealth + Math.round(prosperityDelta / 4), 0, 1000),
+      foodStores: clamp(household.foodStores + Math.round(foodDelta / 4) - Math.ceil(values.famine / 20), 0, 1000),
+    })),
+    resources,
+    activeThreats,
+  };
+  return {
+    state: nextState,
+    report: {
+      month: nextState.month,
+      populationDelta,
+      prosperityDelta: prosperity - state.prosperity,
+      trustDelta: publicTrust - state.publicTrust,
+      safetyDelta: safety - state.safety,
+      foodSecurityDelta: foodSecurity - state.foodSecurity,
+      stabilityDelta: stability - state.stability,
+      activeThreats,
+    },
+  };
+}
+
+export const WILLOWBANK_VILLAGE_TEMPLATE: VillageTemplate = {
+  id: "region-one-willowbank-template",
+  name: "Willowbank",
+  regionId: "region-one",
+  basePopulation: 86,
+  baseProsperity: 58,
+  baseTrust: 62,
+  baseSafety: 68,
+  households: [
+    { id: "lin-household", residentPersonIds: ["lin-zhen", "lin-hao"], wealth: 42, foodStores: 48, occupation: "weaving and herbal apprenticeship" },
+    { id: "rulan-household", residentPersonIds: ["mei-rulan"], wealth: 56, foodStores: 52, occupation: "herbal medicine" },
+    { id: "farmer-household-a", residentPersonIds: [], wealth: 38, foodStores: 61, occupation: "rice farming" },
+    { id: "smith-household", residentPersonIds: [], wealth: 51, foodStores: 44, occupation: "smithing and tool repair" },
+  ],
+  resources: [
+    { id: "willowbank-moon-herb", kind: "herb", speciesId: "moon-herb", stock: 12, capacity: 24, regenerationPerMonth: 2 },
+    { id: "willowbank-frost-lotus", kind: "herb", speciesId: "frost-lotus", stock: 7, capacity: 16, regenerationPerMonth: 1 },
+    { id: "willowbank-rice-fields", kind: "crop", speciesId: "rice", stock: 65, capacity: 100, regenerationPerMonth: 8 },
+    { id: "willowbank-deer-range", kind: "animal", speciesId: "mountain-deer", stock: 18, capacity: 30, regenerationPerMonth: 1 },
+    { id: "willowbank-river-fish", kind: "fish", speciesId: "river-carp", stock: 24, capacity: 40, regenerationPerMonth: 3 },
+  ],
+  authorities: [
+    { id: "village-head", title: "Village Head", domain: "civil", jurisdiction: "Willowbank", responsibilities: ["local records", "dispute mediation", "public works"] },
+    { id: "village-elders", title: "Village Elders", domain: "civil", parentId: "village-head", jurisdiction: "Willowbank", responsibilities: ["household representation", "customary law"] },
+    { id: "village-guard-captain", title: "Village Guard Captain", domain: "military", jurisdiction: "Willowbank", responsibilities: ["night watch", "road patrol"] },
+    { id: "azure-sect-master", title: "Sect Master", domain: "sect", jurisdiction: "Azure Mountain Sect", responsibilities: ["sect governance", "succession"] },
+    { id: "azure-grand-elder", title: "Grand Elder", domain: "sect", parentId: "azure-sect-master", jurisdiction: "Azure Mountain Sect", responsibilities: ["elder council", "discipline"] },
+    { id: "azure-elder", title: "Outer Court Elder", domain: "sect", parentId: "azure-grand-elder", jurisdiction: "Azure Mountain Sect", responsibilities: ["outer court"] },
+    { id: "azure-hall-master", title: "Training Hall Master", domain: "sect", parentId: "azure-elder", jurisdiction: "Azure Mountain Sect", responsibilities: ["training hall"] },
+  ],
+};
