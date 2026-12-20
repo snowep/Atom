@@ -338,7 +338,7 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   const secretKnown = context.topic === "history" && knownFact;
   const tone: DialogueResult["tone"] = hostile ? "hostile" : affinity >= 20 && trust >= 10 ? "warm" : affinity < 0 ? "guarded" : "neutral";
   if (hostile) {
-    return { ok: false, text: context.intent === "threat" || context.intent === "intimidate" ? `${profile.canonicalName} watches you without moving. “Threats are not proof.”` : `${profile.canonicalName} keeps the conversation brief. “We have nothing to discuss.”`, tone: "hostile", trustDelta: -2, reason: "The NPC's current trust and relationship state makes this interaction unwelcome." };
+    return { ok: false, text: context.topic === "threat" || context.intent === "intimidate" ? `${profile.canonicalName} watches you without moving. “Threats are not proof.”` : `${profile.canonicalName} keeps the conversation brief. “We have nothing to discuss.”`, tone: "hostile", trustDelta: -2, reason: "The NPC's current trust and relationship state makes this interaction unwelcome." };
   }
   if (context.intent === "deceive" && !knownFact) {
     return { ok: false, text: `${profile.canonicalName} studies your explanation. “Your story has a gap.”`, tone: "guarded", trustDelta: -1, reason: "No authored supporting fact is available for this deception." };
