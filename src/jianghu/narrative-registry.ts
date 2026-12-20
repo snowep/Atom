@@ -242,3 +242,40 @@ export function applyDialogueResult(save: Save, npcId: NpcId, result: DialogueRe
 }
 
 function profileName(id: NpcId): string { return npcNarrativeRegistry[id].canonicalName; }
+
+export function auditNarrativeStories(): string[] {
+  const errors: string[] = [];
+  for (const story of stories) {
+    const nodeIds = new Set<string>();
+    const choiceIds = new Set<string>();
+    for (const node of story.nodes) {
+      if (nodeIds.has(node.id)) errors.push(`Story ${story.id} has duplicate scene ID ${node.id}`);
+      nodeIds.add(node.id);
+      if (node.choices.length === 0) errors.push(`Story ${story.id} scene ${node.id} has no player response`);
+      for (const choice of node.choices) {
+        const key = `${node.id}:${choice.id}`;
+        if (choiceIds.has(key)) errors.push(`Story ${story.id} has duplicate choice ID ${key}`);
+        choiceIds.add(key);
+      }
+    }
+    if (story.nodes.length === 0) {
+      errors.push(`Story ${story.id} has no scenes`);
+      continue;
+    }
+    const known = new Set(story.nodes.map((node) => node.id));
+    for (const node of story.nodes) for (const choice of node.choices) {
+      if (choice.next !== null && !known.has(choice.next)) errors.push(`Story ${story.id} choice ${node.id}:${choice.id} targets missing scene ${choice.next}`);
+    }
+    const visited = new Set<string>();
+    const visit = (id: string) => {
+      if (visited.has(id) || !known.has(id)) return;
+      visited.add(id);
+      const node = story.nodes.find((candidate) => candidate.id === id);
+      if (node) for (const choice of node.choices) if (choice.next) visit(choice.next);
+    };
+    visit(story.nodes[0].id);
+    for (const id of known) if (!visited.has(id)) errors.push(`Story ${story.id} scene ${id} is unreachable from entry ${story.nodes[0].id}`);
+    if (!story.nodes.some((node) => node.choices.some((choice) => choice.next === null))) errors.push(`Story ${story.id} has no authored terminal choice`);
+  }
+  return errors;
+}
