@@ -227,11 +227,16 @@ export function instantiateVillage(
     id: `${villageId}:${household.id}`,
     residentPersonIds: [...household.residentPersonIds],
   }));
-  const resources = template.resources.map((resource) => ({
-    ...resource,
-    id: `${villageId}:${resource.id}`,
-    stock: clamp(resource.stock + variation, 0, resource.capacity),
-  }));
+  const resources = template.resources.map((resource) => {
+    const stock = clamp(resource.stock + variation, 0, resource.capacity);
+    return {
+      ...resource,
+      id: `${villageId}:${resource.id}`,
+      stock,
+      ...(resource.plantPopulation ? { plantPopulation: { ...resource.plantPopulation, stock } } : {}),
+      ...(resource.plantEnvironment ? { plantEnvironment: { ...resource.plantEnvironment } } : {}),
+    };
+  });
   return {
     id: villageId,
     templateId: template.id,
