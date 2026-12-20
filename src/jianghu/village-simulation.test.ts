@@ -6,6 +6,7 @@ import {
   KINGDOM_AUTHORITY_HIERARCHIES,
   validateMartialPowerProfile,
   instantiateVillage,
+  harvestVillageResource,
   validateAuthorityHierarchy,
   validateVillageHouseholds,
   WILLOWBANK_VILLAGE_TEMPLATE,
@@ -137,4 +138,17 @@ test("Willowbank households resolve to canonical stable NPC person IDs", () => {
   const errors = validateVillageHouseholds(invalid, regionOnePeople);
   assert.ok(errors.some((error) => error.includes("more than one household")));
   assert.ok(errors.some((error) => error.includes("unknown person")));
+});
+
+
+test("village herb and wildlife harvesting deplete the same populations used by ecology", () => {
+  const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "harvest-village", "harvest-seed");
+  const herb = village.resources.find((resource) => resource.speciesId === "moon-herb")!;
+  const deer = village.resources.find((resource) => resource.speciesId === "mountain-deer")!;
+  const afterHerb = harvestVillageResource(village, herb.id, 2);
+  const afterDeer = harvestVillageResource(afterHerb, deer.id, 1);
+  assert.equal(afterHerb.resources.find((resource) => resource.id === herb.id)?.stock, herb.stock - 2);
+  assert.equal(afterDeer.resources.find((resource) => resource.id === deer.id)?.stock, deer.stock - 1);
+  assert.equal(village.resources.find((resource) => resource.id === herb.id)?.stock, herb.stock);
+  assert.throws(() => harvestVillageResource(village, herb.id, herb.stock + 1), /Insufficient/);
 });
