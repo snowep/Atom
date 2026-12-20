@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh } from "./engine";
 import { resolveFreeActivity } from "./free-activities";
-import { applyDialogueResult, auditNarrativeStories, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
+import { applyDialogueResult, auditNarrativeStories, npcDialogueLines, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
 
 test("every runtime NPC has a complete narrative profile and valid story references", () => {
   assert.deepEqual(validateNpcNarrativeRegistry(), []);
@@ -88,4 +88,12 @@ test("camping advances the game clock and restores basic resources", () => {
 
 test("all current authored stories pass structural continuity checks", () => {
   assert.deepEqual(auditNarrativeStories(), []);
+});
+
+test("every canonical NPC has distinct authored personal dialogue", () => {
+  assert.equal(Object.keys(npcDialogueLines).length, 15);
+  for (const [id, lines] of Object.entries(npcDialogueLines)) {
+    assert.ok(lines.personal, `Missing personal dialogue for ${id}`);
+  }
+  assert.notEqual(npcDialogueLines.herbalist.personal, npcDialogueLines["black-veil-envoy"].personal);
 });
