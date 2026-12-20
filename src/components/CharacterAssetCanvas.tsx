@@ -28,7 +28,7 @@ export default function CharacterAssetCanvas(props: Props) {
   const {
     size = 190,
     label = "Jianghu sprite character",
-    view = "front",
+    view = "half",
     onCanvasReady,
   } = props;
   const svgRef = useRef<SVGSVGElement>(null);
