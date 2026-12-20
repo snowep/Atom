@@ -15,6 +15,19 @@ export type FreeActivity =
 export type FreeActivityResult = { save: Save; ok: boolean; message: string; outcome: string; timeSpentMinutes: number };
 
 type Wildlife = { id: string; name: string; places: Place[]; temperament: "shy" | "calm" | "dangerous"; difficulty: number; playText: string; huntText: string };
+export const looseObjectCatalog: Record<Place, Array<Item | "coins">> = {
+  village: ["wood", "coins"],
+  forest: ["herb", "wood", "spiritGrass"],
+  valley: ["herb", "spiritGrass"],
+  sect: ["wood", "ore", "coins"],
+  shrine: ["spiritGrass", "ore"],
+  market: ["ore", "coins"],
+  "river-town": ["wood", "herb", "coins"],
+  "mountain-pass": ["ore", "wood"],
+  "abandoned-mine": ["ore", "spiritGrass"],
+  "hidden-grove": ["herb", "spiritGrass", "wood"]
+};
+
 export const wildlifeCatalog: Wildlife[] = [
   { id: "village-dog", name: "village dog", places: ["village", "market", "river-town"], temperament: "calm", difficulty: 1, playText: "The dog circles once, then settles beside you.", huntText: "There is no reason to hunt a village dog." },
   { id: "bamboo-hare", name: "bamboo hare", places: ["forest", "valley"], temperament: "shy", difficulty: 2, playText: "The hare watches from the grass before vanishing into the undergrowth.", huntText: "You follow the hare's tracks through the bamboo." },
@@ -116,16 +129,16 @@ export function resolveFreeActivity(original: Save, activity: FreeActivity): Fre
       break;
     }
     case "pick-up": {
-      const available = currentPlace.resources;
-      if (available.length === 0) return fail(original, "There is nothing useful lying loose here.");
+      const available = looseObjectCatalog[save.place];
       minutes = 5;
-      if (dailyStock(save, `scavenge:${save.place}`, 3) <= 0) return fail(original, "You have already searched the loose materials here. The area needs time to replenish.");
+      if (dailyStock(save, `scavenge:${save.place}`, 3) <= 0) return fail(original, "You have already searched the loose objects here. The area needs time to replenish.");
       consumeDailyStock(save, `scavenge:${save.place}`, 3);
-      const item = available[d20 % available.length] as Item;
+      const object = available[d20 % available.length];
       const quantity = d20 >= 17 ? 2 : 1;
-      save.inventory[item] = Math.max(0, save.inventory[item] ?? 0) + quantity;
+      if (object === "coins") save.coins += quantity;
+      else save.inventory[object] = Math.max(0, save.inventory[object] ?? 0) + quantity;
       addProgress(save, `found-object:${save.place}`);
-      message = quantity > 1 ? `You notice and collect ${quantity} pieces of ${item}.` : `You pick up a usable piece of ${item} from the ground.`;
+      message = object === "coins" ? `You find ${quantity} loose coin${quantity > 1 ? "s" : ""} near the path.` : quantity > 1 ? `You notice and collect ${quantity} pieces of ${object}.` : `You pick up a usable piece of ${object} from the ground.`;
       title = "Pick up an overlooked object";
       break;
     }
