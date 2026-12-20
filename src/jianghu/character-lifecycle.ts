@@ -76,8 +76,8 @@ export function advanceCalendarByRealMilliseconds(calendar: GameCalendar, elapse
   if (calendar.remainderMilliseconds >= 60_000) throw new Error("Calendar remainder must be below one game minute.");
 
   const scaledMilliseconds = BigInt(elapsedRealMilliseconds) * BigInt(GAME_TIME_SCALE) + BigInt(calendar.remainderMilliseconds);
-  const addedMinutes = scaledMilliseconds / 60_000n;
-  const remainderMilliseconds = Number(scaledMilliseconds % 60_000n);
+  const addedMinutes = scaledMilliseconds / BigInt(60_000);
+  const remainderMilliseconds = Number(scaledMilliseconds % BigInt(60_000));
   const gameMinute = BigInt(calendar.gameMinute) + addedMinutes;
   if (gameMinute > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Game calendar exceeded its supported range.");
   return { gameMinute: Number(gameMinute), remainderMilliseconds };
