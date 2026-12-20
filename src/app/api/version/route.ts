@@ -7,15 +7,17 @@ export const revalidate = 0;
 export const runtime = "nodejs";
 
 export async function GET() {
-  let version = "0.1.1";
+  let version = "unknown";
 
   try {
     const packageJson = JSON.parse(
       await readFile(join(process.cwd(), "package.json"), "utf8"),
-    ) as { version?: string };
-    version = packageJson.version ?? version;
+    ) as { version?: unknown };
+    if (typeof packageJson.version === "string" && /^\\d+\\.\\d+\\.\\d+$/.test(packageJson.version)) {
+      version = packageJson.version;
+    }
   } catch {
-    // Keep the safe fallback when package metadata is unavailable.
+    // Do not report a stale release number when package metadata is unavailable.
   }
 
   return NextResponse.json(
