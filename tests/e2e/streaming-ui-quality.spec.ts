@@ -167,6 +167,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
   await page.getByRole("button", { name: "Begin your journey" }).click();
   await expect(page.getByRole("img", { name: /Scene artwork slot/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Portrait image slot/ }).first()).toBeVisible();
+  await expect(page.locator("svg")).toHaveCount(0);
 
   for (const viewport of [
     { width: 320, height: 740 },
