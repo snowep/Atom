@@ -35,7 +35,7 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
           },
           divider: "rgba(220, 230, 238, 0.1)",
         },
-        shape: { borderRadius: 8 },
+        shape: { borderRadius: 12 },
         typography: {
           fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
           h1: { fontWeight: 750, letterSpacing: "-0.035em" },
@@ -49,6 +49,53 @@ export default function Providers({ children, authEnabled }: { children: ReactNo
           caption: { letterSpacing: "0.01em" },
         },
         components: {
+          MuiDialog: {
+            styleOverrides: {
+              paper: {
+                border: "1px solid rgba(220, 230, 238, 0.1)",
+                borderRadius: 16,
+                backgroundImage: "none",
+                backgroundColor: "#191f26",
+                boxShadow: "0 22px 70px rgba(0, 0, 0, 0.42)",
+              },
+            },
+          },
+          MuiListItemButton: {
+            styleOverrides: {
+              root: {
+                minHeight: 44,
+                borderRadius: 8,
+                transition: "background-color 160ms ease, border-color 160ms ease",
+                "&.Mui-selected": {
+                  backgroundColor: "rgba(198, 161, 106, 0.09)",
+                  color: "#e4c18a",
+                },
+                "&.Mui-selected:hover": {
+                  backgroundColor: "rgba(198, 161, 106, 0.14)",
+                },
+              },
+            },
+          },
+          MuiCard: {
+            styleOverrides: {
+              root: {
+                borderRadius: 12,
+                backgroundImage: "none",
+                borderColor: "rgba(220, 230, 238, 0.1)",
+              },
+            },
+          },
+          MuiTooltip: {
+            styleOverrides: {
+              tooltip: {
+                border: "1px solid rgba(220, 230, 238, 0.1)",
+                backgroundColor: "#202832",
+                color: "#f2f4f5",
+                fontSize: "0.75rem",
+                lineHeight: 1.5,
+              },
+            },
+          },
           MuiCssBaseline: {
             styleOverrides: {
               body: {

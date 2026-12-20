@@ -106,7 +106,7 @@ a { color: var(--atom-link); text-decoration-thickness: .08em; text-underline-of
 }
 .atom-streaming-shell .MuiPaper-outlined {
   border-color: rgba(220, 230, 238, .075);
-  border-radius: 14px;
+  border-radius: var(--atom-radius-card);
   background: linear-gradient(145deg, rgba(20, 25, 31, .92), rgba(13, 17, 21, .94));
   transition: border-color 200ms ease, background-color 200ms ease;
 }
@@ -188,3 +188,156 @@ a { color: var(--atom-link); text-decoration-thickness: .08em; text-underline-of
   .atom-location-shelf > .MuiGrid-root { flex-basis: min(230px, 78vw); width: min(230px, 78vw); }
 }
 
+
+
+/* Hybrid RPG UI system: cinematic exploration, functional gameplay. */
+:root {
+  --atom-radius-control: 8px;
+  --atom-radius-card: 12px;
+  --atom-radius-feature: 16px;
+  --atom-space-page: clamp(16px, 2.2vw, 30px);
+  --atom-surface-subtle: rgba(255, 255, 255, .025);
+  --atom-surface-elevated: rgba(25, 31, 38, .96);
+  --atom-accent-wash: rgba(198, 161, 106, .09);
+  --atom-focus-ring: #e4c18a;
+}
+
+.MuiPaper-outlined {
+  border-radius: var(--atom-radius-card);
+  background: linear-gradient(155deg, rgba(20, 25, 31, .96), rgba(14, 18, 22, .98));
+}
+
+.MuiDialog-paper,
+.MuiPopover-paper,
+.MuiMenu-paper {
+  border: 1px solid var(--atom-border);
+  border-radius: var(--atom-radius-feature);
+  background: var(--atom-surface-elevated);
+  background-image: none;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .42);
+}
+
+.MuiDialogTitle-root {
+  padding: 22px 24px 12px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+
+.MuiDialogContent-root {
+  padding: 12px 24px 20px;
+}
+
+.MuiDialogActions-root {
+  padding: 12px 24px 22px;
+  gap: 8px;
+}
+
+.MuiListItemButton-root {
+  min-height: 44px;
+  border-radius: var(--atom-radius-control);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.MuiListItemButton-root.Mui-selected {
+  background: var(--atom-accent-wash);
+  color: var(--atom-accent-bright);
+}
+
+.MuiListItemButton-root.Mui-selected:hover {
+  background: rgba(198, 161, 106, .14);
+}
+
+.MuiTabs-root {
+  border-bottom: 1px solid var(--atom-border-soft);
+}
+
+.MuiTab-root {
+  min-height: 48px;
+  padding-inline: 16px;
+  font-weight: 650;
+}
+
+.MuiChip-root {
+  border-radius: 6px;
+  font-weight: 650;
+}
+
+.MuiAlert-root {
+  border-radius: var(--atom-radius-control);
+  align-items: flex-start;
+}
+
+.MuiOutlinedInput-root,
+.MuiInputBase-root {
+  border-radius: var(--atom-radius-control);
+}
+
+.MuiButton-root {
+  min-height: 40px;
+  border-radius: var(--atom-radius-control);
+  font-weight: 700;
+}
+
+.MuiButton-sizeSmall {
+  min-height: 34px;
+  padding-inline: 11px;
+}
+
+.MuiTypography-h1,
+.MuiTypography-h2,
+.MuiTypography-h3,
+.MuiTypography-h4 {
+  text-wrap: balance;
+}
+
+.MuiTypography-h4 {
+  font-size: clamp(1.65rem, 2.6vw, 2.25rem);
+  line-height: 1.12;
+}
+
+.MuiTypography-h5,
+.MuiTypography-h6 {
+  letter-spacing: -.02em;
+  line-height: 1.25;
+}
+
+.MuiLinearProgress-root {
+  border-radius: 999px;
+}
+
+.MuiLinearProgress-bar {
+  border-radius: 999px;
+}
+
+.MuiTableContainer-root {
+  border: 1px solid var(--atom-border-soft);
+  border-radius: var(--atom-radius-card);
+}
+
+.MuiTooltip-tooltip {
+  border: 1px solid var(--atom-border);
+  background: #202832;
+  color: var(--atom-text);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.MuiSkeleton-root {
+  background-color: rgba(220, 230, 238, .07);
+}
+
+@media (max-width: 600px) {
+  .MuiDialogTitle-root { padding: 18px 18px 10px; }
+  .MuiDialogContent-root { padding: 10px 18px 16px; }
+  .MuiDialogActions-root { padding: 10px 18px 18px; flex-wrap: wrap; }
+  .MuiPaper-outlined { border-radius: 10px; }
+  .MuiTab-root { min-width: 76px; padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MuiButton-root,
+  .MuiListItemButton-root,
+  .MuiPaper-outlined {
+    transition: none !important;
+  }
+}
