@@ -1,3 +1,4 @@
+import { advanceFaunaPopulation, FAUNA_SPECIES, type FaunaEnvironment, type FaunaPopulation } from "./fauna-ecology";
 import { advancePlantPopulation, HERB_SPECIES, type PlantEnvironment, type PlantPopulation } from "./resource-ecology";
 
 export type VillageThreat =
@@ -39,6 +40,8 @@ export type VillageResource = {
   regenerationPerMonth: number;
   plantPopulation?: PlantPopulation;
   plantEnvironment?: PlantEnvironment;
+  faunaPopulation?: FaunaPopulation;
+  faunaEnvironment?: FaunaEnvironment;
 };
 
 export type VillageTemplate = {
@@ -60,6 +63,7 @@ export type VillagePressure = Partial<Record<VillageThreat, number>> & {
   leadershipQuality?: number;
   reliefAid?: number;
   securitySupport?: number;
+  huntingPressure?: number;
 };
 
 export type VillageState = {
@@ -235,6 +239,8 @@ export function instantiateVillage(
       stock,
       ...(resource.plantPopulation ? { plantPopulation: { ...resource.plantPopulation, stock } } : {}),
       ...(resource.plantEnvironment ? { plantEnvironment: { ...resource.plantEnvironment } } : {}),
+      ...(resource.faunaPopulation ? { faunaPopulation: { ...resource.faunaPopulation, stock } } : {}),
+      ...(resource.faunaEnvironment ? { faunaEnvironment: { ...resource.faunaEnvironment } } : {}),
     };
   });
   return {
@@ -268,7 +274,7 @@ export function advanceVillageMonth(
   if (!Number.isSafeInteger(state.month) || state.month < 0) throw new Error("Village month must be a non-negative integer.");
   const values = Object.fromEntries([
     ...THREATS.map((key) => [key, pressure(input[key])]),
-    ...(["harvestQuality", "tradeAccess", "leadershipQuality", "reliefAid", "securitySupport"] as const)
+    ...(["harvestQuality", "tradeAccess", "leadershipQuality", "reliefAid", "securitySupport", "huntingPressure"] as const)
       .map((key) => [key, pressure(input[key])]),
   ]) as Record<string, number>;
   const threatLoad = THREATS.reduce((sum, key) => sum + values[key], 0);
@@ -289,6 +295,22 @@ export function advanceVillageMonth(
     : stability > 75 && foodSecurity > 55 && safety > 55 ? Math.max(0, Math.floor(state.population * 0.005)) : 0;
   const seasons = ["spring", "summer", "autumn", "winter"] as const;
   const resources = state.resources.map((resource) => {
+    if ((resource.kind === "animal" || resource.kind === "fish") && resource.faunaPopulation && resource.faunaEnvironment) {
+      const species = FAUNA_SPECIES.find((entry) => entry.id === resource.speciesId);
+      if (!species) throw new Error(`Unknown fauna species in village resource: ${resource.speciesId}`);
+      const population = advanceFaunaPopulation(
+        resource.faunaPopulation,
+        species,
+        {
+          ...resource.faunaEnvironment,
+          season: seasons[state.month % seasons.length],
+          disturbance: clamp(resource.faunaEnvironment.disturbance + values["natural-disaster"] * 0.2 + banditry * 0.1),
+        },
+        state.month + 1,
+        values.huntingPressure,
+      );
+      return { ...resource, stock: population.stock, faunaPopulation: population };
+    }
     if (resource.kind === "herb" && resource.plantPopulation && resource.plantEnvironment) {
       const species = HERB_SPECIES.find((entry) => entry.id === resource.speciesId);
       if (!species) throw new Error(`Unknown herb species in village resource: ${resource.speciesId}`);
@@ -358,8 +380,8 @@ export const WILLOWBANK_VILLAGE_TEMPLATE: VillageTemplate = {
     { id: "willowbank-moon-herb", kind: "herb", speciesId: "moon-herb", stock: 12, capacity: 24, regenerationPerMonth: 0, plantPopulation: { stock: 12, capacity: 24, growthRemainderBasisPoints: 0, lastGrowthTick: 0 }, plantEnvironment: { habitat: "mountain", season: "spring", weather: "fog", soilFertility: 70, moisture: 60, sunlight: 45 } },
     { id: "willowbank-frost-lotus", kind: "herb", speciesId: "frost-lotus", stock: 7, capacity: 16, regenerationPerMonth: 0, plantPopulation: { stock: 7, capacity: 16, growthRemainderBasisPoints: 0, lastGrowthTick: 0 }, plantEnvironment: { habitat: "riverbank", season: "spring", weather: "rain", soilFertility: 75, moisture: 90, sunlight: 25 } },
     { id: "willowbank-rice-fields", kind: "crop", speciesId: "rice", stock: 65, capacity: 100, regenerationPerMonth: 8 },
-    { id: "willowbank-deer-range", kind: "animal", speciesId: "mountain-deer", stock: 18, capacity: 30, regenerationPerMonth: 1 },
-    { id: "willowbank-river-fish", kind: "fish", speciesId: "river-carp", stock: 24, capacity: 40, regenerationPerMonth: 3 },
+    { id: "willowbank-deer-range", kind: "animal", speciesId: "mountain-deer", stock: 18, capacity: 30, regenerationPerMonth: 0, faunaPopulation: { stock: 18, capacity: 30, growthRemainderBasisPoints: 0, lastGrowthMonth: 0 }, faunaEnvironment: { habitat: "mountain", season: "spring", foodAvailability: 78, waterQuality: 82, disturbance: 18 } },
+    { id: "willowbank-river-fish", kind: "fish", speciesId: "river-carp", stock: 24, capacity: 40, regenerationPerMonth: 0, faunaPopulation: { stock: 24, capacity: 40, growthRemainderBasisPoints: 0, lastGrowthMonth: 0 }, faunaEnvironment: { habitat: "river", season: "spring", foodAvailability: 70, waterQuality: 88, disturbance: 12 } },
   ],
   authorities: [
     { id: "village-head", title: "Village Head", domain: "civil", jurisdiction: "Willowbank", responsibilities: ["local records", "dispute mediation", "public works"] },
