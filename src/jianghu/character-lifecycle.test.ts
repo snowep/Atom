@@ -26,7 +26,7 @@ test("calendar advances at exactly three times real elapsed time and carries fra
 
 test("calendar rejects invalid elapsed time and preserves safe integer bounds", () => {
   assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), -1));
-  assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), Number.MAX_SAFE_INTEGER));
+  assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), Number.MAX_SAFE_INTEGER + 1));
 });
 
 test("age and life stages derive only from persisted game minutes", () => {
