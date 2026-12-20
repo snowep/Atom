@@ -291,6 +291,24 @@ export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, strin
   }
 };
 
+const npcKnowledgeFlags: Partial<Record<NpcId, string[]>> = {
+  herbalist: ["lin-rescued", "treated-lin"],
+  grandmother: ["lin-rescued", "treated-lin", "heard-woodcutter"],
+  lin: ["lin-rescued", "found-pouch"],
+  gatekeeper: ["azure-recognized", "azure-noticed"],
+  "outer-disciple": ["challenged-disciple", "azure-noticed"],
+  instructor: ["azure-recognized", "azure-noticed", "challenged-disciple"],
+  "market-trader": ["river-trade-secured", "river-ledger-burned"],
+  "caravan-scout": ["river-crossing-restored", "river-compact", "river-bandits-defeated"],
+  "mine-foreman": ["mine-stabilized", "mine-exploited", "mine-sealed"],
+  "grove-hermit": ["hermit-taught-breath", "grove-pact"],
+  "shen-yue": ["visited-white-crane-ruins-at-night"],
+  "mu-qing": ["visited-nameless-ridge-at-dawn"],
+  "qiao-forgemaster": ["sword-manual-clue"],
+  "abbess-lian": ["decoded-moon-shrine-inscription", "studied-inscription"],
+  "black-veil-envoy": ["heavenly-demon-recognition-40"]
+};
+
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function validateNpcNarrativeRegistry(): string[] {
@@ -316,7 +334,7 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   const affinity = save.relations[npcId] ?? save.npcStates[npcId]?.affinity ?? 0;
   const trust = save.npcStates[npcId]?.trust ?? 0;
   const hostile = affinity <= -20 || trust <= -30 || context.intent === "intimidate" || context.topic === "threat";
-  const knownFact = context.fact ? save.flags.includes(context.fact) : false;
+  const knownFact = context.fact ? save.flags.includes(context.fact) && (npcKnowledgeFlags[npcId] ?? []).includes(context.fact) : false;
   const secretKnown = context.topic === "history" && knownFact;
   const tone: DialogueResult["tone"] = hostile ? "hostile" : affinity >= 20 && trust >= 10 ? "warm" : affinity < 0 ? "guarded" : "neutral";
   if (hostile) {
