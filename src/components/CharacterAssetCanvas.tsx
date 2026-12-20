@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Box } from "@mui/material";
 import type { CharacterParts } from "@/jianghu/character-assets";
 
-export type CharacterSpriteView = "front" | "back" | "atlas";
+export type CharacterSpriteView = "front" | "heads" | "atlas";
 
 type Props = {
   parts: CharacterParts;
@@ -17,7 +17,7 @@ type Props = {
 const SPRITE_ATLAS_SRC = "/assets/characters/jianghu-sprite-atlas.svg";
 const VIEWPORTS: Record<CharacterSpriteView, { viewBox: string; width: number; height: number }> = {
   front: { viewBox: "0 250 460 900", width: 920, height: 1800 },
-  back: { viewBox: "850 690 400 450", width: 800, height: 900 },
+  heads: { viewBox: "0 0 1200 270", width: 2400, height: 540 },
   atlas: { viewBox: "0 0 2048 1152", width: 2048, height: 1152 },
 };
 
@@ -65,7 +65,7 @@ export default function CharacterAssetCanvas(props: Props) {
     };
   }, [onCanvasReady, viewport.height, viewport.width, viewport.viewBox]);
 
-  const height = view === "atlas" ? size * 0.5625 : view === "back" ? size * 1.125 : size * 1.9;
+  const height = view === "atlas" ? size * 0.5625 : view === "heads" ? size * 0.225 : size * 1.9;
 
   return (
     <Box

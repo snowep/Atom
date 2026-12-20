@@ -72,7 +72,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
             <Stack direction="row" spacing={0.75} justifyContent="center" sx={{ mt: 1.5, flexWrap: "wrap" }}>
               {([
                 ["front", "Front"],
-                ["back", "Back"],
+                ["heads", "Head studies"],
                 ["atlas", "Full atlas"],
               ] as const).map(([view, label]) => (
                 <Button

@@ -13,10 +13,10 @@
 Coordinates are in the source SVG viewBox:
 
 - Front full-body: `0 250 460 900`
-- Rear full-body: `850 690 400 450`
+- Head and expression studies: `0 0 1200 270`
 - Entire atlas: `0 0 2048 1152`
 
-The Character Studio exposes front, rear, and full-atlas views. PNG export rasterizes the selected SVG viewport at a high resolution; the source remains vector.
+The Character Studio exposes front full-body, head-study, and full-atlas views. PNG export rasterizes the selected SVG viewport at a high resolution; the source remains vector.
 
 ## Art direction for future assets
 
