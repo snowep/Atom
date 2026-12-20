@@ -37,7 +37,7 @@ Status: simulation foundations implemented; broader game integration remains.
 - [x] World clock, scheduled NPCs, faction standing and territorial pressure.
 - [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
 - [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
-- [x] Persist ordered world-event history in local SQLite (PR #79); projection snapshots and replay recovery remain open.
+- [x] Persist ordered world-event history in local SQLite (PR #79) and rebuild deterministic global/regional projections from the event log (PR #100); write-through integration and recovery acceptance remain open.
 - [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
 - [ ] Add deterministic event replay, audit history and save recovery coverage.
 
@@ -58,23 +58,23 @@ Status: core presentation foundation merged; actual bespoke raster artwork is a 
 
 ### M5 — Character identity and progression foundation
 Priority: current workstream.
-- [x] Persist selected primary martial class and secondary professions plus profession progression values (PR #60); full per-path mastery XP/ranks remain open.
-- [ ] Separate class rarity from cultivation realm, class mastery and profession mastery.
-- [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Ownership/succession UI remains deferred.
+- [x] Persist selected primary martial class and secondary professions plus basic profession progress values (PR #60). Add configurable class/profession mastery calculation (PR #93); per-path mastery save persistence and UI integration remain open.
+- [x] Separate class rarity from cultivation realm, class mastery and profession mastery (PR #84 and #93).
+- [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Permanent death releases held path capacity globally (PR #101). Ownership/succession UI remains deferred.
 - [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
 - [ ] Complete character creation, progression UI, migration and deterministic test coverage.
 - [ ] Implement sect membership/ranks and faction rank ladders as independent affiliations.
 
 ### M6 — Character lifecycle, calendar and mortality
 Priority: after progression profile persistence is stable.
-- [ ] Define canonical in-game calendar and player birth date / age.
-- [ ] Time conversion: three in-game time units elapse for every equivalent real-world time unit. All calculations use integer game ticks, not floating-point elapsed time.
-- [ ] Deterministic aging, life stages, natural lifespan ranges, sickness and recovery rules.
-- [ ] Natural death from old age or sickness; death is an explicit character lifecycle state, never an implicit deletion.
-- [ ] Combat death: dying state and configurable death-saving checks; repeated failed saves cause permanent death.
+- [x] Define deterministic calendar conversion at 3x real elapsed time, age calculation and life stages (PR #86).
+- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); live/offline clock integration remains open.
+- [x] Add domain rules for life stages, sickness/treatment, natural death, combat death saves and stabilization (PR #86 and #95); save/UI integration remains open.
+- [x] Resolve old-age and fatal-sickness natural death as explicit lifecycle states (PR #86); persistence/Chronicle integration remains open.
+- [x] Combat death-saving state machine: three failures cause permanent death; three successes stabilize the character until revived (PR #86 and #95).
 - [ ] Permanent death closes the character's active journey, records a Chronicle / memorial event, and starts a new character at the beginning.
-- [ ] Natural death of a legendary-class holder immediately emits a succession-quest availability event.
-- [ ] Eligible successor can earn a non-unique interim identity reward, “Descendant of [Legendary Class]”. The full title / ownership system is deferred.
+- [x] Natural death of a legendary-class holder immediately emits a successor-quest availability event (PR #86 and #96).
+- [x] Successor quest completion returns the “Descendant of [Legendary Class]” reward key. Full unique title ownership/UI remains deferred (PR #96).
 - [ ] Define offline-time policy, pause behavior and anti-time-manipulation safeguards before aging is connected to real elapsed time.
 - [ ] Ensure character age, disease, death, quest availability and world events persist and migrate safely.
 
@@ -138,14 +138,17 @@ Merged foundations:
 - PR #61 — semantic app version and player-facing changelog; current baseline v0.1.1.
 - PR #60 — persisted player class, profession, sect, faction and cultivation selections.
 - PR #79 — durable ordered world-event log in local SQLite with replay cursors and idempotent retries.
-- PR #84 — global rarity capacity enforcement for class/profession holders, including legendary uniqueness and release events.
-- PR #62 — canonical roadmap; PR #85 — implementation status and PR references.
+- PR #84 — global rarity capacity enforcement for class/profession holders, including legendary uniqueness.
+- PR #86 and #95 — calendar, aging, natural/combat mortality and stabilized state domain foundations.
+- PR #93 — configurable class/profession mastery progression.
+- PR #96 — immediate natural-death successor quest projection and Descendant reward.
+- PR #62 — canonical roadmap; PR #85 and #90 — roadmap progress updates.
 
 Open focused implementation PRs (status must be checked against their latest head and CI before merge):
-- PR #86 — accelerated calendar, age/life stages, sickness, natural death and combat death saves.
-- PR #88 — configurable class and profession mastery ranks, independent of rarity and cultivation realm.
-- PR #89 — immediate successor quest projection and Descendant of [Legendary Class] reward after natural death; stacked on PR #86.
-- PR #79 is merged; connecting the reducer to the log, persisting projections and full-state replay remain follow-up work.
-- PR #87 and earlier stacked drafts were closed as superseded or redundant after clean mainline PRs were opened.
+- PR #100 — deterministic reconstruction of world projections from the persistent event log (merged).
+- PR #101 — release all held class/profession capacity through global events on natural or combat permanent death (merged).
+- PR #104 — deterministic quest graph validation for dead ends, dangling branches and missing NPC fallback.
+- PR #79 and #100 are merged; write-through integration, event replay recovery acceptance and quest/NPC runtime integration remain follow-up work.
+- Earlier stacked drafts were closed as superseded or redundant after clean mainline PRs were opened.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
