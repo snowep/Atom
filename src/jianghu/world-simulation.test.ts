@@ -144,3 +144,27 @@ test("invalid harvest quantities and insufficient market stock are rejected", ()
   assert.throws(() => applyWorldEvent(state, event({ type: "market.traded", data: { marketId: "town", itemId: "ore", direction: "purchase", quantity: 2 } })), /Insufficient market stock/);
   assert.throws(() => applyWorldEvent(state, event({ type: "resource.harvested", data: { nodeId: "missing", quantity: 0 } })), /Unknown resource node/);
 });
+
+test("regional harvesting inherits the global resource definition but depletes only that region", () => {
+  const seeded = createWorldState({
+    resources: {
+      moon-herb-slope: {
+        speciesId: "moon-herb",
+        stock: 5,
+        capacity: 5,
+        regrowthIntervalTicks: 100,
+        lastRegrowthTick: 0,
+      },
+    },
+  });
+  const northernHarvest = event({
+    id: "north-harvest",
+    scope: "regional",
+    scopeId: "north",
+    type: "resource.harvested",
+    data: { nodeId: "moon-herb-slope", quantity: 3 },
+  });
+  const state = applyWorldEvent(seeded, northernHarvest);
+  assert.equal(readWorldProjection(state, { playerId: "a", regionId: "north" }).resources["moon-herb-slope"]?.stock, 2);
+  assert.equal(readWorldProjection(state, { playerId: "b", regionId: "south" }).resources["moon-herb-slope"]?.stock, 5);
+});
