@@ -12,11 +12,12 @@ import {
   SECRET_QUEST_CHAINS,
   SECTS,
   WORLD_BACKGROUND_ART,
+  type UnlockRequirement,
 } from "@/jianghu/player-content";
 
 type TabId = "classes" | "sects" | "realms" | "npcs" | "herbs" | "secrets" | "art";
 
-function requirementText(requirements: readonly { kind: string; [key: string]: unknown }[]) {
+function requirementText(requirements: readonly UnlockRequirement[]) {
   if (!requirements.length) return "Available at character creation";
   return requirements.map((requirement) => {
     switch (requirement.kind) {
