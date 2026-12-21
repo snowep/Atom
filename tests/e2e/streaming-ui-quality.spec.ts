@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { beginJourney } from "./helpers";
-import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
+import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -73,10 +73,8 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
     equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
     skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
   };
-  await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), {
-    key: SAVE_KEY,
-    raw: JSON.stringify(save),
-  });
+  const seeded = await page.request.put("/api/save", { data: save });
+  if (!seeded.ok()) throw new Error("Failed to seed the local database for the market browser test.");
   await page.goto("/");
 
   const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
