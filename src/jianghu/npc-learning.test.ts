@@ -50,3 +50,41 @@ test("invalid experience data is rejected", () => {
   assert.throws(() => applyNpcExperience(createNpcLearningState(), { id: "", day: 1, kind: "event", outcome: "neutral", intensity: 1, tags: [] }), /stable ID/);
   assert.throws(() => applyNpcExperience(createNpcLearningState(), { id: "bad", day: -1, kind: "event", outcome: "neutral", intensity: 1, tags: [] }), /day/);
 });
+
+import { fresh, restore, shareNpcKnowledge, teachNpcKnowledge } from "./engine";
+
+test("player teaching and NPC-to-NPC knowledge sharing persist with source provenance", () => {
+  const taught = teachNpcKnowledge(fresh(), "herbalist", {
+    id: "moon-herb-location",
+    label: "Moon herb grows beside shaded water",
+    domain: "herbalism",
+    confidence: 95,
+    source: "player",
+    sourceId: "player",
+  });
+  assert.equal(taught.ok, true);
+  const restored = restore(JSON.stringify(taught.save));
+  assert.ok(restored);
+  assert.equal(restored.npcStates.herbalist.learning.knowledge[0]?.id, "moon-herb-location");
+
+  const shared = shareNpcKnowledge(restored, "herbalist", "grandmother", "moon-herb-location");
+  assert.equal(shared.ok, true);
+  const learned = shared.save.npcStates.grandmother.learning.knowledge[0];
+  assert.equal(learned?.source, "npc");
+  assert.equal(learned?.sourceId, "herbalist");
+  assert.equal(learned?.confidence, 66);
+});
+
+test("NPC knowledge sharing requires both NPCs to be co-located", () => {
+  const taught = teachNpcKnowledge(fresh(), "herbalist", {
+    id: "herb-safety",
+    label: "Wear gloves when handling thornroot",
+    domain: "herbalism",
+    confidence: 80,
+    source: "player",
+  });
+  const save = { ...taught.save, hour: 14, place: "village" as const };
+  const result = shareNpcKnowledge(save, "herbalist", "gatekeeper", "herb-safety");
+  assert.equal(result.ok, false);
+  assert.match(result.message, /same location/);
+});
