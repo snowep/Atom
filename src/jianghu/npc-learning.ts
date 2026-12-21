@@ -140,6 +140,7 @@ export function transmitNpcKnowledge(
   sender: NpcLearningState,
   knowledgeId: string,
   receiverNpcId: string,
+  senderNpcId: string,
   day: number,
 ): NpcLearningState {
   const lesson = sender.knowledge.find((item) => item.id === knowledgeId);
@@ -157,7 +158,7 @@ export function transmitNpcKnowledge(
       domain: lesson.domain,
       confidence: Math.max(25, Math.floor(lesson.confidence * 0.7)),
       source: "npc",
-      sourceId: knowledgeId,
+      sourceId: senderNpcId,
     },
   });
 }
