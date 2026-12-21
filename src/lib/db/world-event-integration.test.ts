@@ -4,11 +4,24 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { action, fresh } from "../../jianghu/engine";
-import { clearLocalSave, loadWorldEventsAfter, persistLocalSave } from "./repository";
+import { readWorldProjection, type WorldEvent } from "../../jianghu/world-simulation";
+import {
+  appendWorldEvents,
+  clearLocalSave,
+  getLastWorldEventSequence,
+  loadLocalSaveRecord,
+  loadWorldEventsAfter,
+  persistLocalSave,
+} from "./repository";
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
 
-test("foraging and territory changes persist as ordered world events", () => {
+function closeDatabase(sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined): void {
+  sqlite?.close();
+  Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+}
+
+test("foraging, territory changes and regional world state survive restart and replay", () => {
   const directory = mkdtempSync(join(tmpdir(), "jianghu-world-events-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
   let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
@@ -26,19 +39,81 @@ test("foraging and territory changes persist as ordered world events", () => {
     assert.equal(gathered.inventory.herb, gatherBase.inventory.herb + 1);
     persistLocalSave(gathered);
     persistLocalSave(gathered);
+    const gatheredAgain = action(gathered, { type: "gather", item: "herb" }).save;
+    const gatheredThenConsumed = {
+      ...gatheredAgain,
+      inventory: { ...gatheredAgain.inventory, herb: gathered.inventory.herb },
+    };
+    persistLocalSave(gatheredThenConsumed);
+    persistLocalSave(gatheredThenConsumed);
 
     const harvestEvents = loadWorldEventsAfter(0);
     const harvest = harvestEvents.find((event) => event.type === "resource.harvested");
     assert.ok(harvest);
-    if (harvest?.type === "resource.harvested") {
-      assert.equal(harvest.data.nodeId, "forest:herb");
-      assert.equal(harvest.data.quantity, 1);
-    }
-    assert.equal(harvestEvents.filter((event) => event.type === "resource.harvested").length, 1);
+    if (!harvest || harvest.type !== "resource.harvested") throw new Error("Expected a persisted resource harvest event.");
+    assert.equal(harvest.data.nodeId, "forest:herb");
+    assert.equal(harvest.data.quantity, 1);
+    const allHarvests = harvestEvents.filter((event) => event.type === "resource.harvested");
+    assert.equal(allHarvests.length, 2);
+    const lastHarvest = allHarvests[allHarvests.length - 1]!;
+
+    const persistedSave = loadLocalSaveRecord();
+    assert.equal(persistedSave?.save.inventory.herb, gatheredThenConsumed.inventory.herb);
+
+    closeDatabase(sqlite);
+    sqlite = getLocalDatabase().sqlite;
+    const restartedSave = loadLocalSaveRecord();
+    assert.equal(restartedSave?.save.inventory.herb, gatheredThenConsumed.inventory.herb);
+    assert.equal(restartedSave?.save.name, gathered.name);
 
     const resourceProjection = rebuildPersistedWorldState();
-    const resource = resourceProjection.state.partitions["regional:Eastern Wilds"]?.resources["forest:herb"];
-    assert.equal(resource?.stock, 99);
+    const regionalAudience = readWorldProjection(resourceProjection.state, {
+      playerId: "visitor",
+      regionId: "Eastern Wilds",
+    });
+    const otherRegionAudience = readWorldProjection(resourceProjection.state, {
+      playerId: "visitor",
+      regionId: "Far West",
+    });
+    const ownerAudience = readWorldProjection(resourceProjection.state, {
+      playerId: "local-player",
+      regionId: "Eastern Wilds",
+    });
+    const otherPlayerAudience = readWorldProjection(resourceProjection.state, {
+      playerId: "visitor",
+      regionId: "Eastern Wilds",
+    });
+
+    assert.equal(regionalAudience.resources["forest:herb"]?.stock, 98);
+    assert.equal(otherRegionAudience.resources["forest:herb"]?.stock, 100);
+    assert.ok(ownerAudience.discoveries.village);
+    assert.ok(ownerAudience.discoveries.forest);
+    assert.equal(otherPlayerAudience.discoveries.village, undefined);
+    assert.equal(resourceProjection.replayedEventCount, harvestEvents.length);
+
+    const regrowthEvent: WorldEvent = {
+      id: "test-regrowth-harvest",
+      sequence: getLastWorldEventSequence() + 1,
+      scope: "regional",
+      scopeId: "Eastern Wilds",
+      actorId: "second-player",
+      tick: lastHarvest.tick + 240,
+      type: "resource.harvested",
+      data: { nodeId: "forest:herb", quantity: 1 },
+    };
+    appendWorldEvents([regrowthEvent]);
+    appendWorldEvents([regrowthEvent]);
+    const replayedOnce = rebuildPersistedWorldState();
+    const replayedTwice = rebuildPersistedWorldState();
+    assert.equal(
+      readWorldProjection(replayedOnce.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
+      98,
+    );
+    assert.equal(
+      readWorldProjection(replayedTwice.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
+      98,
+    );
+    assert.equal(loadWorldEventsAfter(0).filter((event) => event.id === regrowthEvent.id).length, 1);
 
     const territoryFresh = fresh("Territory Event Tester");
     const territoryBase = {
@@ -69,9 +144,24 @@ test("foraging and territory changes persist as ordered world events", () => {
     assert.equal(projection.state.partitions["regional:Eastern Wilds"]?.territories.forest.controllerFactionId, "bamboo-bandits");
     assert.equal(projection.replayedEventCount, events.length);
 
+    const invalidRecord = {
+      id: "invalid-foraging-record",
+      title: "Foraging",
+      place: "missing" as typeof shifted.place,
+      text: "Gathered 1 herb.",
+      day: shifted.day,
+      hour: shifted.hour,
+      minute: shifted.minute,
+    };
+    const invalidSave = { ...shifted, worldEvents: [...shifted.worldEvents, invalidRecord] };
+    const sequenceBeforeRejectedWrite = getLastWorldEventSequence();
+    assert.throws(() => persistLocalSave(invalidSave), /unknown place: missing/);
+    assert.equal(loadLocalSaveRecord()?.save.name, shifted.name);
+    assert.equal(getLastWorldEventSequence(), sequenceBeforeRejectedWrite);
+
     clearLocalSave();
   } finally {
-    sqlite?.close();
+    closeDatabase(sqlite);
     delete process.env.JIANGHU_DB_PATH;
     rmSync(directory, { recursive: true, force: true });
   }

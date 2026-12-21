@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { asc, desc, eq, gt, inArray } from "drizzle-orm";
-import { places, restore, type Item, type Save } from "@/jianghu/engine";
+import { places, restore, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
 import { characterSaves, characters, chronicleEntries, worldEventLog } from "./schema";
 import type { WorldEvent } from "@/jianghu/world-simulation";
@@ -10,6 +10,22 @@ const MAX_SAVE_SNAPSHOTS = 20;
 
 function checksum(payload: string): string {
   return createHash("sha256").update(payload).digest("hex");
+}
+
+function sameWorldEventIdentity(existingPayload: string, candidate: WorldEvent): boolean {
+  let existing: WorldEvent;
+  try {
+    existing = JSON.parse(existingPayload) as WorldEvent;
+  } catch {
+    return false;
+  }
+  return existing.id === candidate.id
+    && existing.scope === candidate.scope
+    && existing.scopeId === candidate.scopeId
+    && existing.actorId === candidate.actorId
+    && (candidate.type === "location.discovered" || existing.tick === candidate.tick)
+    && existing.type === candidate.type
+    && JSON.stringify(existing.data) === JSON.stringify(candidate.data);
 }
 
 export type SaveSnapshotRejectionReason = "checksum-mismatch" | "invalid-payload" | "unsupported-version";
@@ -204,26 +220,20 @@ export function persistLocalSave(save: Save): void {
     if (previousSave) {
       const previousRecordIds = new Set(previousSave.worldEvents.map((event) => event.id));
       const newRecords = save.worldEvents.filter((event) => !previousRecordIds.has(event.id));
-      const remainingInventoryDelta = new Map<Item, number>();
-      for (const item of Object.keys(save.inventory) as Item[]) {
-        remainingInventoryDelta.set(
-          item,
-          Math.max(0, (save.inventory[item] ?? 0) - (previousSave.inventory[item] ?? 0)),
-        );
-      }
 
       for (const record of newRecords) {
+        const place = places[record.place];
+        if (!place) throw new Error(`World event ${record.id} references an unknown place: ${record.place}.`);
         if (record.title === "Foraging") {
-          const item = places[record.place].resources.find((resource) =>
+          const item = place.resources.find((resource) =>
             record.text.startsWith(`Gathered 1 ${resource}.`),
           );
-          if (item && (remainingInventoryDelta.get(item) ?? 0) > 0) {
-            remainingInventoryDelta.set(item, (remainingInventoryDelta.get(item) ?? 0) - 1);
+          if (item) {
             pendingEvents.push({
               id: `local-resource-harvest:${record.id}`,
               sequence: 0,
               scope: "regional",
-              scopeId: places[record.place].region,
+              scopeId: place.region,
               actorId: LOCAL_CHARACTER_ID,
               tick: Math.max(0, (record.day - 1) * 1440 + record.hour * 60 + record.minute),
               type: "resource.harvested",
@@ -239,7 +249,7 @@ export function persistLocalSave(save: Save): void {
               id: `local-territory-capture:${record.id}`,
               sequence: 0,
               scope: "regional",
-              scopeId: places[record.place].region,
+              scopeId: place.region,
               actorId: "world-simulation",
               tick: Math.max(0, (record.day - 1) * 1440 + record.hour * 60 + record.minute),
               type: "territory.captured",
@@ -260,12 +270,17 @@ export function persistLocalSave(save: Save): void {
 
     for (const pendingEvent of pendingEvents) {
       const [existing] = transaction
-        .select({ id: worldEventLog.id })
+        .select({ id: worldEventLog.id, payload: worldEventLog.payload })
         .from(worldEventLog)
         .where(eq(worldEventLog.id, pendingEvent.id))
         .limit(1)
         .all();
-      if (existing) continue;
+      if (existing) {
+        if (!sameWorldEventIdentity(existing.payload, pendingEvent)) {
+          throw new Error(`World event ID ${pendingEvent.id} was replayed with different event data.`);
+        }
+        continue;
+      }
 
       const event: WorldEvent = { ...pendingEvent, sequence: ++lastWorldSequence };
       transaction.insert(worldEventLog).values({
