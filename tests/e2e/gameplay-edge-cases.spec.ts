@@ -14,12 +14,15 @@ async function openWithSave(page: import("@playwright/test").Page, save: ReturnT
 
 test("quest acceptance, objective progress, and reward claiming work end to end", async ({ page }) => {
   await openWithSave(page, fresh("Quest Edge Tester"));
-  await page.getByRole("button", { name: "Accept quest" }).nth(2).click();
+  const disciplineQuest = page.getByText("Discipline of the Body", { exact: true }).locator("xpath=../..");
+  await disciplineQuest.getByRole("button", { name: "Accept quest" }).click();
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.quests?.["disciple-training"]?.accepted).toBe(true);
   await page.getByRole("button", { name: "Other activities" }).click();
-  for (let turn = 0; turn < 3; turn++) {
+  for (let turn = 1; turn <= 3; turn++) {
     await page.getByRole("button", { name: "Train martial basics" }).click();
+    await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.quests?.["disciple-training"]?.progress).toBe(turn);
   }
-  const claim = page.getByRole("button", { name: "Claim reward" }).first();
+  const claim = disciplineQuest.getByRole("button", { name: "Claim reward" });
   await expect(claim).toBeEnabled();
   await claim.click();
   await expect(page.getByText(/Quest completed: Discipline of the Body/)).toBeVisible();
@@ -55,11 +58,11 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
   };
   await openWithSave(page, save);
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBe(1);
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.healingPill).toBe(1);
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBe(1);
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.herb, SAVE_KEY)).toBe(0);
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.spiritGrass, SAVE_KEY)).toBe(0);
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.qiPill).toBe(1);
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(0);
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.spiritGrass).toBe(0);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText("Healing Pill", { exact: true })).toBeVisible();
   await expect(page.getByText("Qi Pill", { exact: true })).toBeVisible();
