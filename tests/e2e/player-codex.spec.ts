@@ -20,7 +20,7 @@ test("Jianghu Codex exposes classes, cultivation, NPCs, herbs and secret chains"
   await expect(page.getByText("Heavenly Transcendent", { exact: false }).first()).toBeVisible();
 
   await page.getByRole("tab", { name: "NPCs" }).click();
-  await expect(page.getByText("Shen Yue", { exact: true })).toBeVisible();
+  await expect(page.getByText("Shen Wenyue", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Herbs" }).click();
   await expect(page.getByText("Nine-Leaf Soul Lotus", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Secret quests" }).click();

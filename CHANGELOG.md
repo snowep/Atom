@@ -1,5 +1,14 @@
 # Jianghu Player Changelog
 
+## [0.1.10] - 2026-12-22
+
+### NPC identity and learning
+- **Distinct NPC names and origins:** Willowbank, Azure Mountain, merchant, river-road, Qiao, Mo, Shen, Mu, Lian and Yan family lineages now have authored names and family backgrounds. Existing NPC IDs and relationships remain unchanged.
+- **NPC learning foundation:** NPCs retain experience and knowledge from their lives and interactions. Their traits and knowledge can develop through deterministic world events and shared lessons without AI-generated decisions.
+
+### Saves and compatibility
+- **Existing saves remain compatible:** NPC identity changes affect authored display text only. NPC IDs, schedules, quest flags, relationships and persisted learning state remain stable.
+
 ## [0.1.9] - 2026-12-22
 
 ### Gameplay and content
