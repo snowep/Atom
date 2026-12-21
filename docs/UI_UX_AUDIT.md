@@ -1,26 +1,26 @@
 # UI/UX audit — v0.1.5 baseline
 
-Audit target: `main` at `2a875e46de5cfc9e655f8ae7e220bc88833ee53e`.
+Audit target: `main` at `7258371817bf2ae65f8ff26997708e5e8037ef08`.
 
 ## Existing strengths
 
 - Next.js App Router, React 19, TypeScript and MUI v9 are already established.
-- The game has a persistent desktop Drawer and a temporary mobile Drawer.
+- The game has a persistent desktop Drawer and a temporary mobile Drawer; the shell and character sheet were simplified in the v0.1.5 UI pass.
 - Core destinations exist for world, map, stories, quests, Chronicle, character and Codex.
 - Existing E2E tests cover map travel, character studio persistence and a mobile navigation path.
 - The interface already has keyboard focus styling and reduced-motion handling.
 
 ## Findings to address
 
-1. **Utility actions compete with the game.** Account, cloud save, campaign and version controls share the main header. Their visual weight should be consolidated into a compact utility area.
+1. **Utility actions are consolidated but still need refinement.** Account, cloud save, campaign and version controls now live in the compact Tools & account area rather than competing with world actions in the main header. Continue auditing discoverability and mobile reachability.
 2. **Theme ownership is split.** Theme tokens live in the MUI provider and are repeated in global CSS. Move toward one token source and semantic component overrides.
 3. **Visual hierarchy varies by view.** World exploration, character, quest and combat surfaces need consistent page headers, section rhythm, primary actions and secondary details.
 4. **Image availability can affect composition.** Every screen needs a complete no-image state; missing art must not create empty space or broken-image affordances.
-5. **Accessibility coverage is incomplete.** Expand tests for keyboard navigation, focus visibility, accessible names, zoom, contrast, reduced motion and viewport overflow.
+5. **Accessibility coverage is improving.** The v0.1.5 axe baseline scans character creation, world dashboard and character sheet for WCAG 2.2 AA-related violations. Manual keyboard, focus, zoom, contrast, reduced-motion and viewport-overflow checks remain required.
 6. **The map is a functional schematic, not an asset-dependent scene.** Keep its route logic and add stronger labels, legend clarity and responsive control sizing.
 7. **Some views use dense, repeated bordered panels.** Reduce redundant containers and surface treatments while retaining clear grouping.
 
-## Execution order
+## Completed v0.1.5 work\n\n- PR #150 simplified the character sheet and moved secondary character detail out of the main dashboard.\n- PR #159 prevents database outages from being treated as missing saves.\n- PR #169 adds automated axe scans and semantic progress/navigation fixes (pending merge at this audit revision).\n\n## Execution order
 
 - v0.1.5: theme tokens, typography, surfaces, focus and motion foundation; establish no-asset acceptance tests.
 - v0.1.6: simplify global navigation and declutter header utilities; standardize page layouts.
