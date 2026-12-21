@@ -23,6 +23,7 @@
 This file records changes visible to players. Every published app version must have an entry.
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
+Group related fixes and implementation work into a small number of meaningful player outcomes. Do not create a changelog bullet for every commit, pull request, refactor, or test.
 
 ## [0.1.4] - 2026-12-21
 
