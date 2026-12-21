@@ -63,6 +63,7 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.spiritGrass).toBe(1);
   await page.reload();
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
+  expect((await page.getByRole("alert").allInnerTexts()).join(" | ")).toContain("Qi Pill crafted.");
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.qiPill).toBe(1);
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(0);
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.spiritGrass).toBe(0);
