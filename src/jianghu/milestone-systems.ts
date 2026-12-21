@@ -84,7 +84,7 @@ export type ConversationChoice = {
 };
 
 export type ConversationCheck = {
-  skill: "persuasion" | "insight" | "intimidation";
+  skill: "persuasion" | "insight" | "intimidation" | "deception";
   roll: number;
   total: number;
   difficulty: number;
@@ -148,13 +148,13 @@ export function resolveNpcConversationChoice(
       const result: DialogueResult = check.success
         ? { ok: true, text: `You read the concern behind ${npc.canonicalName}'s words: ${npc.motivation}`, tone: "warm", trustDelta: 1, reason: "A successful Insight check reveals the NPC's authored motivation." }
         : { ok: false, text: `${npc.canonicalName} notices your scrutiny and gives nothing away.`, tone: "guarded", trustDelta: 0, reason: "The Insight check did not reach its difficulty class." };
-      return { save: applyDialogueResult(check.save, npcId, result, "history"), result, check: checkSummary };
+      return { save: applyConversationConsequences(check.save, npcId, result, "history"), result, check: checkSummary };
     }
 
     if (choiceId === "persuade") {
       if (check.success) {
         const result = resolveNpcDialogue(check.save, npcId, { topic: "quest", intent: "persuade" });
-        return { save: applyDialogueResult(check.save, npcId, result, "quest"), result, check: checkSummary };
+        return { save: applyConversationConsequences(check.save, npcId, result, "quest"), result, check: checkSummary };
       }
       const result: DialogueResult = { ok: false, text: `${npc.canonicalName} considers your appeal, then declines. “You have not persuaded me.”`, tone: "guarded", trustDelta: -1, reason: "The Persuasion check failed." };
       return { save: applyDialogueResult(check.save, npcId, result, "quest"), result, check: checkSummary };
@@ -163,11 +163,23 @@ export function resolveNpcConversationChoice(
     const result: DialogueResult = check.success
       ? { ok: true, text: `${npc.canonicalName} falls silent under your pressure, but will remember the insult.`, tone: "hostile", trustDelta: -3, reason: "The Intimidation check succeeded, but damaged the relationship." }
       : { ok: false, text: `${npc.canonicalName} refuses to be cowed. The exchange worsens the relationship.`, tone: "hostile", trustDelta: -2, reason: "The Intimidation check failed." };
-    return { save: applyDialogueResult(check.save, npcId, result, "threat"), result, check: checkSummary };
+    return { save: applyConversationConsequences(check.save, npcId, result, "threat"), result, check: checkSummary };
   }
 
   const result = resolveNpcDialogue(save, npcId, { topic: choice.topic, intent: "ask" });
-  return { save: applyDialogueResult(save, npcId, result, choice.topic), result };
+  return { save: applyConversationConsequences(save, npcId, result, choice.topic), result };
+}
+
+function applyConversationConsequences(save: Save, npcId: NpcId, result: DialogueResult, topic: DialogueTopic): Save {
+  const next = applyDialogueResult(save, npcId, result, topic);
+  if (result.ok && result.trustDelta > 0) {
+    const factionId = npcCatalog[npcId].faction;
+    next.factionStanding[factionId] = Math.min(100, (next.factionStanding[factionId] ?? 0) + 1);
+    if (factionId === save.factionId && Object.hasOwn(next.factionReputation, factionId)) {
+      next.factionReputation[factionId] = Math.min(1000, (next.factionReputation[factionId] ?? 0) + 1);
+    }
+  }
+  return next;
 }
 
 export type DynamicQuestId = `npc-trust:${string}` | `territory-stability:${string}`;
@@ -390,12 +402,12 @@ export function performCombatFeint(save: Save): { save: Save; ok: boolean; messa
   const next = structuredClone(check.save);
   next.progress[usedKey] = "1";
   if (check.success) next.flags = [...new Set([...next.flags, `combat-advantage-next-attack:${round}`])];
-  const checkSummary: ConversationCheck = { skill: "persuasion", roll: check.roll, total: check.total, difficulty: check.difficulty, success: check.success };
+  const checkSummary: ConversationCheck = { skill: "deception", roll: check.roll, total: check.total, difficulty: check.difficulty, success: check.success };
   const message = check.success
     ? `Feint succeeds: Deception ${check.roll} + modifier = ${check.total} vs DC ${check.difficulty}. Your next attack this round has advantage.`
     : `Feint fails: Deception ${check.roll} + modifier = ${check.total} vs DC ${check.difficulty}. Your bonus action is spent.`;
   next.journal = [...next.journal, { id: `combat-feint-${round}-${next.journal.length}`, day: next.day, title: "Combat feint", text: message }].slice(-200);
-  return { save: next, ok: true, message, check: { ...checkSummary, skill: "persuasion" } };
+  return { save: next, ok: true, message, check: checkSummary };
 }
 
 export function territoryFactionLabel(factionId: FactionId): string {
