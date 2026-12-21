@@ -156,7 +156,7 @@ export function transmitNpcKnowledge(
       id: lesson.id,
       label: lesson.label,
       domain: lesson.domain,
-      confidence: Math.max(25, Math.floor(lesson.confidence * 0.7)),
+      confidence: Math.max(25, Math.round(lesson.confidence * 0.7)),
       source: "npc",
       sourceId: senderNpcId,
     },
