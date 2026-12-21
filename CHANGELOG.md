@@ -1,5 +1,17 @@
 # Jianghu Player Changelog
 
+## [0.1.14] - 2026-12-22
+
+### Group encounters and individual initiative
+- Group encounters support two to four opponents, each with independent health, Armor Class, attack profile, position and initiative roll.
+- The initiative display lists every combatant in order. Enemies ahead of the player resolve their opening turns before the player acts; the remaining enemies resolve in initiative order after the player's action.
+- Select a living target from the encounter panel. Weapon attacks and martial techniques apply to that target; defeating one opponent does not end the encounter while others remain.
+- Each adjacent opponent has its own reaction. Moving away can provoke separate D20 opportunity attacks from multiple enemies.
+- Enemies close distance and attack during their own turns. Individual attack rolls, modifiers, AC targets and damage are recorded in the combat exchange.
+
+### Compatibility
+- No database migration or save reset. Existing single-enemy encounters keep their previous save shape and behavior; group-specific state is optional.
+
 ## [0.1.13] - 2026-12-22
 
 ### Tactical movement and opportunity attacks

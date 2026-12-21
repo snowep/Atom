@@ -87,7 +87,7 @@ Priority: after progression profile persistence is stable.
 - [ ] World-event audit trail with source event, actor, scope, tick, before/after state and replay validation.
 
 ### M8 — Gameplay depth and economy
-- [ ] Combat depth: technique interactions, enemy intent, positioning, injuries, recovery and balance.
+- [x] Combat depth foundation: D20 attacks, enemy intent, initiative, tactical movement, melee reach, opportunity reactions and two-to-four-opponent encounters with individual initiative and target selection (v0.1.8–v0.1.14). Technique interactions, positioning depth, injuries, recovery and balance remain open.
 - [ ] Cultivation breakthroughs, meridian risks, manuals, comprehension and training specializations.
 - [ ] Profession gameplay: medicine, blacksmithing, alchemy, herbalism, merchant trade, cooking, inscription, formations and other crafts.
 - [ ] Gathering, crafting, market scarcity, supply chains and regional economic consequences.

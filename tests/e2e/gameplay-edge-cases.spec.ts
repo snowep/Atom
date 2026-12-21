@@ -93,3 +93,17 @@ test("enemy initiative resolves and displays its opening D20 attack", async ({ p
   await expect(roll.getByText(/INITIATIVE ATTACK|CRITICAL OPENING STRIKE/)).toBeVisible();
   await expect(roll.getByText(/Difficulty/)).toBeVisible();
 });
+
+
+test("bandit patrol starts a multi-enemy encounter with individual targets and initiative", async ({ page }) => {
+  const base = fresh("Bandit Patrol Tester");
+  const save = { ...base, place: "forest" as const, strength: 100, constitution: 100, health: 1000, stamina: 100 };
+  await openWithSave(page, save);
+  await page.getByRole("button", { name: "Challenge bandit patrol" }).click();
+  await expect(page.getByRole("button", { name: /Target Bamboo Bandit enemy/ })).toHaveCount(2);
+  await expect(page.getByText(/First: .*Then: .*Bamboo Bandit/)).toBeVisible();
+  const targets = page.getByRole("button", { name: /Target Bamboo Bandit enemy/ });
+  await targets.nth(1).click();
+  await expect(targets.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(targets.nth(0)).toHaveAttribute("aria-pressed", "false");
+});

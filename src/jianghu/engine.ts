@@ -79,7 +79,8 @@ export function equipCosmetic(s:Save,id:string){const item=cosmeticCatalog[id];i
 export type Save={version:15;classId:PlayerClassId;professionIds:ProfessionId[];professionProgress:Record<string,number>;sectId:string|null;sectRank:string|null;factionId:string;factionReputation:Record<string,number>;cultivationRealmId:string;cultivationStage:number;knownHerbs:string[];appearance:AppearanceState;name:string;territories:Record<Place,TerritoryState>;npcStates:Record<NpcId,NpcState>;factionStanding:Record<FactionId,number>;hour:number;minute:number;worldEvents:WorldEventRecord[];eventKeys:string[];manuals:ManualId[];origin:OriginId;martialPath:MartialPathId;skills:SkillSet;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null;trainingSessions:number;techniques:string[];activeTechnique:string;quests:Record<QuestId,QuestProgress>;weapon:EquipmentId;armor:EquipmentId;ownedEquipment:EquipmentId[];equipmentDurability:Record<EquipmentId,number>};
 export type ConditionId="bleeding"|"poison"|"crippled"|"exposed";
 export type ConditionEffect={id:ConditionId;remaining:number;damage:number;attackPenalty:number;defensePenalty:number};
-export type CombatState={enemy:string;enemyHealth:number;enemyMaxHealth:number;enemyAttack:number;enemyDefense:number;guarding:boolean;round:number;playerEffects:ConditionEffect[];initiativeOrder?:("player"|"enemy")[];playerInitiative?:number;enemyInitiative?:number;deathSaves?:{successes:number;failures:number;status:"dying"|"stable"|"dead"|"conscious"};distanceFt?:number;movementRemaining?:number;enemyReactionAvailable?:boolean;}
+export type CombatEnemyState={id:string;name:string;health:number;maxHealth:number;attack:number;defense:number;initiative:number;initiativeRoll:number;initiativeModifier:number;distanceFt:number;reactionAvailable:boolean};
+export type CombatState={enemy:string;enemyHealth:number;enemyMaxHealth:number;enemyAttack:number;enemyDefense:number;guarding:boolean;round:number;playerEffects:ConditionEffect[];initiativeOrder?:string[];initiativeRolls?:{id:string;initiative:number;roll:number;modifier:number}[];playerInitiative?:number;enemyInitiative?:number;deathSaves?:{successes:number;failures:number;status:"dying"|"stable"|"dead"|"conscious"};distanceFt?:number;movementRemaining?:number;enemyReactionAvailable?:boolean;enemies?:CombatEnemyState[];targetId?:string;}
 export const KEY="jianghu-local-save-v1"; export const SAVE_KEY=KEY;
 export const places:Record<Place,{name:string;region:string;description:string;links:Place[];resources:Item[]}>={
 village:{name:"Willowbank Village",region:"Lower Jianghu",description:"A riverside settlement where merchants, travelers, and wandering martial artists cross paths.",links:["forest","market","sect"],resources:["wood"]},
@@ -202,7 +203,7 @@ n.origin=input.origin;n.martialPath=input.martialPath;n.classId=selectedClassId;
 n.journal=[{id:"arrival",day:1,title:"A New Journey",text:`You arrive in Willowbank Village as a ${origin.name.toLowerCase()} following the ${path.name} path.`}];
 return {save:n,message:`Character created: ${n.name}.`,ok:true};
 }
-export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14&&s.version!==15)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:15,classId:PLAYER_CLASSES.some(item=>item.id===s.classId)?s.classId:"sword-disciple",professionIds:Array.isArray(s.professionIds)?s.professionIds.filter((id):id is ProfessionId=>PROFESSIONS.some(item=>item.id===id)):["herbalist"],professionProgress:{...(s.professionProgress??{})},sectId:SECTS.some(item=>item.id===s.sectId)?s.sectId:null,sectRank:typeof s.sectRank==="string"?s.sectRank:null,factionId:FACTIONS.some(item=>item.id===s.factionId)?s.factionId:"independent",factionReputation:{...fresh(s.name).factionReputation,...s.factionReputation},cultivationRealmId:CULTIVATION_REALMS.some(item=>item.id===s.cultivationRealmId)?s.cultivationRealmId:"third-rate-warrior",cultivationStage:Number.isSafeInteger(s.cultivationStage)?Math.max(1,Math.min(9,s.cultivationStage)):1,knownHerbs:Array.isArray(s.knownHerbs)?s.knownHerbs.filter((id):id is string=>HERB_CODEX.some(item=>item.id===id)):[],appearance:restoreAppearance(s.appearance),territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,distanceFt:typeof s.combat.distanceFt==="number"?Math.max(0,s.combat.distanceFt):5,movementRemaining:typeof s.combat.movementRemaining==="number"?Math.max(0,Math.min(30,s.combat.movementRemaining)):30,enemyReactionAvailable:s.combat.enemyReactionAvailable??true,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
+export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14&&s.version!==15)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:15,classId:PLAYER_CLASSES.some(item=>item.id===s.classId)?s.classId:"sword-disciple",professionIds:Array.isArray(s.professionIds)?s.professionIds.filter((id):id is ProfessionId=>PROFESSIONS.some(item=>item.id===id)):["herbalist"],professionProgress:{...(s.professionProgress??{})},sectId:SECTS.some(item=>item.id===s.sectId)?s.sectId:null,sectRank:typeof s.sectRank==="string"?s.sectRank:null,factionId:FACTIONS.some(item=>item.id===s.factionId)?s.factionId:"independent",factionReputation:{...fresh(s.name).factionReputation,...s.factionReputation},cultivationRealmId:CULTIVATION_REALMS.some(item=>item.id===s.cultivationRealmId)?s.cultivationRealmId:"third-rate-warrior",cultivationStage:Number.isSafeInteger(s.cultivationStage)?Math.max(1,Math.min(9,s.cultivationStage)):1,knownHerbs:Array.isArray(s.knownHerbs)?s.knownHerbs.filter((id):id is string=>HERB_CODEX.some(item=>item.id===id)):[],appearance:restoreAppearance(s.appearance),territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,enemies:s.combat.enemies?.map(enemy=>({...enemy,distanceFt:Number.isFinite(enemy.distanceFt)?Math.max(0,enemy.distanceFt):5,reactionAvailable:enemy.reactionAvailable??true})),targetId:s.combat.targetId??s.combat.enemies?.[0]?.id,distanceFt:typeof s.combat.distanceFt==="number"?Math.max(0,s.combat.distanceFt):5,movementRemaining:typeof s.combat.movementRemaining==="number"?Math.max(0,Math.min(30,s.combat.movementRemaining)):30,enemyReactionAvailable:s.combat.enemyReactionAvailable??true,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
 function record(s:Save,title:string,text:string):Save{return {...s,journal:[...s.journal,{id:`${s.day}-${s.journal.length}-${s.seed}`,day:s.day,title,text}].slice(-200)};}
 export function worldPhase(hour:number):WorldPhase{return hour>=5&&hour<11?"morning":hour>=11&&hour<17?"afternoon":hour>=17&&hour<21?"evening":"night";}
 type NpcDefinition={name:string;role:string;faction:FactionId;home:Place;personality:string;schedule:Record<WorldPhase,Place|null>;afterFlag?:{flag:string;schedule:Record<WorldPhase,Place|null>}};
@@ -390,10 +391,231 @@ exposed:{name:"Exposed",damage:0,attackPenalty:0,defensePenalty:2,duration:2,des
 };
 export const enemyCatalog:Record<string,{health:number;attack:number;defense:number;condition:ConditionId;conditionEvery:number;conditionAbility:"strength"|"dexterity"|"constitution";conditionDc:number}>={"Bamboo Bandit":{health:36,attack:8,defense:10,condition:"exposed",conditionEvery:3,conditionAbility:"dexterity",conditionDc:12},"Outer Disciple":{health:42,attack:7,defense:12,condition:"crippled",conditionEvery:3,conditionAbility:"constitution",conditionDc:12},"Wild Boar":{health:28,attack:9,defense:9,condition:"bleeding",conditionEvery:3,conditionAbility:"strength",conditionDc:12},"Shrine Wraith":{health:50,attack:10,defense:13,condition:"poison",conditionEvery:3,conditionAbility:"constitution",conditionDc:14},"River Thug":{health:38,attack:9,defense:11,condition:"exposed",conditionEvery:3,conditionAbility:"dexterity",conditionDc:12},"Mountain Wolf":{health:44,attack:10,defense:12,condition:"bleeding",conditionEvery:3,conditionAbility:"strength",conditionDc:13},"Mine Raider":{health:48,attack:10,defense:12,condition:"crippled",conditionEvery:3,conditionAbility:"constitution",conditionDc:13},"Grove Warden":{health:52,attack:9,defense:14,condition:"poison",conditionEvery:3,conditionAbility:"constitution",conditionDc:14}};
 
+
+type EnemyAttackSummary={enemyId:string;enemyName:string;roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;damage:number;damageDice:number[];critical:boolean};
+type MultiEnemyConditionSave={enemyId:string;enemyName:string;roll:number;modifier:number;total:number;difficulty:number;success:boolean;ability:string};
+type MultiEnemyTurnResult={enemyId:string;enemyName:string;movement:number;attack?:EnemyAttackSummary;conditionSave?:MultiEnemyConditionSave};
+
+function syncCombatTarget(fight:CombatState,target?:CombatEnemyState){
+  if(!target)return;
+  fight.targetId=target.id;
+  fight.enemy=target.name;
+  fight.enemyHealth=target.health;
+  fight.enemyMaxHealth=target.maxHealth;
+  fight.enemyAttack=target.attack;
+  fight.enemyDefense=target.defense;
+  fight.distanceFt=target.distanceFt;
+  fight.enemyReactionAvailable=target.reactionAvailable;
+}
+
+function resolveMultiEnemyActor(n:Save,fight:CombatState,enemy:CombatEnemyState,guarding:boolean,dodging:boolean):MultiEnemyTurnResult{
+  const movement=enemy.health>0&&enemy.distanceFt>5?Math.min(30,enemy.distanceFt-5):0;
+  if(movement>0)enemy.distanceFt=Math.max(5,enemy.distanceFt-movement);
+  enemy.reactionAvailable=true;
+  if(enemy.health<=0||enemy.distanceFt>5)return {enemyId:enemy.id,enemyName:enemy.name,movement};
+  const techniqueGuard=n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?2:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?3:0;
+  const armor=effectiveEquipment(n,n.armor);
+  const conditionDefensePenalty=fight.playerEffects.reduce((sum,effect)=>sum+effect.defensePenalty,0);
+  const playerArmorClass=calculateCombatArmorClass({dexterityScore:n.agility+5,armorBonus:armor.defenseBonus,techniqueBonus:techniqueGuard,conditionPenalty:conditionDefensePenalty});
+  const strike=resolveWeaponStrike({seed:n.seed,attackModifier:Math.max(0,enemy.attack-5),targetArmorClass:playerArmorClass+(guarding?4:0),damageDice:"1d6",damageModifier:Math.max(1,Math.floor(enemy.attack/2)),mode:guarding||dodging?"disadvantage":"normal"});
+  n.seed=strike.nextSeed;
+  if(strike.hit&&strike.damage>0){
+    n.health=Math.max(0,n.health-strike.damage);
+    n.equipmentDurability[n.armor]=Math.max(0,n.equipmentDurability[n.armor]-1);
+  }
+  let conditionSave:MultiEnemyConditionSave|undefined;
+  const definition=enemyCatalog[enemy.name]??enemyCatalog["Bamboo Bandit"];
+  if(fight.round%definition.conditionEvery===0&&!fight.playerEffects.some(effect=>effect.id===definition.condition)){
+    const scores={strength:Math.max(1,Math.min(30,n.strength+5)),dexterity:Math.max(1,Math.min(30,n.agility+5)),constitution:Math.max(1,Math.min(30,n.constitution+5)),intelligence:Math.max(1,Math.min(30,n.perception+5)),wisdom:Math.max(1,Math.min(30,n.spirit+5)),charisma:Math.max(1,Math.min(30,n.charisma+5))};
+    const save=resolveSavingThrow({seed:n.seed,scores,ability:definition.conditionAbility,difficultyClass:definition.conditionDc,characterLevel:Math.max(1,Math.min(20,n.level)),bonus:guarding?2:0});
+    n.seed=save.nextSeed;
+    conditionSave={enemyId:enemy.id,enemyName:enemy.name,roll:save.selected,modifier:save.modifier,total:save.total,difficulty:definition.conditionDc,success:save.success,ability:definition.conditionAbility};
+    if(!save.success){
+      const effect=conditionCatalog[definition.condition];
+      fight.playerEffects.push({id:definition.condition,remaining:effect.duration,damage:effect.damage,attackPenalty:effect.attackPenalty,defensePenalty:effect.defensePenalty});
+    }
+  }
+  return {
+    enemyId:enemy.id,
+    enemyName:enemy.name,
+    movement,
+    attack:{enemyId:enemy.id,enemyName:enemy.name,roll:strike.attack.selected,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total:strike.attack.total,difficulty:playerArmorClass+(guarding?4:0),success:strike.hit,damage:strike.damage,damageDice:strike.damageRolls,critical:strike.criticalHit},
+    conditionSave,
+  };
+}
+
+function startMultiCombat(s:Save,names:string[]){
+  if(s.combat)return {save:s,message:"You are already in combat.",ok:false as const};
+  if(names.length<2||names.length>4)return {save:s,message:"A group encounter requires two to four opponents.",ok:false as const};
+  const n=structuredClone(s);
+  const enemyNames=names.map(name=>enemyCatalog[name]?name:"Bamboo Bandit");
+  const combatants=[{id:"player",dexterityScore:n.agility+5},...enemyNames.map((name,index)=>({id:index===0?"enemy":"enemy-"+(index+1),dexterityScore:10}))];
+  const initiative=resolveInitiative({seed:n.seed,combatants});
+  n.seed=initiative.nextSeed;
+  const enemies:CombatEnemyState[]=enemyNames.map((name,index)=>{
+    const id=index===0?"enemy":"enemy-"+(index+1);
+    const stats=enemyCatalog[name];
+    const roll=initiative.rolls.find(item=>item.id===id)!;
+    return {id,name,health:stats.health,maxHealth:stats.health,attack:stats.attack,defense:stats.defense,initiative:roll.initiative,initiativeRoll:roll.roll,initiativeModifier:roll.modifier,distanceFt:5,reactionAvailable:true};
+  });
+  const primary=enemies[0];
+  const playerRoll=initiative.rolls.find(item=>item.id==="player")!;
+  n.combat={enemy:primary.name,enemyHealth:primary.health,enemyMaxHealth:primary.maxHealth,enemyAttack:primary.attack,enemyDefense:primary.defense,guarding:false,round:1,playerEffects:[],distanceFt:5,movementRemaining:30,enemyReactionAvailable:true,initiativeOrder:initiative.order,initiativeRolls:initiative.rolls.map(item=>({id:item.id,initiative:item.initiative,roll:item.roll,modifier:item.modifier})),playerInitiative:playerRoll.initiative,enemyInitiative:enemies[0].initiative,enemies,targetId:primary.id};
+  const playerIndex=initiative.order.indexOf("player");
+  const openingAttacks:EnemyAttackSummary[]=[];
+  for(const actorId of initiative.order.slice(0,playerIndex)){
+    const enemy=enemies.find(item=>item.id===actorId);
+    if(!enemy)continue;
+    const resolved=resolveMultiEnemyActor(n,n.combat,enemy,false,false);
+    if(resolved.attack)openingAttacks.push(resolved.attack);
+    if(n.health<=0){n.combat.deathSaves={successes:0,failures:0,status:"dying"};break;}
+  }
+  syncCombatTarget(n.combat,enemies.find(item=>item.id===n.combat!.targetId));
+  const firstId=initiative.order[0];
+  const firstName=firstId==="player"?n.name:(enemies.find(item=>item.id===firstId)?.name??"Opponent");
+  const openingText=openingAttacks.map(item=>item.enemyName+": d20 "+item.dice.join("/")+" + "+item.modifier+" = "+item.total+" vs AC "+item.difficulty+", "+item.damage+" damage").join("; ");
+  const message=openingAttacks.length?openingAttacks.length+" opponent(s) win initiative and attack before you act. "+openingText:"You win initiative against "+enemies.length+" opponents. Choose a target and act first.";
+  return {save:record(n,"Group encounter","You face "+enemies.length+" opponents: "+enemyNames.join(", ")+". Initiative order: "+initiative.order.map(id=>id==="player"?n.name:(enemies.find(item=>item.id===id)?.name??id)).join(" → ")+". "+firstName+" acts first."),message,ok:true as const,initiative:n.combat.initiativeOrder,openingAttacks,openingAttack:openingAttacks[openingAttacks.length-1]};
+}
+
+function moveInMultiCombat(s:Save,feet:number,direction:"toward"|"away"){
+  const n=structuredClone(s),fight=n.combat!,enemies=fight.enemies??[];
+  const target=enemies.find(item=>item.id===fight.targetId&&item.health>0)??enemies.find(item=>item.health>0);
+  if(!target)return {save:s,message:"There is no living opponent to move against.",ok:false as const,opportunityAttack:undefined,opportunityAttacks:[] as EnemyAttackSummary[]};
+  syncCombatTarget(fight,target);
+  const remaining=fight.movementRemaining??30;
+  if(feet>remaining)return {save:s,message:"You have only "+remaining+" feet of movement remaining this turn.",ok:false as const,opportunityAttack:undefined,opportunityAttacks:[] as EnemyAttackSummary[]};
+  const startingDistance=target.distanceFt;
+  const movement=direction==="toward"?Math.min(feet,Math.max(0,startingDistance-5)):feet;
+  if(movement<=0)return {save:s,message:"You are already within melee reach of that opponent.",ok:false as const,opportunityAttack:undefined,opportunityAttacks:[] as EnemyAttackSummary[]};
+  const guarding=fight.guarding;
+  const techniqueGuard=n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?2:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?3:0;
+  const armor=effectiveEquipment(n,n.armor);
+  const penalty=fight.playerEffects.reduce((sum,effect)=>sum+effect.defensePenalty,0);
+  const ac=calculateCombatArmorClass({dexterityScore:n.agility+5,armorBonus:armor.defenseBonus,techniqueBonus:techniqueGuard,conditionPenalty:penalty});
+  const opportunityAttacks:EnemyAttackSummary[]=[];
+  if(direction==="away"){
+    for(const enemy of enemies){
+      if(enemy.health<=0||enemy.distanceFt>5||!enemy.reactionAvailable)continue;
+      const strike=resolveWeaponStrike({seed:n.seed,attackModifier:Math.max(0,enemy.attack-5),targetArmorClass:ac+(guarding?4:0),damageDice:"1d6",damageModifier:Math.max(1,Math.floor(enemy.attack/2))});
+      n.seed=strike.nextSeed;
+      enemy.reactionAvailable=false;
+      if(strike.hit&&strike.damage>0){n.health=Math.max(0,n.health-strike.damage);n.equipmentDurability[n.armor]=Math.max(0,n.equipmentDurability[n.armor]-1);}
+      opportunityAttacks.push({enemyId:enemy.id,enemyName:enemy.name,roll:strike.attack.selected,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total:strike.attack.total,difficulty:ac+(guarding?4:0),success:strike.hit,damage:strike.damage,damageDice:strike.damageRolls,critical:strike.criticalHit});
+      if(n.health<=0){fight.deathSaves={successes:0,failures:0,status:"dying"};break;}
+    }
+  }
+  if(n.health>0){
+    if(direction==="toward")target.distanceFt=Math.max(5,target.distanceFt-movement);
+    else for(const enemy of enemies)if(enemy.health>0)enemy.distanceFt+=movement;
+    fight.movementRemaining=remaining-movement;
+  }
+  syncCombatTarget(fight,target);
+  const message=opportunityAttacks.length?"You move "+(n.health>0?movement:0)+" feet away. "+opportunityAttacks.map(item=>item.enemyName+" "+(item.success?"hits":"misses")+" for "+item.damage+" damage").join("; ")+".":"You move "+(n.health>0?movement:0)+" feet "+(direction==="toward"?"closer":"away")+".";
+  return {save:record(n,"Combat movement",message),message,ok:true as const,movement:n.health>0?movement:0,distanceFt:target.distanceFt,movementRemaining:fight.movementRemaining??remaining,opportunityAttack:opportunityAttacks[opportunityAttacks.length-1],opportunityAttacks};
+}
+
+export function selectCombatTarget(s:Save,id:string){
+  if(!s.combat?.enemies?.length)return {save:s,message:"This encounter has no selectable targets.",ok:false as const};
+  const n=structuredClone(s);
+  const target=n.combat!.enemies!.find(item=>item.id===id);
+  if(!target||target.health<=0)return {save:s,message:"That opponent is no longer a valid target.",ok:false as const};
+  syncCombatTarget(n.combat!,target);
+  return {save:n,message:"Target selected: "+target.name+".",ok:true as const};
+}
+
+function combatTurnMulti(s:Save,move:"attack"|"technique"|"guard"|"dodge"|"use-healing-pill"|"use-qi-pill"){
+  const n=structuredClone(s),fight=n.combat!;
+  if(n.health<=0)return {save:s,message:"You are at 0 HP. Roll a death saving throw before taking another combat action.",ok:false as const};
+  const enemies=fight.enemies??[];
+  const target=enemies.find(item=>item.id===fight.targetId&&item.health>0)??enemies.find(item=>item.health>0);
+  if(!target)return {save:s,message:"There are no living opponents left to fight.",ok:false as const};
+  syncCombatTarget(fight,target);
+  if((move==="attack"||move==="technique")&&target.distanceFt>5)return {save:s,message:"You are outside melee reach. Move within 5 feet of "+target.name+" before attacking.",ok:false as const};
+  if(move==="technique"&&!n.techniques.includes(n.activeTechnique))return {save:s,message:"You have not learned the equipped technique.",ok:false as const};
+  if(move==="use-healing-pill"){
+    if(n.inventory.healingPill<1)return {save:s,message:"You have no Healing Pills.",ok:false as const};
+    if(n.health>=deriveStats(n).maxHealth)return {save:s,message:"Your health is already full.",ok:false as const};
+    n.inventory.healingPill--;n.health=Math.min(deriveStats(n).maxHealth,n.health+35);
+  }
+  if(move==="use-qi-pill"){
+    if(n.inventory.qiPill<1)return {save:s,message:"You have no Qi Pills.",ok:false as const};
+    if(n.qi>=deriveStats(n).maxQi)return {save:s,message:"Your Qi is already full.",ok:false as const};
+    n.inventory.qiPill--;n.qi=Math.min(deriveStats(n).maxQi,n.qi+30);
+  }
+  let attackSummary:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;critical:boolean;damage:number;damageRolls:number[]}|undefined;
+  if(move==="attack"||move==="technique"){
+    const techniqueCost=move==="technique"?(n.activeTechnique==="Iron Palm"||n.activeTechnique==="Rising Spear"?8:n.activeTechnique==="Iron Guard"?7:6):6;
+    if(n.stamina<techniqueCost)return {save:s,message:"You need "+techniqueCost+" stamina to attack.",ok:false as const};
+    n.stamina-=techniqueCost;
+    const weapon=effectiveEquipment(n,n.weapon),derived=deriveStats(n);
+    const attackSkill=n.activeTechnique==="Iron Palm"?"unarmed":n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?"footwork":n.activeTechnique==="Rising Spear"||n.weapon==="bamboo-spear"?"polearms":n.activeTechnique==="Iron Guard"||n.weapon==="iron-staff"?"staff":"swordsmanship";
+    const masteryLevel=n.skills[attackSkill].level,characterProficiency=proficiencyBonus(Math.max(1,Math.min(20,n.level)));
+    const skillBonus=masteryLevel>=5?characterProficiency*2:masteryLevel>=1?characterProficiency:0;
+    const conditionAttackPenalty=fight.playerEffects.reduce((sum,effect)=>sum+effect.attackPenalty,0);
+    const techniqueBonus=move!=="technique"?0:n.activeTechnique==="Iron Palm"?4:n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?1:n.activeTechnique==="Rising Spear"&&n.weapon==="bamboo-spear"?4:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?1:0;
+    const profile=WEAPON_PROFILES[n.weapon];
+    const strike=resolveWeaponStrike({seed:n.seed,attackModifier:derived.attackModifier+weapon.accuracyBonus+skillBonus-conditionAttackPenalty,targetArmorClass:target.defense,damageDice:profile.damageDice,damageModifier:Math.floor(n.strength/2)+weapon.damageBonus+techniqueBonus});
+    n.seed=strike.nextSeed;
+    attackSummary={roll:strike.attack.selected,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total:strike.attack.total,difficulty:target.defense,success:strike.hit,critical:strike.criticalHit,damage:strike.damage,damageRolls:[...strike.damageRolls]};
+    target.health=Math.max(0,target.health-strike.damage);
+    n.equipmentDurability[n.weapon]=Math.max(0,n.equipmentDurability[n.weapon]-1);
+    progressSkill(n,attackSkill,10);
+    syncCombatTarget(fight,target);
+    if(enemies.every(item=>item.health<=0)){
+      n.combat=null;n.coins+=12;n.reputation+=2;
+      if(enemies.some(item=>item.name==="Outer Disciple")&&n.place==="sect"){advanceQuest(n,"sect-duel");n.factionStanding["azure-sect"]=Math.min(100,n.factionStanding["azure-sect"]+1);}
+      if(enemies.some(item=>item.name==="Bamboo Bandit")&&n.place==="forest"){const territory=n.territories.forest;territory.pressure=Math.max(0,territory.pressure-8);territory.stability=100-territory.pressure;territory.contested=territory.pressure>=60;n.factionStanding.willowbank=Math.min(100,n.factionStanding.willowbank+2);n.factionStanding["bamboo-bandits"]=Math.max(-100,n.factionStanding["bamboo-bandits"]-2);}
+      return {save:record(n,"Victory","You defeat the entire group and recover 12 coins."),message:"Victory. All "+enemies.length+" opponents are defeated. You gained 12 coins.",ok:true as const,attack:attackSummary};
+    }
+    if(target.health<=0){
+      const next=enemies.find(item=>item.health>0);
+      if(next)syncCombatTarget(fight,next);
+    }
+  }
+  const guarding=move==="guard"||fight.guarding;
+  const dodging=move==="dodge";
+  fight.guarding=move==="guard";
+  const playerIndex=Math.max(0,fight.initiativeOrder?.indexOf("player")??0);
+  const enemyIds=fight.initiativeOrder??enemies.map(item=>item.id);
+  const afterPlayer=enemyIds.slice(playerIndex+1);
+  const beforePlayer=enemyIds.slice(0,playerIndex);
+  const enemyAttacks:EnemyAttackSummary[]=[];
+  const conditionSaves:MultiEnemyConditionSave[]=[];
+  const resolveGroupSegment=(ids:string[])=>{
+    for(const id of ids){
+      const enemy=enemies.find(item=>item.id===id);
+      if(!enemy||enemy.health<=0||n.health<=0)continue;
+      const result=resolveMultiEnemyActor(n,fight,enemy,guarding,dodging);
+      if(result.attack)enemyAttacks.push(result.attack);
+      if(result.conditionSave)conditionSaves.push(result.conditionSave);
+      if(n.health<=0){fight.deathSaves={successes:0,failures:0,status:"dying"};break;}
+    }
+  };
+  resolveGroupSegment(afterPlayer);
+  if(n.health>0){
+    fight.round++;
+    resolveGroupSegment(beforePlayer);
+  }
+  const statusDamage=fight.playerEffects.reduce((sum,effect)=>sum+effect.damage,0);
+  n.health=Math.max(0,n.health-statusDamage);
+  fight.playerEffects=fight.playerEffects.map(effect=>({...effect,remaining:effect.remaining-1})).filter(effect=>effect.remaining>0);
+  if(n.health===0)fight.deathSaves={successes:0,failures:0,status:"dying"};
+  fight.movementRemaining=30;
+  fight.guarding=false;
+  const currentTarget=enemies.find(item=>item.id===fight.targetId&&item.health>0)??enemies.find(item=>item.health>0);
+  if(currentTarget)syncCombatTarget(fight,currentTarget);
+  if(n.health===0)return {save:record(n,"Dying","You fall to 0 HP. Your next combat action must be a death saving throw."),message:"You are at 0 HP. Roll a death saving throw.",ok:true as const,deathSaveRequired:true,attack:attackSummary,enemyAttacks,enemyAttack:enemyAttacks[enemyAttacks.length-1],conditionSave:conditionSaves[conditionSaves.length-1]};
+  const summary=enemyAttacks.map(item=>item.enemyName+": d20 "+item.dice.join("/")+" + "+item.modifier+" = "+item.total+" vs AC "+item.difficulty+", "+item.damage+" damage").join("; ");
+  const message=(move==="guard"?"You guard against the next exchange.":move==="dodge"?"You focus on evasion.":"You "+(move==="attack"?"strike":"act")+" against "+target.name+".")+(attackSummary?" Attack "+attackSummary.roll+" + "+attackSummary.modifier+" = "+attackSummary.total+" vs AC "+attackSummary.difficulty+", damage "+attackSummary.damage+".":"")+(summary?" Enemy turns: "+summary+".":"")+(statusDamage?" Conditions deal "+statusDamage+" damage.":"");
+  return {save:record(n,"Combat exchange",message),message,ok:true as const,attack:attackSummary,enemyAttacks,enemyAttack:enemyAttacks[enemyAttacks.length-1],conditionSaves,conditionSave:conditionSaves[conditionSaves.length-1]};
+}
+
 export function moveInCombat(s:Save,feet:number,direction:"toward"|"away"){
   if(!s.combat)return {save:s,message:"You are not in combat.",ok:false as const,opportunityAttack:undefined};
   if(s.health<=0)return {save:s,message:"You cannot move while making death saves.",ok:false as const,opportunityAttack:undefined};
   if(!Number.isSafeInteger(feet)||feet<=0||feet%5!==0)return {save:s,message:"Movement must be a positive distance in 5-foot increments.",ok:false as const,opportunityAttack:undefined};
+  if(s.combat.enemies&&s.combat.enemies.length>1)return moveInMultiCombat(s,feet,direction);
   const n=structuredClone(s),fight=n.combat!;
   const remaining=fight.movementRemaining??30;
   if(feet>remaining)return {save:s,message:"You have only "+remaining+" feet of movement remaining this turn.",ok:false as const,opportunityAttack:undefined};
@@ -423,8 +645,8 @@ export function moveInCombat(s:Save,feet:number,direction:"toward"|"away"){
   return {save:record(n,"Combat movement",message),message,ok:true as const,movement:actualMovement,distanceFt:fight.distanceFt??startingDistance,movementRemaining:fight.movementRemaining??remaining,opportunityAttack};
 }
 
-export function startCombat(s:Save,enemy:string){if(s.combat)return {save:s,message:"You are already in combat.",ok:false};const n=structuredClone(s);const encounter=enemyCatalog[enemy]?enemy:"Bamboo Bandit";const stats=enemyCatalog[encounter];const initiative=resolveInitiative({seed:n.seed,combatants:[{id:"player",dexterityScore:n.agility+5},{id:"enemy",dexterityScore:10}]});n.seed=initiative.nextSeed;n.combat={enemy:encounter,enemyHealth:stats.health,enemyMaxHealth:stats.health,enemyAttack:stats.attack,enemyDefense:stats.defense,guarding:false,round:1,playerEffects:[],distanceFt:5,movementRemaining:30,enemyReactionAvailable:true,initiativeOrder:initiative.order as ("player"|"enemy")[],playerInitiative:initiative.rolls.find(item=>item.id==="player")?.initiative??0,enemyInitiative:initiative.rolls.find(item=>item.id==="enemy")?.initiative??0};let openingAttack:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;damage:number;damageDice:number[];critical:boolean}|undefined;if(initiative.order[0]==="enemy"){const techniqueGuard=n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?2:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?3:0;const armor=effectiveEquipment(n,n.armor);const conditionDefensePenalty=n.combat.playerEffects.reduce((sum,effect)=>sum+effect.defensePenalty,0);const playerArmorClass=calculateCombatArmorClass({dexterityScore:n.agility+5,armorBonus:armor.defenseBonus,techniqueBonus:techniqueGuard,conditionPenalty:conditionDefensePenalty});const strike=resolveWeaponStrike({seed:n.seed,attackModifier:Math.max(0,stats.attack-5),targetArmorClass:playerArmorClass,damageDice:"1d6",damageModifier:Math.max(1,Math.floor(stats.attack/2))});n.seed=strike.nextSeed;n.health=Math.max(0,n.health-strike.damage);if(strike.damage>0)n.equipmentDurability[n.armor]=Math.max(0,n.equipmentDurability[n.armor]-1);openingAttack={roll:strike.attack.selected,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total:strike.attack.total,difficulty:playerArmorClass,success:strike.hit,damage:strike.damage,damageDice:strike.damageRolls,critical:strike.criticalHit};if(n.health===0)n.combat.deathSaves={successes:0,failures:0,status:"dying"};}const firstActor=initiative.order[0]==="enemy"?encounter:"you";const message=initiative.order[0]==="enemy"?`${encounter} wins initiative and attacks before you can act. Opening strike: ${openingAttack?.roll??"—"} + ${openingAttack?.modifier??0} = ${openingAttack?.total??"—"} vs AC ${openingAttack?.difficulty??"—"}; ${openingAttack?.damage??0} damage.`:`You win initiative. ${encounter} waits for your move.`;return {save:record(n,"Encounter",`You face ${encounter}. Initiative: ${n.combat.playerInitiative} vs ${n.combat.enemyInitiative}. ${firstActor} act first.`),message,ok:true,initiative:n.combat.initiativeOrder,openingAttack};}
-export function combatTurn(s:Save,move:"attack"|"technique"|"guard"|"dodge"|"use-healing-pill"|"use-qi-pill"|"flee"|"death-save"){if(!s.combat)return {save:s,message:"You are not in combat.",ok:false};const n=structuredClone(s),fight=n.combat!;if(n.health<=0&&move!=="death-save")return {save:s,message:"You are at 0 HP. Roll a death saving throw before taking another combat action.",ok:false};if((move==="attack"||move==="technique")&&(fight.distanceFt??5)>5)return {save:s,message:"You are outside melee reach. Move within 5 feet before attacking.",ok:false};if(move==="death-save"){if(n.health>0||!fight.deathSaves||fight.deathSaves.status!=="dying")return {save:s,message:"You are not currently making death saves.",ok:false};const deathSave=resolveDeathSavingThrow(n.seed,fight.deathSaves.successes,fight.deathSaves.failures);n.seed=deathSave.nextSeed;fight.deathSaves={successes:deathSave.successes,failures:deathSave.failures,status:deathSave.status};if(deathSave.status==="conscious"){n.health=deathSave.hitPointsGained;delete fight.deathSaves;return {save:record(n,"Death save · natural 20","A natural 20 restores 1 HP. You regain consciousness and may continue the encounter."),message:"Natural 20. You regain consciousness with 1 HP.",ok:true,deathSave};}if(deathSave.status==="stable"){n.combat=null;n.flags=[...new Set([...n.flags,"character-stabilized"])];return {save:record(n,"Stabilized","Three successful death saves stabilize you at 0 HP. You need healing to recover."),message:"Stable. You remain at 0 HP and need healing.",ok:true,deathSave};}if(deathSave.status==="dead"){n.combat=null;n.flags=[...new Set([...n.flags,"character-permanently-dead"])];return {save:record(n,"Character death","Three failed death saves end this character journey permanently."),message:"Three failed death saves. This character has permanently died.",ok:true,deathSave};}return {save:record(n,"Death save","Death save "+deathSave.roll+": "+deathSave.successes+" successes and "+deathSave.failures+" failures."),message:"Death save "+deathSave.roll+". "+deathSave.successes+" successes, "+deathSave.failures+" failures.",ok:true,deathSave};}let attackSummary:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;critical:boolean;damage:number;damageRolls:number[]}|undefined;let conditionSave:{roll:number;modifier:number;total:number;difficulty:number;success:boolean;ability:string}|undefined;if(move==="flee"){n.combat=null;n.stamina=Math.max(0,n.stamina-10);return {save:record(n,"Retreat","You disengage and retreat from the encounter."),message:"You escaped, but lost 10 stamina.",ok:true};}
+export function startCombat(s:Save,enemy:string|string[]){if(Array.isArray(enemy))return startMultiCombat(s,enemy);if(s.combat)return {save:s,message:"You are already in combat.",ok:false};const n=structuredClone(s);const encounter=enemyCatalog[enemy]?enemy:"Bamboo Bandit";const stats=enemyCatalog[encounter];const initiative=resolveInitiative({seed:n.seed,combatants:[{id:"player",dexterityScore:n.agility+5},{id:"enemy",dexterityScore:10}]});n.seed=initiative.nextSeed;n.combat={enemy:encounter,enemyHealth:stats.health,enemyMaxHealth:stats.health,enemyAttack:stats.attack,enemyDefense:stats.defense,guarding:false,round:1,playerEffects:[],distanceFt:5,movementRemaining:30,enemyReactionAvailable:true,initiativeOrder:initiative.order as ("player"|"enemy")[],playerInitiative:initiative.rolls.find(item=>item.id==="player")?.initiative??0,enemyInitiative:initiative.rolls.find(item=>item.id==="enemy")?.initiative??0};let openingAttack:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;damage:number;damageDice:number[];critical:boolean}|undefined;if(initiative.order[0]==="enemy"){const techniqueGuard=n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?2:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?3:0;const armor=effectiveEquipment(n,n.armor);const conditionDefensePenalty=n.combat.playerEffects.reduce((sum,effect)=>sum+effect.defensePenalty,0);const playerArmorClass=calculateCombatArmorClass({dexterityScore:n.agility+5,armorBonus:armor.defenseBonus,techniqueBonus:techniqueGuard,conditionPenalty:conditionDefensePenalty});const strike=resolveWeaponStrike({seed:n.seed,attackModifier:Math.max(0,stats.attack-5),targetArmorClass:playerArmorClass,damageDice:"1d6",damageModifier:Math.max(1,Math.floor(stats.attack/2))});n.seed=strike.nextSeed;n.health=Math.max(0,n.health-strike.damage);if(strike.damage>0)n.equipmentDurability[n.armor]=Math.max(0,n.equipmentDurability[n.armor]-1);openingAttack={roll:strike.attack.selected,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total:strike.attack.total,difficulty:playerArmorClass,success:strike.hit,damage:strike.damage,damageDice:strike.damageRolls,critical:strike.criticalHit};if(n.health===0)n.combat.deathSaves={successes:0,failures:0,status:"dying"};}const firstActor=initiative.order[0]==="enemy"?encounter:"you";const message=initiative.order[0]==="enemy"?`${encounter} wins initiative and attacks before you can act. Opening strike: ${openingAttack?.roll??"—"} + ${openingAttack?.modifier??0} = ${openingAttack?.total??"—"} vs AC ${openingAttack?.difficulty??"—"}; ${openingAttack?.damage??0} damage.`:`You win initiative. ${encounter} waits for your move.`;return {save:record(n,"Encounter",`You face ${encounter}. Initiative: ${n.combat.playerInitiative} vs ${n.combat.enemyInitiative}. ${firstActor} act first.`),message,ok:true,initiative:n.combat.initiativeOrder,openingAttack};}
+export function combatTurn(s:Save,move:"attack"|"technique"|"guard"|"dodge"|"use-healing-pill"|"use-qi-pill"|"flee"|"death-save"){if(!s.combat)return {save:s,message:"You are not in combat.",ok:false};if(s.combat.enemies&&s.combat.enemies.length>1&&move!=="death-save"&&move!=="flee")return combatTurnMulti(s,move);const n=structuredClone(s),fight=n.combat!;if(n.health<=0&&move!=="death-save")return {save:s,message:"You are at 0 HP. Roll a death saving throw before taking another combat action.",ok:false};if((move==="attack"||move==="technique")&&(fight.distanceFt??5)>5)return {save:s,message:"You are outside melee reach. Move within 5 feet before attacking.",ok:false};if(move==="death-save"){if(n.health>0||!fight.deathSaves||fight.deathSaves.status!=="dying")return {save:s,message:"You are not currently making death saves.",ok:false};const deathSave=resolveDeathSavingThrow(n.seed,fight.deathSaves.successes,fight.deathSaves.failures);n.seed=deathSave.nextSeed;fight.deathSaves={successes:deathSave.successes,failures:deathSave.failures,status:deathSave.status};if(deathSave.status==="conscious"){n.health=deathSave.hitPointsGained;delete fight.deathSaves;return {save:record(n,"Death save · natural 20","A natural 20 restores 1 HP. You regain consciousness and may continue the encounter."),message:"Natural 20. You regain consciousness with 1 HP.",ok:true,deathSave};}if(deathSave.status==="stable"){n.combat=null;n.flags=[...new Set([...n.flags,"character-stabilized"])];return {save:record(n,"Stabilized","Three successful death saves stabilize you at 0 HP. You need healing to recover."),message:"Stable. You remain at 0 HP and need healing.",ok:true,deathSave};}if(deathSave.status==="dead"){n.combat=null;n.flags=[...new Set([...n.flags,"character-permanently-dead"])];return {save:record(n,"Character death","Three failed death saves end this character journey permanently."),message:"Three failed death saves. This character has permanently died.",ok:true,deathSave};}return {save:record(n,"Death save","Death save "+deathSave.roll+": "+deathSave.successes+" successes and "+deathSave.failures+" failures."),message:"Death save "+deathSave.roll+". "+deathSave.successes+" successes, "+deathSave.failures+" failures.",ok:true,deathSave};}let attackSummary:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;critical:boolean;damage:number;damageRolls:number[]}|undefined;let conditionSave:{roll:number;modifier:number;total:number;difficulty:number;success:boolean;ability:string}|undefined;if(move==="flee"){n.combat=null;n.stamina=Math.max(0,n.stamina-10);return {save:record(n,"Retreat","You disengage and retreat from the encounter."),message:"You escaped, but lost 10 stamina.",ok:true};}
 if(move==="technique"&&!n.techniques.includes(n.activeTechnique))return {save:s,message:"You have not learned the equipped technique.",ok:false};if(move==="use-healing-pill"){if(n.inventory.healingPill<1)return {save:s,message:"You have no Healing Pills.",ok:false};const maximum=deriveStats(n).maxHealth;if(n.health>=maximum)return {save:s,message:"Your health is already full.",ok:false};n.inventory.healingPill--;n.health=Math.min(maximum,n.health+35);}if(move==="use-qi-pill"){if(n.inventory.qiPill<1)return {save:s,message:"You have no Qi Pills.",ok:false};const maximum=deriveStats(n).maxQi;if(n.qi>=maximum)return {save:s,message:"Your Qi is already full.",ok:false};n.inventory.qiPill--;n.qi=Math.min(maximum,n.qi+30);}if(move==="attack"||move==="technique"){const techniqueCost=move==="technique"?(n.activeTechnique==="Iron Palm"||n.activeTechnique==="Rising Spear"?8:n.activeTechnique==="Iron Guard"?7:6):6;if(n.stamina<techniqueCost)return {save:s,message:`You need ${techniqueCost} stamina to attack.`,ok:false};n.stamina-=techniqueCost;const weapon=effectiveEquipment(n,n.weapon);const derived=deriveStats(n);const attackSkill=n.activeTechnique==="Iron Palm"?"unarmed":n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?"footwork":n.activeTechnique==="Rising Spear"||n.weapon==="bamboo-spear"?"polearms":n.activeTechnique==="Iron Guard"||n.weapon==="iron-staff"?"staff":"swordsmanship";const masteryLevel=n.skills[attackSkill].level;const characterProficiency=proficiencyBonus(Math.max(1,Math.min(20,n.level)));const skillBonus=masteryLevel>=5?characterProficiency*2:masteryLevel>=1?characterProficiency:0;const conditionAttackPenalty=fight.playerEffects.reduce((sum,effect)=>sum+effect.attackPenalty,0);const techniqueBonus=move!=="technique"?0:n.activeTechnique==="Iron Palm"?4:n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?1:n.activeTechnique==="Rising Spear"&&n.weapon==="bamboo-spear"?4:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?1:0;const profile=WEAPON_PROFILES[n.weapon];const strike=resolveWeaponStrike({seed:n.seed,attackModifier:derived.attackModifier+weapon.accuracyBonus+skillBonus-conditionAttackPenalty,targetArmorClass:fight.enemyDefense,damageDice:profile.damageDice,damageModifier:Math.floor(n.strength/2)+weapon.damageBonus+techniqueBonus});n.seed=strike.nextSeed;const roll=strike.attack.selected;const total=strike.attack.total;const hit=strike.hit;attackSummary={roll,dice:strike.attack.dice.map(die=>die.value),mode:strike.attack.mode,modifier:strike.attack.modifier,total,difficulty:fight.enemyDefense,success:hit,critical:strike.criticalHit,damage:strike.damage,damageRolls:[...strike.damageRolls]};const damage=strike.damage;fight.enemyHealth=Math.max(0,fight.enemyHealth-damage);n.equipmentDurability[n.weapon]=Math.max(0,n.equipmentDurability[n.weapon]-1);progressSkill(n,attackSkill,10);if(fight.enemyHealth===0){n.combat=null;n.coins+=12;n.reputation+=2;if(fight.enemy==="Outer Disciple"&&n.place==="sect"){advanceQuest(n,"sect-duel");n.factionStanding["azure-sect"]=Math.min(100,n.factionStanding["azure-sect"]+1);}if(fight.enemy==="Bamboo Bandit"&&n.place==="forest"){const territory=n.territories.forest;territory.pressure=Math.max(0,territory.pressure-8);territory.stability=100-territory.pressure;territory.contested=territory.pressure>=60;n.factionStanding.willowbank=Math.min(100,n.factionStanding.willowbank+2);n.factionStanding["bamboo-bandits"]=Math.max(-100,n.factionStanding["bamboo-bandits"]-2);}return {save:record(n,"Victory",`You defeat ${fight.enemy} and recover 12 coins.`),message:`Victory. You gained 12 coins. Attack roll ${roll} = ${total}; damage ${damage}.`,ok:true,attack:attackSummary,conditionSave};}}
 const techniqueGuard=n.activeTechnique==="Flowing Step"||n.activeTechnique==="Silent Step"?2:n.activeTechnique==="Iron Guard"&&n.weapon==="iron-staff"?3:0;const armor=effectiveEquipment(n,n.armor);const conditionDefensePenalty=fight.playerEffects.reduce((sum,effect)=>sum+effect.defensePenalty,0);const playerArmorClass=calculateCombatArmorClass({dexterityScore:n.agility+5,armorBonus:armor.defenseBonus,techniqueBonus:techniqueGuard,conditionPenalty:conditionDefensePenalty});const guardingThisTurn=move==="guard"||fight.guarding;const enemyStrike=resolveWeaponStrike({seed:n.seed,attackModifier:Math.max(0,fight.enemyAttack-5),targetArmorClass:playerArmorClass+(guardingThisTurn?4:0),damageDice:"1d6",damageModifier:Math.max(1,Math.floor(fight.enemyAttack/2)),mode:guardingThisTurn||move==="dodge"?"disadvantage":"normal"});n.seed=enemyStrike.nextSeed;const playerDamage=move==="guard"?0:enemyStrike.damage;if(move==="guard")fight.guarding=true;else fight.guarding=false;if(move!=="guard"&&playerDamage>0)n.equipmentDurability[n.armor]=Math.max(0,n.equipmentDurability[n.armor]-1);
 let statusDamage=0;if(fight.enemyHealth>0){n.health=Math.max(0,n.health-playerDamage);const enemyCondition=enemyCatalog[fight.enemy]??enemyCatalog["Bamboo Bandit"];if(fight.round%enemyCondition.conditionEvery===0&&!fight.playerEffects.some(effect=>effect.id===enemyCondition.condition)){const abilityScores={strength:Math.max(1,Math.min(30,n.strength+5)),dexterity:Math.max(1,Math.min(30,n.agility+5)),constitution:Math.max(1,Math.min(30,n.constitution+5)),intelligence:Math.max(1,Math.min(30,n.perception+5)),wisdom:Math.max(1,Math.min(30,n.spirit+5)),charisma:Math.max(1,Math.min(30,n.charisma+5))};const savingThrow=resolveSavingThrow({seed:n.seed,scores:abilityScores,ability:enemyCondition.conditionAbility,difficultyClass:enemyCondition.conditionDc,characterLevel:Math.max(1,Math.min(20,n.level)),bonus:fight.guarding?2:0});n.seed=savingThrow.nextSeed;conditionSave={roll:savingThrow.selected,modifier:savingThrow.modifier,total:savingThrow.total,difficulty:enemyCondition.conditionDc,success:savingThrow.success,ability:enemyCondition.conditionAbility};if(!savingThrow.success){const definition=conditionCatalog[enemyCondition.condition];fight.playerEffects.push({id:enemyCondition.condition,remaining:definition.duration,damage:definition.damage,attackPenalty:definition.attackPenalty,defensePenalty:definition.defensePenalty});}}statusDamage=fight.playerEffects.reduce((sum,effect)=>sum+effect.damage,0);n.health=Math.max(0,n.health-statusDamage);fight.playerEffects=fight.playerEffects.map(effect=>({...effect,remaining:effect.remaining-1})).filter(effect=>effect.remaining>0);fight.movementRemaining=30;fight.enemyReactionAvailable=true;fight.round++;if(n.health===0){fight.deathSaves={successes:0,failures:0,status:"dying"};return {save:record(n,"Dying","You fall to 0 HP. Your next combat action must be a death saving throw."),message:"You are at 0 HP. Roll a death saving throw.",ok:true,deathSaveRequired:true};}}
