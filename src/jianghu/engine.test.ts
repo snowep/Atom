@@ -17,7 +17,9 @@ test("authored story skill checks persist success and failure branches with dete
     throw new Error("Could not find a deterministic skill-check seed.");
   };
   const initial={...fresh(),place:"sect" as const};
-  const started=begin(initial,"azure");
+  const entry=begin(initial,"azure");
+  assert.equal(entry.ok,true);
+  const started=decide(entry.save,"azure","trial");
   assert.equal(started.ok,true);
 
   const success=decide({...started.save,seed:findSeed(true)},"azure","adapt");
@@ -39,7 +41,8 @@ test("authored story skill checks persist success and failure branches with dete
 
 test("repeating a story skill check from the same save produces the same dice and branch",()=>{
   const initial={...fresh(),place:"sect" as const,seed:739391};
-  const started=begin(initial,"azure");
+  const entry=begin(initial,"azure");
+  const started=decide(entry.save,"azure","trial");
   const first=decide(started.save,"azure","adapt");
   const second=decide(started.save,"azure","adapt");
   assert.deepEqual(first.dice,second.dice);
