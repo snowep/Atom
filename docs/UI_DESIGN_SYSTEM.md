@@ -1,53 +1,92 @@
-# Atom UI Design Direction
+# Atom UI design system
 
-## Confirmed direction
+## Product direction
 
-**Hybrid visual direction with balanced information density.**
+Atom is a text-forward wuxia / murim RPG. The interface must remain complete and visually intentional when every optional character or scenery image is unavailable.
 
-- Exploration and discovery use cinematic, artwork-led composition.
-- Character, inventory, quest, Chronicle, map, and combat interfaces prioritize functional clarity.
-- Important status, resources, actions, and context remain visible without crowding the screen.
-- The visual system uses charcoal surfaces, muted-gold emphasis, readable neutral typography, and restrained motion.
-- MUI v9 remains the component foundation.
-- Character and scenery artwork use static WebP, PNG, or JPEG image slots. Do not reintroduce SVG character or scenery illustration systems.
+**Design read:** an illustrated-RPG information architecture expressed through an asset-independent, editorial interface. Exploration should feel atmospheric; gameplay controls should feel precise and predictable.
 
-## Surface hierarchy
+## Foundation
 
-| Surface | Purpose | Treatment |
+- Next.js App Router + React + TypeScript.
+- MUI v9 is the only component system.
+- Use MUI theme tokens, components, slots and `sx`; do not add a second component framework.
+- Material Design 3 principles inform hierarchy, state, accessibility, navigation and responsive behavior. MUI is the implementation layer; do not add `@material/web` beside it.
+- No artwork, remote image, or decorative asset may be required to understand or operate a screen.
+- Use the installed MUI icon set consistently. Icons supplement labels; they do not replace accessible names.
+- Prefer CSS texture, restrained gradients, typographic hierarchy, spacing and semantic color over placeholder illustration.
+
+## Visual language: ink and bronze
+
+| Token | Value | Use |
 |---|---|---|
-| Background | Frame the experience | Deep charcoal |
-| Standard surface | Group related controls and information | Dark raised surface, 12px radius |
-| Dialog / overlay | Focus a task | Elevated charcoal surface, 16px radius |
-| Featured scene | Establish place and mood | Large static-image slot, restrained text overlay |
-| Interactive control | Make actions obvious | 8px radius, clear hover/focus/disabled states |
+| Background | `#0D100E` | Main canvas |
+| Surface | `#151A16` | Panels and navigation |
+| Raised surface | `#1B241E` | Menus and focused panels |
+| Hover surface | `#263129` | Hover and selected context |
+| Primary text | `#EEEADE` | Primary content |
+| Secondary text | `#ADB2A6` | Supporting information |
+| Primary accent | `#C4A06A` | Main actions and focus |
+| Accent highlight | `#E5C58F` | Hover and selected emphasis |
+| Secondary accent | `#91A28F` | Quiet contextual state |
 
-## Density rules
+The interface uses warm ivory display typography, neutral sans-serif body text, tabular numerals for game values, low-contrast borders, and restrained depth. Red and green remain semantic status colors, not decorative accents.
 
-- **World and location discovery:** larger artwork and fewer competing controls.
-- **Character and equipment:** balanced two-column layouts where space allows; stack on mobile.
-- **Quest and Chronicle:** compact metadata, clear hierarchy, readable progress and timestamps.
-- **Combat:** keep turn, health, status, action availability, and combat log easy to scan.
-- **Dialogs:** one clear task per dialog, explicit primary and secondary actions.
-- **Mobile:** preserve primary actions, avoid horizontal page overflow, and keep touch targets usable.
+## Information architecture
+
+- Persistent left navigation on desktop; temporary MUI Drawer on mobile.
+- Keep the current character and location context visible without repeating every stat in every view.
+- Primary destinations: World, Map, Stories, Quests, Chronicle, Character, Codex.
+- Put account, cloud save, multiplayer and updater actions in a compact utility area rather than giving every action equal visual weight.
+- Every view has one clear heading, one primary task, and progressive disclosure for secondary controls.
+- Avoid decorative cards, duplicate status labels, dead-end dialogs and unexplained buttons.
+
+## Layout and responsive behavior
+
+- Use a consistent spacing scale and content width.
+- Desktop: navigation + main content + contextual detail only when the task benefits from it.
+- Tablet: collapse secondary panels before reducing readable content width.
+- Mobile: stack content, use a temporary Drawer, keep primary actions reachable, and prevent horizontal page overflow.
+- Test at 320, 390, 768, 1024 and 1440 CSS pixels.
+- Respect safe areas and browser zoom; do not lock the viewport or disable pinch zoom.
 
 ## Interaction and accessibility
 
-- Every interactive control must have an accessible name.
-- Provide visible keyboard focus.
-- Use consistent loading, disabled, success, and error states.
-- Respect reduced-motion preferences.
-- Avoid hover-only information and actions.
-- Maintain WCAG AA text contrast for normal text and clear focus contrast.
+- Target WCAG 2.2 AA.
+- Every control has a visible or programmatic name and a keyboard path.
+- Visible focus is mandatory; never communicate state by color alone.
+- Touch targets should be at least 44 by 44 CSS pixels where practical.
+- Dialogs are reserved for consequential, focused tasks; use inline expansion or side panels for ordinary detail.
+- Provide loading, empty, disabled, success and recoverable error states.
+- Respect `prefers-reduced-motion`.
+- Avoid hover-only actions and preserve focus when content changes.
+- Use semantic landmarks, a skip link, logical heading order and descriptive document metadata.
 
-## Implementation constraints
+## No-asset quality bar
 
-- Use MUI v9 components and theme overrides for shared UI behavior.
-- Use the installed MUI icon set for consistent navigation and action iconography; keep icons decorative when the control already has a text label.
-- Keep Server Components by default; isolate interactive client behavior.
-- Do not add a second component framework.
-- Do not invent placeholder SVG artwork. Use the existing static image slots until supplied artwork is available.
-- Preserve gameplay rules, save compatibility, routes, and existing navigation labels during visual refinement.
+A screen passes without images when:
+1. The page hierarchy remains clear.
+2. Every available action remains discoverable.
+3. Location, character, quest and combat context can be understood from text and data.
+4. Empty image slots do not leave broken-image icons or blank holes.
+5. Contrast, focus, keyboard and responsive behavior remain intact.
 
-## Regression checks
+## Release work
 
-The UI suite should cover primary navigation, mobile drawer open/route/close behavior, hydration mismatch warnings, visible button names, core interactions, viewport overflow at 320/768/1024/1440px, runtime errors, and consistent shared-surface styling across gameplay views.
+- v0.1.5: establish design tokens, responsive shell audit, accessibility baseline and remove visual dependence on missing assets.
+- v0.1.6: navigation and page hierarchy, world/map/quest/character layouts.
+- v0.1.7: campaign and story reading experience.
+- v0.1.8: combat, dice, inventory and progression interaction patterns.
+- v0.1.9: shared-world, party, presence and account states.
+- v0.1.10: complete visual consistency, responsive/accessibility regression and performance acceptance.
+
+## Regression checklist
+
+- Navigation works by mouse, keyboard and touch.
+- Mobile Drawer opens, navigates and closes correctly.
+- No hydration warnings or runtime errors.
+- No unnamed icon-only controls.
+- No horizontal overflow at supported widths.
+- Core gameplay remains usable with images disabled or unavailable.
+- Contrast, visible focus, reduced motion and zoom behavior are checked.
+- MUI v9 remains the only component system.

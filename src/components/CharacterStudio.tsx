@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, MenuItem, Paper, Select, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import type { ComponentProps } from "react";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
@@ -28,43 +27,10 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} view="half" />;
+  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} characterName={save.name} view="half" />;
 }
 
-type UpdaterStatus = { available: boolean; currentVersion: string; targetVersion: string; checkedAt: string; applying: boolean; error?: string; blockedReason?: string };
-
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
-  const [updaterStatus, setUpdaterStatus] = useState<UpdaterStatus | null>(null);
-  const [updaterBusy, setUpdaterBusy] = useState(false);
-  const [updaterMessage, setUpdaterMessage] = useState("");
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const response = await fetch("/api/local-updater", { cache: "no-store" });
-        if (!response.ok) return;
-        const status = await response.json() as UpdaterStatus;
-        if (active) setUpdaterStatus(status);
-      } catch {
-        if (active) setUpdaterMessage("The local updater is not available in this session.");
-      }
-    };
-    void refresh();
-    const interval = window.setInterval(() => void refresh(), 4000);
-    return () => { active = false; window.clearInterval(interval); };
-  }, []);
-  const requestUpdaterAction = async (action: "check" | "apply") => {
-    setUpdaterBusy(true);
-    setUpdaterMessage(action === "check" ? "Checking GitHub for a release…" : "Sending update request to the local updater…");
-    try {
-      const response = await fetch("/api/local-updater", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
-      const result = await response.json() as { error?: string; message?: string };
-      if (!response.ok) throw new Error(result.error ?? "The updater request failed.");
-      setUpdaterMessage(result.message ?? "Updater request accepted.");
-    } catch (error) {
-      setUpdaterMessage(error instanceof Error ? error.message : "The updater request failed.");
-    } finally { setUpdaterBusy(false); }
-  };
   const equipped = save.appearance.equipped;
   const title = cosmeticCatalog[equipped.title]?.name ?? "Wanderer";
   const playerClass = PLAYER_CLASSES.find((item) => item.id === save.classId);
@@ -96,21 +62,9 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
     <Stack spacing={2.5}>
       <Box>
         <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
-        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "stretch", sm: "center" }} spacing={1.5}>
-          <Box><Typography variant="h4" sx={{ mt: .5 }}>Character Studio</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography></Box>
-          <Button variant="outlined" size="small" disabled={updaterBusy} onClick={() => void requestUpdaterAction("check")}>{updaterBusy ? "Working…" : "Check for Updates"}</Button>
-        </Stack>
+        <MuiTypography component="h1" variant="h4" sx={{ mt: .5, fontFamily: "var(--atom-font-display)" }}>Character Studio</MuiTypography>
+        <Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography>
       </Box>
-      {updaterStatus && <Paper variant="outlined" sx={{ p: 2 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-          <Box><Typography variant="subtitle2">Local updater</Typography><Typography variant="caption" color="text.secondary">Installed v{updaterStatus.currentVersion}{updaterStatus.available ? ` · Available v${updaterStatus.targetVersion}` : " · No update reported"}</Typography></Box>
-          {updaterStatus.available && !updaterStatus.blockedReason && <Button size="small" variant="contained" disabled={updaterBusy || updaterStatus.applying} onClick={() => void requestUpdaterAction("apply")}>Install v{updaterStatus.targetVersion}</Button>}
-        </Stack>
-        {updaterStatus.blockedReason && <Alert severity="warning" sx={{ mt: 1 }}>{updaterStatus.blockedReason}</Alert>}
-        {updaterStatus.error && <Alert severity="error" sx={{ mt: 1 }}>{updaterStatus.error}</Alert>}
-        {updaterStatus.applying && <Alert severity="info" sx={{ mt: 1 }}>The update is being applied by the local updater.</Alert>}
-      </Paper>}
-      {updaterMessage && <Alert severity={updaterMessage.toLowerCase().includes("failed") || updaterMessage.toLowerCase().includes("not available") ? "warning" : "info"}>{updaterMessage}</Alert>}
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
         <Typography variant="overline" color="primary.main">Jianghu identity</Typography>
         <Grid container spacing={2} sx={{ mt: 0.25 }}>
@@ -137,7 +91,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterImageSlot parts={save.appearance.parts} height={500} label={`Full-body image slot for ${save.name}`} view="full" />
+            <CharacterImageSlot parts={save.appearance.parts} height={500} label={`Jianghu full-body character portrait of ${save.name}`} characterName={save.name} view="full" />
             <Alert severity="info" variant="outlined" sx={{ mt: 1.5, textAlign: "left" }}>
               Character artwork will appear here when image assets are supplied.
             </Alert>

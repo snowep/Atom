@@ -168,7 +168,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
   await page.goto("/");
   await page.getByLabel("Character name").fill("Responsive Audit");
   await beginJourney(page);
-  await expect(page.getByRole("img", { name: /Scene artwork slot/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Stylized ink-wash landscape of/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Jianghu half-body portrait of/ }).first()).toBeVisible();
   await expect(page.locator('img[src$=".svg"]')).toHaveCount(0);
 

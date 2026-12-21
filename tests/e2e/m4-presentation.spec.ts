@@ -24,6 +24,8 @@ test("character studio equips and persists cosmetic-only appearance", async ({ p
   await beginJourney(page);
   await page.getByRole("button", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
+  await expect(page.getByText("ARTWORK SLOT")).toHaveCount(0);
+  await expect(page.getByText("Image asset pending")).toHaveCount(0);
   await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
   await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
   await page.reload();

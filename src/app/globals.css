@@ -341,3 +341,104 @@ a { color: var(--atom-link); text-decoration-thickness: .08em; text-underline-of
     transition: none !important;
   }
 }
+
+
+/* v0.1.5 ink-and-bronze design tokens: asset-independent by default. */
+:root {
+  --atom-bg: #0d100e;
+  --atom-surface: #151a16;
+  --atom-surface-raised: #1b241e;
+  --atom-surface-hover: #263129;
+  --atom-border: rgba(224, 226, 209, 0.12);
+  --atom-border-soft: rgba(224, 226, 209, 0.075);
+  --atom-text: #eeeade;
+  --atom-text-muted: #adb2a6;
+  --atom-accent: #c4a06a;
+  --atom-accent-bright: #e5c58f;
+  --atom-link: #dfc28f;
+  --atom-font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --atom-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --atom-focus-ring: #e5c58f;
+}
+
+html,
+body {
+  background-color: var(--atom-bg);
+  color: var(--atom-text);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 14% -18%, rgba(196, 160, 106, 0.095), transparent 42%),
+    radial-gradient(ellipse at 92% 4%, rgba(116, 143, 117, 0.075), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent 24rem);
+  background-attachment: fixed;
+  font-family: var(--atom-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.MuiTypography-h1,
+.MuiTypography-h2,
+.MuiTypography-h3 {
+  font-family: var(--atom-font-display);
+  text-wrap: balance;
+}
+
+.MuiTypography-body1,
+.MuiTypography-body2 {
+  text-wrap: pretty;
+}
+
+.MuiPaper-outlined {
+  border-color: var(--atom-border);
+  background-color: rgba(21, 26, 22, 0.94);
+}
+
+.MuiButton-root,
+.MuiIconButton-root,
+.MuiListItemButton-root,
+.MuiTab-root {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.MuiButton-root:focus-visible,
+.MuiIconButton-root:focus-visible,
+.MuiListItemButton-root:focus-visible,
+.MuiTab-root:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--atom-focus-ring);
+  outline-offset: 3px;
+}
+
+.MuiChip-label,
+.MuiLinearProgress-root,
+.MuiSlider-markLabel {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--atom-link);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--atom-accent-bright);
+}
+
+::selection {
+  background: rgba(196, 160, 106, 0.34);
+  color: #fffaf0;
+}
+
+@media (max-width: 600px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
