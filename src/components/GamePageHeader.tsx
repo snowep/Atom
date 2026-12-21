@@ -21,24 +21,15 @@ export default function GamePageHeader({ eyebrow, title, description, action }: 
       >
         <Box sx={{ minWidth: 0 }}>
           {eyebrow && (
-            <Typography variant="overline" color="primary.main" sx={{ display: "block" }}>
+            <Typography variant="overline" color="primary.main">
               {eyebrow}
             </Typography>
           )}
-          <Typography
-            component="h1"
-            variant="h4"
-            sx={{
-              mt: 0.5,
-              fontFamily: "var(--atom-font-display)",
-              fontSize: { xs: 28, sm: 32, md: 36 },
-              lineHeight: 1.12,
-            }}
-          >
+          <Typography component="h1" variant="h4" sx={{ mt: 0.5 }}>
             {title}
           </Typography>
           {description && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 760, lineHeight: 1.7 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 760 }}>
               {description}
             </Typography>
           )}
