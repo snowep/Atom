@@ -1,5 +1,17 @@
 # Jianghu Player Changelog
 
+## [0.1.13] - 2026-12-22
+
+### Tactical movement and opportunity attacks
+- Combatants now begin at 5-foot melee reach, with 30 feet of movement available each round.
+- Advance and retreat movement can be used before the round's combat action. Moving away from an enemy within 5 feet provokes a D20 opportunity attack.
+- An enemy can spend only one opportunity-attack reaction per round. Its reaction refreshes after the enemy's turn.
+- Basic attacks and martial techniques are blocked beyond 5-foot melee reach; move back into range before striking.
+- The combat panel shows current distance and remaining movement, and exposes opportunity-attack dice and damage.
+
+### Compatibility
+- No save migration or reset. Older active encounters receive safe defaults for distance, movement and reaction availability.
+
 ## [0.1.12] - 2026-12-22
 
 ### Initiative decides the opening turn

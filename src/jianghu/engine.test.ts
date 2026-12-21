@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
-import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat} from "./engine";
+import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
@@ -90,6 +90,56 @@ test("combat can start and persists with the character save",()=>{const s=startC
 test("combat guard absorbs one enemy strike",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"guard");assert.equal(r.save.health,s.health);assert.equal(r.save.combat?.guarding,true);});
 test("combat flee ends encounter and costs stamina",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"flee");assert.equal(r.save.combat,null);assert.equal(r.save.stamina,s.stamina-10);});
 test("combat rejects attack when stamina is insufficient",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;s.stamina=0;const r=combatTurn(s,"attack");assert.equal(r.ok,false);assert.equal(r.save.stamina,0);});
+
+
+test("combat movement uses 30 feet per round and advancing does not provoke an opportunity attack",()=>{
+  const started=startCombat(fresh(),"Bamboo Bandit").save;
+  const moved=moveInCombat(started,5,"toward");
+  assert.equal(moved.ok,true);
+  assert.equal(moved.save.combat?.distanceFt,0);
+  assert.equal(moved.save.combat?.movementRemaining,25);
+  assert.equal(moved.opportunityAttack,undefined);
+});
+test("leaving melee reach provokes one enemy reaction per round",()=>{
+  const started=startCombat(fresh(),"Bamboo Bandit").save;
+  started.combat!.enemyAttack=100;
+  const first=moveInCombat(started,5,"away");
+  assert.equal(first.opportunityAttack?.success,true);
+  assert.equal(first.save.combat?.distanceFt,10);
+  assert.equal(first.save.combat?.movementRemaining,25);
+  assert.equal(first.save.combat?.enemyReactionAvailable,false);
+  const second=moveInCombat(first.save,5,"away");
+  assert.equal(second.opportunityAttack,undefined);
+  assert.equal(second.save.combat?.distanceFt,15);
+  assert.equal(second.save.combat?.movementRemaining,20);
+});
+test("melee attacks are rejected beyond reach and become available after advancing",()=>{
+  const started=startCombat(fresh(),"Bamboo Bandit").save;
+  const retreated=moveInCombat(started,5,"away").save;
+  assert.equal(combatTurn(retreated,"attack").ok,false);
+  const advanced=moveInCombat(retreated,5,"toward").save;
+  assert.equal(advanced.combat?.distanceFt,5);
+  assert.equal(combatTurn(advanced,"attack").ok,true);
+});
+test("movement and enemy reactions refresh after the combat exchange",()=>{
+  const started=startCombat(fresh(),"Bamboo Bandit").save;
+  started.combat!.enemyAttack=100;
+  const moved=moveInCombat(started,5,"away").save;
+  assert.equal(moved.combat?.enemyReactionAvailable,false);
+  const nextTurn=combatTurn(moved,"guard").save;
+  assert.equal(nextTurn.combat?.movementRemaining,30);
+  assert.equal(nextTurn.combat?.enemyReactionAvailable,true);
+});
+test("legacy encounter saves receive safe tactical movement defaults",()=>{
+  const raw=JSON.parse(JSON.stringify(startCombat(fresh(),"Bamboo Bandit").save)) as {version:number;combat?:Record<string,unknown>};
+  delete raw.combat?.distanceFt;
+  delete raw.combat?.movementRemaining;
+  delete raw.combat?.enemyReactionAvailable;
+  const restored=restore(JSON.stringify(raw));
+  assert.equal(restored?.combat?.distanceFt,5);
+  assert.equal(restored?.combat?.movementRemaining,30);
+  assert.equal(restored?.combat?.enemyReactionAvailable,true);
+});
 
 import {attemptCheck} from "./engine";
 test("d20 checks are deterministic and advance the character seed",()=>{const s=fresh();const a=attemptCheck(s,"perception",12);const b=attemptCheck(s,"perception",12);assert.equal(a.roll,b.roll);assert.equal(a.total,b.total);assert.notEqual(a.save.seed,s.seed);assert.equal(a.success,a.total>=12);});
