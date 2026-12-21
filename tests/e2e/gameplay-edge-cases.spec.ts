@@ -79,7 +79,7 @@ test("enemy initiative resolves and displays its opening D20 attack", async ({ p
   let seed = 1;
   while (seed < 500) {
     const candidate = startCombat({ ...fresh("Initiative Tester"), place: "forest", seed }, "Bamboo Bandit");
-    if ("initiative" in candidate && candidate.initiative[0] === "enemy") break;
+    if (candidate.initiative?.[0] === "enemy") break;
     seed += 1;
   }
   expect(seed).toBeLessThan(500);
