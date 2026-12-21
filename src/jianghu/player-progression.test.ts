@@ -117,3 +117,55 @@ test("player content unlock profile reads persisted player facts", () => {
   assert.ok(getAvailableClasses(readyProfile).some((item) => item.id === "sword-saint"));
   assert.ok(getAvailableProfessions(profile).some((item) => item.id === "herbalist"));
 });
+
+
+test("character creation rejects blank and overlong names", () => {
+  for (const name of ["   ", "A".repeat(25)]) {
+    const result = createCharacter({ name, origin: "wandering-orphan", martialPath: "balanced-sword", attributes });
+    assert.equal(result.ok, false);
+    assert.match(result.message, /character name between 1 and 24/i);
+  }
+});
+
+test("character creation requires exactly six integer attribute points within each 0–3 bound", () => {
+  const invalid = [
+    { ...attributes, strength: 4, agility: 2 },
+    { ...attributes, strength: -1, agility: 3, constitution: 2, perception: 2 },
+    { ...attributes, strength: 1.5, agility: 1.5, constitution: 1, perception: 1, spirit: 1, charisma: 0 },
+    { ...attributes, strength: 0, agility: 0, constitution: 0, perception: 0, spirit: 0, charisma: 0 },
+    { ...attributes, strength: 3, agility: 3, constitution: 1 },
+  ];
+  for (const allocation of invalid) {
+    const result = createCharacter({ name: "Invalid Attributes", origin: "wandering-orphan", martialPath: "balanced-sword", attributes: allocation });
+    assert.equal(result.ok, false);
+    assert.match(result.message, /exactly 6 attribute points/i);
+  }
+});
+
+test("character creation rejects locked, duplicate, and unknown starting professions", () => {
+  for (const professionIds of [
+    ["herbalist", "herbalist"],
+    ["herbalist", "physician"],
+    ["herbalist", "not-a-profession"],
+  ] as unknown as string[][]) {
+    const result = createCharacter({
+      name: "Invalid Profession",
+      origin: "wandering-orphan",
+      martialPath: "balanced-sword",
+      attributes,
+      professionIds: professionIds as never,
+    });
+    assert.equal(result.ok, false);
+  }
+});
+
+test("character creation rejects unknown origins, martial paths, sects, and factions", () => {
+  const base = { name: "Invalid Catalog Choice", attributes };
+  const cases = [
+    { ...base, origin: "not-an-origin" as never, martialPath: "balanced-sword" as const },
+    { ...base, origin: "wandering-orphan" as const, martialPath: "not-a-path" as never },
+    { ...base, origin: "sect-disciple" as const, martialPath: "balanced-sword" as const, sectId: "not-a-sect" },
+    { ...base, origin: "wandering-orphan" as const, martialPath: "balanced-sword" as const, factionId: "not-a-faction" },
+  ];
+  for (const input of cases) assert.equal(createCharacter(input).ok, false);
+});
