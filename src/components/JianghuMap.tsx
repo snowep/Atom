@@ -41,7 +41,16 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
     <Stack spacing={2.5}>
       <Box><Typography variant="overline" color="primary.main">THE TEN REGIONS</Typography><Typography variant="h4" sx={{ mt: .5 }}>Jianghu Map</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly.</Typography></Box>
       <Paper variant="outlined" sx={{ p: { xs: 1, sm: 2 }, overflow: "hidden" }}>
-        <Box sx={{ position: "relative", width: "100%", aspectRatio: "16 / 9", minHeight: 300, borderRadius: 1, overflow: "hidden", backgroundColor: "#26352e", backgroundImage: "linear-gradient(rgba(18,25,21,.16), rgba(18,25,21,.16)), url(/assets/world/region-1/willowbank/map/region-overview.webp)", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <Box sx={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "16 / 9",
+          minHeight: 300,
+          borderRadius: 1,
+          overflow: "hidden",
+          backgroundColor: "#344139",
+          backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, #48574a 0%, #303e37 48%, #26352e 100%)",
+        }}>
           <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
             {routeGeometry.map((route) => (
               <Box
