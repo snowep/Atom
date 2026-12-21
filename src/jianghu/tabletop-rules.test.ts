@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  abilityModifier, combineRollModes, orderInitiative, proficiencyBonus, resolveAbilityCheck,
-  resolveAttackRoll, resolveSavingThrow, resolveSkillCheck, rollD20, rollDamage,
+  abilityModifier, calculateArmorClass, combineRollModes, orderInitiative, proficiencyBonus,
+  resolveAbilityCheck, resolveAttackRoll, resolveDamageWhileDying, resolveDeathSavingThrow,
+  resolveSavingThrow, resolveSkillCheck, rollAttackDamage, rollD20, rollDamage, rollInitiative,
   spendTurnResource, startTurnBudget,
   type AbilityScores,
 } from "./tabletop-rules";
@@ -187,4 +188,70 @@ test("natural 1 and natural 20 on saving throws still compare the total to the D
     seed = result.nextSeed;
   }
   assert.ok(foundNaturalOne && foundNaturalTwenty);
+});
+
+
+test("critical hits double damage dice and add flat modifiers only once", () => {
+  const normal = rollAttackDamage(2468, "2d6+4");
+  const critical = rollAttackDamage(2468, "2d6+4", true);
+  assert.equal(normal.rolls.length, 2);
+  assert.equal(critical.rolls.length, 4);
+  assert.deepEqual(critical.rolls.slice(0, 2), normal.rolls);
+  assert.equal(critical.modifier, 4);
+  assert.equal(critical.total, critical.rolls.reduce((sum, value) => sum + value, 4));
+  assert.equal(critical.nextSeed, rollDamage(normal.nextSeed, "2d6").nextSeed);
+  assert.throws(() => rollAttackDamage(2468, "21d6", true), /1–20 dice/);
+});
+
+test("armor class uses one base calculation and applies the allowed Dexterity contribution", () => {
+  assert.equal(calculateArmorClass({ dexterityScore: 14 }), 12);
+  assert.equal(calculateArmorClass({ dexterityScore: 18, baseArmorClass: 15, maxDexterityModifier: 2 }), 17);
+  assert.equal(calculateArmorClass({ dexterityScore: 18, baseArmorClass: 16, maxDexterityModifier: null }), 16);
+  assert.equal(calculateArmorClass({ dexterityScore: 14, shieldBonus: 2, otherBonus: 1 }), 15);
+  assert.throws(() => calculateArmorClass({ dexterityScore: 14, maxDexterityModifier: -1 }), /between 0 and 20/);
+});
+
+test("initiative rolls are deterministic and include Dexterity and authored bonuses", () => {
+  const first = rollInitiative(12345, 3, 1);
+  assert.deepEqual(rollInitiative(12345, 3, 1), first);
+  assert.equal(first.total, first.selected + 4);
+  assert.throws(() => rollInitiative(12345, 1.5), /must be integers/);
+});
+
+test("death saving throws track successes, failures, critical rolls and stabilization", () => {
+  const findSeed = (value: number) => {
+    for (let seed = 1; seed < 100_000; seed += 1) {
+      if (rollD20(seed).selected === value) return seed;
+    }
+    throw new Error(`Could not find a deterministic seed for ${value}.`);
+  };
+  const naturalOne = resolveDeathSavingThrow(findSeed(1), 0, 1);
+  assert.equal(naturalOne.status, "dead");
+  assert.equal(naturalOne.failures, 3);
+
+  const naturalTwenty = resolveDeathSavingThrow(findSeed(20), 2, 2);
+  assert.equal(naturalTwenty.status, "conscious");
+  assert.equal(naturalTwenty.hitPointsGained, 1);
+  assert.equal(naturalTwenty.successes, 0);
+  assert.equal(naturalTwenty.failures, 0);
+
+  const success = resolveDeathSavingThrow(findSeed(10), 2, 0);
+  assert.equal(success.status, "stable");
+  assert.equal(success.successes, 0);
+  assert.equal(success.failures, 0);
+});
+
+test("damage while dying adds one failure, two for a critical hit, or causes massive-damage death", () => {
+  assert.deepEqual(resolveDamageWhileDying({
+    successes: 1, failures: 0, damage: 4, hitPointMaximum: 20,
+  }), { successes: 1, failures: 1, status: "dying" });
+  assert.deepEqual(resolveDamageWhileDying({
+    successes: 1, failures: 1, damage: 4, hitPointMaximum: 20, criticalHit: true,
+  }), { successes: 1, failures: 3, status: "dead" });
+  assert.deepEqual(resolveDamageWhileDying({
+    successes: 0, failures: 0, damage: 20, hitPointMaximum: 20,
+  }), { successes: 0, failures: 0, status: "dead" });
+  assert.throws(() => resolveDamageWhileDying({
+    successes: 0, failures: 0, damage: 0, hitPointMaximum: 20,
+  }), /positive whole number/);
 });
