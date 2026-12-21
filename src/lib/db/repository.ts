@@ -12,24 +12,30 @@ function checksum(payload: string): string {
   return createHash("sha256").update(payload).digest("hex");
 }
 
-export function loadLocalSaveRecord(): { save: Save; updatedAt: number } | null {
+export function loadLocalSaveRecord(): { save: Save; updatedAt: number; recoveredFromBackup: boolean } | null {
   const { orm } = getLocalDatabase();
-  const [snapshot] = orm
+  const snapshots = orm
     .select()
     .from(characterSaves)
     .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
     .orderBy(desc(characterSaves.createdAt))
-    .limit(1)
+    .limit(MAX_SAVE_SNAPSHOTS)
     .all();
 
-  if (!snapshot) return null;
-  if (checksum(snapshot.payload) !== snapshot.checksum) {
-    throw new Error("Local save checksum validation failed.");
+  if (snapshots.length === 0) return null;
+
+  for (const [index, snapshot] of snapshots.entries()) {
+    if (checksum(snapshot.payload) !== snapshot.checksum) continue;
+    const save = restore(snapshot.payload);
+    if (!save) continue;
+    return {
+      save,
+      updatedAt: snapshot.createdAt.getTime(),
+      recoveredFromBackup: index > 0,
+    };
   }
 
-  const save = restore(snapshot.payload);
-  if (!save) throw new Error("Local save payload is invalid or unsupported.");
-  return { save, updatedAt: snapshot.createdAt.getTime() };
+  throw new Error("All local save snapshots failed integrity validation.");
 }
 
 export function loadLocalSave(): Save | null {
