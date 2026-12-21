@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
+import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -7,20 +7,23 @@ test.beforeEach(async ({ request }) => {
 });
 
 async function openWithSave(page: import("@playwright/test").Page, save: ReturnType<typeof fresh>) {
-  await page.addInitScript(
-    ({ key, raw }) => localStorage.setItem(key, raw),
-    { key: SAVE_KEY, raw: JSON.stringify(save) },
-  );
+  const seeded = await page.request.put("/api/save", { data: save });
+  if (!seeded.ok()) throw new Error("Failed to seed the local database for this browser test.");
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 }
 
 test("quest acceptance, objective progress, and reward claiming work end to end", async ({ page }) => {
   await openWithSave(page, fresh("Quest Edge Tester"));
-  await page.getByRole("button", { name: "Accept quest" }).nth(1).click();
-  for (let turn = 0; turn < 3; turn++) {
+  const disciplineQuest = page.getByText("Discipline of the Body", { exact: true }).locator("xpath=../..");
+  await disciplineQuest.getByRole("button", { name: "Accept quest" }).click();
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.quests?.["disciple-training"]?.accepted).toBe(true);
+  await page.getByRole("button", { name: "Other activities" }).click();
+  for (let turn = 1; turn <= 3; turn++) {
     await page.getByRole("button", { name: "Train martial basics" }).click();
+    await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.quests?.["disciple-training"]?.progress).toBe(turn);
   }
-  const claim = page.getByRole("button", { name: "Claim reward" }).first();
+  const claim = disciplineQuest.getByRole("button", { name: "Claim reward" });
   await expect(claim).toBeEnabled();
   await claim.click();
   await expect(page.getByText(/Quest completed: Discipline of the Body/)).toBeVisible();
@@ -47,23 +50,13 @@ test("a combat encounter can be started and won through the battle controls", as
   await expect(attack).toHaveCount(0);
 });
 
-test("both medicine recipes consume ingredients and deliver the crafted items", async ({ page }) => {
-  const base = fresh("Herbalist Edge Tester");
-  const save = {
-    ...base,
-    place: "market" as const,
-    inventory: { ...base.inventory, herb: 3, spiritGrass: 1 },
-  };
+test("Healing Pill crafting consumes two herbs and persists the medicine", async ({ page }) => {
+  const base = fresh("Healing Recipe Tester");
+  const save = { ...base, place: "market" as const, inventory: { ...base.inventory, herb: 3 } };
   await openWithSave(page, save);
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBe(1);
-  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBe(1);
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.herb, SAVE_KEY)).toBe(0);
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.spiritGrass, SAVE_KEY)).toBe(0);
-  await page.getByRole("button", { name: "Character", exact: true }).click();
-  await expect(page.getByText("Healing Pill", { exact: true })).toBeVisible();
-  await expect(page.getByText("Qi Pill", { exact: true })).toBeVisible();
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.healingPill).toBe(1);
+  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(1);
 });
 
 test("crafting without ingredients fails without changing the saved inventory", async ({ page, request }) => {

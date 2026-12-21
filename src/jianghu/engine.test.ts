@@ -1,11 +1,43 @@
 import assert from "node:assert/strict";
 import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
-import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,npcCatalog} from "./engine";
+import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
 test("travel only works along connected paths",()=>{const s=fresh();assert.equal(action(s,{type:"travel",place:"shrine"}).ok,false);assert.equal(action(s,{type:"travel",place:"forest"}).save.place,"forest");});
 test("gathering is restricted by location",()=>{const s=fresh();assert.equal(action(s,{type:"gather",item:"spiritGrass"}).ok,false);});
+test("herb gathering consumes finite local stock and refreshes on the next in-game day",()=>{
+  const initial={...fresh(),place:"forest" as const,seed:10000,hour:8,minute:0};
+  const gathered=action(initial,{type:"gather",item:"herb"});
+  assert.equal(gathered.ok,true);
+  assert.equal(gatherStockRemaining(gathered.save,"herb"),3);
+  const stockKey=`gather-stock:forest:herb:${gathered.save.day}`;
+  const depleted={...gathered.save,progress:{...gathered.save.progress,[stockKey]:"4"}};
+  const blocked=action(depleted,{type:"gather",item:"herb"});
+  assert.equal(blocked.ok,false);
+  assert.equal(blocked.save,depleted);
+  assert.match(blocked.message,/No herb remains/);
+  assert.equal(gatherStockRemaining({...depleted,day:depleted.day+1},"herb"),4);
+});
+test("story checks automatically apply preparation, rushed approach and fatigue",()=>{
+  const prepared={...fresh(),place:"forest" as const,progress:{...fresh().progress,herbalist:"trail"},flags:["heard-woodcutter"]};
+  const advantage=decide(prepared,"herbalist","careful");
+  assert.equal(advantage.mode,"advantage");
+  assert.equal(advantage.dice?.length,2);
+
+  const rushed={...prepared,flags:["searched-without-rumour"]};
+  const disadvantage=decide(rushed,"herbalist","careful");
+  assert.equal(disadvantage.mode,"disadvantage");
+  assert.equal(disadvantage.dice?.length,2);
+
+  const exhausted={...prepared,flags:[],stamina:10};
+  const fatiguePenalty=decide(exhausted,"herbalist","careful");
+  assert.equal(fatiguePenalty.mode,"disadvantage");
+
+  const cancelled={...prepared,flags:["heard-woodcutter","searched-without-rumour"]};
+  assert.equal(decide(cancelled,"herbalist","careful").mode,"normal");
+});
+
 test("cultivation breaks through at the threshold",()=>{const s=fresh();s.cultivation=96;assert.equal(action(s,{type:"cultivate"}).save.realm,"Qi Gathering");});
 test("story decisions persist flags and journal entries",()=>{let s=fresh();s=begin(s,"herbalist").save;s=decide(s,"herbalist","ask").save;assert.ok(s.flags.includes("heard-woodcutter"));assert.equal(s.relations.grandmother,5);assert.equal(s.journal.length,4);assert.equal(s.journal[2]?.title,"Morning Rumors");});
 test("stories can only begin at their starting location",()=>{assert.equal(begin(fresh(),"azure").ok,false);});
@@ -73,6 +105,7 @@ import {craftItem,consumeMedicine} from "./engine";
 function encounterAfterFailedConditionSave(enemy:string){for(let seed=1;seed<=500;seed++){let save=startCombat({...fresh(),seed},enemy).save;let result:ReturnType<typeof combatTurn>|null=null;for(let round=0;round<3;round++){result=combatTurn(save,"guard");save=result.save;}const check=result&&"conditionSave" in result?result.conditionSave:undefined;if(check&&!check.success)return save;}throw new Error("Could not find a deterministic failed condition save for "+enemy+".");}
 
 test("herbal medicine can only be crafted at the market with ingredients",()=>{const s=fresh();assert.equal(craftItem(s,"healingPill").ok,false);const market={...s,place:"market" as const};const crafted=craftItem(market,"healingPill");assert.equal(crafted.save.inventory.herb,0);assert.equal(crafted.save.inventory.healingPill,1);});
+test("Qi Pill crafting consumes exactly one herb and one spirit grass",()=>{const s=fresh();s.place="market";s.inventory.herb=1;s.inventory.spiritGrass=1;const crafted=craftItem(s,"qiPill");assert.equal(crafted.ok,true);assert.equal(crafted.save.inventory.herb,0);assert.equal(crafted.save.inventory.spiritGrass,0);assert.equal(crafted.save.inventory.qiPill,1);});
 test("medicine restores resources and consumes one item",()=>{const s=fresh();s.inventory.healingPill=1;s.health=50;const healed=consumeMedicine(s,"healingPill");assert.equal(healed.save.health,85);assert.equal(healed.save.inventory.healingPill,0);});
 test("Qi pills restore Qi but cannot exceed the cap",()=>{const s=fresh();s.inventory.qiPill=1;s.qi=90;const used=consumeMedicine(s,"qiPill");assert.equal(used.save.qi,100);assert.equal(used.save.inventory.qiPill,0);});
 

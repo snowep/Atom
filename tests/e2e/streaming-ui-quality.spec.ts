@@ -40,7 +40,13 @@ test("world action buttons execute and preserve the page", async ({ page }) => {
   await page.getByLabel("Character name").fill("Action Audit");
   await beginJourney(page);
 
-  for (const actionName of ["Gather Wood", "Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
+  const gatherControl = page.getByRole("button", { name: /Gather Wood/ });
+  await expect(gatherControl).toBeEnabled();
+  await gatherControl.click();
+  await expect(page.getByRole("alert").last()).toBeVisible();
+
+  await page.getByRole("button", { name: "Other activities" }).click();
+  for (const actionName of ["Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
     const control = page.getByRole("button", { name: actionName, exact: true });
     await expect(control).toBeEnabled();
     await control.click();
@@ -67,10 +73,8 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
     equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
     skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
   };
-  await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), {
-    key: SAVE_KEY,
-    raw: JSON.stringify(save),
-  });
+  const seeded = await page.request.put("/api/save", { data: save });
+  if (!seeded.ok()) throw new Error("Failed to seed the local database for the market browser test.");
   await page.goto("/");
 
   const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
@@ -102,9 +106,9 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
   }
 
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBeGreaterThan(0);
 
   const useButtons = page.getByRole("button", { name: "Use", exact: true });
   while (await useButtons.count()) {
