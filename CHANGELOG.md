@@ -11,6 +11,7 @@ Do not list commit hashes or internal implementation details here.
 
 ### Updates
 - **Local update controls:** Check for Updates and Install are available in Character Studio and communicate with the local updater.
+- **Safer installs:** Local changes are preserved during updates; installs are blocked when local history has diverged or release versioning and notes are incomplete.
 
 ### Saves and compatibility
 - **No save format changes:** Existing characters and saves remain compatible.
