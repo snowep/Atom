@@ -4,6 +4,15 @@ This file records changes visible to players. Every published app version must h
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
 
+## [0.1.4] - 2026-12-21
+
+### Character creation
+- **Locked the first character art direction:** Character Creation now displays the canonical JH-PROTAGONIST-001 appearance specification so future modular artwork can be matched to one consistent design.
+- **Added a temporary local update control:** Check for Updates and Install are available from Character Creation when the local updater is running.
+
+### Saves and compatibility
+- **No save format changes:** Existing characters and saves remain compatible.
+
 ## [0.1.3] - 2026-12-21
 
 ### Gameplay
