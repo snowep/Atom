@@ -1,5 +1,18 @@
 # Jianghu Player Changelog
 
+## [0.1.11] - 2026-12-22
+
+### D&D-style NPC discovery and combat choices
+- Selected NPC names and occupations begin partially concealed. Persuasion checks reveal names; Insight checks uncover occupations. Each discovery is saved independently.
+- Combat now offers basic weapon attacks, learned martial techniques, Guard, Dodge, healing/Qi consumables, and Retreat instead of a lone repeatable attack action.
+- Attacks use D20 rolls against enemy Armor Class, weapon damage dice and critical hits. Dodge imposes disadvantage on the incoming enemy attack; consumables use the turn and do not bypass the enemy response.
+- Existing story skill checks retain proficiency, expertise, advantage and disadvantage rules.
+
+### Saves and compatibility
+- Identity discovery uses existing save flags; combat actions extend the existing encounter resolver. No database migration or save reset is required.
+
+## [0.1.10] - 2026-12-22
+
 ## [0.1.10] - 2026-12-22
 
 ### NPC identity and learning
