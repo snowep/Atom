@@ -6,7 +6,7 @@ import { fresh, restore, shareNpcKnowledge, teachNpcKnowledge } from "./engine";
 test("NPC traits develop gradually from repeated deterministic experiences", () => {
   let state = createNpcLearningState();
   state = applyNpcExperience(state, { id: "rescue-1", day: 1, kind: "event", outcome: "positive", intensity: 2, tags: ["rescued"] });
-  assert.equal(state.traits.compassionate, undefined);
+  assert.equal(state.traits.compassionate, 0);
   state = applyNpcExperience(state, { id: "rescue-2", day: 2, kind: "event", outcome: "positive", intensity: 2, tags: ["rescued"] });
   assert.equal(state.traits.compassionate, 5);
   assert.equal(state.traits.loyal, 5);
