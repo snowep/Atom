@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyNpcExperience, createNpcLearningState, restoreNpcLearningState, transmitNpcKnowledge } from "./npc-learning";
+import { fresh, restore, shareNpcKnowledge, teachNpcKnowledge } from "./engine";
 
 test("NPC traits develop gradually from repeated deterministic experiences", () => {
   let state = createNpcLearningState();
@@ -50,8 +51,6 @@ test("invalid experience data is rejected", () => {
   assert.throws(() => applyNpcExperience(createNpcLearningState(), { id: "", day: 1, kind: "event", outcome: "neutral", intensity: 1, tags: [] }), /stable ID/);
   assert.throws(() => applyNpcExperience(createNpcLearningState(), { id: "bad", day: -1, kind: "event", outcome: "neutral", intensity: 1, tags: [] }), /day/);
 });
-
-import { fresh, restore, shareNpcKnowledge, teachNpcKnowledge } from "./engine";
 
 test("player teaching and NPC-to-NPC knowledge sharing persist with source provenance", () => {
   const taught = teachNpcKnowledge(fresh(), "herbalist", {
