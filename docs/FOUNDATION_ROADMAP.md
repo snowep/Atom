@@ -242,78 +242,74 @@ Do not expand the world map just to increase settlement count. A village is acce
 
 ## Versioned execution plan: v0.1.5 through v0.1.10
 
-This release sequence groups the existing M0–M10 foundation work into six player-facing milestones. It does not replace the domain roadmap above; it defines the release order and acceptance evidence. The target is a complete first-region solo experience with a reliable shared-play foundation, not a claim that every long-term world simulation feature is finished.
+The approved priority is now a **text-first RPG with a deterministic D&D 5.5e-compatible D20 rules foundation**, using the official SRD 5.2.1 as the shared-mechanics reference. Do not make bespoke artwork, Canvas/WebGL, or AI-generated runtime content prerequisites for this release sequence. The player should be able to understand the world, make meaningful choices, resolve uncertainty with transparent dice rules, fight, progress and complete the first-region campaign entirely through text and ordinary MUI controls.
+
+This sequence supersedes the earlier v0.1.6–v0.1.10 ordering below. It does not change the long-term M0–M10 domain roadmap or authorize an AI Game Master.
 
 ### v0.1.5 — Core correctness and persistence
 
-- Complete the uninterrupted character progression loop: creation, actions, rewards, class/profession mastery, cultivation and save/reload.
-- Distinguish missing saves, damaged snapshots, unsupported save versions and database I/O failures; retain and export rejected data.
-- Prove recovery after restart, timestamp-tie determinism, transactional rollback and browser-backup fallback.
-- Connect gameplay mutations to durable save snapshots and ordered world-event writes.
-- Verify idempotent event writes, deterministic replay, projection rebuild and restart recovery.
-- Complete migration, backup, export/import and corruption recovery coverage.
-- Correct D20 advantage/disadvantage cancellation and natural-roll behavior against SRD 5.2.1; retain the required CC BY 4.0 attribution.
-- Establish asset-independent UI tokens, typography, focus behavior and responsive acceptance; simplify the character workspace and add desktop/mobile WCAG 2.2 AA axe scans.
-- Keep the current MUI v9 shell and preserve the current save schema unless a reviewed migration is required.
+- Complete the uninterrupted character progression loop, durable saves, snapshot recovery, world-event replay and baseline D20 corrections.
+- Establish the MUI v9 application shell and accessible, asset-independent UI.
+- Keep the current save format compatible.
 
-Acceptance: a character can complete the core progression loop, close the application, reopen it and recover the exact state; corrupted-save and database-outage paths preserve player data; world-event replay is deterministic and idempotent; D20 edge cases and desktop/mobile WCAG 2.2 AA scans pass CI. Implementation complete; formal release follows the version bump and main CI.
+Acceptance: implemented and released as v0.1.5 on 2026-12-21.
 
-### v0.1.6 — World integration and navigation overhaul
+### v0.1.6 — Text-first RPG and D20 rules foundation
 
-- Connect world clock, NPC schedules, faction standing, territory pressure, resource ecology and market state to actual gameplay actions and locations.
-- Ensure every meaningful world mutation emits an ordered, idempotent event with actor, scope, tick and source.
-- Integrate event history into the Chronicle and relevant location/NPC views.
-- Simplify the application header and navigation utilities; keep the persistent desktop sidebar and mobile temporary Drawer.
-- Standardize page headers, content widths, primary actions, secondary panels and empty/loading/error states.
-- Improve the map as a readable, keyboard-operable route interface without requiring map artwork.
+- Treat text narration, authored scenes, contextual NPC dialogue, player choices, checks, combat results and the Chronicle as the primary gameplay surface.
+- Complete the reusable deterministic rules layer for ability checks, skill checks, saving throws, attack rolls, proficiency, expertise, advantage/disadvantage, AC, initiative, action resources, damage dice, critical damage and death saving throws.
+- Register every tabletop rules test in the standard CI unit-test command; no rules suite may exist outside the required quality gate.
+- Add rule provenance and explicit adapters from Atom's existing wuxia attributes and mastery to the six D20 abilities and skills.
+- Clearly separate SRD-derived common mechanics from original Jianghu rules such as Qi, cultivation, meridians, martial techniques, sect hierarchy and mortality adaptations.
+- Ensure dice seeds and full roll results are reproducible and persistable; rejected actions do not mutate the save or seed.
+- Keep artwork optional and do not add a rendering engine or asset-generation dependency.
 
-Acceptance: player actions visibly change world state; the changes survive restart and appear in the Chronicle; all primary routes work at desktop and mobile widths without navigation clutter.
+Acceptance: the rules library is covered by deterministic CI tests; critical dice double while flat modifiers are added once; AC and initiative helpers follow the documented SRD model; death saves cover natural 1/20, three successes/failures and damage at 0 HP; the player can perform text-based exploration, NPC interaction and checks without art assets.
 
-### v0.1.7 — First complete campaign
+### v0.1.7 — Complete authored Region 1 campaign
 
-- Deliver one complete, authored Region 1 campaign from character entry through a defined ending.
-- Integrate quest prerequisites, conditions, branching, rewards and hidden discoveries into all campaign paths.
-- Add NPC quest fallback when an NPC dies, moves, becomes unavailable or changes allegiance.
-- Resolve every known blocking softlock in the first campaign.
-- Improve story reading, dialogue choices, quest journal and consequence feedback.
-- Test a fresh character through the full campaign without developer intervention.
+- Deliver one complete, authored campaign from character entry through a defined ending.
+- Integrate quest conditions, three-valued branch resolution, prerequisites, rewards, secrets and discoveries into every relevant story path.
+- Make quest and story progression recoverable if an NPC dies, moves, becomes unavailable, changes allegiance or leaves the region.
+- Resolve known blocking softlocks and add explicit terminal or fallback paths.
+- Improve the text reading flow, dialogue choices, consequence summaries, quest journal and Chronicle.
+- Keep narrative authored and deterministic; no AI GM, no runtime LLM dialogue and no action-per-day limit.
 
-Acceptance: a new player can create a character, complete the campaign, receive rewards, and retain the consequences after restart.
+Acceptance: a fresh player can create a character, discover and complete the first-region campaign, make materially different choices, receive valid rewards, close/reopen the application and continue with the same consequences without developer intervention.
 
-### v0.1.8 — SRD-aligned combat and martial progression
+### v0.1.8 — Integrated D&D combat and martial progression
 
-- Use SRD 5.2.1 as the reference for shared D20 mechanics: ability checks, saving throws, attack rolls, proficiency, advantage/disadvantage, AC, initiative, action economy and critical damage.
-- Add explicit rule tests for every implemented SRD mechanic and document intentional Jianghu-specific adaptations.
-- Integrate attack damage dice, critical-hit dice doubling, armor/equipment defense, conditions and recovery.
-- Complete martial technique interactions, enemy intent, positioning, injuries and balance.
-- Integrate cultivation breakthroughs, meridian risks, manuals, comprehension and training specializations.
-- Redesign combat, dice, equipment and progression UI around turn state, available actions, resources, enemy intent and readable combat history.
+- Replace the current flat-damage combat exchange with a fully integrated, deterministic turn-based resolution path using the v0.1.6 rules layer.
+- Resolve initiative, attack vs AC, weapon damage dice, critical hits, saving throws, conditions, movement and action/bonus-action/reaction budgets.
+- Give enemies readable intent and validated attack profiles; make player and enemy turns explicit and persist turn state, dice seeds and combat history.
+- Integrate equipment and armor calculations, injuries, recovery, stabilization and death-save transitions with combat.
+- Connect martial techniques, weapon proficiencies, skills, cultivation breakthroughs, manuals and training to the same progression and resolution contracts.
+- Identify each Jianghu-specific mechanic as an original adaptation where it intentionally differs from SRD rules.
 
-Acceptance: combat outcomes are deterministic and reproducible; implemented SRD-derived mechanics match the cited SRD rules; Jianghu-specific mechanics are explicitly identified as original adaptations; all combat state survives save/reload.
+Acceptance: encounters are deterministic and replayable; every action has validated costs and legal targets; critical damage, AC, saving throws, conditions and death outcomes match the documented rule contracts; combat can be saved, reloaded and resumed without lost or duplicated turns.
 
-### v0.1.9 — Shared-world multiplayer
+### v0.1.9 — Persistent character, NPC and world consequences
 
-- Validate account ownership, Google OAuth, cloud character saves and campaign membership.
-- Make shared campaign actions server-authoritative and validate every action against current campaign state.
-- Define shared-world clock ownership, event ordering, idempotency and conflict handling.
-- Complete reconnect, concurrent write, presence, invite, leave and solo/offline fallback tests.
-- Add moderation, player reporting, rate limits and audit records before any public beta.
-- Redesign party, presence, account, invitation, reconnect and synchronization states for clarity.
+- Connect player actions, combat outcomes, quests, NPC state, faction standing, resources, territory and local economy to ordered, idempotent world events.
+- Complete character life-cycle integration: age, sickness, injury, death saves, stabilization, permanent death, Chronicle/memorial and successor quest availability.
+- Integrate NPC schedules, relationships, knowledge, life events and deterministic fallback behavior with the authored campaign.
+- Prove world-event write-through, replay and save recovery for a complete player journey.
+- Validate local SQLite save migration, backup/export/import and corruption recovery with the new gameplay state.
+- Keep shared campaign actions server-authoritative; verify membership, ownership, event ordering and solo/offline fallback before treating multiplayer as accepted.
 
-Acceptance: multiple players can interact in one shared campaign without duplicated or lost events, unauthorized state changes or save corruption; solo local play remains functional when cloud services are unavailable.
+Acceptance: all meaningful gameplay mutations persist with a source, actor, scope, tick and stable identity; replay after restart reproduces the same world; character and NPC lifecycle outcomes do not strand quests or duplicate events; solo local play remains functional without cloud services.
 
-### v0.1.10 — First release candidate and full UX acceptance
+### v0.1.10 — First-region text RPG release candidate
 
-- Complete the end-to-end first-region solo campaign and the multiplayer foundation acceptance suite.
-- Complete the MUI v9 UI/UX overhaul across World, Map, Stories, Quests, Chronicle, Character, Codex, combat and multiplayer.
-- Ensure every screen remains complete and usable with all optional artwork unavailable.
-- Verify responsive behavior at 320, 390, 768, 1024 and 1440 CSS pixels.
-- Verify keyboard-only operation, focus visibility, accessible names, semantic landmarks, zoom, reduced motion and WCAG 2.2 AA contrast.
-- Audit hydration, runtime errors, route behavior, performance, database migrations, updater safety and local recovery.
-- Update package version, changelog, save compatibility notes and release metadata only after all v0.1.10 acceptance gates pass.
-- Complete a real Windows local playtest and record outstanding blockers before publishing a release candidate.
+- Deliver one coherent first-region text RPG loop: character creation, exploration, NPC interaction, ability/skill checks, branching quests, D20 combat, rewards, cultivation and long-term consequences.
+- Make the core playable without any optional artwork, image-generation service or WebGL renderer.
+- Complete MUI v9 UX across World, Map, Stories, Quests, Chronicle, Character, Codex, combat and party screens; retain the simplified standard-component direction and existing AppBar.
+- Verify responsive behavior at 320, 390, 768, 1024 and 1440 CSS pixels, keyboard-only operation, focus visibility, accessible names, reduced motion, semantic landmarks and WCAG 2.2 AA contrast.
+- Audit hydration, runtime errors, route behavior, local updater safety, security boundaries, performance, all save migrations and event replay.
+- Complete fresh-character and legacy-save journeys through combat and campaign completion; record Windows playtest findings.
+- Bump package version, player changelog and release metadata to v0.1.10 only after all release gates pass. Do not publish a release candidate solely because the version string changed.
 
-Acceptance: all required CI checks are green; no known critical gameplay, persistence, security, accessibility or responsive blocker remains; the full first-region campaign is accepted in a real local playtest.
+Acceptance: all required CI jobs are green; the full first-region solo campaign passes end-to-end and restart acceptance; no known critical gameplay, persistence, security, accessibility or responsive blocker remains; remaining work is explicitly documented without overstating multiplayer or world-simulation completeness.
 
 ## UI/UX and dependency policy for v0.1.5–v0.1.10
 
