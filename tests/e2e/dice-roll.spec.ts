@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -7,13 +7,10 @@ test.beforeEach(async ({ request }) => {
 });
 
 test("scouting D20 check animates and announces its result", async ({ page }) => {
+  const save = { ...fresh("Dice Test Wanderer"), place: "forest" as const, progress: { ...fresh("Dice Test Wanderer").progress, herbalist: "trail" } };
+  const seeded = await page.request.put("/api/save", { data: save });
+  if (!seeded.ok()) throw new Error("Failed to seed the local database for the D20 browser test.");
   await page.goto("/");
-  await page.getByLabel("Character name").fill("Dice Test Wanderer");
-  await beginJourney(page);
-  await page.getByRole("button", { name: "Stories", exact: true }).click();
-  await page.getByRole("button", { name: "Begin story" }).first().click();
-  await page.getByRole("button", { name: "World", exact: true }).click();
-  await page.getByRole("button", { name: /Whispering Bamboo Forest/ }).click();
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   await page.getByRole("button", { name: "Read the tracks carefully" }).click();
   const result = page.getByRole("status");
