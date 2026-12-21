@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import GamePageHeader from "./GamePageHeader";
+import { npcIdentityKnown, type NpcId, type Save } from "@/jianghu/engine";
 import { Alert, Box, Chip, Divider, Grid, Link, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
 import {
   CULTIVATION_REALMS,
@@ -16,6 +17,8 @@ import {
 } from "@/jianghu/player-content";
 
 type TabId = "classes" | "sects" | "realms" | "npcs" | "herbs" | "secrets" | "rules";
+const concealedNpcNames = new Set<NpcId>(["caravan-scout", "grove-hermit", "mu-qing", "black-veil-envoy"]);
+const concealedNpcOccupations = new Set<NpcId>(["shen-yue", "abbess-lian", "black-veil-envoy"]);
 
 function requirementText(requirements: readonly UnlockRequirement[]) {
   if (!requirements.length) return "Available at character creation";
@@ -53,7 +56,7 @@ function Entry({ title, subtitle, description, chips = [], detail }: {
   );
 }
 
-export default function JianghuCodex() {
+export default function JianghuCodex({ save }: { save: Save }) {
   const [tab, setTab] = useState<TabId>("classes");
   const tabs: { id: TabId; label: string }[] = [
     { id: "classes", label: "Classes & Jobs" },
@@ -118,11 +121,14 @@ export default function JianghuCodex() {
         </Paper>)}
       </Stack>}
 
-      {tab === "npcs" && <Grid container spacing={1.5}>
-        {NPC_CODEX.map((npc) => <Grid key={npc.id} size={{ xs: 12, md: 6 }}>
-          <Entry title={npc.name} subtitle={npc.role + " · " + npc.factionId} description={npc.disposition} chips={[...npc.questHooks, ...npc.relationships]} detail={"Secrets: " + npc.secrets.join(" ") + " Inventory: " + npc.tradeInventory.join(", ") + " Knowledge: " + npc.knownTopics.join(", ") + " Schedule: " + npc.schedule} />
-        </Grid>)}
-      </Grid>}
+      {tab === "npcs" && <Stack spacing={1.5}>
+        <Alert severity="info" variant="outlined">NPC names and occupations are added to your codex as you discover them. Speak with people and use the available skill checks to learn more.</Alert>
+        <Grid container spacing={1.5}>
+          {NPC_CODEX.map((npc) => { const id = npc.id as NpcId; const nameKnown = !concealedNpcNames.has(id) || npcIdentityKnown(save, id, "name"); const occupationKnown = !concealedNpcOccupations.has(id) || npcIdentityKnown(save, id, "occupation"); const profileKnown = nameKnown && occupationKnown; return <Grid key={npc.id} size={{ xs: 12, md: 6 }}>
+            <Entry title={nameKnown ? npc.name : "Unknown individual"} subtitle={(occupationKnown ? npc.role : "Occupation unknown") + " · " + (profileKnown ? npc.factionId : "unconfirmed affiliation")} description={profileKnown ? npc.disposition : "You have not learned enough about this person yet."} chips={profileKnown ? [...npc.questHooks, ...npc.relationships] : []} detail={profileKnown ? "Secrets: " + npc.secrets.join(" ") + " Inventory: " + npc.tradeInventory.join(", ") + " Knowledge: " + npc.knownTopics.join(", ") + " Schedule: " + npc.schedule : undefined} />
+          </Grid>; })}
+        </Grid>
+      </Stack>}
 
       {tab === "herbs" && <Grid container spacing={1.5}>
         {HERB_CODEX.map((herb) => <Grid key={herb.id} size={{ xs: 12, md: 6 }}>

@@ -1,5 +1,6 @@
 import {expect,test} from "@playwright/test";
 import { beginJourney } from "./helpers";
+import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page})=>{
   await page.goto("/");
@@ -19,4 +20,13 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
   await expect(page.getByText("Lin Zhaoyu",{exact:true})).toBeVisible();
   await expect(page.getByText("Mei Qinglan",{exact:true})).toHaveCount(0);
+});
+
+test("undiscovered NPC cards conceal the name and show the occupation beneath it",async({page})=>{
+  const save={...fresh("NPC Identity Tester"),place:"hidden-grove" as const,hour:8,minute:0};
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
+  await page.goto("/");
+  await expect(page.getByText("Unknown traveler",{exact:true})).toBeVisible();
+  await expect(page.getByText("Reclusive cultivator",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Learn name · Persuasion"})).toBeVisible();
 });
