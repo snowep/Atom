@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Chip, Paper, Typography } from "@mui/material";
+import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 
 export type DiceRollResult = {
   roll: number;
