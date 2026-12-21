@@ -40,7 +40,13 @@ test("world action buttons execute and preserve the page", async ({ page }) => {
   await page.getByLabel("Character name").fill("Action Audit");
   await beginJourney(page);
 
-  for (const actionName of ["Gather Wood", "Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
+  const gatherControl = page.getByRole("button", { name: /Gather Wood/ });
+  await expect(gatherControl).toBeEnabled();
+  await gatherControl.click();
+  await expect(page.getByRole("alert").last()).toBeVisible();
+
+  await page.getByRole("button", { name: "Other activities" }).click();
+  for (const actionName of ["Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
     const control = page.getByRole("button", { name: actionName, exact: true });
     await expect(control).toBeEnabled();
     await control.click();
