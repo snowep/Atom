@@ -52,7 +52,7 @@ async function checkForUpdates() {
     const previous = await readStatus();
     let blockedReason: string | undefined;
     if (!fastForward) blockedReason = "Local and GitHub branches have diverged. Update is blocked to protect local history.";
-    else if (count > 0 && !isGreaterVersion(targetVersion, currentVersion)) blockedReason = "This build contains changes but its app version was not increased. The update is blocked until a new semantic version is published.";
+    else if (count > 0 && !isGreaterVersion(targetVersion, currentVersion)) blockedReason = "This build contains changes but its app version was not increased. The update is blocked until a new release version is published.";
     else if (count > 0 && changelog.length === 0) blockedReason = `Release notes for v${targetVersion} are missing. The update is blocked until player-facing changes are documented.`;
     await writeStatus({
       available: count > 0, currentVersion, targetVersion, targetCommit: target, changelog,
