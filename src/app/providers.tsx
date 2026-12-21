@@ -1,6 +1,7 @@
 "use client";
 
-import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { SessionProvider } from "next-auth/react";
 import type { ReactNode } from "react";
 
