@@ -114,7 +114,7 @@ export default function CharacterCreationWizard(props: Props) {
             </Box>
             <Chip label={`STEP ${step + 1} / ${steps.length}`} variant="outlined" />
           </Stack>
-          <LinearProgress variant="determinate" value={((step + 1) / steps.length) * 100} sx={{ mt: 2.5, height: 5, borderRadius: 5 }} />
+          <LinearProgress aria-label="Character creation progress" variant="determinate" value={((step + 1) / steps.length) * 100} sx={{ mt: 2.5, height: 5, borderRadius: 5 }} />
           <Stack direction="row" spacing={1} sx={{ mt: 1.5, overflowX: "auto", pb: .5 }}>
             {steps.map((item, index) => (
               <Chip key={item.title} size="small" label={item.title} color={index === step ? "primary" : index < step ? "default" : "default"} variant={index === step ? "filled" : "outlined"} />
