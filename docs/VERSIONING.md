@@ -1,8 +1,10 @@
 # Release versioning
 
-Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.6`.
+Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.6.1`.
 
 The optional fourth component is an Atom-specific release extension, not strict Semantic Versioning. It allows fixes to ship on an existing feature release line without pretending that a new feature release has been delivered.
+
+**Legacy updater compatibility:** Atom v0.1.5 and earlier read only `package.json.version`; they do not read `atomVersion`. The v0.1.6.1 bootstrap therefore keeps `package.json.version` at `0.1.6` while setting `atomVersion` to `0.1.6.1`. This lets those installations recognize the three-part `0.1.6` release and install the updater that understands `atomVersion`. Keep the package version aligned with the first three components for feature releases; four-part hotfixes may keep the same package version once the compatible updater is installed.
 
 ## Version policy
 
@@ -25,7 +27,7 @@ Do not publish a fourth component of zero or use leading zeros. Examples such as
 
 ## Required release workflow
 
-1. Update `package.json.atomVersion` for every Atom release. Update `package.json.version` only when the Node package itself needs a SemVer version change.
+1. Update `package.json.atomVersion` for every Atom release. Keep `package.json.version` as a valid three-part SemVer version aligned to the first three components of the app version. This is required for older installations that only read `version`.
 2. Add an exact matching heading at the top of `CHANGELOG.md`: `## [x.y.z] - YYYY-MM-DD` or `## [x.y.z.n] - YYYY-MM-DD`.
 3. Write player-facing entries under clear categories. Each bullet must explain both the change and its practical player impact. State explicitly when a release has no gameplay or save changes.
 4. Ensure the app updater can parse the exact release notes for the target version.
