@@ -163,7 +163,7 @@ testCase("keeps the legacy updater's three-part version and changelog discoverab
   const appVersion = resolveReleaseVersion(packageJson);
   const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
 
-  assert.match(packageJson.version, /^\\d+\\.\\d+\\.\\d+$/, "legacy updater requires a three-part package version");
+  assert.match(packageJson.version, /^\d+\.\d+\.\d+$/, "legacy updater requires a three-part package version");
   assert.ok(appVersion, "Atom application version must be valid");
   assert.equal(
     packageJson.version,
