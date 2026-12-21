@@ -94,11 +94,19 @@ test("combat rejects attack when stamina is insufficient",()=>{const s=startComb
 
 test("combat movement uses 30 feet per round and advancing does not provoke an opportunity attack",()=>{
   const started=startCombat(fresh(),"Bamboo Bandit").save;
+  started.combat!.distanceFt=10;
   const moved=moveInCombat(started,5,"toward");
   assert.equal(moved.ok,true);
-  assert.equal(moved.save.combat?.distanceFt,0);
+  assert.equal(moved.save.combat?.distanceFt,5);
   assert.equal(moved.save.combat?.movementRemaining,25);
   assert.equal(moved.opportunityAttack,undefined);
+});
+test("movement cannot close below the 5-foot melee spacing",()=>{
+  const started=startCombat(fresh(),"Bamboo Bandit").save;
+  const moved=moveInCombat(started,5,"toward");
+  assert.equal(moved.ok,false);
+  assert.equal(moved.save.combat?.distanceFt,5);
+  assert.match(moved.message,/already within melee reach/i);
 });
 test("leaving melee reach provokes one enemy reaction per round",()=>{
   const started=startCombat(fresh(),"Bamboo Bandit").save;
