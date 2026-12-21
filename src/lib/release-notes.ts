@@ -5,11 +5,11 @@ export type ReleaseNote = {
 };
 
 /**
- * Atom release versions use MAJOR.MINOR.PATCH with an optional fourth
- * HOTFIX component. The fourth component is an Atom release-channel
- * extension, not strict SemVer: 0.1.6.1 follows 0.1.6 and precedes 0.1.7.
+ * Atom has a user-facing release version with an optional fourth hotfix
+ * component. This is intentionally separate from package.json's strict
+ * three-part package version.
  */
-const releaseVersionPattern = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:\\.([1-9]\\d*))?$/;
+const releaseVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.([1-9]\d*))?$/;
 
 type ReleaseVersion = readonly [bigint, bigint, bigint, bigint];
 
@@ -31,11 +31,10 @@ export function isValidReleaseVersion(value: string): boolean {
 export function parseReleaseNotes(markdown: string, version: string): ReleaseNote[] {
   if (!isValidReleaseVersion(version)) return [];
 
-  const lines = markdown.split(/\\r?\\n/);
-  const headingPattern = /^##\\s+\\[((?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:\\.[1-9]\\d*)?)\\](?:\\s+-\\s+.*)?$/;
+  const lines = markdown.split(/\r?\n/);
+  const headingPattern = /^##\s+\[((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.[1-9]\d*)?)\](?:\s+-\s+.*)?$/;
   const start = lines.findIndex(line => {
-    const heading = line.trim();
-    const match = headingPattern.exec(heading);
+    const match = headingPattern.exec(line.trim());
     return match !== null && match[1] === version;
   });
   if (start < 0) return [];
@@ -44,20 +43,20 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
   let category = "Player update";
   for (const rawLine of lines.slice(start + 1)) {
     const line = rawLine.trim();
-    if (/^##\\s+\\[/.test(line)) break;
+    if (/^##\s+\[/.test(line)) break;
 
-    const categoryHeading = line.match(/^###\\s+(.+)$/);
+    const categoryHeading = line.match(/^###\s+(.+)$/);
     if (categoryHeading) {
       category = categoryHeading[1].trim();
       continue;
     }
 
-    const bullet = line.match(/^[-*]\\s+(.+)$/);
+    const bullet = line.match(/^[-*]\s+(.+)$/);
     if (!bullet) continue;
 
     const text = bullet[1].trim();
-    const detail = text.match(/^\\*\\*(.+?):\\*\\*\\s*(.+)$/)
-      ?? text.match(/^\\*\\*(.+?)\\*\\*\\s*[—:]\\s*(.+)$/);
+    const detail = text.match(/^\*\*(.+?):\*\*\s*(.+)$/)
+      ?? text.match(/^\*\*(.+?)\*\*\s*[—:]\s*(.+)$/);
     changes.push({
       category,
       title: detail?.[1]?.trim() ?? text,
@@ -65,6 +64,33 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
     });
   }
   return changes;
+}
+
+export type ReleaseNoteGroup = {
+  category: string;
+  changes: ReleaseNote[];
+};
+
+export function groupReleaseNotes(changes: readonly ReleaseNote[]): ReleaseNoteGroup[] {
+  const groups = new Map<string, ReleaseNote[]>();
+  for (const change of changes) {
+    const category = change.category.trim() || "Other improvements";
+    const group = groups.get(category) ?? [];
+    group.push(change);
+    groups.set(category, group);
+  }
+  return [...groups.entries()].map(([category, groupedChanges]) => ({
+    category,
+    changes: groupedChanges,
+  }));
+}
+
+export function summarizeReleaseNotes(changes: readonly ReleaseNote[]): string {
+  if (changes.length === 0) return "No player-facing release notes are available.";
+  const groups = groupReleaseNotes(changes);
+  const areaLabel = groups.length === 1 ? "area" : "areas";
+  const changeLabel = changes.length === 1 ? "improvement" : "improvements";
+  return \`\${changes.length} player-facing \${changeLabel} across \${groups.length} \${areaLabel}.\`;
 }
 
 export function isGreaterVersion(next: string, current: string): boolean {
