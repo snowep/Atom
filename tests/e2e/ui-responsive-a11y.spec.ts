@@ -55,6 +55,10 @@ test("mobile controls meet touch targets and respect reduced motion", async ({ p
   expect(bounds?.width).toBeGreaterThanOrEqual(44);
   expect(bounds?.height).toBeGreaterThanOrEqual(44);
 
-  const transitionDuration = await navigationButton.evaluate((element) => getComputedStyle(element).transitionDuration);
+  await navigationButton.click();
+  const worldMapButton = page.getByRole("button", { name: "World map", exact: true });
+  const navBounds = await worldMapButton.boundingBox();
+  expect(navBounds?.height).toBeGreaterThanOrEqual(44);
+  const transitionDuration = await worldMapButton.evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(transitionDuration).toBe("0s");
 });
