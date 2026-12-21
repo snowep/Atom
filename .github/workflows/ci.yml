@@ -9,14 +9,16 @@ on:
 permissions:
   contents: read
 
+env:
+  AUTH_SECRET: ci-only-secret-for-cloud-migration-tests-32chars
+
 jobs:
   quality:
-    name: Quality gates
+    name: Static and unit checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       AUTH_DRIZZLE_URL: postgres://postgres:postgres@localhost:5432/jianghu_cloud
-      AUTH_SECRET: ci-only-secret-for-cloud-migration-tests-32chars
     services:
       postgres:
         image: postgres:16
@@ -50,9 +52,48 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
+
+  e2e:
+    name: Browser E2E (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      JIANGHU_DB_PATH: data/jianghu-e2e-shard-${{ matrix.shard }}.db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
       - name: Browser dependencies
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser E2E
-        run: pnpm test:e2e
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4
+
+  production-build:
+    name: Production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: [quality, e2e]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
       - name: Production build
         run: pnpm build
