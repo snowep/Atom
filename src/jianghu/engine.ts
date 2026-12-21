@@ -391,15 +391,15 @@ exposed:{name:"Exposed",damage:0,attackPenalty:0,defensePenalty:2,duration:2,des
 export const enemyCatalog:Record<string,{health:number;attack:number;defense:number;condition:ConditionId;conditionEvery:number;conditionAbility:"strength"|"dexterity"|"constitution";conditionDc:number}>={"Bamboo Bandit":{health:36,attack:8,defense:10,condition:"exposed",conditionEvery:3,conditionAbility:"dexterity",conditionDc:12},"Outer Disciple":{health:42,attack:7,defense:12,condition:"crippled",conditionEvery:3,conditionAbility:"constitution",conditionDc:12},"Wild Boar":{health:28,attack:9,defense:9,condition:"bleeding",conditionEvery:3,conditionAbility:"strength",conditionDc:12},"Shrine Wraith":{health:50,attack:10,defense:13,condition:"poison",conditionEvery:3,conditionAbility:"constitution",conditionDc:14},"River Thug":{health:38,attack:9,defense:11,condition:"exposed",conditionEvery:3,conditionAbility:"dexterity",conditionDc:12},"Mountain Wolf":{health:44,attack:10,defense:12,condition:"bleeding",conditionEvery:3,conditionAbility:"strength",conditionDc:13},"Mine Raider":{health:48,attack:10,defense:12,condition:"crippled",conditionEvery:3,conditionAbility:"constitution",conditionDc:13},"Grove Warden":{health:52,attack:9,defense:14,condition:"poison",conditionEvery:3,conditionAbility:"constitution",conditionDc:14}};
 
 export function moveInCombat(s:Save,feet:number,direction:"toward"|"away"){
-  if(!s.combat)return {save:s,message:"You are not in combat.",ok:false as const};
-  if(s.health<=0)return {save:s,message:"You cannot move while making death saves.",ok:false as const};
-  if(!Number.isSafeInteger(feet)||feet<=0||feet%5!==0)return {save:s,message:"Movement must be a positive distance in 5-foot increments.",ok:false as const};
+  if(!s.combat)return {save:s,message:"You are not in combat.",ok:false as const,opportunityAttack:undefined};
+  if(s.health<=0)return {save:s,message:"You cannot move while making death saves.",ok:false as const,opportunityAttack:undefined};
+  if(!Number.isSafeInteger(feet)||feet<=0||feet%5!==0)return {save:s,message:"Movement must be a positive distance in 5-foot increments.",ok:false as const,opportunityAttack:undefined};
   const n=structuredClone(s),fight=n.combat!;
   const remaining=fight.movementRemaining??30;
-  if(feet>remaining)return {save:s,message:"You have only "+remaining+" feet of movement remaining this turn.",ok:false as const};
+  if(feet>remaining)return {save:s,message:"You have only "+remaining+" feet of movement remaining this turn.",ok:false as const,opportunityAttack:undefined};
   const startingDistance=fight.distanceFt??5;
   const movement=direction==="toward"?Math.min(feet,startingDistance):feet;
-  if(movement<=0)return {save:s,message:"You are already within reach.",ok:false as const};
+  if(movement<=0)return {save:s,message:"You are already within reach.",ok:false as const,opportunityAttack:undefined};
   const endingDistance=direction==="toward"?Math.max(0,startingDistance-movement):startingDistance+movement;
   let opportunityAttack:{roll:number;dice:number[];mode:"normal"|"advantage"|"disadvantage";modifier:number;total:number;difficulty:number;success:boolean;damage:number;damageDice:number[];critical:boolean}|undefined;
   if(direction==="away"&&startingDistance<=5&&endingDistance>5&&fight.enemyReactionAvailable!==false){
