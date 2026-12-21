@@ -161,7 +161,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                       <Typography variant="caption" color="text.secondary">{resource.label}</Typography>
                       <Typography variant="caption">{resource.value}/{resource.max}</Typography>
                     </Stack>
-                    <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, resource.value / Math.max(1, resource.max) * 100))} sx={{ height: 7, borderRadius: 4 }} />
+                    <LinearProgress aria-label={`${resource.label} progress`} variant="determinate" value={Math.max(0, Math.min(100, resource.value / Math.max(1, resource.max) * 100))} sx={{ height: 7, borderRadius: 4 }} />
                   </Stack>
                 </Grid>
               ))}
@@ -232,7 +232,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                         <Typography variant="body2" fontWeight={650}>{skill.name}</Typography>
                         <Typography variant="caption" color="text.secondary">{progress.level >= 10 ? "MAX" : `Lv. ${progress.level} · ${progress.xp}/${threshold} XP`}</Typography>
                       </Stack>
-                      <LinearProgress variant="determinate" value={progress.level >= 10 ? 100 : progress.xp / threshold * 100} sx={{ mt: 0.5, height: 5, borderRadius: 4 }} />
+                      <LinearProgress aria-label={`${skill.name} mastery progress`} variant="determinate" value={progress.level >= 10 ? 100 : progress.xp / threshold * 100} sx={{ mt: 0.5, height: 5, borderRadius: 4 }} />
                       <Typography variant="caption" color="text.secondary">{skill.description}</Typography>
                     </Box>;
                   })}
