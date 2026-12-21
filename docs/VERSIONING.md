@@ -1,6 +1,6 @@
 # Release versioning
 
-Atom uses Semantic Versioning in the form `MAJOR.MINOR.PATCH`. The current application release baseline is `0.1.2`.
+Atom uses Semantic Versioning in the form `MAJOR.MINOR.PATCH`. The current application release baseline is `0.1.3`.
 
 ## Version policy
 
