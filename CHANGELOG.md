@@ -10,7 +10,8 @@ Do not list commit hashes or internal implementation details here.
 - **Complete Missing Herbalist story:** Follow Lin's trail from Willowbank through Whispering Bamboo Forest to Ruined Moon Shrine, make a rescue or treatment decision, and return to the village. Choices are available only at their required locations, and your decisions affect rewards, resources, relationships, and the village.
 
 ### Updates
-- **Safer local update recovery:** The updater now restores the exact local-work backup it created instead of risking a different, newer Git stash. If restoration conflicts, the backup is preserved for recovery.
+- **Safer local update recovery:** The updater restores the exact local-work backup it created instead of risking a different, newer Git stash. If restoration conflicts, the backup is preserved for recovery.
+- **More reliable update installation:** Updates are checked against the `main` release line and the exact version and changelog you reviewed are revalidated before installation. Duplicate update requests are rejected instead of being queued concurrently.
 
 ### Saves and compatibility
 - **No save format changes:** Existing characters and saves remain compatible.
