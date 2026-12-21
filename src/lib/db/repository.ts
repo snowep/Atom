@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { asc, desc, eq, gt, inArray } from "drizzle-orm";
-import { restore, type Save } from "@/jianghu/engine";
+import { places, restore, type Item, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
 import { characterSaves, characters, chronicleEntries, worldEventLog } from "./schema";
 import type { WorldEvent } from "@/jianghu/world-simulation";
@@ -47,14 +47,27 @@ export function persistLocalSave(save: Save): void {
   const payload = JSON.stringify(save);
 
   orm.transaction((transaction) => {
-    const [latestSnapshot] = transaction
-      .select({ createdAt: characterSaves.createdAt })
+    const previousSnapshots = transaction
+      .select({
+        createdAt: characterSaves.createdAt,
+        payload: characterSaves.payload,
+        checksum: characterSaves.checksum,
+      })
       .from(characterSaves)
       .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
       .orderBy(desc(characterSaves.createdAt))
-      .limit(1)
+      .limit(MAX_SAVE_SNAPSHOTS)
       .all();
-    const latestTimestamp = latestSnapshot?.createdAt.getTime() ?? 0;
+    const latestTimestamp = previousSnapshots[0]?.createdAt.getTime() ?? 0;
+    let previousSave: Save | null = null;
+    for (const snapshot of previousSnapshots) {
+      if (checksum(snapshot.payload) !== snapshot.checksum) continue;
+      const candidate = restore(snapshot.payload);
+      if (candidate) {
+        previousSave = candidate;
+        break;
+      }
+    }
     const now = new Date(Math.max(Date.now(), latestTimestamp + 1));
 
     transaction
@@ -98,31 +111,84 @@ export function persistLocalSave(save: Save): void {
         .run();
     }
 
-    const discoveryEventId = `local-discovery:${save.place}`;
-    const [existingDiscovery] = transaction
-      .select({ id: worldEventLog.id })
+    const pendingEvents: WorldEvent[] = [{
+      id: `local-discovery:${save.place}`,
+      sequence: 0,
+      scope: "personal",
+      scopeId: LOCAL_CHARACTER_ID,
+      actorId: LOCAL_CHARACTER_ID,
+      tick: Math.max(0, (save.day - 1) * 1440 + save.hour * 60 + save.minute),
+      type: "location.discovered",
+      data: { locationId: save.place },
+    }];
+
+    if (previousSave) {
+      const previousRecordIds = new Set(previousSave.worldEvents.map((event) => event.id));
+      const newRecords = save.worldEvents.filter((event) => !previousRecordIds.has(event.id));
+      const remainingInventoryDelta = new Map<Item, number>();
+      for (const item of Object.keys(save.inventory) as Item[]) {
+        remainingInventoryDelta.set(
+          item,
+          Math.max(0, (save.inventory[item] ?? 0) - (previousSave.inventory[item] ?? 0)),
+        );
+      }
+
+      for (const record of newRecords) {
+        if (record.title === "Foraging") {
+          const item = places[record.place].resources.find((resource) =>
+            record.text.startsWith(`Gathered 1 ${resource}.`),
+          );
+          if (item && (remainingInventoryDelta.get(item) ?? 0) > 0) {
+            remainingInventoryDelta.set(item, (remainingInventoryDelta.get(item) ?? 0) - 1);
+            pendingEvents.push({
+              id: `local-resource-harvest:${record.id}`,
+              sequence: 0,
+              scope: "regional",
+              scopeId: places[record.place].region,
+              actorId: LOCAL_CHARACTER_ID,
+              tick: Math.max(0, (record.day - 1) * 1440 + record.hour * 60 + record.minute),
+              type: "resource.harvested",
+              data: { nodeId: `${record.place}:${item}`, quantity: 1 },
+            });
+          }
+        }
+
+        if (record.title === "Territory changed hands") {
+          const factionId = save.territories[record.place]?.controller;
+          if (factionId) {
+            pendingEvents.push({
+              id: `local-territory-capture:${record.id}`,
+              sequence: 0,
+              scope: "regional",
+              scopeId: places[record.place].region,
+              actorId: "world-simulation",
+              tick: Math.max(0, (record.day - 1) * 1440 + record.hour * 60 + record.minute),
+              type: "territory.captured",
+              data: { regionId: record.place, factionId },
+            });
+          }
+        }
+      }
+    }
+
+    const [latestWorldEvent] = transaction
+      .select({ sequence: worldEventLog.sequence })
       .from(worldEventLog)
-      .where(eq(worldEventLog.id, discoveryEventId))
+      .orderBy(desc(worldEventLog.sequence))
       .limit(1)
       .all();
+    let lastWorldSequence = latestWorldEvent?.sequence ?? 0;
 
-    if (!existingDiscovery) {
-      const [latestWorldEvent] = transaction
-        .select({ sequence: worldEventLog.sequence })
+    for (const pendingEvent of pendingEvents) {
+      const [existing] = transaction
+        .select({ id: worldEventLog.id })
         .from(worldEventLog)
-        .orderBy(desc(worldEventLog.sequence))
+        .where(eq(worldEventLog.id, pendingEvent.id))
         .limit(1)
         .all();
-      const event: WorldEvent = {
-        id: discoveryEventId,
-        sequence: (latestWorldEvent?.sequence ?? 0) + 1,
-        scope: "personal",
-        scopeId: LOCAL_CHARACTER_ID,
-        actorId: LOCAL_CHARACTER_ID,
-        tick: Math.max(0, (save.day - 1) * 1440 + save.hour * 60 + save.minute),
-        type: "location.discovered",
-        data: { locationId: save.place },
-      };
+      if (existing) continue;
+
+      const event: WorldEvent = { ...pendingEvent, sequence: ++lastWorldSequence };
       transaction.insert(worldEventLog).values({
         id: event.id,
         sequence: event.sequence,
