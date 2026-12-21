@@ -425,8 +425,12 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   return { ok: true, text: line, tone, trustDelta: 0, reason: "Authored fallback selected from topic, identity and current relationship context." };
 }
 
-export function applyDialogueResult(save: Save, npcId: NpcId, result: DialogueResult): Save {
+export function applyDialogueResult(save: Save, npcId: NpcId, result: DialogueResult, topic?: DialogueTopic): Save {
   const next = structuredClone(save);
+  if (result.ok && topic === "rumour") {
+    const rumourFlag = `heard-rumor:${npcId}`;
+    if (!next.flags.includes(rumourFlag)) next.flags.push(rumourFlag);
+  }
   const state = next.npcStates[npcId];
   if (state) {
     state.trust = clamp(state.trust + result.trustDelta, -100, 100);
