@@ -16,6 +16,12 @@ Atom is a text-forward wuxia / murim RPG. The interface must remain complete and
 - Use the installed MUI icon set consistently. Icons supplement labels; they do not replace accessible names.
 - Prefer CSS texture, restrained gradients, typographic hierarchy, spacing and semantic color over placeholder illustration.
 
+### Material guidance boundary
+
+- MUI v9 remains the only React component implementation. The official [Material UI documentation](https://mui.com/material-ui/) currently identifies Material UI as adopting Material Design 2; do not describe its components as native Material 3 components.
+- Use [Google's Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research/) as design guidance only: color, shape, size, motion and containment should clarify hierarchy, group related information and emphasize the next useful action.
+- Apply those principles through MUI theme tokens and MUI components. Do not add `@material/web`, Compose components or another React component library.
+
 ## Visual language: ink and bronze
 
 | Token | Value | Use |
@@ -73,7 +79,7 @@ A screen passes without images when:
 
 ## Release work
 
-- v0.1.5: establish design tokens, responsive shell audit, accessibility baseline and remove visual dependence on missing assets.
+- v0.1.5: establish design tokens, responsive shell audit, automated WCAG 2.2 AA baseline and remove visual dependence on missing assets.
 - v0.1.6: navigation and page hierarchy, world/map/quest/character layouts.
 - v0.1.7: campaign and story reading experience.
 - v0.1.8: combat, dice, inventory and progression interaction patterns.
