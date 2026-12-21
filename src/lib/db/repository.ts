@@ -38,10 +38,19 @@ export function loadLocalSave(): Save | null {
 
 export function persistLocalSave(save: Save): void {
   const { orm } = getLocalDatabase();
-  const now = new Date();
   const payload = JSON.stringify(save);
 
   orm.transaction((transaction) => {
+    const [latestSnapshot] = transaction
+      .select({ createdAt: characterSaves.createdAt })
+      .from(characterSaves)
+      .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
+      .orderBy(desc(characterSaves.createdAt))
+      .limit(1)
+      .all();
+    const latestTimestamp = latestSnapshot?.createdAt.getTime() ?? 0;
+    const now = new Date(Math.max(Date.now(), latestTimestamp + 1));
+
     transaction
       .insert(characters)
       .values({

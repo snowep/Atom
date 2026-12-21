@@ -25,7 +25,14 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     assert.equal(loaded?.version, save.version);
     assert.equal(loaded?.journal[0]?.title, "A New Journey");
     assert.equal(loadLocalSaveRecord()?.save.name, "SQLite Wanderer");
-    assert.ok((loadLocalSaveRecord()?.updatedAt ?? 0) > 0);
+    const firstUpdatedAt = loadLocalSaveRecord()?.updatedAt ?? 0;
+    assert.ok(firstUpdatedAt > 0);
+
+    const progressed = { ...save, coins: save.coins + 7 };
+    persistLocalSave(progressed);
+    const latest = loadLocalSaveRecord();
+    assert.ok((latest?.updatedAt ?? 0) > firstUpdatedAt);
+    assert.equal(latest?.save.coins, progressed.coins);
 
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
