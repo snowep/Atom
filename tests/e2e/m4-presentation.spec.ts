@@ -46,5 +46,5 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Jianghu half-body portrait of Mobile Tester" }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Jianghu full-body character portrait of Mobile Tester" }).first()).toBeVisible();
 });
