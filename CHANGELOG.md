@@ -1,5 +1,18 @@
 # Jianghu Player Changelog
 
+## [0.1.12] - 2026-12-22
+
+### Initiative decides the opening turn
+- Combat initiative now affects play, not just the encounter display. A faster enemy takes its opening turn immediately; a faster player acts first.
+- Enemy-first openings use a visible D20 attack roll, Armor Class comparison, damage dice and critical-hit result. Damage and armor durability are saved immediately.
+- The encounter remains on round one after the opening enemy action, so the player receives their first turn without losing a round.
+- Existing encounter saves remain compatible; older encounters without initiative data continue using the normal player-first flow.
+
+### Compatibility
+- No database migration or save reset. Initiative and the opening strike use the existing deterministic seed and combat resolver.
+
+# Jianghu Player Changelog
+
 ## [0.1.11] - 2026-12-22
 
 ### D&D-style NPC discovery and combat choices

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh } from "../../src/jianghu/engine";
+import { fresh, startCombat } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -73,4 +73,23 @@ test("crafting without ingredients fails without changing the saved inventory", 
   const stored = (await response.json()).save;
   expect(stored.inventory.herb).toBe(0);
   expect(stored.inventory.healingPill).toBe(0);
+});
+
+test("enemy initiative resolves and displays its opening D20 attack", async ({ page }) => {
+  let seed = 1;
+  while (seed < 500) {
+    const candidate = startCombat({ ...fresh("Initiative Tester"), place: "forest", seed }, "Bamboo Bandit");
+    if (candidate.initiative?.[0] === "enemy") break;
+    seed += 1;
+  }
+  expect(seed).toBeLessThan(500);
+  const base = fresh("Initiative Tester");
+  await openWithSave(page, { ...base, place: "forest", seed });
+  await page.getByRole("button", { name: "Begin encounter" }).click();
+  await expect(page.getByText(/First: Bamboo Bandit/)).toBeVisible();
+  await expect(page.getByText("Combat · Round 1", { exact: true })).toBeVisible();
+  const roll = page.getByRole("status");
+  await expect(roll).toBeVisible();
+  await expect(roll.getByText(/INITIATIVE ATTACK|CRITICAL OPENING STRIKE/)).toBeVisible();
+  await expect(roll.getByText(/Difficulty/)).toBeVisible();
 });
