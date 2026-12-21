@@ -1,5 +1,25 @@
 # Jianghu Player Changelog
 
+## [0.1.5] - 2026-12-21
+
+### Saves and recovery
+- **Safer save recovery:** If the newest local snapshot is damaged, Atom restores the newest valid snapshot and explains what was recovered. The original damaged data remains available for export.
+- **Database outage protection:** If the local database cannot be read, Atom no longer treats that failure as a missing character or silently starts a new one. You can retry or continue from a valid browser backup.
+
+### World
+- **Persistent foraging consequences:** Gathering herbs updates the regional resource record as well as the character's inventory. The result survives restart and can be replayed without duplicating the harvest.
+- **Predictable world recovery:** Regional resource regrowth and personal discoveries rebuild consistently from the event history.
+
+### Rules
+- **More consistent D20 checks:** Advantage and disadvantage cancel when both apply and repeated sources do not stack. Natural 1s and 20s on ability checks and saving throws still compare the total against the difficulty class.
+
+### Interface
+- **Clearer character workspace:** Detailed character information and inventory live in Character Studio instead of crowding the World dashboard. Save, update and account utilities are grouped together.
+- **Improved navigation and accessibility:** Progress indicators have accessible names, and desktop/mobile navigation follows semantic list structure.
+
+### Compatibility
+- **No save format changes:** Existing characters and local saves remain compatible.
+
 This file records changes visible to players. Every published app version must have an entry.
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
