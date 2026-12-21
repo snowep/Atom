@@ -10,11 +10,15 @@ test("scouting D20 check animates and announces its result", async ({ page }) =>
   await page.goto("/");
   await page.getByLabel("Character name").fill("Dice Test Wanderer");
   await beginJourney(page);
+  await page.getByRole("button", { name: "Stories", exact: true }).click();
+  await page.getByRole("button", { name: "Begin story" }).first().click();
+  await page.getByRole("button", { name: "World", exact: true }).click();
   await page.getByRole("button", { name: /Whispering Bamboo Forest/ }).click();
-  await page.getByRole("button", { name: "Roll D20" }).click();
+  await page.getByRole("button", { name: "Stories", exact: true }).click();
+  await page.getByRole("button", { name: "Read the tracks carefully" }).click();
   const result = page.getByRole("status");
   await expect(result).toBeVisible();
-  await expect(result.getByText(/PERCEPTION · NORMAL/)).toBeVisible();
+  await expect(result.getByText(/SURVIVAL · NORMAL/)).toBeVisible();
   await expect(result.getByText(/Difficulty 12/)).toBeVisible();
   await expect(result.getByText(/Success|Failure/)).toBeVisible();
 });
