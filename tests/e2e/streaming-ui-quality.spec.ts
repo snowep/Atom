@@ -122,11 +122,13 @@ test("character rename and save export/import controls work", async ({ page }) =
   await page.getByLabel("Character name").fill("Save Button Audit");
   await beginJourney(page);
 
+  await page.getByRole("button", { name: "Character", exact: true }).click();
   await page.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Character name" }).fill("Renamed Audit");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Renamed Audit", { exact: true }).first()).toBeVisible();
 
+  await page.getByRole("button", { name: /Tools & account/i }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export save" }).click();
   const download = await downloadPromise;
@@ -147,6 +149,7 @@ test("reset button respects confirmation and returns to character creation", asy
   await page.goto("/");
   await page.getByLabel("Character name").fill("Reset Button Audit");
   await beginJourney(page);
+  await page.getByRole("button", { name: /Tools & account/i }).click();
 
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "Reset local journey" }).click();

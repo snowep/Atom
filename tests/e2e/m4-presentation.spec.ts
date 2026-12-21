@@ -26,12 +26,14 @@ test("character studio equips and persists cosmetic-only appearance", async ({ p
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
   await expect(page.getByText("ARTWORK SLOT")).toHaveCount(0);
   await expect(page.getByText("Image asset pending")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Appearance" }).click();
   await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
   await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Character" }).click();
-  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("img", { name: "Jianghu half-body portrait of Wardrobe Tester" }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Appearance" }).click();
+  await expect(page.getByText("Quiet Scholar", { exact: true }).first()).toBeVisible();
 });
 
 test("map and character studio remain usable on a mobile viewport", async ({ page }) => {
@@ -46,5 +48,6 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
+  await page.getByRole("tab", { name: "Appearance" }).click();
   await expect(page.getByRole("img", { name: "Jianghu full-body character portrait of Mobile Tester" }).first()).toBeVisible();
 });

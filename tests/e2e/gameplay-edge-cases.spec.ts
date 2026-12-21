@@ -59,6 +59,7 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
   await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
   await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
+  await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText("Healing Pill", { exact: true })).toBeVisible();
   await expect(page.getByText("Qi Pill", { exact: true })).toBeVisible();
 });
