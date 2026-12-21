@@ -159,7 +159,7 @@ async function processRequest() {
 }
 
 const pm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const devServer = spawn(pm, ["exec", "next", "dev"], { cwd, stdio: "inherit", shell: process.platform === "win32", windowsHide: true });
+const devServer = spawn(pm, ["exec", "next", "dev", "--hostname", "127.0.0.1"], { cwd, stdio: "inherit", shell: process.platform === "win32", windowsHide: true });
 devServer.once("error", error => { log(`Could not start Next.js: ${error.message}`); process.exitCode = 1; });
 const requestTimer = setInterval(() => void processRequest(), 1_000);
 const checkTimer = setInterval(() => void checkForUpdates(), 60_000);
