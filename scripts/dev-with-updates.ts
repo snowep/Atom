@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isGreaterVersion, parseReleaseNotes } from "../src/lib/release-notes";
+import { isGreaterVersion, parseReleaseNotes, resolveReleaseVersion } from "../src/lib/release-notes";
 import { restoreUpdaterStash } from "../src/lib/updater-stash";
 
 const execFile = promisify(execFileCallback);
@@ -39,13 +39,15 @@ async function checkForUpdates() {
   try {
     const branch = await git(["branch", "--show-current"]);
     if (branch !== "main") throw new Error("The local updater only tracks main. Switch to main to check for updates.");
-    const localPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: string };
-    const currentVersion = localPackage.version ?? "0.0.0";
+    const localPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: unknown; atomVersion?: unknown };
+    const currentVersion = resolveReleaseVersion(localPackage);
+    if (!currentVersion) throw new Error("The installed Atom release version is invalid.");
     await git(["fetch", "--quiet", "origin", "main"]);
     const target = await git(["rev-parse", "FETCH_HEAD"]);
     const count = Number(await git(["rev-list", "--count", `HEAD..${target}`]));
-    const targetPackage = JSON.parse(await git(["show", `${target}:package.json`])) as { version?: string };
-    const targetVersion = targetPackage.version ?? "0.0.0";
+    const targetPackage = JSON.parse(await git(["show", `${target}:package.json`])) as { version?: unknown; atomVersion?: unknown };
+    const targetVersion = resolveReleaseVersion(targetPackage);
+    if (!targetVersion) throw new Error("The published Atom release version is invalid.");
     const releaseNotes = await git(["show", `${target}:CHANGELOG.md`]).catch(() => "");
     const changelog = parseReleaseNotes(releaseNotes, targetVersion);
     const fastForward = count === 0 || await execFile("git", ["merge-base", "--is-ancestor", "HEAD", target], { cwd, windowsHide: true }).then(() => true).catch(() => false);
@@ -101,8 +103,9 @@ async function applyUpdate() {
     }
     const fastForward = await execFile("git", ["merge-base", "--is-ancestor", previousHead, remoteHead], { cwd, windowsHide: true }).then(() => true).catch(() => false);
     if (!fastForward) throw new Error("Branches diverged while waiting for approval; no remote changes applied.");
-    const remotePackage = JSON.parse(await git(["show", `${remoteHead}:package.json`])) as { version?: string };
-    const remoteVersion = remotePackage.version ?? "0.0.0";
+    const remotePackage = JSON.parse(await git(["show", `${remoteHead}:package.json`])) as { version?: unknown; atomVersion?: unknown };
+    const remoteVersion = resolveReleaseVersion(remotePackage);
+    if (!remoteVersion) throw new Error("The reviewed Atom release version is invalid.");
     const remoteChangelog = await git(["show", `${remoteHead}:CHANGELOG.md`]).catch(() => "");
     if (remoteVersion !== available.targetVersion || !isGreaterVersion(remoteVersion, available.currentVersion)) {
       throw new Error("The reviewed release version is no longer valid. Check for updates again.");
@@ -125,8 +128,8 @@ async function applyUpdate() {
         child.once("exit", code => code === 0 ? resolve() : reject(new Error(`pnpm install exited with code ${code}`)));
       });
     }
-    const installedPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: string };
-    const installedVersion = installedPackage.version ?? available.targetVersion;
+    const installedPackage = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version?: unknown; atomVersion?: unknown };
+    const installedVersion = resolveReleaseVersion(installedPackage) ?? available.targetVersion;
     const revision = await git(["rev-parse", "HEAD"]);
     await writeStatus({ available: false, currentVersion: installedVersion, targetVersion: installedVersion, targetCommit: revision, changelog: [], checkedAt: new Date().toISOString(), applying: false, appliedVersion: installedVersion, ...(!restored ? { error: "Update installed, but local changes remain in Git stash and need manual recovery." } : {}) });
     log(`Update applied: v${installedVersion}.`);
