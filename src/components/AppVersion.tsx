@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { groupReleaseNotes, summarizeReleaseNotes } from "@/lib/release-notes";
 import {
-  Alert, Button, Chip, CircularProgress, Dialog, DialogActions,
+  Alert, Box, Button, Chip, CircularProgress, Collapse, Dialog, DialogActions,
   DialogContent, DialogTitle, List, ListItem, ListItemText, Snackbar,
   Stack, Typography,
 } from "@mui/material";
@@ -29,6 +30,7 @@ export default function AppVersion() {
   const [build, setBuild] = useState<Build | null>(null);
   const [update, setUpdate] = useState<Update>(empty);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [snack, setSnack] = useState("");
   const [busy, setBusy] = useState(false);
   const notified = useRef("");
@@ -115,6 +117,8 @@ export default function AppVersion() {
   };
 
   const hasUpdate = update.available;
+  const changeGroups = groupReleaseNotes(update.changelog);
+  const changeSummary = summarizeReleaseNotes(update.changelog);
   return (
     <>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
@@ -184,23 +188,55 @@ export default function AppVersion() {
             <Typography variant="body2" color="text.secondary">
               Installed v{update.currentVersion} · Available v{update.targetVersion}
             </Typography>
-            <Typography variant="subtitle2">What changed</Typography>
-            {update.changelog.length ? (
-              <List dense disablePadding>
-                {update.changelog.map((change, index) => (
-                  <ListItem key={change.category + change.title + index} disableGutters alignItems="flex-start">
-                    <ListItemText
-                      primary={
-                        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-                          <Chip size="small" variant="outlined" label={change.category} />
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{change.title}</Typography>
-                        </Stack>
-                      }
-                      secondary={<Typography variant="body2" color="text.secondary">{change.description}</Typography>}
+            <Typography variant="subtitle2">What this update improves</Typography>
+            <Typography variant="body2" color="text.secondary">{changeSummary}</Typography>
+            {changeGroups.length ? (
+              <>
+                <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                  {changeGroups.map((group) => (
+                    <Chip
+                      key={group.category}
+                      size="small"
+                      variant="outlined"
+                      label={group.changes.length > 1
+                        ? group.category + " · " + group.changes.length
+                        : group.category}
                     />
-                  </ListItem>
-                ))}
-              </List>
+                  ))}
+                </Stack>
+                <Box>
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={() => setDetailsExpanded((expanded) => !expanded)}
+                    aria-expanded={detailsExpanded}
+                    sx={{ px: 0 }}
+                  >
+                    {detailsExpanded ? "Hide detailed changes" : "View all " + update.changelog.length + " changes"}
+                  </Button>
+                  <Collapse in={detailsExpanded} unmountOnExit>
+                    <Stack spacing={1.5} sx={{ pt: 1 }}>
+                      {changeGroups.map((group) => (
+                        <Box key={group.category}>
+                          <Typography variant="overline" color="text.secondary">
+                            {group.category}
+                          </Typography>
+                          <List dense disablePadding>
+                            {group.changes.map((change, index) => (
+                              <ListItem key={group.category + change.title + index} disableGutters alignItems="flex-start">
+                                <ListItemText
+                                  primary={<Typography variant="body2" sx={{ fontWeight: 600 }}>{change.title}</Typography>}
+                                  secondary={<Typography variant="body2" color="text.secondary">{change.description}</Typography>}
+                                />
+                              </ListItem>
+                            ))}
+                          </List>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Collapse>
+                </Box>
+              </>
             ) : (
               <Typography variant="body2" color="text.secondary">
                 No player-facing release notes are available. This update cannot be installed until its changelog is published.
