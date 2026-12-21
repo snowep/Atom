@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { beginJourney } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -8,7 +9,7 @@ test.beforeEach(async ({ request }) => {
 test("interactive Jianghu map enforces connected travel routes", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Map Tester");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
   await page.getByRole("button", { name: "World map" }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" })).toBeEnabled();
@@ -20,7 +21,7 @@ test("interactive Jianghu map enforces connected travel routes", async ({ page }
 test("character studio equips and persists cosmetic-only appearance", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Wardrobe Tester");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
   await page.getByRole("button", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
   await page.getByRole("button", { name: "Equip Quiet Scholar" }).click();
@@ -35,7 +36,7 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("Character name").fill("Mobile Tester");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "World map" }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
