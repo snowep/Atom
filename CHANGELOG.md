@@ -1,5 +1,19 @@
 # Jianghu Player Changelog
 
+## [0.1.8] - 2026-12-21
+
+### Combat and martial progression
+- **D20 weapon attacks:** Encounters now resolve attacks against enemy Armor Class. Each weapon uses its own damage dice, critical hits roll additional damage dice, and weapon mastery grants proficiency or expertise bonuses.
+- **Readable encounter order:** Combat displays the deterministic initiative order so you can see who has the opening advantage.
+- **Enemy intent and defenses:** Enemy condition attacks show their saving-throw ability and difficulty. Bleeding, poison, crippled and exposed effects are applied only when the corresponding D20 save fails; Guard adds a defensive bonus.
+- **Death and recovery:** Reaching 0 HP starts persisted death saves instead of silently ending the fight. A natural 20 restores 1 HP, three successes stabilize the character, and three failures permanently end the journey. The memorial screen lets you export the final save before creating a new character.
+
+### Saves and compatibility
+- **Existing saves remain compatible:** Initiative and death-save data are optional additions to combat state; no database migration or save reset is required.
+
+### Current combat scope
+- Encounters remain single-enemy and use a simplified alternating action loop. Full tactical movement, multi-enemy turn sequencing and bonus-action/reaction controls remain unfinished and will be addressed in subsequent work.
+
 ## [0.1.7] - 2026-12-21
 
 ### Gameplay and content

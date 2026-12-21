@@ -277,6 +277,8 @@ Acceptance: the rules library is covered by deterministic CI tests; critical dic
 
 Acceptance: a fresh player can create a character, discover and complete the first-region campaign, make materially different choices, receive valid rewards, close/reopen the application and continue with the same consequences without developer intervention.
 
+Implementation update (2026-12-21): Missing Herbalist was merged and published in v0.1.7. CI covers deterministic success/failure paths, retry/recovery routes, resource consumption and contextual village dialogue. A fresh-player Windows playthrough through the campaign ending is still required for acceptance.
+
 ### v0.1.8 — Integrated D&D combat and martial progression
 
 - Replace the current flat-damage combat exchange with a fully integrated, deterministic turn-based resolution path using the v0.1.6 rules layer.
@@ -287,6 +289,8 @@ Acceptance: a fresh player can create a character, discover and complete the fir
 - Identify each Jianghu-specific mechanic as an original adaptation where it intentionally differs from SRD rules.
 
 Acceptance: encounters are deterministic and replayable; every action has validated costs and legal targets; critical damage, AC, saving throws, conditions and death outcomes match the documented rule contracts; combat can be saved, reloaded and resumed without lost or duplicated turns.
+
+Implementation update (2026-12-21): v0.1.8 now integrates deterministic initiative rolls, D20 attack vs AC, weapon damage dice, critical hits, proficiency/expertise, enemy condition saving throws, persisted death saves, stabilization and permanent-death memorial flow. The release is an integrated combat foundation, not full combat acceptance. Remaining v0.1.8 gaps: enforce initiative turn order, add tactical movement and action/bonus-action/reaction budgets, add multi-enemy sequencing, and prove combat save/reload/resume.
 
 ### v0.1.9 — Persistent character, NPC and world consequences
 
