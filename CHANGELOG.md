@@ -4,6 +4,17 @@ This file records changes visible to players. Every published app version must h
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
 
+## [0.1.3] - 2026-12-21
+
+### Gameplay
+- **Complete Missing Herbalist story:** Follow Lin's trail from Willowbank through Whispering Bamboo Forest to Ruined Moon Shrine, make a rescue or treatment decision, and return to the village. Choices are available only at their required locations, and your decisions affect rewards, resources, relationships, and the village.
+
+### Updates
+- **Safer local update recovery:** The updater now restores the exact local-work backup it created instead of risking a different, newer Git stash. If restoration conflicts, the backup is preserved for recovery.
+
+### Saves and compatibility
+- **No save format changes:** Existing characters and saves remain compatible.
+
 ## [0.1.2] - 2026-12-21
 
 ### Updates
