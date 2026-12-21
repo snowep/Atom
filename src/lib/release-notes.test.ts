@@ -154,3 +154,24 @@ testCase("keeps the Atom application version and latest player changelog entry i
   assert.ok(appVersion, "package.json must contain a valid Atom app version");
   assert.ok(parseReleaseNotes(changelog, appVersion!).length > 0, "the current release must contain player-facing notes");
 });
+
+testCase("keeps the legacy updater's three-part version and changelog discoverable", () => {
+  const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
+    version: string;
+    atomVersion?: string;
+  };
+  const appVersion = resolveReleaseVersion(packageJson);
+  const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
+
+  assert.match(packageJson.version, /^\\d+\\.\\d+\\.\\d+$/, "legacy updater requires a three-part package version");
+  assert.ok(appVersion, "Atom application version must be valid");
+  assert.equal(
+    packageJson.version,
+    appVersion!.split(".").slice(0, 3).join("."),
+    "legacy updater package version must match the app version's three-part release line",
+  );
+  assert.ok(
+    parseReleaseNotes(changelog, packageJson.version).length > 0,
+    "v0.1.5 updater must find release notes using package.json.version",
+  );
+});
