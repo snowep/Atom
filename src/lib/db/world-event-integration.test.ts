@@ -39,6 +39,13 @@ test("foraging, territory changes and regional world state survive restart and r
     assert.equal(gathered.inventory.herb, gatherBase.inventory.herb + 1);
     persistLocalSave(gathered);
     persistLocalSave(gathered);
+    const gatheredAgain = action(gathered, { type: "gather", item: "herb" }).save;
+    const gatheredThenConsumed = {
+      ...gatheredAgain,
+      inventory: { ...gatheredAgain.inventory, herb: gathered.inventory.herb },
+    };
+    persistLocalSave(gatheredThenConsumed);
+    persistLocalSave(gatheredThenConsumed);
 
     const harvestEvents = loadWorldEventsAfter(0);
     const harvest = harvestEvents.find((event) => event.type === "resource.harvested");
@@ -46,15 +53,17 @@ test("foraging, territory changes and regional world state survive restart and r
     if (!harvest || harvest.type !== "resource.harvested") throw new Error("Expected a persisted resource harvest event.");
     assert.equal(harvest.data.nodeId, "forest:herb");
     assert.equal(harvest.data.quantity, 1);
-    assert.equal(harvestEvents.filter((event) => event.type === "resource.harvested").length, 1);
+    const allHarvests = harvestEvents.filter((event) => event.type === "resource.harvested");
+    assert.equal(allHarvests.length, 2);
+    const lastHarvest = allHarvests[allHarvests.length - 1]!;
 
     const persistedSave = loadLocalSaveRecord();
-    assert.equal(persistedSave?.save.inventory.herb, gathered.inventory.herb);
+    assert.equal(persistedSave?.save.inventory.herb, gatheredThenConsumed.inventory.herb);
 
     closeDatabase(sqlite);
     sqlite = getLocalDatabase().sqlite;
     const restartedSave = loadLocalSaveRecord();
-    assert.equal(restartedSave?.save.inventory.herb, gathered.inventory.herb);
+    assert.equal(restartedSave?.save.inventory.herb, gatheredThenConsumed.inventory.herb);
     assert.equal(restartedSave?.save.name, gathered.name);
 
     const resourceProjection = rebuildPersistedWorldState();
@@ -75,7 +84,7 @@ test("foraging, territory changes and regional world state survive restart and r
       regionId: "Eastern Wilds",
     });
 
-    assert.equal(regionalAudience.resources["forest:herb"]?.stock, 99);
+    assert.equal(regionalAudience.resources["forest:herb"]?.stock, 98);
     assert.equal(otherRegionAudience.resources["forest:herb"]?.stock, 100);
     assert.ok(ownerAudience.discoveries.village);
     assert.ok(ownerAudience.discoveries.forest);
@@ -88,7 +97,7 @@ test("foraging, territory changes and regional world state survive restart and r
       scope: "regional",
       scopeId: "Eastern Wilds",
       actorId: "second-player",
-      tick: harvest.tick + 240,
+      tick: lastHarvest.tick + 240,
       type: "resource.harvested",
       data: { nodeId: "forest:herb", quantity: 1 },
     };
@@ -98,11 +107,11 @@ test("foraging, territory changes and regional world state survive restart and r
     const replayedTwice = rebuildPersistedWorldState();
     assert.equal(
       readWorldProjection(replayedOnce.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
-      99,
+      98,
     );
     assert.equal(
       readWorldProjection(replayedTwice.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
-      99,
+      98,
     );
     assert.equal(loadWorldEventsAfter(0).filter((event) => event.id === regrowthEvent.id).length, 1);
 
