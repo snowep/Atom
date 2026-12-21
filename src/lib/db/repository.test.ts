@@ -61,18 +61,18 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     const traveled = action(progressed, { type: "travel", place: "forest" }).save;
     persistLocalSave(traveled);
     const discoveredEvents = loadWorldEventsAfter(0);
-    assert.equal(discoveredEvents.length, 2);
+    assert.equal(discoveredEvents.length, 3);
     assert.equal(discoveredEvents[1]?.type, "location.discovered");
     if (discoveredEvents[1]?.type === "location.discovered") {
       assert.equal(discoveredEvents[1].data.locationId, "forest");
     }
 
     persistLocalSave(traveled);
-    assert.equal(loadWorldEventsAfter(0).length, 2);
+    assert.equal(loadWorldEventsAfter(0).length, 3);
     const projection = rebuildPersistedWorldState();
     const discoveries = projection.state.partitions["personal:local-player"]?.discoveries ?? {};
     assert.deepEqual(Object.keys(discoveries).sort(), ["forest", "village"]);
-    assert.equal(projection.replayedEventCount, 2);
+    assert.equal(projection.replayedEventCount, 3);
 
     sqlite.prepare(
       "UPDATE character_saves SET checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC LIMIT 1)",
