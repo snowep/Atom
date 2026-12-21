@@ -51,7 +51,6 @@ draftProfession={draftProfession} setDraftProfession={setDraftProfession}
 draftSect={draftSect} setDraftSect={setDraftSect}
 draftFaction={draftFaction} setDraftFaction={setDraftFaction}
 draftAttributes={draftAttributes} setDraftAttributes={setDraftAttributes}
-notice={notice}
 onCreate={()=>{const result=createCharacter({name:draftName,origin:draftOrigin,martialPath:draftPath,attributes:draftAttributes,classId:draftClass,professionIds:[draftProfession],sectId:draftSect==="none"?null:draftSect,factionId:draftFaction});if(result.ok){setSave(result.save);setCreating(false);setNotice(result.message);}else setNotice(result.message);}}
 />}
 return <Box sx={{minHeight:"100dvh",pb:8,backgroundColor:"background.default"}}>
