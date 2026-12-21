@@ -216,7 +216,7 @@ test("every visible button in the primary game shell has an accessible name", as
 });
 
 
-test("hybrid balanced UI tokens are applied consistently across gameplay views", async ({ page }) => {
+test("default MUI surface styling is consistent across gameplay views", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Visual System Audit");
   await beginJourney(page);
@@ -237,7 +237,7 @@ test("hybrid balanced UI tokens are applied consistently across gameplay views",
     const surface = page.locator(".MuiPaper-outlined:visible").first();
     await expect(surface).toBeVisible();
     const radius = await surface.evaluate((element) => getComputedStyle(element).borderRadius);
-    expect(radius, `surface radius on ${control}`).toBe("12px");
+    expect(radius, `surface radius on ${control}`).toBe("4px");
 
     const button = page.getByRole("button", { name: control, exact: true });
     const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
