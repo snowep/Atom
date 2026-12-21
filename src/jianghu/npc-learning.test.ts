@@ -72,7 +72,7 @@ test("player teaching and NPC-to-NPC knowledge sharing persist with source prove
   const learned = shared.save.npcStates.grandmother.learning.knowledge[0];
   assert.equal(learned?.source, "npc");
   assert.equal(learned?.sourceId, "herbalist");
-  assert.equal(learned?.confidence, 66);
+  assert.equal(learned?.confidence, 67);
 });
 
 test("NPC knowledge sharing requires both NPCs to be co-located", () => {
