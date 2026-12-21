@@ -1,6 +1,6 @@
 import { defaultCharacterParts, restoreCharacterParts, type CharacterPartSlot, type CharacterParts } from "./character-assets";
 import { CULTIVATION_REALMS, FACTIONS, HERB_CODEX, PLAYER_CLASSES, PROFESSIONS, SECTS, type PlayerClassId, type ProfessionId } from "./player-content";
-import { resolveAttackRoll, resolveSkillCheck, type Skill as TabletopSkill, type RollMode } from "./tabletop-rules";
+import { resolveSkillCheck, type Skill as TabletopSkill, type RollMode } from "./tabletop-rules";
 import { calculateCombatArmorClass, resolveInitiative, resolveWeaponStrike, WEAPON_PROFILES } from "./combat-system";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
