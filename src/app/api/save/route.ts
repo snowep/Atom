@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const record = loadLocalSaveRecord();
-    return NextResponse.json({ save: record?.save ?? null, updatedAt: record?.updatedAt ?? 0 });
+    return NextResponse.json({ save: record?.save ?? null, updatedAt: record?.updatedAt ?? 0, recoveredFromBackup: record?.recoveredFromBackup ?? false });
   } catch {
     return NextResponse.json({ error: "The local database could not read the save." }, { status: 503 });
   }

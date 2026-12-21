@@ -34,6 +34,14 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     assert.ok((latest?.updatedAt ?? 0) > firstUpdatedAt);
     assert.equal(latest?.save.coins, progressed.coins);
 
+    sqlite.prepare(
+      "UPDATE character_saves SET checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC LIMIT 1)",
+    ).run("invalid-checksum", "local-player");
+    const recovered = loadLocalSaveRecord();
+    assert.equal(recovered?.recoveredFromBackup, true);
+    assert.equal(recovered?.save.name, save.name);
+    assert.equal(recovered?.save.coins, save.coins);
+
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
   } finally {
