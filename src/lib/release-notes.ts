@@ -107,7 +107,7 @@ export function summarizeReleaseNotes(changes: readonly ReleaseNote[]): string {
   const groups = groupReleaseNotes(changes);
   const areaLabel = groups.length === 1 ? "area" : "areas";
   const changeLabel = changes.length === 1 ? "improvement" : "improvements";
-  return \`\${changes.length} player-facing \${changeLabel} across \${groups.length} \${areaLabel}.\`;
+  return changes.length + " player-facing " + changeLabel + " across " + groups.length + " " + areaLabel + ".";
 }
 
 export function isGreaterVersion(next: string, current: string): boolean {
