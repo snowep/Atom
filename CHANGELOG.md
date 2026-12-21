@@ -4,6 +4,21 @@ This file records changes visible to players. Every published app version must h
 Write release notes in plain language: what changed, where players can find it, and what they can now do.
 Do not list commit hashes or internal implementation details here.
 
+## [0.1.5] - 2026-12-21
+
+### Character and interface
+- **Character workspace:** Character details and Appearance now have separate views, making attributes, skills, equipment and inventory easier to find.
+- **Clearer world screen:** The World dashboard keeps essential status and quick supplies visible while moving detailed information into Character Studio.
+- **Mobile navigation:** Navigation and the character workspace are easier to use on smaller screens.
+
+### World and save safety
+- **Persistent gathering:** Harvested resources now affect the regional world state and remain consistent after restarting the game.
+- **Safer save recovery:** When the newest save snapshot is damaged, Atom can recover an earlier valid snapshot while preserving damaged data for export.
+- **Database outage handling:** A temporary local database failure no longer looks like a missing character or an instruction to reset progress.
+
+### Rules
+- **More consistent d20 checks:** Advantage and disadvantage now cancel each other, and natural 1s or 20s are not treated as automatic failure or success on ordinary ability checks and saving throws.
+
 ## [0.1.4] - 2026-12-21
 
 ### Character creation
