@@ -6,6 +6,9 @@ Do not list commit hashes or internal implementation details here.
 
 ## [0.1.4] - 2026-12-21
 
+### Character creation
+- **Guided character creation:** Build your character through seven focused steps covering identity, background, martial path, calling, allegiance, attributes and final review.
+
 ### Updates
 - **Local update controls:** Check for Updates and Install are available in Character Studio and communicate with the local updater.
 
