@@ -97,25 +97,10 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Box>
         <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "stretch", sm: "center" }} spacing={1.5}>
-          <Box><Typography variant="h4" sx={{ mt: .5 }}>Character Creation</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Define your martial appearance and identity.</Typography></Box>
+          <Box><Typography variant="h4" sx={{ mt: .5 }}>Character Studio</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography></Box>
           <Button variant="outlined" size="small" disabled={updaterBusy} onClick={() => void requestUpdaterAction("check")}>{updaterBusy ? "Working…" : "Check for Updates"}</Button>
         </Stack>
       </Box>
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
-          <Box><Typography variant="overline" color="primary.main">CANONICAL CHARACTER LOOK</Typography><Typography variant="h6">JH-PROTAGONIST-001</Typography></Box>
-          <Chip size="small" variant="outlined" label="Design locked" color="success" />
-        </Stack>
-        <Grid container spacing={2} sx={{ alignItems: "center" }}>
-          <Grid size={{ xs: 12, sm: 4 }}><CharacterImageSlot parts={save.appearance.parts} height={300} label={`Canonical full-body character reference for ${save.name}`} view="full" /></Grid>
-          <Grid size={{ xs: 12, sm: 8 }}>
-            <Typography variant="subtitle1" fontWeight={700}>The wandering martial artist</Typography>
-            <Typography color="text.secondary" variant="body2" sx={{ mt: 0.5 }}>22-year-old East Asian man · lean athletic build · long black half-tied hair · calm, observant expression.</Typography>
-            <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>Ivory inner robe, charcoal travel robe, muted dark-red sash and black cloth boots. Premium wuxia manhwa linework with restrained Chinese ink-painting influence.</Typography>
-            <Alert severity="info" variant="outlined" sx={{ mt: 1.5 }}>The visual specification is locked. Final modular artwork will replace the temporary preview when the asset pack is ready.</Alert>
-          </Grid>
-        </Grid>
-      </Paper>
       {updaterStatus && <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
           <Box><Typography variant="subtitle2">Local updater</Typography><Typography variant="caption" color="text.secondary">Installed v{updaterStatus.currentVersion}{updaterStatus.available ? ` · Available v${updaterStatus.targetVersion}` : " · No update reported"}</Typography></Box>
