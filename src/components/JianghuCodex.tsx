@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import GamePageHeader from "./GamePageHeader";
 import { Alert, Box, Chip, Divider, Grid, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
 import {
   CULTIVATION_REALMS,
@@ -67,11 +68,7 @@ export default function JianghuCodex() {
 
   return (
     <Stack spacing={2.5}>
-      <Box>
-        <Typography variant="overline" color="primary.main">JIANGHU ARCHIVES</Typography>
-        <Typography variant="h4" sx={{ mt: 0.5 }}>World Codex</Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.75 }}>Classes, occupations, affiliations, cultivation, people, medicine and hidden paths.</Typography>
-      </Box>
+      <GamePageHeader eyebrow="JIANGHU ARCHIVES" title="World Codex" description="Classes, occupations, affiliations, cultivation, people, medicine and hidden paths."/>
       <Paper variant="outlined" sx={{ px: 1, pt: 0.5 }}>
         <Tabs value={tab} onChange={(_, value: TabId) => setTab(value)} variant="scrollable" allowScrollButtonsMobile>
           {tabs.map((item) => <Tab key={item.id} value={item.id} label={item.label} />)}

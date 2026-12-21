@@ -3,6 +3,7 @@
 import { useMemo, useState, type ComponentProps } from "react";
 import { Box, Chip, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
+import GamePageHeader from "./GamePageHeader";
 
 function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { alignItems?: string }) {
   return <MuiStack {...props} sx={{ ...(sx as object), ...(alignItems ? { alignItems } : {}) }} />;
@@ -16,7 +17,7 @@ export default function ChronicleView({ save }: { save: Save }) {
   const entries = useMemo(() => save.journal.slice().reverse().filter((entry) => !query.trim() || (entry.title + " " + entry.text).toLowerCase().includes(query.trim().toLowerCase())), [save.journal, query]);
   return (
     <Stack spacing={2.5}>
-      <Box><Typography variant="overline" color="primary.main">A RECORD OF YOUR JOURNEY</Typography><Typography variant="h4" sx={{ mt: .5 }}>Chronicle</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Decisions, discoveries, encounters, and changes that have shaped your Jianghu.</Typography></Box>
+      <GamePageHeader eyebrow="A RECORD OF YOUR JOURNEY" title="Chronicle" description="Decisions, discoveries, encounters, and changes that have shaped your Jianghu."/>
       <TextField size="small" fullWidth label="Search the chronicle" value={query} onChange={(event) => setQuery(event.target.value)} />
       <Stack spacing={0}>
         {entries.map((entry, index) => (

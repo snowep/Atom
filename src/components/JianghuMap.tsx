@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { Box, Button, Chip, Paper, Stack as MuiStack, Typography } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
+import GamePageHeader from "./GamePageHeader";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { alignItems?: ResponsiveValue }) {
@@ -39,7 +40,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
   });
   return (
     <Stack spacing={2.5}>
-      <Box><Typography variant="overline" color="primary.main">THE TEN REGIONS</Typography><Typography variant="h4" sx={{ mt: .5 }}>Jianghu Map</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly.</Typography></Box>
+      <GamePageHeader eyebrow="THE TEN REGIONS" title="Jianghu Map" description="Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly."/>
       <Paper variant="outlined" sx={{ p: { xs: 1, sm: 2 }, overflow: "hidden" }}>
         <Box sx={{
           position: "relative",
