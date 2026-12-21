@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import testCase from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isGreaterVersion, parseReleaseNotes } from "./release-notes";
+import { isGreaterVersion, isValidReleaseVersion, parseReleaseNotes } from "./release-notes";
 
 testCase("parses the exact dated release heading and player-facing categories", () => {
   const markdown = [
@@ -76,6 +76,46 @@ testCase("compares stable semantic versions numerically", () => {
 
 testCase("compares large semantic version components without precision loss", () => {
   assert.equal(isGreaterVersion("9007199254740993.0.0", "9007199254740992.999.999"), true);
+});
+
+testCase("parses exact four-part hotfix release notes", () => {
+  const markdown = [
+    "## [0.1.6.2] - 2026-12-22",
+    "",
+    "### Fixes",
+    "- **Updater hotfix:** Players can install a compatible fix without waiting for 0.1.7.",
+    "",
+    "## [0.1.6.1] - 2026-12-21",
+    "- Earlier hotfix.",
+  ].join("\\n");
+
+  assert.deepEqual(parseReleaseNotes(markdown, "0.1.6.2"), [{
+    category: "Fixes",
+    title: "Updater hotfix",
+    description: "Players can install a compatible fix without waiting for 0.1.7.",
+  }]);
+  assert.deepEqual(parseReleaseNotes(markdown, "0.1.6"), []);
+});
+
+testCase("orders feature releases and fourth-component hotfixes correctly", () => {
+  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6"), true);
+  assert.equal(isGreaterVersion("0.1.6.2", "0.1.6.1"), true);
+  assert.equal(isGreaterVersion("0.1.6.10", "0.1.6.9"), true);
+  assert.equal(isGreaterVersion("0.1.7", "0.1.6.99"), true);
+  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6.2"), false);
+  assert.equal(isGreaterVersion("0.1.6", "0.1.6.1"), false);
+  assert.equal(isGreaterVersion("0.1.7.1", "0.1.7"), true);
+});
+
+testCase("validates Atom's optional hotfix component without ambiguous zero or leading zeros", () => {
+  assert.equal(isValidReleaseVersion("0.1.6"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.1"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.10"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.0"), false);
+  assert.equal(isValidReleaseVersion("0.1.6.01"), false);
+  assert.equal(isValidReleaseVersion("0.1.06.1"), false);
+  assert.equal(isValidReleaseVersion("0.1.6.1.1"), false);
+  assert.equal(isValidReleaseVersion("v0.1.6.1"), false);
 });
 
 testCase("keeps package version and latest player changelog entry in sync", () => {
