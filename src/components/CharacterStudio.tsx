@@ -60,11 +60,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
 
   return (
     <Stack spacing={2.5}>
-      <Box>
-        <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
-        <MuiTypography component="h1" variant="h4" sx={{ mt: .5, fontFamily: "var(--atom-font-display)" }}>Character Studio</MuiTypography>
-        <Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography>
-      </Box>
+      <GamePageHeader eyebrow="PLAYER IDENTITY" title="Character Studio" description="Your character identity and cosmetic collection."/>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
         <Typography variant="overline" color="primary.main">Jianghu identity</Typography>
         <Grid container spacing={2} sx={{ mt: 0.25 }}>
