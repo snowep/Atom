@@ -54,6 +54,7 @@ function inspectSnapshot(snapshot: typeof characterSaves.$inferSelect): { save: 
     || parsed.version < 1 || parsed.version > 15) {
     return { reason: "unsupported-version" };
   }
+  if (snapshot.version !== parsed.version) return { reason: "invalid-payload" };
 
   const save = restore(snapshot.payload);
   return save ? { save } : { reason: "invalid-payload" };
@@ -126,13 +127,14 @@ export function persistLocalSave(save: Save): void {
   orm.transaction((transaction) => {
     const previousSnapshots = transaction
       .select({
+        id: characterSaves.id,
         createdAt: characterSaves.createdAt,
         payload: characterSaves.payload,
         checksum: characterSaves.checksum,
       })
       .from(characterSaves)
       .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
-      .orderBy(desc(characterSaves.createdAt))
+      .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
       .limit(MAX_SAVE_SNAPSHOTS)
       .all();
     const latestTimestamp = previousSnapshots[0]?.createdAt.getTime() ?? 0;

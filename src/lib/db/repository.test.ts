@@ -179,3 +179,29 @@ test("a checksum-valid but unsupported save version is identified separately", (
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("snapshot metadata version must match the checksummed payload version", () => {
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-metadata-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const save = fresh("Snapshot Metadata Wanderer");
+    persistLocalSave(save);
+    sqlite.prepare(
+      "UPDATE character_saves SET version = ? WHERE character_id = ?",
+    ).run(14, "local-player");
+
+    assert.throws(() => loadLocalSaveRecord(), (error: unknown) => {
+      assert.ok(error instanceof LocalSaveRecoveryError);
+      assert.equal(error.rawSnapshots[0]?.reason, "invalid-payload");
+      assert.equal(error.rawSnapshots[0]?.version, 14);
+      assert.equal(error.rawSnapshots[0]?.payload, JSON.stringify(save));
+      return true;
+    });
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
