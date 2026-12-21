@@ -48,6 +48,15 @@ test("foraging, territory changes and regional world state survive restart and r
     persistLocalSave(gatheredThenConsumed);
 
     const harvestEvents = loadWorldEventsAfter(0);
+    const playerActions = harvestEvents.filter((event) => event.type === "player.action");
+    assert.equal(playerActions.length, 3);
+    const travelAction = playerActions.find((event) => event.type === "player.action" && event.data.actionType === "travel");
+    assert.ok(travelAction);
+    if (travelAction?.type === "player.action") {
+      assert.equal(travelAction.data.placeId, "forest");
+      assert.equal(travelAction.actorId, "local-player");
+      assert.ok(travelAction.data.journalEntryId);
+    }
     const harvest = harvestEvents.find((event) => event.type === "resource.harvested");
     assert.ok(harvest);
     if (!harvest || harvest.type !== "resource.harvested") throw new Error("Expected a persisted resource harvest event.");
@@ -88,7 +97,9 @@ test("foraging, territory changes and regional world state survive restart and r
     assert.equal(otherRegionAudience.resources["forest:herb"]?.stock, 100);
     assert.ok(ownerAudience.discoveries.village);
     assert.ok(ownerAudience.discoveries.forest);
+    assert.ok(ownerAudience.actions[travelAction && travelAction.type === "player.action" ? travelAction.data.journalEntryId : "missing"]);
     assert.equal(otherPlayerAudience.discoveries.village, undefined);
+    assert.equal(Object.keys(otherPlayerAudience.actions).length, 0);
     assert.equal(resourceProjection.replayedEventCount, harvestEvents.length);
 
     const regrowthEvent: WorldEvent = {
