@@ -25,7 +25,7 @@ test("the expanded world map connects the river town to the mountain pass", asyn
 test("asking the caravan scout for a rumor unlocks the river story", async ({ page }) => {
   await openWithSave(page, { ...fresh("Story Unlock Tester"), place: "river-town" as const });
   await expect(page.getByText("Unknown traveler", { exact: true })).toBeVisible();
-  await expect(page.getByText("Caravan scout", { exact: true })).toBeVisible();
+  await expect(page.getByText("River-road guide", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Learn name · Persuasion" })).toBeVisible();
   await page.getByRole("button", { name: "Ask for a rumour" }).click();
   await expect(page.getByRole("status")).toContainText("Local rumour");
