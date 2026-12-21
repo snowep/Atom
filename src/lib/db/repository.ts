@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { places, restore, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
@@ -25,7 +26,7 @@ function sameWorldEventIdentity(existingPayload: string, candidate: WorldEvent):
     && existing.actorId === candidate.actorId
     && (candidate.type === "location.discovered" || existing.tick === candidate.tick)
     && existing.type === candidate.type
-    && JSON.stringify(existing.data) === JSON.stringify(candidate.data);
+    && isDeepStrictEqual(existing.data, candidate.data);
 }
 
 export type SaveSnapshotRejectionReason = "checksum-mismatch" | "invalid-payload" | "unsupported-version";
