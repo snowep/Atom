@@ -15,6 +15,14 @@ function closeTestDatabase(sqlite: ReturnType<typeof getLocalDatabase>["sqlite"]
   delete process.env.JIANGHU_DB_PATH;
 }
 
+function resetDatabaseCache(): void {
+  const cache = globalThis as typeof globalThis & {
+    __jianghuLocalDatabase?: { sqlite: { open: boolean; close: () => void } };
+  };
+  if (cache.__jianghuLocalDatabase?.sqlite.open) cache.__jianghuLocalDatabase.sqlite.close();
+  delete cache.__jianghuLocalDatabase;
+}
+
 test("local SQLite stores checksummed saves and clears them safely", () => {
   const directory = mkdtempSync(join(tmpdir(), "jianghu-local-db-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
@@ -84,6 +92,7 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
 
 
 test("save recovery uses a stable snapshot ID tie-breaker when timestamps match", () => {
+  resetDatabaseCache();
   const directory = mkdtempSync(join(tmpdir(), "jianghu-save-tie-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
   let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
@@ -117,6 +126,7 @@ test("save recovery uses a stable snapshot ID tie-breaker when timestamps match"
 });
 
 test("all invalid snapshots return structured diagnostics and preserve raw payloads", () => {
+  resetDatabaseCache();
   const directory = mkdtempSync(join(tmpdir(), "jianghu-save-corrupt-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
   let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
@@ -142,6 +152,7 @@ test("all invalid snapshots return structured diagnostics and preserve raw paylo
 });
 
 test("a checksum-valid but unsupported save version is identified separately", () => {
+  resetDatabaseCache();
   const directory = mkdtempSync(join(tmpdir(), "jianghu-save-version-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
   let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
