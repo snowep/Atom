@@ -10,6 +10,7 @@ test("interactive Jianghu map enforces connected travel routes", async ({ page }
   await page.goto("/");
   await page.getByLabel("Character name").fill("Map Tester");
   await beginJourney(page);
+  await expect(page.getByText("SCENE IMAGE SLOT")).toHaveCount(0);
   await page.getByRole("button", { name: "World map" }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" })).toBeEnabled();
