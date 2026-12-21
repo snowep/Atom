@@ -14,6 +14,14 @@ export type Skill =
   | "nature" | "perception" | "performance" | "persuasion" | "religion"
   | "sleight-of-hand" | "stealth" | "survival";
 export type RollMode = "normal" | "advantage" | "disadvantage";
+
+/** Any source of advantage cancels any source of disadvantage; repeated sources never stack. */
+export function combineRollModes(sources: readonly RollMode[]): RollMode {
+  const hasAdvantage = sources.includes("advantage");
+  const hasDisadvantage = sources.includes("disadvantage");
+  if (hasAdvantage === hasDisadvantage) return "normal";
+  return hasAdvantage ? "advantage" : "disadvantage";
+}
 export type DieRoll = { faces: 20; value: number };
 export type D20Result = {
   dice: DieRoll[];
