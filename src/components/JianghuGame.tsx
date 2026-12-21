@@ -46,7 +46,7 @@ const availableQuestId=!activeQuestId&&(save.place==="village"||save.place==="ma
 const trackedQuestId=activeQuestId??availableQuestId;
 const trackedQuestState=trackedQuestId?save.quests[trackedQuestId]:null;
 const trackedQuestDefinition=trackedQuestId?questDefinitions[trackedQuestId]:null;
-const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}setSave(r.save);setNotice(r.message);};
+const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.save.place!==save.place)setDialoguePanel(null);setSave(r.save);setNotice(r.message);};
 const openNpcDialogue=(person:typeof presentNpcs[number],topic:"greeting"|"rumour"|"personal")=>{
   const result=resolveNpcDialogue(save,person.id,{topic,intent:"ask"});
   const next=applyDialogueResult(save,person.id,result,topic);
