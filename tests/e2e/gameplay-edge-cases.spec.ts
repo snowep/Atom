@@ -9,6 +9,7 @@ test.beforeEach(async ({ request }) => {
 async function openWithSave(page: import("@playwright/test").Page, save: ReturnType<typeof fresh>) {
   const seeded = await page.request.put("/api/save", { data: save });
   if (!seeded.ok()) throw new Error("Failed to seed the local database for this browser test.");
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 }
 
