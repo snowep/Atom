@@ -41,3 +41,20 @@ test("mobile navigation is keyboard reachable and opens with Enter", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "World map", exact: true })).toBeVisible();
 });
+
+
+test("mobile controls meet touch targets and respect reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Accessibility Tester");
+  await beginJourney(page);
+
+  const navigationButton = page.getByRole("button", { name: "Open navigation" });
+  const bounds = await navigationButton.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+
+  const transitionDuration = await navigationButton.evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(transitionDuration).toBe("0s");
+});
