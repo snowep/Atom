@@ -31,7 +31,7 @@ jobs:
         run: pnpm install --lockfile-only --ignore-scripts
       - name: Commit lockfile to this automation branch
         run: |
-          if git diff --quiet -- pnpm-lock.yaml; then
+          if [ -z "$(git status --porcelain -- pnpm-lock.yaml)" ]; then
             echo "Lockfile is already current."
             exit 0
           fi
@@ -40,4 +40,4 @@ jobs:
           git add pnpm-lock.yaml
           git commit -m "build: add reproducible pnpm lockfile"
           target_branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-git push origin "HEAD:${target_branch}"
+          git push origin "HEAD:${target_branch}"
