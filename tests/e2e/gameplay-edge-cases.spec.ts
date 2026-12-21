@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
+import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -7,16 +7,14 @@ test.beforeEach(async ({ request }) => {
 });
 
 async function openWithSave(page: import("@playwright/test").Page, save: ReturnType<typeof fresh>) {
-  await page.addInitScript(
-    ({ key, raw }) => localStorage.setItem(key, raw),
-    { key: SAVE_KEY, raw: JSON.stringify(save) },
-  );
+  const seeded = await page.request.put("/api/save", { data: save });
+  if (!seeded.ok()) throw new Error("Failed to seed the local database for this browser test.");
   await page.goto("/");
 }
 
 test("quest acceptance, objective progress, and reward claiming work end to end", async ({ page }) => {
   await openWithSave(page, fresh("Quest Edge Tester"));
-  await page.getByRole("button", { name: "Accept quest" }).nth(1).click();
+  await page.getByRole("button", { name: "Accept quest" }).nth(2).click();
   await page.getByRole("button", { name: "Other activities" }).click();
   for (let turn = 0; turn < 3; turn++) {
     await page.getByRole("button", { name: "Train martial basics" }).click();
