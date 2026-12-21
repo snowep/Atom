@@ -28,7 +28,7 @@ const slots: { id: AppearanceSlot; label: string; note: string }[] = [
 ];
 
 export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} view="half" />;
+  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} characterName={save.name} view="half" />;
 }
 
 type UpdaterStatus = { available: boolean; currentVersion: string; targetVersion: string; checkedAt: string; applying: boolean; error?: string; blockedReason?: string };
@@ -137,7 +137,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, textAlign: "center", height: "100%" }}>
-            <CharacterImageSlot parts={save.appearance.parts} height={500} label={`Full-body image slot for ${save.name}`} view="full" />
+            <CharacterImageSlot parts={save.appearance.parts} height={500} label={`Jianghu full-body character portrait of ${save.name}`} characterName={save.name} view="full" />
             <Alert severity="info" variant="outlined" sx={{ mt: 1.5, textAlign: "left" }}>
               Character artwork will appear here when image assets are supplied.
             </Alert>
