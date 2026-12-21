@@ -265,7 +265,7 @@ export function rollAttackDamage(
   expression: string,
   criticalHit = false,
 ): { rolls: number[]; modifier: number; total: number; nextSeed: number; criticalHit: boolean } {
-  const match = /^(\\d{1,2})d(\\d{1,2})([+-]\\d{1,3})?$/.exec(expression.trim());
+  const match = /^(\d{1,2})d(\d{1,2})([+-]\d{1,3})?$/.exec(expression.trim());
   if (!match) throw new Error("Damage must use a dice expression such as 2d6+3.");
   const count = Number(match[1]);
   const faces = Number(match[2]);
