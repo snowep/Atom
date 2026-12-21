@@ -1,5 +1,14 @@
 # Jianghu Player Changelog
 
+## [0.1.6.1] - 2026-12-21
+
+### Updates
+- **Compatibility with older installations:** Builds from v0.1.5 can now recognize and install the v0.1.6 update. The package version remains on the matching three-part release number while Atom reports the hotfix version.
+- **Version discovery regression coverage:** Release checks now verify that the three-part package version remains discoverable to older updater builds while the game uses its four-part app version.
+
+### Saves and compatibility
+- **No save schema changes:** Existing characters and local saves remain compatible.
+
 ## [0.1.6] - 2026-12-21
 
 ### Updates
