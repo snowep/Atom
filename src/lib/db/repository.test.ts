@@ -74,6 +74,13 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     assert.deepEqual(Object.keys(discoveries).sort(), ["forest", "village"]);
     assert.equal(projection.replayedEventCount, discoveredEvents.length);
 
+    const marketSave = { ...traveled, place: "market" as const, inventory: { ...traveled.inventory, herb: 3, spiritGrass: 1 } };
+    persistLocalSave(marketSave);
+    const crafted = craftItem(marketSave, "healingPill").save;
+    persistLocalSave(crafted);
+    assert.equal(loadLocalSave()?.inventory.healingPill, 1);
+    assert.equal(loadLocalSave()?.inventory.herb, 1);
+
     sqlite.prepare(
       "UPDATE character_saves SET checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC LIMIT 1)",
     ).run("invalid-checksum", "local-player");
