@@ -5,7 +5,7 @@ import {
   Alert, Box, Button, Card, CardActionArea, CardContent, Chip, Divider,
   LinearProgress, Paper, Slider, Stack, Typography,
 } from "@mui/material";
-import type { Dispatch, SetStateAction } from "react";
+import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import {
   ATTRIBUTE_POINT_BUDGET, martialPathCatalog, originCatalog,
   type Attribute, type MartialPathId, type OriginId,
@@ -125,7 +125,7 @@ export default function CharacterCreationWizard(props: Props) {
               <Typography variant="body2" color="text.secondary">Choose the name that will appear in your journal, dialogue, and Jianghu records.</Typography>
               <Box component="label" htmlFor="character-name">
                 <Typography variant="subtitle2" sx={{ mb: .75 }}>Character name</Typography>
-                <Box component="input" id="character-name" value={props.draftName} maxLength={24} onChange={(event: React.ChangeEvent<HTMLInputElement>) => props.setDraftName(event.target.value)} placeholder="Enter a name" sx={{
+                <Box component="input" id="character-name" value={props.draftName} maxLength={24} onChange={(event: ChangeEvent<HTMLInputElement>) => props.setDraftName(event.target.value)} placeholder="Enter a name" sx={{
                   width: "100%", boxSizing: "border-box", p: 1.75, borderRadius: 1,
                   border: "1px solid", borderColor: "divider", bgcolor: "background.default",
                   color: "text.primary", font: "inherit", outlineOffset: 2,
