@@ -1,5 +1,17 @@
 # Jianghu Player Changelog
 
+## [0.1.9] - 2026-12-22
+
+### Gameplay and content
+- **Clearer quest progress:** The World dashboard shows the active or next available request, its objectives, progress and the next useful action.
+- **Finite local gathering:** Each resource location has four successful harvests per in-game day. Depleted stocks return on the following day, so gathering remains useful without becoming unlimited.
+- **Automatic story checks:** The game applies advantage or disadvantage from authored preparation and character condition. The player no longer chooses a skill, difficulty or roll mode manually.
+- **Focused NPC conversations:** Talk, rumour and personal-story actions open an authored dialogue panel. Successful rumour conversations record the NPC-specific story-unlock flag.
+- **Less crowded activity controls:** Gathering and current objectives remain prominent; secondary activities are grouped under a collapsible section.
+
+### Save compatibility
+- **Existing saves remain compatible:** Daily gathering counts use the existing progress record. No database migration, save reset or new dependency is required.
+
 ## [0.1.8] - 2026-12-21
 
 ### Combat and martial progression

@@ -8,9 +8,13 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   await expect(page.getByText("Mei the Herbalist",{exact:true})).toBeVisible();
   await expect(page.getByText("Lin's Grandmother",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Talk"}).first().click();
-  await expect(page.getByText("Affinity 2 · Trust 1 · Mood 77",{exact:true})).toBeVisible();
-  await page.getByRole("button",{name:"Ask rumor"}).first().click();
-  await expect(page.getByText("Affinity 3 · Trust 1 · Mood 77",{exact:true})).toBeVisible();
+  const dialogue = page.getByRole("status");
+  await expect(dialogue).toBeVisible();
+  await expect(dialogue).toContainText("Conversation");
+  await expect(dialogue).toContainText("Mei the Herbalist");
+  await page.getByRole("button",{name:"Ask for a rumour"}).first().click();
+  await expect(dialogue).toContainText("Local rumour");
+  await expect(dialogue).toContainText("Mei the Herbalist");
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
   await expect(page.getByText("Lin",{exact:true})).toBeVisible();
   await expect(page.getByText("Mei the Herbalist",{exact:true})).toHaveCount(0);

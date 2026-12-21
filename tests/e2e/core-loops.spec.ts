@@ -22,10 +22,10 @@ test("claiming a quest reward unlocks its follow-up quest",async({page})=>{
   await page.addInitScript(raw=>localStorage.setItem("jianghu-local-save-v1",raw),JSON.stringify(save));
   await page.goto("/");
   await page.getByRole("button",{name:"Claim reward"}).click();
-  await expect(page.getByText("Prepare Village Medicine",{exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Prepare Village Medicine"})).toBeVisible();
   await expect(page.getByRole("button",{name:"Accept quest"}).first()).toBeEnabled();
   await page.getByRole("button",{name:"Accept quest"}).first().click();
-  await expect(page.getByText("Prepare Village Medicine",{exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Prepare Village Medicine"})).toBeVisible();
 });
 
 test("crafting medicine advances the active herbalist quest",async({page})=>{

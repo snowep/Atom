@@ -19,6 +19,17 @@ test("NPC dialogue responds to authored relationship context without mutating th
   assert.equal(next.journal.length, save.journal.length + 1);
 });
 
+
+test("successful rumour dialogue records the NPC-specific story unlock flag", () => {
+  const save = fresh("Rumour Unlock");
+  save.place = "river-town";
+  const result = resolveNpcDialogue(save, "caravan-scout", { topic: "rumour", intent: "ask" });
+  assert.equal(result.ok, true);
+  const next = applyDialogueResult(save, "caravan-scout", result, "rumour");
+  assert.equal(next.flags.includes("heard-rumor:caravan-scout"), true);
+  assert.equal(save.flags.includes("heard-rumor:caravan-scout"), false);
+});
+
 test("threatening a trusted NPC is rejected and recorded as hostile", () => {
   const save = fresh("Threat Test");
   save.relations.herbalist = 35;
