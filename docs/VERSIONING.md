@@ -1,6 +1,6 @@
 # Release versioning
 
-Atom uses a release version based on `MAJOR.MINOR.PATCH` with an optional fourth hotfix component: `MAJOR.MINOR.PATCH.HOTFIX`. The current application release baseline is `0.1.5`.
+Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.5`.
 
 The optional fourth component is an Atom-specific release extension, not strict Semantic Versioning. It allows fixes to ship on an existing feature release line without pretending that a new feature release has been delivered.
 
@@ -25,14 +25,14 @@ Do not publish a fourth component of zero or use leading zeros. Examples such as
 
 ## Required release workflow
 
-1. Update `package.json` version.
+1. Update `package.json.atomVersion` for every Atom release. Update `package.json.version` only when the Node package itself needs a SemVer version change.
 2. Add an exact matching heading at the top of `CHANGELOG.md`: `## [x.y.z] - YYYY-MM-DD` or `## [x.y.z.n] - YYYY-MM-DD`.
 3. Write player-facing entries under clear categories. Each bullet must explain both the change and its practical player impact. State explicitly when a release has no gameplay or save changes.
 4. Ensure the app updater can parse the exact release notes for the target version.
 5. Run lint, typecheck, unit tests, browser E2E and production build.
 6. Merge only after all required checks pass. The release workflow publishes a `v<version>` Git tag, including four-component hotfix tags.
 
-The local updater fetches `main` `HEAD`, checks that it is a fast-forward, validates the exact reviewed version and matching changelog, and applies only the reviewed commit. Four-component hotfixes follow the same safety process as feature releases. Full Git commit IDs remain internal implementation details; the game UI, update notification and player changelog show the version and human-readable notes only.
+The local updater reads `atomVersion` (falling back to `version` for older builds), fetches `main` `HEAD`, checks that it is a fast-forward, validates the exact reviewed version and matching changelog, and applies only the reviewed commit. Four-component hotfixes follow the same safety process as feature releases. Full Git commit IDs remain internal implementation details; the game UI, update notification and player changelog show the version and human-readable notes only.
 
 ## Changelog writing format
 
@@ -42,4 +42,4 @@ Each bullet should use this format:
 
 - **Player-visible change:** What changed, where it appears, and what the player can now do or expect.
 
-Avoid raw commit subjects, file paths, developer jargon and commit hashes in player-facing notes.
+Write one concise, player-visible summary for each meaningful outcome. Combine related code changes into a single entry instead of listing one bullet per commit or pull request. Avoid raw commit subjects, file paths, developer jargon and commit hashes in player-facing notes.
