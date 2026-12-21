@@ -21,9 +21,11 @@ This attribution is for SRD-derived rules material only. Atom's setting, Jianghu
 | Advantage / disadvantage | Roll two d20s and keep the higher / lower result; normal mode rolls one. Callers must cancel opposing sources before selecting the mode. | Implemented foundation |
 | Ability check natural rolls | A natural 20 or natural 1 is not an automatic success or failure; compare the total with the DC. | Corrected in v0.1.5 |
 | Attack natural rolls | A natural 20 hits and is a critical hit; a natural 1 misses. | Implemented |
-| Critical hit damage | SRD critical hits roll all attack damage dice twice, then add applicable modifiers once. | Not yet integrated into Atom's custom combat damage model |
-| Armor Class | Standard base AC is 10 + Dexterity modifier, with applicable armor and feature adjustments. | Requires unified equipment/combat integration |
-| Initiative and turn resources | Initiative ordering and action/bonus-action/reaction/movement budgets have foundations. | Requires full combat lifecycle integration |
+| Critical hit damage | SRD critical hits roll all attack damage dice twice, then add applicable modifiers once. | Deterministic rules helper implemented; live combat integration is v0.1.8 |
+| Armor Class | Standard unarmored base AC is 10 + Dexterity modifier; armor may replace the base formula and limit Dexterity contribution. | Calculation helper implemented; equipment/combat integration is v0.1.8 |
+| Initiative and turn resources | Initiative uses a d20 plus Dexterity modifier; turns use action/bonus-action/reaction/movement resources. | Deterministic initiative roll, ordering and budget helpers implemented; full encounter integration is v0.1.8 |
+
+| Death saving throws | A 10+ succeeds; a natural 1 adds two failures; a natural 20 restores 1 HP; three successes stabilize and three failures kill. Damage at 0 HP adds one failure, two on a critical hit; massive damage can kill immediately. | Deterministic rules helpers implemented; lifecycle and combat persistence integration is v0.1.8/v0.1.9 |
 
 ## Important implementation boundary
 
@@ -40,3 +42,7 @@ Do not copy non-SRD D&D settings, characters, trademarks, artwork, or proprietar
 - Critical damage doubles dice, not flat modifiers.
 - Combat state, dice seed and results remain deterministic and persist across save/reload.
 - Any intentional Jianghu-specific deviation is documented as an original game rule, not described as SRD behavior.
+
+## CI coverage
+
+The tabletop rules unit suite is part of the standard `pnpm test` command. Every SRD-derived helper added to the deterministic rules layer must have direct unit coverage; integration claims remain separate until the live gameplay/save path is tested.
