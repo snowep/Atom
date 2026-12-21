@@ -24,7 +24,7 @@ Atom is a text-forward wuxia / murim RPG. The interface must remain complete and
 | Surface | `#151A16` | Panels and navigation |
 | Raised surface | `#1B241E` | Menus and focused panels |
 | Hover surface | `#263129` | Hover and selected context |
-| Primary text | `#EEE ADE` | Primary content |
+| Primary text | `#EEEADE` | Primary content |
 | Secondary text | `#ADB2A6` | Supporting information |
 | Primary accent | `#C4A06A` | Main actions and focus |
 | Accent highlight | `#E5C58F` | Hover and selected emphasis |
