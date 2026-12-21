@@ -51,7 +51,7 @@ const TRAIT_EVIDENCE: Record<string, Partial<Record<NpcTrait, number>>> = {
   betrayed: { distrustful: 3 },
   threatened: { cautious: 2, distrustful: 1 },
   ambushed: { cautious: 2 },
-  survived-danger: { brave: 2, cautious: 1 },
+  "survived-danger": { brave: 2, cautious: 1 },
   studied: { curious: 2, disciplined: 1 },
   observed: { curious: 1 },
   trained: { disciplined: 2 },
