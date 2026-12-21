@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
+import { isValidReleaseVersion } from "@/lib/release-notes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -15,7 +16,7 @@ export async function GET() {
     const packageJson = JSON.parse(
       await readFile(join(process.cwd(), "package.json"), "utf8"),
     ) as { version?: unknown };
-    if (typeof packageJson.version === "string" && stableVersionPattern.test(packageJson.version)) {
+    if (typeof packageJson.version === "string" && isValidReleaseVersion(packageJson.version)) {
       version = packageJson.version;
     }
   } catch {
