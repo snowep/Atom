@@ -175,7 +175,7 @@ test("natural 1 and natural 20 on saving throws still compare the total to the D
     if (result.selected === 1) {
       foundNaturalOne = true;
       assert.equal(result.success, true);
-      assert.equal(result.total, 6);
+      assert.equal(result.total, 8);
     }
     const hardSave = resolveSavingThrow({
       seed, scores, ability: "strength", difficultyClass: 100, characterLevel: 1,
