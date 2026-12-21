@@ -1,6 +1,6 @@
 # Release versioning
 
-Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.5`.
+Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.6`.
 
 The optional fourth component is an Atom-specific release extension, not strict Semantic Versioning. It allows fixes to ship on an existing feature release line without pretending that a new feature release has been delivered.
 
