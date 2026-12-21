@@ -1,12 +1,27 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { action, fresh } from "../../jianghu/engine";
-import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, persistLocalSave } from "./repository";
+import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, LocalSaveRecoveryError, persistLocalSave } from "./repository";
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
+
+function closeTestDatabase(sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined): void {
+  sqlite?.close();
+  Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+  delete process.env.JIANGHU_DB_PATH;
+}
+
+function resetDatabaseCache(): void {
+  const cache = globalThis as typeof globalThis & {
+    __jianghuLocalDatabase?: { sqlite: { open: boolean; close: () => void } };
+  };
+  if (cache.__jianghuLocalDatabase?.sqlite.open) cache.__jianghuLocalDatabase.sqlite.close();
+  delete cache.__jianghuLocalDatabase;
+}
 
 test("local SQLite stores checksummed saves and clears them safely", () => {
   const directory = mkdtempSync(join(tmpdir(), "jianghu-local-db-"));
@@ -70,8 +85,123 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
   } finally {
-    sqlite?.close();
-    delete process.env.JIANGHU_DB_PATH;
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("save recovery uses a stable snapshot ID tie-breaker when timestamps match", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-tie-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const initial = fresh("Tied Snapshot Wanderer");
+    persistLocalSave(initial);
+    persistLocalSave({ ...initial, coins: initial.coins + 5 });
+
+    sqlite.prepare("UPDATE character_saves SET created_at = ? WHERE character_id = ?")
+      .run(123456789, "local-player");
+    const ordered = sqlite.prepare(
+      "SELECT id, payload FROM character_saves WHERE character_id = ? ORDER BY id DESC",
+    ).all("local-player") as Array<{ id: string; payload: string }>;
+    const rejectedId = ordered[0]?.id;
+    assert.ok(rejectedId);
+    const expectedBackup = JSON.parse(ordered[1]!.payload) as { coins: number };
+
+    sqlite.prepare("UPDATE character_saves SET checksum = ? WHERE id = ?")
+      .run("damaged-checksum", rejectedId);
+
+    const recovered = loadLocalSaveRecord();
+    assert.equal(recovered?.recoveredFromBackup, true);
+    assert.equal(recovered?.recovery.status, "recovered");
+    assert.equal(recovered?.recovery.skippedSnapshots[0]?.id, rejectedId);
+    assert.equal(recovered?.save.coins, expectedBackup.coins);
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("all invalid snapshots return structured diagnostics and preserve raw payloads", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-corrupt-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const save = fresh("Corrupt Snapshot Wanderer");
+    persistLocalSave(save);
+    sqlite.prepare("UPDATE character_saves SET checksum = ? WHERE character_id = ?")
+      .run("invalid-checksum", "local-player");
+
+    assert.throws(() => loadLocalSaveRecord(), (error: unknown) => {
+      assert.ok(error instanceof LocalSaveRecoveryError);
+      assert.equal(error.rawSnapshots.length, 1);
+      assert.equal(error.rawSnapshots[0]?.reason, "checksum-mismatch");
+      assert.equal(error.rawSnapshots[0]?.payload, JSON.stringify(save));
+      return true;
+    });
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a checksum-valid but unsupported save version is identified separately", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-version-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const save = fresh("Future Version Wanderer");
+    persistLocalSave(save);
+    const payload = JSON.stringify({ ...save, version: 99 });
+    const digest = createHash("sha256").update(payload).digest("hex");
+    sqlite.prepare(
+      "UPDATE character_saves SET version = ?, payload = ?, checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1)",
+    ).run(99, payload, digest, "local-player");
+
+    assert.throws(() => loadLocalSaveRecord(), (error: unknown) => {
+      assert.ok(error instanceof LocalSaveRecoveryError);
+      assert.equal(error.rawSnapshots[0]?.reason, "unsupported-version");
+      assert.equal(error.rawSnapshots[0]?.version, 99);
+      return true;
+    });
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("snapshot metadata version must match the checksummed payload version", () => {
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-metadata-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const save = fresh("Snapshot Metadata Wanderer");
+    persistLocalSave(save);
+    sqlite.prepare(
+      "UPDATE character_saves SET version = ? WHERE character_id = ?",
+    ).run(14, "local-player");
+
+    assert.throws(() => loadLocalSaveRecord(), (error: unknown) => {
+      assert.ok(error instanceof LocalSaveRecoveryError);
+      assert.equal(error.rawSnapshots[0]?.reason, "invalid-payload");
+      assert.equal(error.rawSnapshots[0]?.version, 14);
+      assert.equal(error.rawSnapshots[0]?.payload, JSON.stringify(save));
+      return true;
+    });
+  } finally {
+    closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
 });
