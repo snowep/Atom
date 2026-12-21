@@ -104,5 +104,6 @@ test("bandit patrol starts a multi-enemy encounter with individual targets and i
   await expect(page.getByText(/First: .*Then: .*Bamboo Bandit/)).toBeVisible();
   const targets = page.getByRole("button", { name: /Target Bamboo Bandit enemy/ });
   await targets.nth(1).click();
-  await expect(page.getByText("Target selected: Bamboo Bandit.")).toBeVisible();
+  await expect(targets.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(targets.nth(0)).toHaveAttribute("aria-pressed", "false");
 });
