@@ -1,5 +1,18 @@
 # Jianghu Player Changelog
 
+## [0.1.12] - 2026-12-22
+
+### Initiative now controls the opening turn
+- Combat initiative is no longer just a display: the combatant with the higher initiative acts first.
+- If the enemy wins initiative, its opening attack resolves immediately with a D20 attack roll, Armor Class check and weapon damage dice before the player can act.
+- If the player wins initiative, the player receives the first action and the enemy waits for the player action to resolve.
+- Opening attacks update armor durability, deterministic RNG state, HP and death-save state. A character reduced to 0 HP before their first turn must make a death save.
+
+### Compatibility
+- Existing encounters without initiative data retain the previous safe combat flow. No save reset or database migration.
+
+## [0.1.11] - 2026-12-22
+
 ## [0.1.11] - 2026-12-22
 
 ### D&D-style NPC discovery and combat choices
