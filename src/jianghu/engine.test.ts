@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
-import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat} from "./engine";
+import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat,selectCombatTarget} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
@@ -85,6 +85,63 @@ test("repeating a story skill check from the same save produces the same dice an
   assert.equal(first.save.seed,second.save.seed);
 });
 
+
+
+test("group encounters roll and preserve individual initiative for every opponent",()=>{
+  const result=startCombat(fresh("Group Tester"),["Bamboo Bandit","Wild Boar","River Thug"]);
+  assert.equal(result.ok,true);
+  assert.equal(result.save.combat?.enemies?.length,3);
+  assert.equal(new Set(result.save.combat?.initiativeOrder).size,4);
+  assert.ok(result.save.combat?.initiativeOrder?.includes("player"));
+  assert.equal(result.save.combat?.initiativeRolls?.length,4);
+  assert.equal(result.save.combat?.enemies?.map(enemy=>enemy.name).join("|"),"Bamboo Bandit|Wild Boar|River Thug");
+});
+test("group combat can select a living target and keeps legacy target fields synchronized",()=>{
+  const started=startCombat(fresh(),["Bamboo Bandit","Wild Boar"]).save;
+  const second=started.combat!.enemies![1];
+  const selected=selectCombatTarget(started,second.id);
+  assert.equal(selected.ok,true);
+  assert.equal(selected.save.combat?.targetId,second.id);
+  assert.equal(selected.save.combat?.enemy,second.name);
+  assert.equal(selected.save.combat?.enemyHealth,second.health);
+  assert.equal(selected.save.combat?.distanceFt,second.distanceFt);
+});
+test("group attacks damage the selected opponent and automatically select a surviving target",()=>{
+  const base=fresh();
+  base.strength=100;
+  const started=startCombat(base,["Bamboo Bandit","Wild Boar"]).save;
+  const enemies=started.combat!.enemies!;
+  const target=selectCombatTarget(started,enemies[1].id).save;
+  target.combat!.enemies![1].health=1;
+  target.combat!.enemyHealth=1;
+  const result=combatTurn(target,"attack");
+  assert.equal(result.ok,true);
+  assert.equal(result.save.combat?.enemies?.[1]?.health,0);
+  assert.equal(result.save.combat?.enemies?.[0]?.health,36);
+  assert.equal(result.save.combat?.targetId,enemies[0].id);
+});
+test("all living enemies take one ordered turn per player turn in group combat",()=>{
+  const started=startCombat({...fresh(),health:1000},["Bamboo Bandit","Wild Boar","River Thug"]);
+  assert.equal(started.save.combat?.enemies?.length,3);
+  const result=combatTurn(started.save,"guard");
+  assert.equal(result.ok,true);
+  assert.equal("enemyAttacks" in result?result.enemyAttacks?.length:undefined,3);
+  assert.deepEqual("enemyAttacks" in result?result.enemyAttacks?.map(item=>item.enemyId).sort():[],["enemy","enemy-2","enemy-3"]);
+});
+test("moving away from a group provokes one opportunity attack from each adjacent enemy",()=>{
+  const started=startCombat(fresh(),["Bamboo Bandit","Wild Boar"]).save;
+  started.combat!.enemies!.forEach(enemy=>{enemy.attack=100;enemy.distanceFt=5;enemy.reactionAvailable=true;});
+  const result=moveInCombat(started,5,"away");
+  assert.equal(result.ok,true);
+  assert.equal("opportunityAttacks" in result?result.opportunityAttacks?.length:undefined,2);
+  assert.ok(result.save.combat?.enemies?.every(enemy=>enemy.reactionAvailable===false));
+  assert.ok(result.save.combat?.enemies?.every(enemy=>enemy.distanceFt===10));
+});
+test("legacy single-enemy encounter saves remain unchanged by group combat fields",()=>{
+  const single=startCombat(fresh(),"Bamboo Bandit").save;
+  assert.equal(single.combat?.enemies,undefined);
+  assert.equal(restore(JSON.stringify(single))?.combat?.enemy,"Bamboo Bandit");
+});
 
 test("combat can start and persists with the character save",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;assert.equal(s.combat?.enemy,"Bamboo Bandit");assert.equal(restore(JSON.stringify(s))?.combat?.enemy,"Bamboo Bandit");});
 test("combat guard absorbs one enemy strike",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"guard");assert.equal(r.save.health,s.health);assert.equal(r.save.combat?.guarding,true);});
