@@ -218,6 +218,22 @@ export function persistLocalSave(save: Save): void {
     }];
 
     if (previousSave) {
+      const previousJournalIds = new Set(previousSave.journal.map((entry) => entry.id));
+      const newJournalEntries = save.journal.filter((entry) => !previousJournalIds.has(entry.id));
+      for (const entry of newJournalEntries) {
+        const actionType = entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gameplay";
+        pendingEvents.push({
+          id: `local-player-action:${entry.id}`,
+          sequence: 0,
+          scope: "personal",
+          scopeId: LOCAL_CHARACTER_ID,
+          actorId: LOCAL_CHARACTER_ID,
+          tick: Math.max(0, (entry.day - 1) * 1440 + save.hour * 60 + save.minute),
+          type: "player.action",
+          data: { journalEntryId: entry.id, actionType, title: entry.title, summary: entry.text, placeId: save.place },
+        });
+      }
+
       const previousRecordIds = new Set(previousSave.worldEvents.map((event) => event.id));
       const newRecords = save.worldEvents.filter((event) => !previousRecordIds.has(event.id));
 
