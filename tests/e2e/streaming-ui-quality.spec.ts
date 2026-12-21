@@ -154,7 +154,7 @@ test("reset button respects confirmation and returns to character creation", asy
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset local journey" }).click();
-  await expect(page.getByRole("heading", { name: "Create your character" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A life before the Jianghu" })).toBeVisible();
 });
 
 test("streaming presentation survives narrow, tablet, laptop, and desktop viewports", async ({ page }) => {
