@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { beginJourney } from "./helpers";
 import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
@@ -12,7 +13,7 @@ test("all primary navigation controls switch to their destination without runtim
 
   await page.goto("/");
   await page.getByLabel("Character name").fill("Navigation Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   const destinations = [
     ["World map", "Jianghu Map"],
@@ -37,7 +38,7 @@ test("world action buttons execute and preserve the page", async ({ page }) => {
 
   await page.goto("/");
   await page.getByLabel("Character name").fill("Action Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   for (const actionName of ["Gather Wood", "Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
     const control = page.getByRole("button", { name: actionName, exact: true });
@@ -119,7 +120,7 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
 test("character rename and save export/import controls work", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Save Button Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   await page.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Character name" }).fill("Renamed Audit");
@@ -145,7 +146,7 @@ test("character rename and save export/import controls work", async ({ page }) =
 test("reset button respects confirmation and returns to character creation", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Reset Button Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "Reset local journey" }).click();
@@ -153,7 +154,7 @@ test("reset button respects confirmation and returns to character creation", asy
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset local journey" }).click();
-  await expect(page.getByRole("heading", { name: "Create your character" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A life before the Jianghu" })).toBeVisible();
 });
 
 test("streaming presentation survives narrow, tablet, laptop, and desktop viewports", async ({ page }) => {
@@ -166,7 +167,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
 
   await page.goto("/");
   await page.getByLabel("Character name").fill("Responsive Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
   await expect(page.getByRole("img", { name: /Scene artwork slot/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Jianghu half-body portrait of/ }).first()).toBeVisible();
   await expect(page.locator('img[src$=".svg"]')).toHaveCount(0);
@@ -193,7 +194,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
 test("every visible button in the primary game shell has an accessible name", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Accessibility Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   const buttons = page.locator("button:visible");
   const count = await buttons.count();
@@ -215,7 +216,7 @@ test("every visible button in the primary game shell has an accessible name", as
 test("hybrid balanced UI tokens are applied consistently across gameplay views", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Visual System Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   const destinations = [
     ["World map", "Jianghu Map"],
@@ -245,7 +246,7 @@ test("hybrid balanced UI tokens are applied consistently across gameplay views",
 test("primary navigation uses consistent MUI iconography without emoji glyphs", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Navigation Icon Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   for (const label of ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character"]) {
     const control = page.getByRole("button", { name: label, exact: true });
@@ -270,7 +271,7 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("Character name").fill("Mobile Navigation Audit");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
 
   const openNavigation = page.getByRole("button", { name: "Open navigation" });
   await expect(openNavigation).toBeVisible();

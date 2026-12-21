@@ -1,10 +1,11 @@
 import {expect,test} from "@playwright/test";
+import { beginJourney } from "./helpers";
 test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 import {fresh} from "../../src/jianghu/engine";
 test("world travel, training, stories, and chronicle remain usable",async({page})=>{
   await page.goto("/");
   await page.getByLabel("Character name").fill("World Tester");
-  await page.getByRole("button",{name:"Begin your journey"}).click();
+  await beginJourney(page);
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await page.getByRole("button",{name:"Train martial basics"}).click();
@@ -23,7 +24,7 @@ test("initial render and primary tabs do not emit hydration errors",async({page}
   page.on("console",message=>{if(message.type()==="error"&&/hydration|did not match|server rendered/i.test(message.text()))errors.push(message.text());});
   await page.goto("/");
   await page.getByLabel("Character name").fill("Hydration Tester");
-  await page.getByRole("button",{name:"Begin your journey"}).click();
+  await beginJourney(page);
   await page.getByRole("button",{name:"Stories"}).click();
   await page.getByRole("button",{name:"Chronicle"}).click();
   expect(errors).toEqual([]);
@@ -31,7 +32,7 @@ test("initial render and primary tabs do not emit hydration errors",async({page}
 test("legacy browser save migrates without losing the character",async({page})=>{
   await page.goto("/");
   await page.getByLabel("Character name").fill("Legacy Wanderer");
-  await page.getByRole("button",{name:"Begin your journey"}).click();
+  await beginJourney(page);
   const legacy={...fresh("Legacy Wanderer"),version:8};
   delete (legacy.quests as Partial<typeof legacy.quests>)["herbalist-brew"];
   delete (legacy.quests as Partial<typeof legacy.quests>)["sect-duel"];

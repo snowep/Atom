@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { beginJourney } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -8,7 +9,7 @@ test.beforeEach(async ({ request }) => {
 test("scouting D20 check animates and announces its result", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Dice Test Wanderer");
-  await page.getByRole("button", { name: "Begin your journey" }).click();
+  await beginJourney(page);
   await page.getByRole("button", { name: /Whispering Bamboo Forest/ }).click();
   await page.getByRole("button", { name: "Roll D20" }).click();
   const result = page.getByRole("status");
