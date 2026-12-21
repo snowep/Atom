@@ -1,5 +1,23 @@
 # Jianghu Player Changelog
 
+## [0.1.6] - 2026-12-21
+
+### Updates
+- **Clearer update reviews:** Update details begin with a concise summary and grouped categories. The complete change list remains available when you need it.
+- **More dependable release handling:** Atom recognizes four-part hotfix versions such as 0.1.6.1, so compatible fixes can be released and compared without skipping the main feature version.
+
+### Gameplay and rules
+- **Story skill checks:** Authored choices can now call deterministic D20 checks with a named skill and difficulty class. Success and failure can lead to different story outcomes, and the result is recorded in the journal.
+- **A first tested skill-check story path:** The Azure Mountain forms trial uses an Acrobatics check, with the dice result presented through the existing roll interface. The saved seed keeps the result reproducible.
+
+### Saves and compatibility
+- **No save schema changes:** Existing characters and local saves remain compatible.
+
+This file records changes visible to players. Every published app version must have an entry.
+Write release notes in plain language: what changed, where players can find it, and what they can now do.
+Do not list commit hashes or internal implementation details here.
+Group related fixes and implementation work into a small number of meaningful player outcomes. Do not create a changelog bullet for every commit, pull request, refactor, or test.
+
 ## [0.1.5] - 2026-12-21
 
 ### Saves and recovery
@@ -57,7 +75,7 @@ Group related fixes and implementation work into a small number of meaningful pl
 - **Safer version comparison:** Version components are compared without numeric precision loss, preventing incorrect update decisions for large version values.
 
 ### Saves and compatibility
-- **No save format changes:** Existing characters and saves remain compatible.
+- **No save format changes:** Existing characters and local saves remain compatible.
 
 ## [0.1.1] - 2026-12-20
 
