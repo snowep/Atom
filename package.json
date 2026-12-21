@@ -46,5 +46,5 @@
     "@axe-core/playwright": "4.14.1"
   },
   "packageManager": "pnpm@10.0.0",
-  "atomVersion": "0.1.10"
+  "atomVersion": "0.1.11"
 }
