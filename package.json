@@ -17,32 +17,33 @@
     "db:migrate:cloud": "tsx scripts/migrate-cloud-db.ts"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
     "@mui/material-nextjs": "^9.0.0",
-    "next": "^16.1.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
+    "next": "^16.1.0",
     "next-auth": "5.0.0-beta.32",
-    "@auth/drizzle-adapter": "^1.11.3",
-    "postgres": "^4.3.0"
+    "postgres": "^4.3.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.56.1",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.1.0",
-    "@playwright/test": "^1.56.1",
     "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
-    "@types/better-sqlite3": "^9.6.0",
-    "drizzle-kit": "^0.31.11"
+    "typescript": "^5.9.0"
   },
   "packageManager": "pnpm@10.0.0"
 }
