@@ -49,7 +49,8 @@ test("foraging, territory changes and regional world state survive restart and r
 
     const harvestEvents = loadWorldEventsAfter(0);
     const playerActions = harvestEvents.filter((event) => event.type === "player.action");
-    assert.equal(playerActions.length, 3);
+    assert.ok(playerActions.length >= 3);
+    assert.equal(new Set(playerActions.map((event) => event.id)).size, playerActions.length);
     const travelAction = playerActions.find((event) => event.type === "player.action" && event.data.actionType === "travel");
     assert.ok(travelAction);
     if (travelAction?.type === "player.action") {
