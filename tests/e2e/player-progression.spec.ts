@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { beginJourney } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -9,19 +10,18 @@ test("character creation saves player class, profession, sect, faction and culti
   await page.goto("/");
   await page.getByLabel("Character name").fill("Azure Iron Disciple");
 
-  await page.getByRole("combobox", { name: "Background" }).click();
-  await page.getByRole("option", { name: "Former Sect Disciple" }).click();
-  await page.getByRole("combobox", { name: "Starting martial path" }).click();
-  await page.getByRole("option", { name: "Iron Body" }).click();
-  await page.getByRole("combobox", { name: "Starting class" }).click();
-  await page.getByRole("option", { name: "Iron Body Adept" }).click();
-  await page.getByRole("combobox", { name: "Starting profession" }).click();
-  await page.getByRole("option", { name: "Blacksmith" }).click();
-  await page.getByRole("combobox", { name: "Sect affiliation" }).click();
-  await page.getByRole("option", { name: /Azure Mountain Sect/ }).click();
-  await page.getByRole("combobox", { name: "Faction allegiance" }).click();
-  await page.getByRole("option", { name: "Heavenly Demon" }).click();
-
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Former Sect Disciple/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Iron Body/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Iron Body Adept/ }).click();
+  await page.getByRole("button", { name: /Blacksmith/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Azure Mountain Sect/ }).click();
+  await page.getByRole("button", { name: /Heavenly Demon/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Begin your journey" }).click();
   await page.getByRole("button", { name: "Character" }).click();
 
