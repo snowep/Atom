@@ -238,3 +238,99 @@ Priority: complete Willowbank as the first reusable simulation unit before scali
 - [ ] Validate long-running performance and bounded population/resource simulation before creating additional village instances.
 
 Do not expand the world map just to increase settlement count. A village is accepted only when its people, ecology, economy, threats, player actions and save/reload behavior operate as one coherent loop. Only then instantiate more villages and aggregate them into higher administrative levels.
+
+
+## Versioned execution plan: v0.1.5 through v0.1.10
+
+This release sequence groups the existing M0–M10 foundation work into six player-facing milestones. It does not replace the domain roadmap above; it defines the release order and acceptance evidence. The target is a complete first-region solo experience with a reliable shared-play foundation, not a claim that every long-term world simulation feature is finished.
+
+### v0.1.5 — Core correctness and persistence
+
+- Complete the uninterrupted character progression loop: creation, actions, rewards, class/profession mastery, cultivation and save/reload.
+- Connect gameplay mutations to durable save snapshots and ordered world-event writes.
+- Verify idempotent event writes, deterministic replay, projection rebuild and restart recovery.
+- Complete migration, backup, export/import and corruption recovery coverage.
+- Correct tabletop D20 edge cases against SRD 5.2.1 and add required CC BY 4.0 attribution.
+- Establish asset-independent UI tokens, typography, focus behavior and responsive acceptance.
+- Keep the current MUI v9 shell and preserve the current save schema unless a reviewed migration is required.
+
+Acceptance: a character can complete the core progression loop, close the application, reopen it and recover the exact state; critical save and migration tests pass; UI foundations pass CI.
+
+### v0.1.6 — World integration and navigation overhaul
+
+- Connect world clock, NPC schedules, faction standing, territory pressure, resource ecology and market state to actual gameplay actions and locations.
+- Ensure every meaningful world mutation emits an ordered, idempotent event with actor, scope, tick and source.
+- Integrate event history into the Chronicle and relevant location/NPC views.
+- Simplify the application header and navigation utilities; keep the persistent desktop sidebar and mobile temporary Drawer.
+- Standardize page headers, content widths, primary actions, secondary panels and empty/loading/error states.
+- Improve the map as a readable, keyboard-operable route interface without requiring map artwork.
+
+Acceptance: player actions visibly change world state; the changes survive restart and appear in the Chronicle; all primary routes work at desktop and mobile widths without navigation clutter.
+
+### v0.1.7 — First complete campaign
+
+- Deliver one complete, authored Region 1 campaign from character entry through a defined ending.
+- Integrate quest prerequisites, conditions, branching, rewards and hidden discoveries into all campaign paths.
+- Add NPC quest fallback when an NPC dies, moves, becomes unavailable or changes allegiance.
+- Resolve every known blocking softlock in the first campaign.
+- Improve story reading, dialogue choices, quest journal and consequence feedback.
+- Test a fresh character through the full campaign without developer intervention.
+
+Acceptance: a new player can create a character, complete the campaign, receive rewards, and retain the consequences after restart.
+
+### v0.1.8 — SRD-aligned combat and martial progression
+
+- Use SRD 5.2.1 as the reference for shared D20 mechanics: ability checks, saving throws, attack rolls, proficiency, advantage/disadvantage, AC, initiative, action economy and critical damage.
+- Add explicit rule tests for every implemented SRD mechanic and document intentional Jianghu-specific adaptations.
+- Integrate attack damage dice, critical-hit dice doubling, armor/equipment defense, conditions and recovery.
+- Complete martial technique interactions, enemy intent, positioning, injuries and balance.
+- Integrate cultivation breakthroughs, meridian risks, manuals, comprehension and training specializations.
+- Redesign combat, dice, equipment and progression UI around turn state, available actions, resources, enemy intent and readable combat history.
+
+Acceptance: combat outcomes are deterministic and reproducible; implemented SRD-derived mechanics match the cited SRD rules; Jianghu-specific mechanics are explicitly identified as original adaptations; all combat state survives save/reload.
+
+### v0.1.9 — Shared-world multiplayer
+
+- Validate account ownership, Google OAuth, cloud character saves and campaign membership.
+- Make shared campaign actions server-authoritative and validate every action against current campaign state.
+- Define shared-world clock ownership, event ordering, idempotency and conflict handling.
+- Complete reconnect, concurrent write, presence, invite, leave and solo/offline fallback tests.
+- Add moderation, player reporting, rate limits and audit records before any public beta.
+- Redesign party, presence, account, invitation, reconnect and synchronization states for clarity.
+
+Acceptance: multiple players can interact in one shared campaign without duplicated or lost events, unauthorized state changes or save corruption; solo local play remains functional when cloud services are unavailable.
+
+### v0.1.10 — First release candidate and full UX acceptance
+
+- Complete the end-to-end first-region solo campaign and the multiplayer foundation acceptance suite.
+- Complete the MUI v9 UI/UX overhaul across World, Map, Stories, Quests, Chronicle, Character, Codex, combat and multiplayer.
+- Ensure every screen remains complete and usable with all optional artwork unavailable.
+- Verify responsive behavior at 320, 390, 768, 1024 and 1440 CSS pixels.
+- Verify keyboard-only operation, focus visibility, accessible names, semantic landmarks, zoom, reduced motion and WCAG 2.2 AA contrast.
+- Audit hydration, runtime errors, route behavior, performance, database migrations, updater safety and local recovery.
+- Update package version, changelog, save compatibility notes and release metadata only after all v0.1.10 acceptance gates pass.
+- Complete a real Windows local playtest and record outstanding blockers before publishing a release candidate.
+
+Acceptance: all required CI checks are green; no known critical gameplay, persistence, security, accessibility or responsive blocker remains; the full first-region campaign is accepted in a real local playtest.
+
+## UI/UX and dependency policy for v0.1.5–v0.1.10
+
+- MUI v9 remains the sole component library. Google Material Design guidance may inform hierarchy, motion, navigation, color and accessibility, but a second component system must not be introduced.
+- No page may depend on bespoke artwork, remote image hosts or future assets to communicate its purpose or operate its controls.
+- Use MUI theme tokens and semantic component overrides as the single source of truth; avoid duplicated palette values across component styles.
+- Prefer existing MUI, React, Next.js and Playwright capabilities before adding packages.
+- Add a third-party package only when a specific acceptance requirement cannot be met cleanly with the current stack; pin compatible versions, update the pnpm lockfile, document the reason and test bundle/runtime impact.
+- Accessibility automation may use a compatible axe/Playwright integration after its version and lockfile changes are verified. Do not treat automated scans as a substitute for keyboard and screen-reader review.
+- Do not introduce Tailwind, shadcn/ui, Material Web, another design system or a second state-management framework.
+- Preserve the local-first deterministic game and keep artwork production separate from gameplay acceptance.
+
+## Release execution and merge policy
+
+1. Open focused PRs for independent workstreams and state dependencies explicitly.
+2. Parallelize independent implementation and tests; do not parallelize writes to the same files or dependent migrations.
+3. Run lint, typecheck, unit tests, all four Playwright shards and production build on the latest PR head.
+4. Inspect changed files and latest-head CI results before every merge.
+5. Squash merge only when the PR is mergeable and all required checks are green.
+6. Rebase or recreate stale branches when main advances; never merge a PR whose validation predates its latest commit.
+7. Bump the semantic version and changelog only when the complete release scope is accepted, not for intermediate PRs.
+8. Do not mark a release complete solely because its package version string has changed.
