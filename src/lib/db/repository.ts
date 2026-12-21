@@ -98,6 +98,44 @@ export function persistLocalSave(save: Save): void {
         .run();
     }
 
+    const discoveryEventId = `local-discovery:${save.place}`;
+    const [existingDiscovery] = transaction
+      .select({ id: worldEventLog.id })
+      .from(worldEventLog)
+      .where(eq(worldEventLog.id, discoveryEventId))
+      .limit(1)
+      .all();
+
+    if (!existingDiscovery) {
+      const [latestWorldEvent] = transaction
+        .select({ sequence: worldEventLog.sequence })
+        .from(worldEventLog)
+        .orderBy(desc(worldEventLog.sequence))
+        .limit(1)
+        .all();
+      const event: WorldEvent = {
+        id: discoveryEventId,
+        sequence: (latestWorldEvent?.sequence ?? 0) + 1,
+        scope: "personal",
+        scopeId: LOCAL_CHARACTER_ID,
+        actorId: LOCAL_CHARACTER_ID,
+        tick: Math.max(0, (save.day - 1) * 1440 + save.hour * 60 + save.minute),
+        type: "location.discovered",
+        data: { locationId: save.place },
+      };
+      transaction.insert(worldEventLog).values({
+        id: event.id,
+        sequence: event.sequence,
+        scope: event.scope,
+        scopeId: event.scopeId ?? null,
+        actorId: event.actorId,
+        eventType: event.type,
+        tick: event.tick,
+        payload: JSON.stringify(event),
+        createdAt: now,
+      }).run();
+    }
+
     const snapshots = transaction
       .select({ id: characterSaves.id })
       .from(characterSaves)
