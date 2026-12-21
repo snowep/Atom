@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  abilityModifier, orderInitiative, proficiencyBonus, resolveAbilityCheck,
+  abilityModifier, combineRollModes, orderInitiative, proficiencyBonus, resolveAbilityCheck,
   resolveAttackRoll, resolveSavingThrow, resolveSkillCheck, rollD20, rollDamage,
   spendTurnResource, startTurnBudget,
   type AbilityScores,
@@ -35,9 +35,14 @@ test("d20 rolls are deterministic and advantage keeps the higher die", () => {
   assert.deepEqual(rollD20(12345, "advantage"), advantage);
 });
 
-test("advantage and disadvantage cancel to one normal die", () => {
-  // Callers resolve opposing sources before rolling; a net normal mode uses one die.
-  assert.equal(rollD20(9876, "normal").dice.length, 1);
+test("advantage and disadvantage cancel regardless of how many sources grant them", () => {
+  assert.equal(combineRollModes([]), "normal");
+  assert.equal(combineRollModes(["advantage", "advantage"]), "advantage");
+  assert.equal(combineRollModes(["disadvantage"]), "disadvantage");
+  assert.equal(combineRollModes(["advantage", "disadvantage"]), "normal");
+  assert.equal(combineRollModes(["advantage", "advantage", "disadvantage"]), "normal");
+  assert.equal(combineRollModes(["advantage", "disadvantage", "disadvantage"]), "normal");
+  assert.equal(rollD20(9876, combineRollModes(["advantage", "disadvantage"])).dice.length, 1);
 });
 
 test("skill checks add the correct ability and proficiency or expertise", () => {
@@ -138,4 +143,48 @@ test("turn budget enforces action, bonus action, reaction and movement limits", 
   assert.equal(movement.budget.movementRemaining, 5);
   assert.equal(spendTurnResource(movement.budget, "movement", 10).ok, false);
   assert.equal(spendTurnResource(movement.budget, "movement", 0).ok, false);
+});
+
+
+test("a natural 1 on an ability check is not an automatic failure", () => {
+  let seed = 1;
+  let foundNaturalOne = false;
+  for (let index = 0; index < 2000 && !foundNaturalOne; index += 1) {
+    const result = resolveAbilityCheck({
+      seed, scores: { ...scores, strength: 20 }, ability: "strength", difficultyClass: 0,
+    });
+    if (result.selected === 1) {
+      foundNaturalOne = true;
+      assert.equal(result.success, true);
+      assert.equal(result.total, 6);
+    }
+    seed = result.nextSeed;
+  }
+  assert.ok(foundNaturalOne);
+});
+
+test("natural 1 and natural 20 on saving throws still compare the total to the DC", () => {
+  let seed = 1;
+  let foundNaturalOne = false;
+  let foundNaturalTwenty = false;
+  for (let index = 0; index < 4000 && (!foundNaturalOne || !foundNaturalTwenty); index += 1) {
+    const result = resolveSavingThrow({
+      seed, scores: { ...scores, strength: 20 }, ability: "strength",
+      difficultyClass: 0, characterLevel: 1, proficient: true,
+    });
+    if (result.selected === 1) {
+      foundNaturalOne = true;
+      assert.equal(result.success, true);
+      assert.equal(result.total, 6);
+    }
+    const hardSave = resolveSavingThrow({
+      seed, scores, ability: "strength", difficultyClass: 100, characterLevel: 1,
+    });
+    if (hardSave.selected === 20) {
+      foundNaturalTwenty = true;
+      assert.equal(hardSave.success, false);
+    }
+    seed = result.nextSeed;
+  }
+  assert.ok(foundNaturalOne && foundNaturalTwenty);
 });
