@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { acceptQuest, claimQuest, questDefinitions, questReward, type QuestId, type Save } from "@/jianghu/engine";
+import GamePageHeader from "./GamePageHeader";
 
 type ResponsiveValue = string | Record<string, string>;
 function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
@@ -16,7 +17,7 @@ export default function QuestJournal({ save, onResult, disabled = false }: { sav
   const atBoard = save.place === "village" || save.place === "market";
   return (
     <Stack spacing={2.5}>
-      <Box><Typography variant="overline" color="primary.main">CONTRACTS AND PROMISES</Typography><Typography variant="h4" sx={{ mt: .5 }}>Quest Journal</Typography><Typography color="text.secondary" sx={{ mt: .75 }}>Track every request, its prerequisites, and the reward owed to you.</Typography></Box>
+      <GamePageHeader eyebrow="CONTRACTS AND PROMISES" title="Quest Journal" description="Track every request, its prerequisites, and the reward owed to you."/>
       {!atBoard && <Alert severity="info" variant="outlined">You can review quests anywhere. Accept new requests and claim rewards at Willowbank Village or South Gate Market.</Alert>}
       <Stack spacing={1.5}>
         {(Object.entries(questDefinitions) as [QuestId, (typeof questDefinitions)[QuestId]][]).map(([id, definition]) => {
