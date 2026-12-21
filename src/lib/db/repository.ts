@@ -23,6 +23,7 @@ function sameWorldEventIdentity(existingPayload: string, candidate: WorldEvent):
     && existing.scope === candidate.scope
     && existing.scopeId === candidate.scopeId
     && existing.actorId === candidate.actorId
+    && (candidate.type === "location.discovered" || existing.tick === candidate.tick)
     && existing.type === candidate.type
     && JSON.stringify(existing.data) === JSON.stringify(candidate.data);
 }
