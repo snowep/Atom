@@ -17,6 +17,7 @@ async function openWithSave(page: import("@playwright/test").Page, save: ReturnT
 test("quest acceptance, objective progress, and reward claiming work end to end", async ({ page }) => {
   await openWithSave(page, fresh("Quest Edge Tester"));
   await page.getByRole("button", { name: "Accept quest" }).nth(1).click();
+  await page.getByRole("button", { name: "Other activities" }).click();
   for (let turn = 0; turn < 3; turn++) {
     await page.getByRole("button", { name: "Train martial basics" }).click();
   }
