@@ -1,6 +1,6 @@
 # UI/UX audit — v0.1.5 baseline
 
-Audit target: `main` at `2a875e46de5cfc9e655f8ae7e220bc88833ee53e`.
+Audit target: `main` at `560cfea431f232e7a181a121e489d8309ccdf1dd`.
 
 ## Existing strengths
 
