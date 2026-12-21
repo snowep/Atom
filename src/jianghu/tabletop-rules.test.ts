@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  abilityModifier, combineRollModes, orderInitiative, proficiencyBonus, resolveAbilityCheck,
-  resolveAttackRoll, resolveSavingThrow, resolveSkillCheck, rollD20, rollDamage,
+  abilityModifier, calculateArmorClass, combineRollModes, orderInitiative, proficiencyBonus,
+  resolveAbilityCheck, resolveAttackRoll, resolveDamageWhileDying, resolveDeathSavingThrow,
+  resolveSavingThrow, resolveSkillCheck, rollAttackDamage, rollD20, rollDamage, rollInitiative,
   spendTurnResource, startTurnBudget,
   type AbilityScores,
 } from "./tabletop-rules";
