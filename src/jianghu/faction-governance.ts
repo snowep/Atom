@@ -99,7 +99,7 @@ export function resolveFactionAction(save: Save, action: FactionActionId): Facti
   next.stamina -= staminaCost;
   const territory = next.territories[next.place];
   const controller = territory.controller;
-  let success = check?.success ?? true;
+  const success = check?.success ?? true;
   let effect = "";
 
   if (action === "relief") {
