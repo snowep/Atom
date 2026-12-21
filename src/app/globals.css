@@ -439,6 +439,30 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .MuiButton-root,
+  .MuiIconButton-root,
+  .MuiListItemButton-root,
+  .MuiAccordionSummary-root,
+  .MuiCollapse-root,
+  .MuiDrawer-paper,
+  .MuiDialog-container,
+  .MuiDialog-paper {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .MuiButton-root:hover,
+  .MuiButton-root:active {
+    transform: none !important;
   }
 }

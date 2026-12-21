@@ -114,7 +114,7 @@ const theme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          minHeight: 40,
+          minHeight: 44,
           borderRadius: 8,
           boxShadow: "none",
           fontWeight: 650,
@@ -123,6 +123,7 @@ const theme = createTheme({
           "&:active": { transform: "translateY(0) scale(0.985)" },
           "&.Mui-disabled": { opacity: 0.48 },
         },
+        sizeSmall: { minHeight: 40 },
         contained: {
           backgroundColor: "#c4a06a",
           color: "#1c1913",
@@ -139,8 +140,8 @@ const theme = createTheme({
     },
     MuiIconButton: {
       styleOverrides: {
-        root: { minWidth: 40, minHeight: 40, borderRadius: 8 },
-        sizeSmall: { minWidth: 36, minHeight: 36 },
+        root: { minWidth: 44, minHeight: 44, borderRadius: 8 },
+        sizeSmall: { minWidth: 44, minHeight: 44 },
       },
     },
     MuiListItemButton: {
