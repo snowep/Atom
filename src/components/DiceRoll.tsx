@@ -12,6 +12,8 @@ export type DiceRollResult = {
   dice?: number[];
   mode?: "normal" | "advantage" | "disadvantage";
   label?: string;
+  damage?: number;
+  damageDice?: number[];
 };
 
 export default function DiceRoll({ result }: { result: DiceRollResult }) {
@@ -70,6 +72,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
         <Typography variant="caption" color="text.secondary">
           Difficulty {result.difficulty}
         </Typography>
+        {result.damage !== undefined && <Typography variant="caption" color="text.secondary">Damage {result.damage}{result.damageDice?.length ? ` · ${result.damageDice.join(" + ")}` : ""}</Typography>}
       </Box>
       <Chip
         size="small"
