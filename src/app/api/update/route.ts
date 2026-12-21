@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
   if (status.applying) return NextResponse.json({ error: "An update is already being applied." }, { status: 409 });
   if (action === "apply" && (!status.available || !status.targetCommit || status.blockedReason || !status.changelog.length)) return NextResponse.json({ error: status.blockedReason ?? "No documented update is available." }, { status: 409 });
   await mkdir(localDir, { recursive: true });
-  await writeFile(requestPath, JSON.stringify({ action, requestedAt: new Date().toISOString() }), "utf8");
+  try {
+    await writeFile(requestPath, JSON.stringify({ action, requestedAt: new Date().toISOString() }), { encoding: "utf8", flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      return NextResponse.json({ error: "An update request is already queued." }, { status: 409 });
+    }
+    throw error;
+  }
   return NextResponse.json({ accepted: true, action }, { status: 202 });
 }
