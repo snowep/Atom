@@ -188,53 +188,143 @@ test("character construction is persisted and old saves receive modular defaults
 });
 
 
-test("Missing Herbalist quest requires the player to travel through each stage and return Lin home",()=>{
-  let s=fresh();
-  const started=begin(s,"herbalist");
-  assert.equal(started.ok,true);
-  s=started.save;
+function seedForSkillCheck(
+  save: ReturnType<typeof fresh>,
+  skill: Parameters<typeof attemptSkillCheck>[1],
+  difficultyClass: number,
+  expectedSuccess: boolean,
+): number {
+  for (let seed = 1; seed < 10_000; seed += 1) {
+    const result = attemptSkillCheck({ ...save, seed }, skill, difficultyClass);
+    if (result.success === expectedSuccess) return seed;
+  }
+  throw new Error("Could not find a deterministic seed for the requested skill-check result.");
+}
 
-  const atVillage=decide(s,"herbalist","search");
-  assert.equal(atVillage.ok,true);
-  s=atVillage.save;
-  assert.equal(s.progress.herbalist,"trail");
-  assert.equal(decide(s,"herbalist","careful").ok,false);
+test("Missing Herbalist quest uses Survival and Athletics checks, preserves travel gates, and completes after the village aftermath", () => {
+  let save = fresh();
+  const started = begin(save, "herbalist");
+  assert.equal(started.ok, true);
+  save = started.save;
 
-  s=action(s,{type:"travel",place:"forest"}).save;
-  const followed=decide(s,"herbalist","careful");
-  assert.equal(followed.ok,true);
-  s=followed.save;
-  assert.equal(s.progress.herbalist,"shrine");
-  assert.equal(decide(s,"herbalist","rescue").ok,false);
+  const search = decide(save, "herbalist", "search");
+  assert.equal(search.ok, true);
+  save = search.save;
+  assert.equal(save.progress.herbalist, "trail");
+  assert.equal(decide(save, "herbalist", "careful").ok, false);
 
-  s=action(s,{type:"travel",place:"shrine"}).save;
-  const rescued=decide(s,"herbalist","rescue");
-  assert.equal(rescued.ok,true);
-  s=rescued.save;
-  assert.equal(s.progress.herbalist,"ending");
-  assert.ok(s.flags.includes("lin-rescued"));
-  assert.equal(s.relations.lin,20);
-  assert.equal(decide(s,"herbalist","close").ok,false);
+  save = action(save, { type: "travel", place: "forest" }).save;
+  const trailSeed = seedForSkillCheck(save, "survival", 12, true);
+  const followed = decide({ ...save, seed: trailSeed }, "herbalist", "careful");
+  assert.equal(followed.ok, true);
+  assert.equal(followed.success, true);
+  assert.equal(followed.skill, "survival");
+  assert.equal(followed.difficulty, 12);
+  save = followed.save;
+  assert.equal(save.progress.herbalist, "shrine");
+  assert.ok(save.flags.includes("found-pouch"));
+  assert.equal(decide(save, "herbalist", "rescue").ok, false);
 
-  s=action(s,{type:"travel",place:"forest"}).save;
-  s=action(s,{type:"travel",place:"village"}).save;
-  const completed=decide(s,"herbalist","close");
-  assert.equal(completed.ok,true);
+  save = action(save, { type: "travel", place: "shrine" }).save;
+  const rescueSeed = seedForSkillCheck(save, "athletics", 12, true);
+  const rescued = decide({ ...save, seed: rescueSeed }, "herbalist", "rescue");
+  assert.equal(rescued.ok, true);
+  assert.equal(rescued.success, true);
+  save = rescued.save;
+  assert.equal(save.progress.herbalist, "ending-safe");
+  assert.ok(save.flags.includes("lin-rescued"));
+  assert.ok(save.flags.includes("lin-escaped-boar"));
+  assert.equal(save.relations.lin, 20);
+  assert.equal(decide(save, "herbalist", "close").ok, false);
+
+  save = action(save, { type: "travel", place: "forest" }).save;
+  save = action(save, { type: "travel", place: "village" }).save;
+  const completed = decide(save, "herbalist", "close");
+  assert.equal(completed.ok, true);
+  assert.ok(completed.save.flags.includes("lin-told-truth"));
   assert.ok(completed.save.completed.includes("herbalist"));
-  assert.equal(completed.save.progress.herbalist,undefined);
+  assert.equal(completed.save.progress.herbalist, undefined);
 });
 
-test("Missing Herbalist treatment branch consumes a real herb and records the injury treatment",()=>{
-  let s=fresh();
-  s=begin(s,"herbalist").save;
-  s=decide(s,"herbalist","search").save;
-  s=action(s,{type:"travel",place:"forest"}).save;
-  s=decide(s,"herbalist","careful").save;
-  s=action(s,{type:"travel",place:"shrine"}).save;
-  const herbs=s.inventory.herb;
-  const treated=decide(s,"herbalist","treat");
-  assert.equal(treated.ok,true);
-  assert.equal(treated.save.inventory.herb,herbs-1);
+test("Missing Herbalist lost-trail failure offers a deterministic red-thread recovery route", () => {
+  let save = begin(fresh(), "herbalist").save;
+  save = decide(save, "herbalist", "search").save;
+  save = action(save, { type: "travel", place: "forest" }).save;
+
+  const lostTrailSeed = seedForSkillCheck(save, "survival", 12, false);
+  const lostTrail = decide({ ...save, seed: lostTrailSeed }, "herbalist", "careful");
+  assert.equal(lostTrail.ok, true);
+  assert.equal(lostTrail.success, false);
+  save = lostTrail.save;
+  assert.equal(save.progress.herbalist, "trail-lost");
+  assert.ok(save.flags.includes("trail-lost"));
+
+  const redThreadSeed = seedForSkillCheck(save, "perception", 10, false);
+  const failedRecovery = decide({ ...save, seed: redThreadSeed }, "herbalist", "follow-thread");
+  assert.equal(failedRecovery.ok, true);
+  assert.equal(failedRecovery.success, false);
+  assert.equal(failedRecovery.save.progress.herbalist, "retreated");
+  assert.ok(failedRecovery.save.flags.includes("thread-trail-failed"));
+  assert.equal(failedRecovery.save.flags.includes("found-red-thread"), false);
+
+  const atVillage = action(failedRecovery.save, { type: "travel", place: "village" }).save;
+  const retry = decide(atVillage, "herbalist", "retry");
+  assert.equal(retry.ok, true);
+  assert.equal(retry.save.progress.herbalist, "start");
+});
+
+test("Missing Herbalist Medicine success consumes one herb and records a treated rescue", () => {
+  let save = begin(fresh(), "herbalist").save;
+  save = decide(save, "herbalist", "search").save;
+  save = action(save, { type: "travel", place: "forest" }).save;
+  const trailSeed = seedForSkillCheck(save, "survival", 12, true);
+  save = decide({ ...save, seed: trailSeed }, "herbalist", "careful").save;
+  save = action(save, { type: "travel", place: "shrine" }).save;
+
+  const herbs = save.inventory.herb;
+  const medicineSeed = seedForSkillCheck(save, "medicine", 10, true);
+  const treated = decide({ ...save, seed: medicineSeed }, "herbalist", "treat");
+  assert.equal(treated.ok, true);
+  assert.equal(treated.success, true);
+  assert.equal(treated.skill, "medicine");
+  assert.equal(treated.save.inventory.herb, herbs - 1);
   assert.ok(treated.save.flags.includes("treated-lin"));
   assert.ok(treated.save.flags.includes("lin-rescued"));
+  assert.equal(treated.save.progress.herbalist, "ending-treated");
+});
+
+test("Missing Herbalist failed Medicine check still brings Lin home but records the unfinished treatment", () => {
+  let save = begin(fresh(), "herbalist").save;
+  save = decide(save, "herbalist", "search").save;
+  save = action(save, { type: "travel", place: "forest" }).save;
+  const trailSeed = seedForSkillCheck(save, "survival", 12, true);
+  save = decide({ ...save, seed: trailSeed }, "herbalist", "careful").save;
+  save = action(save, { type: "travel", place: "shrine" }).save;
+
+  const herbs = save.inventory.herb;
+  const medicineSeed = seedForSkillCheck(save, "medicine", 10, false);
+  const untreated = decide({ ...save, seed: medicineSeed }, "herbalist", "treat");
+  assert.equal(untreated.ok, true);
+  assert.equal(untreated.success, false);
+  assert.equal(untreated.save.inventory.herb, herbs - 1);
+  assert.ok(untreated.save.flags.includes("lin-treatment-failed"));
+  assert.ok(untreated.save.flags.includes("lin-rescued"));
+  assert.equal(untreated.save.progress.herbalist, "ending-wounded");
+});
+
+test("Missing Herbalist failed rescue check makes the player withdraw without falsely rescuing Lin", () => {
+  let save = begin(fresh(), "herbalist").save;
+  save = decide(save, "herbalist", "search").save;
+  save = action(save, { type: "travel", place: "forest" }).save;
+  const trailSeed = seedForSkillCheck(save, "survival", 12, true);
+  save = decide({ ...save, seed: trailSeed }, "herbalist", "careful").save;
+  save = action(save, { type: "travel", place: "shrine" }).save;
+
+  const rescueSeed = seedForSkillCheck(save, "athletics", 12, false);
+  const failedRescue = decide({ ...save, seed: rescueSeed }, "herbalist", "rescue");
+  assert.equal(failedRescue.ok, true);
+  assert.equal(failedRescue.success, false);
+  assert.equal(failedRescue.save.progress.herbalist, "retreated");
+  assert.ok(failedRescue.save.flags.includes("boar-held-shrine"));
+  assert.equal(failedRescue.save.flags.includes("lin-rescued"), false);
 });

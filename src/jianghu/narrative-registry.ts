@@ -292,9 +292,9 @@ export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, strin
 };
 
 const npcKnowledgeFlags: Partial<Record<NpcId, string[]>> = {
-  herbalist: ["lin-rescued", "treated-lin"],
-  grandmother: ["lin-rescued", "treated-lin", "heard-woodcutter"],
-  lin: ["lin-rescued", "found-pouch"],
+  herbalist: ["lin-rescued", "treated-lin", "lin-treatment-failed", "lin-told-truth"],
+  grandmother: ["lin-rescued", "treated-lin", "lin-treatment-failed", "lin-told-truth", "heard-woodcutter"],
+  lin: ["lin-rescued", "treated-lin", "lin-treatment-failed", "lin-told-truth", "found-pouch", "found-red-thread"],
   gatekeeper: ["azure-recognized", "azure-noticed"],
   "outer-disciple": ["challenged-disciple", "azure-noticed"],
   instructor: ["azure-recognized", "azure-noticed", "challenged-disciple"],
@@ -328,6 +328,54 @@ export function validateNpcNarrativeRegistry(): string[] {
   return errors;
 }
 
+function missingHerbalistAftermathDialogue(save: Save, npcId: NpcId): string | null {
+  if (!save.flags.includes("lin-rescued")) return null;
+  const treated = save.flags.includes("treated-lin");
+  const treatmentFailed = save.flags.includes("lin-treatment-failed");
+  const toldTruth = save.flags.includes("lin-told-truth");
+
+  if (npcId === "lin") {
+    if (toldTruth && treatmentFailed) {
+      return "I went after the moon-herb because I wanted Mei to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. My ankle still hurts, and I will learn the safe routes before I go again.";
+    }
+    if (toldTruth && treated) {
+      return "I wanted Mei to trust me with the harder work. I thought bringing home rare bulbs would prove I was ready. The bandage held, but I should have stayed on the marked path and asked for help.";
+    }
+    if (toldTruth) {
+      return "I went after the moon-herb because I wanted Mei to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. I will learn the safe routes before I go again.";
+    }
+    if (treatmentFailed) {
+      return "The ankle still hurts. Mei says it will mend if I rest. I thought bringing back more herbs would make me useful. Instead everyone had to come looking for me.";
+    }
+    if (treated) {
+      return "The bandage held. I was frightened when the boar blocked the path, but I was more frightened that I had made Grandmother worry. I should have asked Mei before taking the lower trail.";
+    }
+    return "You drew the boar away so I could get out. I wanted to prove I could gather the rare bulbs on my own. I did not think about what would happen if I startled it.";
+  }
+
+  if (npcId === "grandmother") {
+    if (treatmentFailed) {
+      return "He is home, and that is what matters first. Mei will watch the ankle. I was angry because he broke his promise, but I was afraid because I know how quickly the Jianghu takes a child who wants to be seen as a man.";
+    }
+    if (treated) {
+      return "Mei says the treatment was careful. Thank you for taking the time to help him instead of treating the rescue as a race. I will speak with him when he has rested.";
+    }
+    return "He is safe. He told me you led the boar away rather than trying to strike it down. Perhaps he will understand that courage is not the same as making danger look easy.";
+  }
+
+  if (npcId === "herbalist") {
+    if (treatmentFailed) {
+      return "The herb could not settle the swelling, but you brought him back before the injury became worse. I will continue the treatment here. Next time, tell me what you find before using the last of a rare ingredient.";
+    }
+    if (treated) {
+      return "You cleaned the wound and bound the ankle before moving him. That is the right order. A healer's first duty is not to look impressive; it is to keep the patient alive and give the body a chance to mend.";
+    }
+    return "You got Lin out without turning the boar into another casualty. I will examine the ankle. He needs to understand that collecting a rare herb is not worth frightening an entire household.";
+  }
+
+  return null;
+}
+
 export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueContext): DialogueResult {
   const profile = npcNarrativeRegistry[npcId];
   if (!npcsAtLocation(save).some((person) => person.id === npcId)) {
@@ -350,7 +398,12 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
     if (affinity + trust < 10) {
       return { ok: false, text: `${profile.canonicalName} gives you a guarded look. “That is not a story I share with strangers.”`, tone: "guarded", trustDelta: 0, reason: "Personal disclosure requires an established relationship." };
     }
-    return { ok: true, text: npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: "Positive relationship state permits character-specific personal disclosure." };
+    const aftermath = missingHerbalistAftermathDialogue(save, npcId);
+    return { ok: true, text: aftermath ?? npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: aftermath ? "The NPC's personal response reflects the Missing Herbalist outcome." : "Positive relationship state permits character-specific personal disclosure." };
+  }
+  if (context.topic === "quest") {
+    const aftermath = missingHerbalistAftermathDialogue(save, npcId);
+    if (aftermath) return { ok: true, text: aftermath, tone: affinity >= 20 ? "warm" : "neutral", trustDelta: 0, reason: "The NPC's quest response reflects the Missing Herbalist outcome." };
   }
   if (secretKnown) {
     return { ok: true, text: `${profile.canonicalName} lowers their voice. “So you found the thread I hoped would stay buried. Ask carefully.”`, tone, trustDelta: 1, reason: "The player has an authored discovery flag relevant to this topic." };
