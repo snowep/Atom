@@ -9,6 +9,12 @@ import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfte
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
 
+function closeTestDatabase(sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined): void {
+  sqlite?.close();
+  Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+  delete process.env.JIANGHU_DB_PATH;
+}
+
 test("local SQLite stores checksummed saves and clears them safely", () => {
   const directory = mkdtempSync(join(tmpdir(), "jianghu-local-db-"));
   process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
@@ -71,8 +77,7 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
   } finally {
-    sqlite?.close();
-    delete process.env.JIANGHU_DB_PATH;
+    closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -106,8 +111,7 @@ test("save recovery uses a stable snapshot ID tie-breaker when timestamps match"
     assert.equal(recovered?.recovery.skippedSnapshots[0]?.id, rejectedId);
     assert.equal(recovered?.save.coins, initial.coins);
   } finally {
-    sqlite?.close();
-    delete process.env.JIANGHU_DB_PATH;
+    closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -132,8 +136,7 @@ test("all invalid snapshots return structured diagnostics and preserve raw paylo
       return true;
     });
   } finally {
-    sqlite?.close();
-    delete process.env.JIANGHU_DB_PATH;
+    closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -160,8 +163,7 @@ test("a checksum-valid but unsupported save version is identified separately", (
       return true;
     });
   } finally {
-    sqlite?.close();
-    delete process.env.JIANGHU_DB_PATH;
+    closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
 });
