@@ -106,10 +106,11 @@ test("save recovery uses a stable snapshot ID tie-breaker when timestamps match"
     sqlite.prepare("UPDATE character_saves SET created_at = ? WHERE character_id = ?")
       .run(123456789, "local-player");
     const ordered = sqlite.prepare(
-      "SELECT id FROM character_saves WHERE character_id = ? ORDER BY id DESC",
-    ).all("local-player") as Array<{ id: string }>;
+      "SELECT id, payload FROM character_saves WHERE character_id = ? ORDER BY id DESC",
+    ).all("local-player") as Array<{ id: string; payload: string }>;
     const rejectedId = ordered[0]?.id;
     assert.ok(rejectedId);
+    const expectedBackup = JSON.parse(ordered[1]!.payload) as { coins: number };
 
     sqlite.prepare("UPDATE character_saves SET checksum = ? WHERE id = ?")
       .run("damaged-checksum", rejectedId);
@@ -118,7 +119,7 @@ test("save recovery uses a stable snapshot ID tie-breaker when timestamps match"
     assert.equal(recovered?.recoveredFromBackup, true);
     assert.equal(recovered?.recovery.status, "recovered");
     assert.equal(recovered?.recovery.skippedSnapshots[0]?.id, rejectedId);
-    assert.equal(recovered?.save.coins, initial.coins);
+    assert.equal(recovered?.save.coins, expectedBackup.coins);
   } finally {
     closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
