@@ -28,7 +28,7 @@ const theme = createTheme({
     text: { primary: "#eeeade", secondary: "#adb2a6" },
     divider: "rgba(224, 226, 209, 0.12)",
   },
-  shape: { borderRadius: 10 },
+  shape: { borderRadius: 12 },
   typography: {
     fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     h1: {

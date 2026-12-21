@@ -62,7 +62,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
     <Stack spacing={2.5}>
       <Box>
         <Typography variant="overline" color="primary.main">PLAYER IDENTITY</Typography>
-        <Typography component="h1" variant="h4" sx={{ mt: .5, fontFamily: "var(--atom-font-display)" }}>Character Studio</Typography>
+        <MuiTypography component="h1" variant="h4" sx={{ mt: .5, fontFamily: "var(--atom-font-display)" }}>Character Studio</MuiTypography>
         <Typography color="text.secondary" sx={{ mt: .75 }}>Your character identity and cosmetic collection.</Typography>
       </Box>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>

@@ -20,7 +20,7 @@ type Props = {
   pose?: CharacterRasterPose;
 };
 
-function NoAssetPortrait({ characterName, isFull }: { characterName: string; isFull: boolean }) {
+function NoAssetPortrait({ characterName, isFull, compact }: { characterName: string; isFull: boolean; compact: boolean }) {
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" }}>
       <Typography aria-hidden="true" sx={{ position: "absolute", top: isFull ? "5%" : "1%", left: "50%", transform: "translateX(-50%)", color: "rgba(229,197,143,.075)", fontFamily: "var(--atom-font-display)", fontSize: isFull ? 180 : 132, lineHeight: 1 }}>
@@ -34,17 +34,19 @@ function NoAssetPortrait({ characterName, isFull }: { characterName: string; isF
         <Box sx={{ position: "absolute", zIndex: 2, top: "34%", left: "50%", transform: "translateX(-50%) rotate(12deg)", width: "9%", height: "56%", background: "linear-gradient(90deg, rgba(229,197,143,.18), rgba(229,197,143,.72), rgba(229,197,143,.16))", clipPath: "polygon(35% 0, 100% 0, 65% 100%, 0 100%)" }} />
         <Box sx={{ position: "absolute", zIndex: 4, top: "3%", left: "50%", transform: "translateX(-50%)", width: "12%", aspectRatio: "1", borderRadius: "50%", border: "2px solid rgba(229,197,143,.48)", background: "#17221d", boxShadow: "0 0 0 4px rgba(229,197,143,.08)" }} />
       </Box>
-      <Box sx={{ position: "relative", zIndex: 5, width: "100%", px: 2, pb: 2.25, textAlign: "center", background: "linear-gradient(transparent, rgba(9,13,11,.78))" }}>
-        <Typography variant="overline" sx={{ color: "rgba(229,197,143,.8)", letterSpacing: ".2em", fontSize: 9 }}>
-          WANDERING DISCIPLE
-        </Typography>
-        <Typography sx={{ color: "#eeeade", fontFamily: "var(--atom-font-display)", fontSize: isFull ? 20 : 17, fontWeight: 700, lineHeight: 1.2 }}>
-          {characterName || "Unnamed Disciple"}
-        </Typography>
-        <Typography variant="caption" sx={{ color: "rgba(238,234,222,.48)", letterSpacing: ".08em" }}>
-          JIANGHU CHARACTER RECORD
-        </Typography>
-      </Box>
+      {!compact && (
+        <Box sx={{ position: "relative", zIndex: 5, width: "100%", px: 2, pb: 2.25, textAlign: "center", background: "linear-gradient(transparent, rgba(9,13,11,.78))" }}>
+          <Typography variant="overline" sx={{ color: "rgba(229,197,143,.8)", letterSpacing: ".2em", fontSize: 9 }}>
+            WANDERING DISCIPLE
+          </Typography>
+          <Typography sx={{ color: "#eeeade", fontFamily: "var(--atom-font-display)", fontSize: isFull ? 20 : 17, fontWeight: 700, lineHeight: 1.2 }}>
+            {characterName || "Unnamed Disciple"}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "rgba(238,234,222,.48)", letterSpacing: ".08em" }}>
+            JIANGHU CHARACTER RECORD
+          </Typography>
+        </Box>
+      )}
     </Box>
   );
 }
@@ -105,7 +107,7 @@ export default function CharacterAssetCanvas({
           }}
         />
       ) : (
-        <NoAssetPortrait characterName={characterName} isFull={isFull} />
+        <NoAssetPortrait characterName={characterName} isFull={isFull} compact={frameWidth <= 100} />
       )}
     </Box>
   );
