@@ -328,3 +328,9 @@ test("Missing Herbalist failed rescue check makes the player withdraw without fa
   assert.ok(failedRescue.save.flags.includes("boar-held-shrine"));
   assert.equal(failedRescue.save.flags.includes("lin-rescued"), false);
 });
+
+
+test("combat death saves restore 1 HP on a natural 20",()=>{const started=startCombat(fresh(),"Bamboo Bandit").save;const dying={...started,health:0,seed:9,combat:{...started.combat!,deathSaves:{successes:0,failures:0,status:"dying" as const}}};const result=combatTurn(dying,"death-save");assert.equal(result.ok,true);assert.equal(result.save.health,1);assert.equal(result.save.combat?.deathSaves,undefined);});
+test("combat death saves track successes and stabilize after three",()=>{const started=startCombat(fresh(),"Bamboo Bandit").save;const dying={...started,health:0,seed:1,combat:{...started.combat!,deathSaves:{successes:2,failures:0,status:"dying" as const}}};const result=combatTurn(dying,"death-save");assert.equal(result.ok,true);assert.equal(result.save.combat,null);assert.ok(result.save.flags.includes("character-stabilized"));});
+test("three failed combat death saves permanently end the character journey",()=>{const started=startCombat(fresh(),"Bamboo Bandit").save;const dying={...started,health:0,seed:2,combat:{...started.combat!,deathSaves:{successes:0,failures:2,status:"dying" as const}}};const result=combatTurn(dying,"death-save");assert.equal(result.ok,true);assert.equal(result.save.combat,null);assert.ok(result.save.flags.includes("character-permanently-dead"));});
+test("combat rejects normal actions at zero HP until a death save is rolled",()=>{const started=startCombat(fresh(),"Bamboo Bandit").save;const dying={...started,health:0,combat:{...started.combat!,deathSaves:{successes:0,failures:0,status:"dying" as const}}};assert.equal(combatTurn(dying,"attack").ok,false);assert.equal(combatTurn(dying,"guard").ok,false);assert.equal(combatTurn(dying,"death-save").ok,true);});
