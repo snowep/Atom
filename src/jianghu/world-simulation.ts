@@ -17,7 +17,8 @@ export type WorldEvent =
   | (EventEnvelope & { type: "market.traded"; data: { marketId: string; itemId: string; direction: "purchase" | "sale"; quantity: number } })
   | (EventEnvelope & { type: "territory.captured"; data: { regionId: string; factionId: string } })
   | (EventEnvelope & { type: "path.claimed"; data: { pathKind: "class" | "profession"; pathId: string; characterId: string; rarity: "common" | "uncommon" | "rare" | "epic" | "legendary"; holderLimit?: number } })
-  | (EventEnvelope & { type: "path.released"; data: { pathKind: "class" | "profession"; pathId: string; characterId: string } });
+  | (EventEnvelope & { type: "path.released"; data: { pathKind: "class" | "profession"; pathId: string; characterId: string } })
+  | (EventEnvelope & { type: "player.action"; data: { journalEntryId: string; actionType: string; title: string; summary: string; placeId: string } });
 
 export type ResourceNode = {
   speciesId: string;
@@ -41,6 +42,7 @@ export type WorldPartition = {
   markets: Record<string, MarketItem>;
   territories: Record<string, { controllerFactionId: string; sequence: number }>;
   pathHolders: Record<string, { characterId: string; rarity: "common" | "uncommon" | "rare" | "epic" | "legendary"; claimedAtTick: number }[]>;
+  actions: Record<string, { actorId: string; actionType: string; title: string; summary: string; placeId: string; tick: number; sequence: number }>;
 };
 
 export type WorldState = {
@@ -58,7 +60,7 @@ export type WorldAudience = {
 };
 
 function emptyPartition(): WorldPartition {
-  return { npcs: {}, resources: {}, discoveries: {}, structures: {}, markets: {}, territories: {}, pathHolders: {} };
+  return { npcs: {}, resources: {}, discoveries: {}, structures: {}, markets: {}, territories: {}, pathHolders: {}, actions: {} };
 }
 
 export function createWorldState(seed?: {
@@ -171,6 +173,11 @@ export function applyWorldEvent(state: WorldState, event: WorldEvent): WorldStat
       partition.pathHolders[key] = [...holders, { characterId: event.data.characterId, rarity: event.data.rarity, claimedAtTick: event.tick }];
       break;
     }
+    case "player.action": {
+      if (!event.data.journalEntryId.trim() || !event.data.actionType.trim() || !event.data.title.trim() || !event.data.placeId.trim()) throw new Error("Player action event requires a journal ID, action type, title and place.");
+      partition.actions[event.data.journalEntryId] = { actorId: event.actorId, actionType: event.data.actionType, title: event.data.title, summary: event.data.summary, placeId: event.data.placeId, tick: event.tick, sequence: event.sequence };
+      break;
+    }
     case "path.released": {
       if (event.scope !== "global") throw new Error("Class and profession availability must be global.");
       const key = `${event.data.pathKind}:${event.data.pathId}`;
@@ -211,6 +218,7 @@ export function readWorldProjection(state: WorldState, audience: WorldAudience):
     overlay(result.markets, partition.markets);
     overlay(result.territories, partition.territories);
     overlay(result.pathHolders, partition.pathHolders);
+    overlay(result.actions, partition.actions);
   }
   return result;
 }

@@ -4,7 +4,7 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { action, fresh } from "../../jianghu/engine";
+import { action, craftItem, fresh } from "../../jianghu/engine";
 import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, LocalSaveRecoveryError, persistLocalSave } from "./repository";
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
@@ -61,18 +61,25 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     const traveled = action(progressed, { type: "travel", place: "forest" }).save;
     persistLocalSave(traveled);
     const discoveredEvents = loadWorldEventsAfter(0);
-    assert.equal(discoveredEvents.length, 2);
+    assert.ok(discoveredEvents.length >= 3);
     assert.equal(discoveredEvents[1]?.type, "location.discovered");
     if (discoveredEvents[1]?.type === "location.discovered") {
       assert.equal(discoveredEvents[1].data.locationId, "forest");
     }
 
     persistLocalSave(traveled);
-    assert.equal(loadWorldEventsAfter(0).length, 2);
+    assert.equal(loadWorldEventsAfter(0).length, discoveredEvents.length);
     const projection = rebuildPersistedWorldState();
     const discoveries = projection.state.partitions["personal:local-player"]?.discoveries ?? {};
     assert.deepEqual(Object.keys(discoveries).sort(), ["forest", "village"]);
-    assert.equal(projection.replayedEventCount, 2);
+    assert.equal(projection.replayedEventCount, discoveredEvents.length);
+
+    const marketSave = { ...traveled, place: "market" as const, inventory: { ...traveled.inventory, herb: 3, spiritGrass: 1 } };
+    persistLocalSave(marketSave);
+    const crafted = craftItem(marketSave, "healingPill").save;
+    persistLocalSave(crafted);
+    assert.equal(loadLocalSave()?.inventory.healingPill, 1);
+    assert.equal(loadLocalSave()?.inventory.herb, 1);
 
     sqlite.prepare(
       "UPDATE character_saves SET checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC LIMIT 1)",

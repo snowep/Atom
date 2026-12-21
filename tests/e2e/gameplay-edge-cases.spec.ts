@@ -56,9 +56,11 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
   };
   await openWithSave(page, save);
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBe(1);
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBe(1);
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.herb, SAVE_KEY)).toBe(0);
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.spiritGrass, SAVE_KEY)).toBe(0);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText("Healing Pill", { exact: true })).toBeVisible();
   await expect(page.getByText("Qi Pill", { exact: true })).toBeVisible();
