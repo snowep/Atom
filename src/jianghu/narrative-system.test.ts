@@ -109,3 +109,41 @@ test("personal NPC disclosures require an earned relationship", () => {
   assert.equal(trusted.ok, true);
   assert.match(trusted.text, /Sword Saint/);
 });
+
+
+test("Missing Herbalist aftermath dialogue reflects treatment, rescue and Lin's admission", () => {
+  const treated = fresh("Aftermath Reader");
+  treated.flags.push("lin-rescued", "treated-lin", "lin-told-truth");
+  treated.relations.lin = 20;
+  treated.relations.grandmother = 20;
+  treated.relations.herbalist = 20;
+
+  const lin = resolveNpcDialogue(treated, "lin", { topic: "personal", intent: "ask" });
+  const grandmother = resolveNpcDialogue(treated, "grandmother", { topic: "personal", intent: "ask" });
+  const mei = resolveNpcDialogue(treated, "herbalist", { topic: "personal", intent: "ask" });
+
+  assert.equal(lin.ok, true);
+  assert.match(lin.text, /wanted Mei to trust me/);
+  assert.match(grandmother.text, /treatment was careful/);
+  assert.match(mei.text, /cleaned the wound and bound the ankle/);
+
+  const untreated = fresh("Unfinished Treatment");
+  untreated.flags.push("lin-rescued", "lin-treatment-failed", "lin-told-truth");
+  untreated.relations.lin = 20;
+  untreated.relations.grandmother = 20;
+  untreated.relations.herbalist = 20;
+
+  const injuredLin = resolveNpcDialogue(untreated, "lin", { topic: "personal", intent: "ask" });
+  const concernedMei = resolveNpcDialogue(untreated, "herbalist", { topic: "personal", intent: "ask" });
+  assert.match(injuredLin.text, /ankle still hurts/);
+  assert.match(concernedMei.text, /could not settle the swelling/);
+});
+
+test("Missing Herbalist aftermath dialogue remains unavailable to NPCs who are not present", () => {
+  const save = fresh("Out of Town");
+  save.place = "market";
+  save.flags.push("lin-rescued", "treated-lin");
+  const result = resolveNpcDialogue(save, "lin", { topic: "personal", intent: "ask" });
+  assert.equal(result.ok, false);
+  assert.match(result.text, /not here at this time/);
+});

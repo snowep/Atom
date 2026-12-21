@@ -1,5 +1,16 @@
 # Jianghu Player Changelog
 
+## [0.1.7] - 2026-12-21
+
+### Gameplay and content
+- **A fuller Missing Herbalist story:** Follow Lin's search for moon-herb bulbs from Willowbank into Whispering Bamboo Forest and the ruined shrine. The boar encounter is tied to its disturbed feeding patch, and Lin's choice to take an unsafe path has a clear personal reason.
+- **Meaningful D20 decisions:** Use Survival to read the trail, Perception to recover it through Lin's red-thread markers, Athletics to draw the boar away, or Medicine to treat Lin's ankle. Successes and failures create different routes and outcomes.
+- **Recoverable setbacks:** A lost trail can be searched again, and a failed rescue sends you back to prepare rather than falsely marking Lin safe. Treatment consumes a herb whether it succeeds or fails.
+- **Village relationships respond:** Lin, his grandmother and Mei have different aftermath dialogue depending on how the rescue and treatment ended.
+
+### Saves and compatibility
+- **No save schema changes:** Existing characters and local saves remain compatible.
+
 ## [0.1.6.1] - 2026-12-21
 
 ### Updates

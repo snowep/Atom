@@ -6,7 +6,7 @@ This is a provisional audit of the six story graphs currently authored in `src/j
 
 | Story | Scale | Provisional quality | Main weakness |
 | --- | --- | --- | --- |
-| The Missing Herbalist | Personal story | N2 | Rescue choices resolve too quickly; the boar, Lin's fear and the grandmother's aftermath are underdeveloped. |
+| The Missing Herbalist | Personal story | N3 | First complete text-first vertical slice: skill-gated trail reading and shrine decisions, recoverable failures, three homecoming outcomes and reactive NPC aftermath. Emotional depth still needs playtest review. |
 | An Invitation to Azure Mountain | Faction story | N2 | Sect admission is a short test rather than a sustained relationship with the outer court. |
 | The Moon Shrine Inscription | Encounter / mystery | N2 | Discovery is mostly informational; the inscription needs later reinterpretation and a stronger payoff. |
 | The Toll at Riverbend | Faction / regional incident | N2 | The evidence and violence routes converge too quickly; the local official and ferry families lack character depth. |
@@ -19,11 +19,13 @@ No current story is honestly N4 or N5. The story graph validator can prove struc
 
 ### The Missing Herbalist
 
-**Keep:** A grounded opening, a personal rescue goal, a nonviolent treatment option and a retreat/retry path.
+**Keep:** A grounded opening, a personal rescue goal, a nonviolent treatment option and an explicit retreat/retry path.
 
-**Fix:** Give Lin a reason for entering the forest beyond generic recklessness. Establish the grandmother and Mei's relationship before the crisis. Make the boar's presence understandable through habitat or prior disturbance. Differentiate rescue, treatment and retreat in later NPC dialogue and local outcomes. Add an aftermath scene that reflects whether Lin is injured, frightened, grateful or resentful.
+**Implemented for N3:** Lin enters the forest because the village's moon-herb supply is low and he wants Mei to trust him with harder work. Survival and Perception checks govern trail recovery; Athletics and Medicine checks govern the shrine rescue. A failed check changes the route without silently completing the story. A failed treatment still gets Lin home but records that his recovery remains unfinished. Safe rescue, successful treatment and failed treatment have different village scenes, flags and NPC dialogue from Lin, his grandmother and Mei.
 
-**N3 target:** A short personal story about responsibility and the difference between courage and proving oneself.
+**Remaining playtest review:** Confirm that the boar encounter reads as a natural consequence of disturbing its feeding patch, and review the emotional pacing of Lin's admission and the family's response.
+
+**N3 target:** A short personal story about responsibility and the difference between courage and proving oneself. The structural and state-driven vertical slice is implemented; its emotional quality remains subject to human playtest.
 
 ### An Invitation to Azure Mountain
 
