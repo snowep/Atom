@@ -32,7 +32,7 @@ test("a successful attack rolls damage and advances the deterministic seed", () 
 });
 
 test("a critical attack doubles damage dice but adds the ability modifier only once", () => {
-  const seed = 42264;
+  const seed = 9;
   const result = resolveWeaponStrike({
     seed, attackModifier: 0, targetArmorClass: 0, damageDice: "1d8", damageModifier: 3,
   });
