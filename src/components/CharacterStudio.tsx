@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, MenuI
 import type { ComponentProps } from "react";
 import { cosmeticCatalog, equipCosmetic, purchaseCosmetic, type AppearanceSlot, type Save } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
+import GamePageHeader from "@/components/GamePageHeader";
 import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
 import { CHARACTER_RASTER_ASSET_MANIFEST } from "@/jianghu/character-raster-assets";
 import { CULTIVATION_REALMS, FACTIONS, PLAYER_CLASSES, PROFESSIONS, SECTS, getAvailableClasses, getAvailableProfessions } from "@/jianghu/player-content";
