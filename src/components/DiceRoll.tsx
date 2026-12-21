@@ -14,6 +14,7 @@ export type DiceRollResult = {
   label?: string;
   damage?: number;
   damageDice?: number[];
+  opponent?: { roll: number; dice: number[]; mode: "normal" | "advantage" | "disadvantage"; modifier: number; total: number; difficulty: number; success: boolean; damage?: number; damageDice?: number[]; label?: string };
 };
 
 export default function DiceRoll({ result }: { result: DiceRollResult }) {
@@ -73,6 +74,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
           Difficulty {result.difficulty}
         </Typography>
         {result.damage !== undefined && <Typography variant="caption" color="text.secondary">Damage {result.damage}{result.damageDice?.length ? ` · ${result.damageDice.join(" + ")}` : ""}</Typography>}
+        {result.opponent && <Box sx={{mt:1,pt:1,borderTop:1,borderColor:"divider"}}><Typography variant="overline" color="text.secondary">{result.opponent.label ?? "ENEMY COUNTERATTACK"} · {result.opponent.mode.toUpperCase()}</Typography><Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap"><Typography variant="body2" fontWeight={700}>D20</Typography>{result.opponent.dice.map((value,index)=><Chip key={`${result.sequence}-opponent-${index}`} size="small" label={value}/>)}<Typography variant="body2">{result.opponent.roll} {result.opponent.modifier>=0?"+":"−"} {Math.abs(result.opponent.modifier)} = {result.opponent.total} vs AC {result.opponent.difficulty}</Typography></Stack><Typography variant="caption" color="text.secondary">Damage {result.opponent.damage??0}{result.opponent.damageDice?.length?` · ${result.opponent.damageDice.join(" + ")}`:""}</Typography></Box>}
       </Box>
       <Chip
         size="small"
