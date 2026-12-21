@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
