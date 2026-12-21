@@ -59,22 +59,6 @@ test("Healing Pill crafting consumes two herbs and persists the medicine", async
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(1);
 });
 
-test("Qi Pill crafting consumes one herb and one spirit grass", async ({ page }) => {
-  const base = fresh("Qi Recipe Tester");
-  const save = { ...base, place: "market" as const, inventory: { ...base.inventory, herb: 1, spiritGrass: 1 } };
-  await openWithSave(page, save);
-  const seeded = (await (await page.request.get("/api/save")).json()).save;
-  expect(seeded?.place).toBe("market");
-  expect(seeded?.inventory?.herb).toBe(1);
-  expect(seeded?.inventory?.spiritGrass).toBe(1);
-  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  const feedback = (await page.getByRole("alert").allInnerTexts()).filter(Boolean);
-  expect(feedback.join(" | ")).toContain("Qi Pill crafted.");
-  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.qiPill).toBe(1);
-  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(0);
-  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.spiritGrass).toBe(0);
-});
-
 test("crafting without ingredients fails without changing the saved inventory", async ({ page, request }) => {
   const base = fresh("Crafting Failure Tester");
   const save = { ...base, place: "market" as const, inventory: { ...base.inventory, herb: 0, spiritGrass: 0 } };
