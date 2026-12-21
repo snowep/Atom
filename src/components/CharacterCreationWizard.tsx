@@ -30,7 +30,6 @@ type Props = {
   draftAttributes: Record<Attribute, number>;
   setDraftAttributes: Dispatch<SetStateAction<Record<Attribute, number>>>;
   onCreate: () => void;
-  notice?: string;
 };
 
 const steps = [
@@ -271,7 +270,6 @@ export default function CharacterCreationWizard(props: Props) {
             </Stack>
           )}
 
-          {props.notice && <Alert severity="error" sx={{ mt: 2 }}>{props.notice}</Alert>}
           <Divider sx={{ my: 3 }} />
           <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
             <Button color="inherit" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>Back</Button>
