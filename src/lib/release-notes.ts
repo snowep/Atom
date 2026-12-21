@@ -28,6 +28,23 @@ export function isValidReleaseVersion(value: string): boolean {
   return parseReleaseVersion(value) !== null;
 }
 
+export type PackageReleaseMetadata = {
+  version?: unknown;
+  atomVersion?: unknown;
+};
+
+/** Prefer Atom's four-part display version; fall back for older builds. */
+export function resolveReleaseVersion(metadata: PackageReleaseMetadata): string | null {
+  if (metadata.atomVersion !== undefined) {
+    return typeof metadata.atomVersion === "string" && isValidReleaseVersion(metadata.atomVersion)
+      ? metadata.atomVersion
+      : null;
+  }
+  return typeof metadata.version === "string" && isValidReleaseVersion(metadata.version)
+    ? metadata.version
+    : null;
+}
+
 export function parseReleaseNotes(markdown: string, version: string): ReleaseNote[] {
   if (!isValidReleaseVersion(version)) return [];
 
