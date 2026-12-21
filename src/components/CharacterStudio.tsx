@@ -2,7 +2,7 @@
 
 import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, LinearProgress, MenuItem, Paper, Select, Stack as MuiStack, Tab, Tabs, TextField, Typography as MuiTypography } from "@mui/material";
 import { useState, type ComponentProps } from "react";
-import { cosmeticCatalog, consumeMedicine, deriveStats, effectiveEquipment, equipCosmetic, equipTechnique, equipmentCatalog, nextSkillXp, purchaseCosmetic, skillCatalog, type AppearanceSlot, type Item, type Save, type SkillId } from "@/jianghu/engine";
+import { cosmeticCatalog, consumeMedicine, deriveStats, effectiveEquipment, equipCosmetic, equipTechnique, equipmentCatalog, martialPathCatalog, nextSkillXp, purchaseCosmetic, skillCatalog, type AppearanceSlot, type Item, type Save, type SkillId } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
 import GamePageHeader from "@/components/GamePageHeader";
 import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
@@ -132,6 +132,8 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                     <Typography variant="h5">{save.name}</Typography>
                     <Typography variant="body2" color="text.secondary">{realm?.name ?? save.realm} · Stage {save.cultivationStage}</Typography>
                     <Typography variant="caption" color="text.secondary">Level {save.level}</Typography>
+                    <Typography variant="body2">{playerClass?.name ?? "Unassigned"}</Typography>
+                    <Typography variant="caption" color="text.secondary">Martial path · {martialPathCatalog[save.martialPath]?.name ?? "Unassigned"} · {save.activeTechnique}</Typography>
                     <Stack direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: "wrap" }}>
                       <Chip size="small" variant="outlined" label={playerClass?.name ?? "Unassigned"} />
                       {professionNames.map((name) => <Chip key={name} size="small" variant="outlined" label={name} />)}
