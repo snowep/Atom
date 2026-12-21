@@ -228,7 +228,7 @@ export function persistLocalSave(save: Save): void {
           scope: "personal",
           scopeId: LOCAL_CHARACTER_ID,
           actorId: LOCAL_CHARACTER_ID,
-          tick: Math.max(0, (entry.day - 1) * 1440 + save.hour * 60 + save.minute),
+          tick: Math.max(0, (entry.day - 1) * 1440),
           type: "player.action",
           data: { journalEntryId: entry.id, actionType, title: entry.title, summary: entry.text, placeId: save.place },
         });
