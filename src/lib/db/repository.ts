@@ -12,30 +12,107 @@ function checksum(payload: string): string {
   return createHash("sha256").update(payload).digest("hex");
 }
 
-export function loadLocalSaveRecord(): { save: Save; updatedAt: number; recoveredFromBackup: boolean } | null {
+export type SaveSnapshotRejectionReason = "checksum-mismatch" | "invalid-payload" | "unsupported-version";
+
+export type SaveSnapshotDiagnostic = {
+  id: string;
+  version: number;
+  createdAt: number;
+  reason: SaveSnapshotRejectionReason;
+  payload: string;
+  checksum: string;
+};
+
+export type LocalSaveRecoveryDetails = {
+  status: "clean" | "recovered";
+  restoredSnapshotId: string;
+  skippedSnapshots: Array<Pick<SaveSnapshotDiagnostic, "id" | "version" | "createdAt" | "reason">>;
+};
+
+export class LocalSaveRecoveryError extends Error {
+  readonly rawSnapshots: SaveSnapshotDiagnostic[];
+
+  constructor(rawSnapshots: SaveSnapshotDiagnostic[]) {
+    super("Every retained local save snapshot is corrupt or uses an unsupported version.");
+    this.name = "LocalSaveRecoveryError";
+    this.rawSnapshots = rawSnapshots;
+  }
+}
+
+function inspectSnapshot(snapshot: typeof characterSaves.$inferSelect): { save: Save } | { reason: SaveSnapshotRejectionReason } {
+  if (checksum(snapshot.payload) !== snapshot.checksum) return { reason: "checksum-mismatch" };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(snapshot.payload);
+  } catch {
+    return { reason: "invalid-payload" };
+  }
+
+  if (!parsed || typeof parsed !== "object" || !("version" in parsed)
+    || !Number.isInteger(parsed.version) || typeof parsed.version !== "number"
+    || parsed.version < 1 || parsed.version > 15) {
+    return { reason: "unsupported-version" };
+  }
+
+  const save = restore(snapshot.payload);
+  return save ? { save } : { reason: "invalid-payload" };
+}
+
+export function loadLocalSaveRecord(): {
+  save: Save;
+  updatedAt: number;
+  recoveredFromBackup: boolean;
+  recovery: LocalSaveRecoveryDetails;
+} | null {
   const { orm } = getLocalDatabase();
   const snapshots = orm
     .select()
     .from(characterSaves)
     .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
-    .orderBy(desc(characterSaves.createdAt))
+    .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
     .limit(MAX_SAVE_SNAPSHOTS)
     .all();
 
   if (snapshots.length === 0) return null;
 
-  for (const [index, snapshot] of snapshots.entries()) {
-    if (checksum(snapshot.payload) !== snapshot.checksum) continue;
-    const save = restore(snapshot.payload);
-    if (!save) continue;
+  const skippedSnapshots: LocalSaveRecoveryDetails["skippedSnapshots"] = [];
+  const rawRejectedSnapshots: SaveSnapshotDiagnostic[] = [];
+
+  for (const snapshot of snapshots) {
+    const inspected = inspectSnapshot(snapshot);
+    if ("reason" in inspected) {
+      const diagnostic: SaveSnapshotDiagnostic = {
+        id: snapshot.id,
+        version: snapshot.version,
+        createdAt: snapshot.createdAt.getTime(),
+        reason: inspected.reason,
+        payload: snapshot.payload,
+        checksum: snapshot.checksum,
+      };
+      skippedSnapshots.push({
+        id: diagnostic.id,
+        version: diagnostic.version,
+        createdAt: diagnostic.createdAt,
+        reason: diagnostic.reason,
+      });
+      rawRejectedSnapshots.push(diagnostic);
+      continue;
+    }
+
     return {
-      save,
+      save: inspected.save,
       updatedAt: snapshot.createdAt.getTime(),
-      recoveredFromBackup: index > 0,
+      recoveredFromBackup: skippedSnapshots.length > 0,
+      recovery: {
+        status: skippedSnapshots.length > 0 ? "recovered" : "clean",
+        restoredSnapshotId: snapshot.id,
+        skippedSnapshots,
+      },
     };
   }
 
-  throw new Error("All local save snapshots failed integrity validation.");
+  throw new LocalSaveRecoveryError(rawRejectedSnapshots);
 }
 
 export function loadLocalSave(): Save | null {
