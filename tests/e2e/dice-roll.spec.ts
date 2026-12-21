@@ -9,9 +9,6 @@ test.beforeEach(async ({ request }) => {
 test("scouting D20 check animates and announces its result", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Character name").fill("Dice Test Wanderer");
-  for (let index = 0; index < 6; index += 1) {
-    await page.getByRole("button", { name: "Continue" }).click();
-  }
   await beginJourney(page);
   await page.getByRole("button", { name: /Whispering Bamboo Forest/ }).click();
   await page.getByRole("button", { name: "Roll D20" }).click();
