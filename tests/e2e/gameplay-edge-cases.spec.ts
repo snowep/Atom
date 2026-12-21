@@ -64,8 +64,14 @@ test("both medicine recipes consume ingredients and deliver the crafted items", 
   const qiSave = { ...qiBase, place: "market" as const, inventory: { ...qiBase.inventory, herb: 1, spiritGrass: 1, healingPill: 1 } };
   const qiSeeded = await page.request.put("/api/save", { data: qiSave });
   if (!qiSeeded.ok()) throw new Error("Failed to seed the local database for the Qi Pill recipe test.");
+  const seededState = (await (await page.request.get("/api/save")).json()).save;
+  expect(seededState?.place).toBe("market");
+  expect(seededState?.inventory?.herb).toBe(1);
+  expect(seededState?.inventory?.spiritGrass).toBe(1);
   await page.reload();
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
+  const feedback = (await page.getByRole("alert").allInnerTexts()).filter(Boolean);
+  expect(feedback.join(" | ")).toContain("Qi Pill crafted.");
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.qiPill).toBe(1);
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.herb).toBe(0);
   await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.inventory?.spiritGrass).toBe(0);
