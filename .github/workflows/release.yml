@@ -27,7 +27,7 @@ jobs:
         id: release
         shell: bash
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="$(node -p "const p=require('./package.json'); p.atomVersion || p.version")"
           TAG="v${VERSION}"
           awk -v version="$VERSION" '
             index($0, "## [" version "]") == 1 { found=1; next }

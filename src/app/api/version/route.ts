@@ -1,12 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
+import { resolveReleaseVersion } from "@/lib/release-notes";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const runtime = "nodejs";
-
-const stableVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export async function GET() {
   let version = "unknown";
@@ -14,10 +13,8 @@ export async function GET() {
   try {
     const packageJson = JSON.parse(
       await readFile(join(process.cwd(), "package.json"), "utf8"),
-    ) as { version?: unknown };
-    if (typeof packageJson.version === "string" && stableVersionPattern.test(packageJson.version)) {
-      version = packageJson.version;
-    }
+    ) as { version?: unknown; atomVersion?: unknown };
+    version = resolveReleaseVersion(packageJson) ?? "unknown";
   } catch {
     // Do not report a stale release number when package metadata is unavailable.
   }
