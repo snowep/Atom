@@ -13,8 +13,6 @@
 
 ## [0.1.11] - 2026-12-22
 
-## [0.1.11] - 2026-12-22
-
 ### D&D-style NPC discovery and combat choices
 - Selected NPC names and occupations begin partially concealed. Persuasion checks reveal names; Insight checks uncover occupations. Each discovery is saved independently.
 - Combat now offers basic weapon attacks, learned martial techniques, Guard, Dodge, healing/Qi consumables, and Retreat instead of a lone repeatable attack action.
