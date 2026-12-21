@@ -6,9 +6,8 @@ Do not list commit hashes or internal implementation details here.
 
 ## [0.1.4] - 2026-12-21
 
-### Character creation
-- **Locked the first character art direction:** Character Creation now displays the canonical JH-PROTAGONIST-001 appearance specification so future modular artwork can be matched to one consistent design.
-- **Added a temporary local update control:** Check for Updates and Install are available from Character Creation when the local updater is running.
+### Updates
+- **Local update controls:** Check for Updates and Install are available in Character Studio and communicate with the local updater.
 
 ### Saves and compatibility
 - **No save format changes:** Existing characters and saves remain compatible.
