@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
-import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,begin,decide,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog} from "./engine";
+import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog} from "./engine";
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
 test("travel only works along connected paths",()=>{const s=fresh();assert.equal(action(s,{type:"travel",place:"shrine"}).ok,false);assert.equal(action(s,{type:"travel",place:"forest"}).save.place,"forest");});
@@ -8,6 +8,51 @@ test("gathering is restricted by location",()=>{const s=fresh();assert.equal(act
 test("cultivation breaks through at the threshold",()=>{const s=fresh();s.cultivation=96;assert.equal(action(s,{type:"cultivate"}).save.realm,"Qi Gathering");});
 test("story decisions persist flags and journal entries",()=>{let s=fresh();s=begin(s,"herbalist").save;s=decide(s,"herbalist","ask").save;assert.ok(s.flags.includes("heard-woodcutter"));assert.equal(s.relations.grandmother,5);assert.equal(s.journal.length,4);assert.equal(s.journal[2]?.title,"Morning Rumors");});
 test("stories can only begin at their starting location",()=>{assert.equal(begin(fresh(),"azure").ok,false);});
+test("authored story skill checks persist success and failure branches with deterministic dice",()=>{
+  const findSeed=(expected:boolean)=>{
+    for(let seed=1;seed<10000;seed++){
+      const check=attemptSkillCheck({...fresh(),seed},"acrobatics",12);
+      if(check.success===expected)return seed;
+    }
+    throw new Error("Could not find a deterministic skill-check seed.");
+  };
+  const initial={...fresh(),place:"sect" as const};
+  const entry=begin(initial,"azure");
+  assert.equal(entry.ok,true);
+  const started=decide(entry.save,"azure","trial");
+  assert.equal(started.ok,true);
+
+  const success=decide({...started.save,seed:findSeed(true)},"azure","adapt");
+  assert.equal(success.ok,true);
+  assert.equal(success.success,true);
+  assert.equal(success.skill,"acrobatics");
+  assert.equal(success.difficulty,12);
+  assert.ok(success.dice?.length===1);
+  assert.equal(success.save.progress.azure,"accepted");
+  assert.ok(success.save.flags.includes("azure-recognized"));
+  assert.ok(success.save.journal.some(entry=>entry.text.includes("Acrobatics check:")));
+
+  const failure=decide({...started.save,seed:findSeed(false)},"azure","adapt");
+  assert.equal(failure.ok,true);
+  assert.equal(failure.success,false);
+  assert.equal(failure.save.progress.azure,"noticed");
+  assert.ok(failure.save.flags.includes("azure-noticed"));
+});
+
+test("repeating a story skill check from the same save produces the same dice and branch",()=>{
+  const initial={...fresh(),place:"sect" as const,seed:739391};
+  const entry=begin(initial,"azure");
+  const started=decide(entry.save,"azure","trial");
+  const first=decide(started.save,"azure","adapt");
+  const second=decide(started.save,"azure","adapt");
+  assert.deepEqual(first.dice,second.dice);
+  assert.equal(first.roll,second.roll);
+  assert.equal(first.success,second.success);
+  assert.equal(first.save.progress.azure,second.save.progress.azure);
+  assert.equal(first.save.seed,second.save.seed);
+});
+
+
 import {combatTurn,startCombat} from "./engine";
 test("combat can start and persists with the character save",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;assert.equal(s.combat?.enemy,"Bamboo Bandit");assert.equal(restore(JSON.stringify(s))?.combat?.enemy,"Bamboo Bandit");});
 test("combat guard absorbs one enemy strike",()=>{const s=startCombat(fresh(),"Bamboo Bandit").save;const r=combatTurn(s,"guard");assert.equal(r.save.health,s.health);assert.equal(r.save.combat?.guarding,true);});

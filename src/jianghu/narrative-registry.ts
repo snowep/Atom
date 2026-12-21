@@ -408,14 +408,30 @@ export function auditNarrativeStories(): string[] {
     }
     const known = new Set(story.nodes.map((node) => node.id));
     for (const node of story.nodes) for (const choice of node.choices) {
-      if (choice.next !== null && !known.has(choice.next)) errors.push(`Story ${story.id} choice ${node.id}:${choice.id} targets missing scene ${choice.next}`);
+      const targets = [choice.next, choice.check?.success.next, choice.check?.failure.next];
+      for (const target of targets) {
+        if (target !== null && target !== undefined && !known.has(target)) {
+          errors.push(`Story ${story.id} choice ${node.id}:${choice.id} targets missing scene ${target}`);
+        }
+      }
+      if (choice.check && (
+        !Number.isInteger(choice.check.difficultyClass)
+        || choice.check.difficultyClass < 0
+        || choice.check.difficultyClass > 100
+      )) {
+        errors.push(`Story ${story.id} choice ${node.id}:${choice.id} has an invalid skill-check DC`);
+      }
     }
     const visited = new Set<string>();
     const visit = (id: string) => {
       if (visited.has(id) || !known.has(id)) return;
       visited.add(id);
       const node = story.nodes.find((candidate) => candidate.id === id);
-      if (node) for (const choice of node.choices) if (choice.next) visit(choice.next);
+      if (node) for (const choice of node.choices) {
+        for (const target of [choice.next, choice.check?.success.next, choice.check?.failure.next]) {
+          if (target) visit(target);
+        }
+      }
     };
     visit(story.nodes[0].id);
     for (const id of known) if (!visited.has(id)) errors.push(`Story ${story.id} scene ${id} is unreachable from entry ${story.nodes[0].id}`);
