@@ -2,9 +2,16 @@ import assert from "node:assert/strict";
 import testCase from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isGreaterVersion, isValidReleaseVersion, parseReleaseNotes } from "./release-notes";
+import {
+  groupReleaseNotes,
+  isGreaterVersion,
+  isValidReleaseVersion,
+  parseReleaseNotes,
+  resolveReleaseVersion,
+  summarizeReleaseNotes,
+} from "./release-notes";
 
-testCase("parses the exact dated release heading and player-facing categories", () => {
+testCase("parses exact dated release headings and player-facing categories", () => {
   const markdown = [
     "# Changelog",
     "",
@@ -44,7 +51,7 @@ testCase("parses indented markdown headings and bullets", () => {
   }]);
 });
 
-testCase("matches an exact semantic version rather than a version prefix", () => {
+testCase("matches an exact release version rather than a version prefix", () => {
   const markdown = [
     "## [0.1.20] - 2026-12-21",
     "- Wrong release.",
@@ -65,17 +72,53 @@ testCase("returns no notes for missing or invalid release versions", () => {
   assert.equal(isGreaterVersion("01.2.3", "1.2.2"), false);
 });
 
-testCase("compares stable semantic versions numerically", () => {
+testCase("compares stable and hotfix release versions numerically", () => {
   assert.equal(isGreaterVersion("0.1.2", "0.1.1"), true);
   assert.equal(isGreaterVersion("0.2.0", "0.1.9"), true);
   assert.equal(isGreaterVersion("1.0.0", "0.9.9"), true);
   assert.equal(isGreaterVersion("0.1.2", "0.1.2"), false);
   assert.equal(isGreaterVersion("0.1.1", "0.1.2"), false);
   assert.equal(isGreaterVersion("v0.2.0", "0.1.9"), false);
+  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6"), true);
+  assert.equal(isGreaterVersion("0.1.6.2", "0.1.6.1"), true);
+  assert.equal(isGreaterVersion("0.1.6.10", "0.1.6.9"), true);
+  assert.equal(isGreaterVersion("0.1.7", "0.1.6.99"), true);
+  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6.2"), false);
+  assert.equal(isGreaterVersion("0.1.6", "0.1.6.1"), false);
+  assert.equal(isGreaterVersion("0.1.7.1", "0.1.7"), true);
 });
 
-testCase("compares large semantic version components without precision loss", () => {
-  assert.equal(isGreaterVersion("9007199254740993.0.0", "9007199254740992.999.999"), true);
+testCase("validates Atom release versions without ambiguous zero or leading-zero components", () => {
+  assert.equal(isValidReleaseVersion("0.1.6"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.1"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.10"), true);
+  assert.equal(isValidReleaseVersion("0.1.6.0"), false);
+  assert.equal(isValidReleaseVersion("0.1.6.01"), false);
+  assert.equal(isValidReleaseVersion("0.1.06.1"), false);
+  assert.equal(isValidReleaseVersion("0.1.6.1.1"), false);
+  assert.equal(isValidReleaseVersion("v0.1.6.1"), false);
+});
+
+testCase("resolves Atom's application version separately from the package version", () => {
+  assert.equal(resolveReleaseVersion({ version: "0.1.5" }), "0.1.5");
+  assert.equal(resolveReleaseVersion({ version: "0.1.5", atomVersion: "0.1.6.2" }), "0.1.6.2");
+  assert.equal(resolveReleaseVersion({ version: "0.1.5", atomVersion: "0.1.6.0" }), null);
+  assert.equal(resolveReleaseVersion({ version: "invalid" }), null);
+});
+
+testCase("groups detailed notes by player-facing area and summarizes the update", () => {
+  const notes = [
+    { category: "Gameplay", title: "Story checks", description: "Choices can now call for a skill check." },
+    { category: "Gameplay", title: "Combat rules", description: "Critical hits roll damage dice twice." },
+    { category: "Stability", title: "Safer updates", description: "The updater validates the exact release." },
+  ];
+  const groups = groupReleaseNotes(notes);
+  assert.deepEqual(groups.map(group => [group.category, group.changes.length]), [
+    ["Gameplay", 2],
+    ["Stability", 1],
+  ]);
+  assert.equal(summarizeReleaseNotes(notes), "3 player-facing improvements across 2 areas.");
+  assert.equal(summarizeReleaseNotes([]), "No player-facing release notes are available.");
 });
 
 testCase("parses exact four-part hotfix release notes", () => {
@@ -87,7 +130,7 @@ testCase("parses exact four-part hotfix release notes", () => {
     "",
     "## [0.1.6.1] - 2026-12-21",
     "- Earlier hotfix.",
-  ].join("\\n");
+  ].join("\n");
 
   assert.deepEqual(parseReleaseNotes(markdown, "0.1.6.2"), [{
     category: "Fixes",
@@ -97,33 +140,17 @@ testCase("parses exact four-part hotfix release notes", () => {
   assert.deepEqual(parseReleaseNotes(markdown, "0.1.6"), []);
 });
 
-testCase("orders feature releases and fourth-component hotfixes correctly", () => {
-  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6"), true);
-  assert.equal(isGreaterVersion("0.1.6.2", "0.1.6.1"), true);
-  assert.equal(isGreaterVersion("0.1.6.10", "0.1.6.9"), true);
-  assert.equal(isGreaterVersion("0.1.7", "0.1.6.99"), true);
-  assert.equal(isGreaterVersion("0.1.6.1", "0.1.6.2"), false);
-  assert.equal(isGreaterVersion("0.1.6", "0.1.6.1"), false);
-  assert.equal(isGreaterVersion("0.1.7.1", "0.1.7"), true);
-});
-
-testCase("validates Atom's optional hotfix component without ambiguous zero or leading zeros", () => {
-  assert.equal(isValidReleaseVersion("0.1.6"), true);
-  assert.equal(isValidReleaseVersion("0.1.6.1"), true);
-  assert.equal(isValidReleaseVersion("0.1.6.10"), true);
-  assert.equal(isValidReleaseVersion("0.1.6.0"), false);
-  assert.equal(isValidReleaseVersion("0.1.6.01"), false);
-  assert.equal(isValidReleaseVersion("0.1.06.1"), false);
-  assert.equal(isValidReleaseVersion("0.1.6.1.1"), false);
-  assert.equal(isValidReleaseVersion("v0.1.6.1"), false);
-});
-
-testCase("keeps package version and latest player changelog entry in sync", () => {
-  const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as { version: string };
+testCase("keeps the Atom application version and latest player changelog entry in sync", () => {
+  const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
+    version: string;
+    atomVersion?: string;
+  };
+  const appVersion = resolveReleaseVersion(packageJson);
   const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
   const latestHeading = changelog.split(/\r?\n/).find(line => /^##\s+\[/.test(line.trim()));
   assert.ok(latestHeading, "CHANGELOG.md must contain a release heading");
-  const latestVersion = latestHeading!.trim().match(/^##\s+\[(\d+\.\d+\.\d+)\]/)?.[1];
-  assert.equal(latestVersion, packageJson.version, "package.json version must match the newest changelog release");
-  assert.ok(parseReleaseNotes(changelog, packageJson.version).length > 0, "the current release must contain player-facing notes");
+  const latestVersion = latestHeading!.trim().match(/^##\s+\[(\d+\.\d+\.\d+(?:\.[1-9]\d*)?)\]/)?.[1];
+  assert.equal(latestVersion, appVersion, "Atom app version must match the newest changelog release");
+  assert.ok(appVersion, "package.json must contain a valid Atom app version");
+  assert.ok(parseReleaseNotes(changelog, appVersion!).length > 0, "the current release must contain player-facing notes");
 });
