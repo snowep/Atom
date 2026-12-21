@@ -66,7 +66,7 @@ test("foraging and territory changes persist as ordered world events", () => {
     assert.ok(events.every((event, index) => index === 0 || event.sequence > events[index - 1]!.sequence));
 
     const projection = rebuildPersistedWorldState();
-    assert.equal(projection.state.partitions["regional:Eastern Wilds"]?.territories.forest, "bamboo-bandits");
+    assert.equal(projection.state.partitions["regional:Eastern Wilds"]?.territories.forest.controllerFactionId, "bamboo-bandits");
     assert.equal(projection.replayedEventCount, events.length);
 
     clearLocalSave();

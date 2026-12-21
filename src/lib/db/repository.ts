@@ -59,9 +59,15 @@ export function persistLocalSave(save: Save): void {
       .limit(MAX_SAVE_SNAPSHOTS)
       .all();
     const latestTimestamp = previousSnapshots[0]?.createdAt.getTime() ?? 0;
-    const previousSave = previousSnapshots
-      .map((snapshot) => checksum(snapshot.payload) === snapshot.checksum ? restore(snapshot.payload) : null)
-      .find((candidate): candidate is Save => candidate !== null) ?? null;
+    let previousSave: Save | null = null;
+    for (const snapshot of previousSnapshots) {
+      if (checksum(snapshot.payload) !== snapshot.checksum) continue;
+      const candidate = restore(snapshot.payload);
+      if (candidate) {
+        previousSave = candidate;
+        break;
+      }
+    }
     const now = new Date(Math.max(Date.now(), latestTimestamp + 1));
 
     transaction
