@@ -37,5 +37,6 @@ test("background and martial path choices can be selected before creation",async
   await expect(page.getByText("Azure Mountain Sect",{exact:true}).first()).toBeVisible();
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await expect(page.getByText("Sect Initiate",{exact:true}).first()).toBeVisible();
+  await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText("Iron Palm",{exact:true}).first()).toBeVisible();
 });

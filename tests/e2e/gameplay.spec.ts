@@ -9,6 +9,7 @@ test("world travel, training, stories, and chronicle remain usable",async({page}
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
   await expect(page.getByRole("button",{name:/Misty Herb Valley/})).toBeVisible();
   await page.getByRole("button",{name:"Train martial basics"}).click();
+  await page.getByRole("button",{name:"Character",exact:true}).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
   await page.getByRole("button",{name:"Stories"}).click();
   await expect(page.getByRole("heading",{name:"Stories of the Jianghu"})).toBeVisible();
