@@ -91,7 +91,10 @@ market:{name:"South Gate Market",region:"Lower Jianghu",description:"A crowded m
 "abandoned-mine":{name:"Hollow Iron Mine",region:"Cloudstep Mountains",description:"A disused iron mine echoes with strange pulses beneath its collapsed lower galleries.",links:["mountain-pass","valley"],resources:["ore","spiritGrass"]},
 "hidden-grove":{name:"Stillwater Hidden Grove",region:"Eastern Wilds",description:"A quiet grove rests behind a curtain of bamboo. Old stones mark a path known only to a few wanderers.",links:["forest","river-town"],resources:["herb","spiritGrass"]}
 };
-export type Choice={id:string;label:string;detail:string;next:string|null;flags?:string[];coins?:number;rep?:number;qi?:number;relation?:[string,number];items?:Partial<Record<Item,number>>;territory?:[Place,number];faction?:[FactionId,number]};
+export type ChoiceOutcome={detail:string;next:string|null;flags?:string[];coins?:number;rep?:number;qi?:number;relation?:[string,number];items?:Partial<Record<Item,number>>;territory?:[Place,number];faction?:[FactionId,number]};
+export type StoryChoiceCheck={skill:TabletopSkill;difficultyClass:number;mode?:RollMode;success:ChoiceOutcome;failure:ChoiceOutcome};
+export type Choice=ChoiceOutcome&{id:string;label:string;check?:StoryChoiceCheck};
+export type StoryDecisionResult={save:Save;message:string;ok:boolean;roll?:number;dice?:{faces:20;value:number}[];mode?:RollMode;modifier?:number;total?:number;difficulty?:number;success?:boolean;critical?:"none"|"natural-20"|"natural-1";skill?:TabletopSkill};
 export type Node={id:string;title:string;text:string;choices:Choice[];requiredPlace?:Place};
 export type Story={id:string;title:string;tag:string;description:string;place:Place;nodes:Node[];requiresFlags?:string[];requiresAnyFlags?:string[];requiresCompleted?:string[];prerequisiteText?:string};
 export const stories:Story[]=[
@@ -104,7 +107,7 @@ export const stories:Story[]=[
 ]},
 {id:"azure",title:"An Invitation to Azure Mountain",tag:"Sect politics",description:"A sect attendant is seeking promising outsiders willing to demonstrate discipline and resolve.",place:"sect",nodes:[
 {id:"gate",title:"At the Mountain Gate",text:"The gatekeeper studies your stance and asks why an unaffiliated wanderer seeks entry. The outer court values discipline over bravado.",choices:[{id:"trial",label:"Request a fair trial",detail:"Show humility and ask to be tested.",next:"forms",rep:3,relation:["gatekeeper",5]},{id:"duel",label:"Challenge an outer disciple",detail:"Let your confidence speak first.",next:"duel",flags:["challenged-disciple"]},{id:"leave",label:"Decline the invitation",detail:"Return when better prepared.",next:null}]},
-{id:"forms",title:"The Three Forms",text:"An instructor demonstrates three basic forms. Repeat them without losing your balance or breath.",choices:[{id:"patient",label:"Practice patiently",detail:"Learn through repetition.",next:"accepted",qi:15,rep:10,flags:["azure-recognized"]},{id:"adapt",label:"Adapt the forms",detail:"Rely on instinct.",next:"noticed",qi:8,rep:5,flags:["azure-noticed"]}]},
+{id:"forms",title:"The Three Forms",text:"An instructor demonstrates three basic forms. Repeat them without losing your balance or breath.",choices:[{id:"patient",label:"Practice patiently",detail:"Learn through repetition.",next:"accepted",qi:15,rep:10,flags:["azure-recognized"]},{id:"adapt",label:"Adapt the forms",detail:"Rely on instinct. Acrobatics check · DC 12.",next:"noticed",check:{skill:"acrobatics",difficultyClass:12,success:{next:"accepted",detail:"Your footwork settles into the instructor’s rhythm. You reproduce the forms cleanly and earn recognition.",qi:15,rep:10,flags:["azure-recognized"]},failure:{next:"noticed",detail:"You adapt before your balance is ready. The instructor notices your instinct, but asks you to master the foundation before advancing.",qi:3,rep:2,flags:["azure-noticed"]}}}]},
 {id:"duel",title:"A Test of Composure",text:"The outer disciple accepts your challenge. The instructor watches whether you can stop when the point is made.",choices:[{id:"yield",label:"Yield when outmatched",detail:"Show restraint.",next:"noticed",rep:4,relation:["outer-disciple",8]},{id:"press",label:"Keep pressing",detail:"Risk injury to prove resolve.",next:"noticed",qi:10,rep:-2}]},
 {id:"accepted",title:"A Place in the Outer Court",text:"The instructor records your name. You are not yet a disciple, but the outer court will allow you to train here.",choices:[{id:"close",label:"Record the recognition",detail:"Close this chapter.",next:null}]},
 {id:"noticed",title:"A Name Remembered",text:"You have not earned a place in the sect, but your name is known among the outer disciples.",choices:[{id:"close",label:"Return to the Jianghu",detail:"Close this chapter.",next:null}]}
@@ -248,7 +251,100 @@ if(a.type==="cultivate"){if(n.stamina<10||n.qi<2)return {save:s,message:"Need at
 if(a.type==="train"){if(n.stamina<15)return {save:s,message:"Need 15 stamina to train.",ok:false};n.stamina-=15;n.strength++;n.agility++;n.trainingSessions++;advanceQuest(n,"disciple-training");advanceWorldTime(n,90);progressSkill(n,"unarmed",20);progressSkill(n,"footwork",20);if(n.trainingSessions>=3&&!n.techniques.includes("Iron Palm")){n.techniques.push("Iron Palm");return {save:record(n,"Technique learned","Repeated practice unlocks Iron Palm."),message:"Strength and agility improved. Technique learned: Iron Palm.",ok:true};}if(n.trainingSessions>=6&&!n.techniques.includes("Flowing Step")){n.techniques.push("Flowing Step");return {save:record(n,"Technique learned","Your footwork develops into Flowing Step."),message:"Strength and agility improved. Technique learned: Flowing Step.",ok:true};}return {save:record(n,"Martial practice","You repeat basic footwork and striking forms."),message:"Strength and agility improved.",ok:true};}
 const derived=deriveStats(n);n.stamina=Math.min(derived.maxStamina,n.stamina+35);n.health=Math.min(derived.maxHealth,n.health+15);n.qi=Math.min(derived.maxQi,n.qi+12);advanceWorldTime(n,480);return {save:record(n,"Rest and recovery","You recover and let the day's noise settle."),message:"You recover. Time advances.",ok:true};}
 export function begin(s:Save,id:string){const st=stories.find(x=>x.id===id);if(!st||st.place!==s.place||s.completed.includes(id)||s.progress[id])return {save:s,message:"This story cannot be started here.",ok:false};if(st.requiresFlags?.some(flag=>!s.flags.includes(flag))||st.requiresAnyFlags?.length&&!st.requiresAnyFlags.some(flag=>s.flags.includes(flag))||st.requiresCompleted?.some(story=>!s.completed.includes(story)))return {save:s,message:st.prerequisiteText??"Story prerequisites have not been met.",ok:false};const n={...s,progress:{...s.progress,[id]:st.nodes[0].id}};return {save:record(n,st.title,st.description),message:"Story started.",ok:true};}
-export function decide(s:Save,id:string,cid:string){const st=stories.find(x=>x.id===id),node=st?.nodes.find(x=>x.id===s.progress[id]),c=node?.choices.find(x=>x.id===cid);if(!st||!node||!c)return {save:s,message:"Choice unavailable.",ok:false};if(node.requiredPlace&&s.place!==node.requiredPlace)return {save:s,message:`Travel to ${places[node.requiredPlace].name} before making this decision.`,ok:false};const n=structuredClone(s);if(c.coins&&n.coins+c.coins<0)return {save:s,message:"Not enough coins.",ok:false};n.coins+=c.coins??0;n.reputation+=c.rep??0;n.qi=Math.min(deriveStats(n).maxQi,n.qi+(c.qi??0));if(c.relation){const [relationId,delta]=c.relation;n.relations[relationId]=Math.max(0,Math.min(100,(n.relations[relationId]??0)+delta));const npcId=({grandmother:"grandmother",lin:"lin",gatekeeper:"gatekeeper","outer-disciple":"outer-disciple","caravan-scout":"caravan-scout","mine-foreman":"mine-foreman","grove-hermit":"grove-hermit"} as Record<string,NpcId>)[relationId];if(npcId){const state=n.npcStates[npcId];state.affinity=Math.max(0,Math.min(100,state.affinity+delta));state.trust=Math.max(0,Math.min(100,state.trust+Math.trunc(delta/2)));state.memories=[...state.memories,"story:"+id+":"+cid].slice(-100);const faction=npcCatalog[npcId].faction;n.factionStanding[faction]=Math.max(-100,Math.min(100,n.factionStanding[faction]+Math.sign(delta)));}}for(const [k,v] of Object.entries(c.items??{}) as [Item,number][]){if(n.inventory[k]+v<0)return {save:s,message:`Not enough ${k}.`,ok:false};n.inventory[k]+=v;}n.flags=[...new Set([...n.flags,...(c.flags??[])])];if(c.territory){const territory=n.territories[c.territory[0]];territory.pressure=Math.max(0,Math.min(100,territory.pressure+c.territory[1]));territory.stability=100-territory.pressure;territory.contested=territory.pressure>=60;}if(c.faction){const [faction,delta]=c.faction;n.factionStanding[faction]=Math.max(-100,Math.min(100,n.factionStanding[faction]+delta));}if((c.flags??[]).includes("studied-inscription")||(c.flags??[]).includes("copied-inscription")){advanceQuest(n,"shrine-inscription");const shrine=n.territories.shrine;shrine.pressure=Math.max(0,shrine.pressure-10);shrine.stability=100-shrine.pressure;shrine.contested=shrine.pressure>=60;}if((c.flags??[]).includes("lin-rescued")){const village=n.territories.village;village.pressure=Math.max(0,village.pressure-5);village.stability=100-village.pressure;village.contested=village.pressure>=60;}advanceWorldTime(n,30);if(c.next)n.progress[id]=c.next;else{delete n.progress[id];n.completed.push(id);}return {save:record(n,node.title,c.detail),message:c.next?"Decision recorded. The story continues.":st.title+" completed.",ok:true};}
+export function decide(s:Save,id:string,cid:string):StoryDecisionResult{
+  const story=stories.find(candidate=>candidate.id===id);
+  const node=story?.nodes.find(candidate=>candidate.id===s.progress[id]);
+  const choice=node?.choices.find(candidate=>candidate.id===cid);
+  if(!story||!node||!choice)return {save:s,message:"Choice unavailable.",ok:false};
+  if(node.requiredPlace&&s.place!==node.requiredPlace)return {save:s,message:"Travel to "+places[node.requiredPlace].name+" before making this decision.",ok:false};
+
+  const checkResult=choice.check
+    ? attemptSkillCheck(s,choice.check.skill,choice.check.difficultyClass,choice.check.mode??"normal")
+    : null;
+  const outcome:ChoiceOutcome=choice.check
+    ? (checkResult!.success?choice.check.success:choice.check.failure)
+    : choice;
+  const n=structuredClone(checkResult?.save??s);
+
+  if(outcome.coins!==undefined&&n.coins+outcome.coins<0)return {save:s,message:"Not enough coins.",ok:false};
+  n.coins+=outcome.coins??0;
+  n.reputation+=outcome.rep??0;
+  n.qi=Math.min(deriveStats(n).maxQi,n.qi+(outcome.qi??0));
+
+  if(outcome.relation){
+    const [relationId,delta]=outcome.relation;
+    n.relations[relationId]=Math.max(0,Math.min(100,(n.relations[relationId]??0)+delta));
+    const npcId=({grandmother:"grandmother",lin:"lin",gatekeeper:"gatekeeper","outer-disciple":"outer-disciple","caravan-scout":"caravan-scout","mine-foreman":"mine-foreman","grove-hermit":"grove-hermit"} as Record<string,NpcId>)[relationId];
+    if(npcId){
+      const state=n.npcStates[npcId];
+      state.affinity=Math.max(0,Math.min(100,state.affinity+delta));
+      state.trust=Math.max(0,Math.min(100,state.trust+Math.trunc(delta/2)));
+      state.memories=[...state.memories,"story:"+id+":"+cid].slice(-100);
+      const faction=npcCatalog[npcId].faction;
+      n.factionStanding[faction]=Math.max(-100,Math.min(100,n.factionStanding[faction]+Math.sign(delta)));
+    }
+  }
+
+  for(const [item,amount] of Object.entries(outcome.items??{}) as [Item,number][]){
+    if(n.inventory[item]+amount<0)return {save:s,message:"Not enough "+item+".",ok:false};
+    n.inventory[item]+=amount;
+  }
+  n.flags=[...new Set([...n.flags,...(outcome.flags??[])])];
+
+  if(outcome.territory){
+    const territory=n.territories[outcome.territory[0]];
+    territory.pressure=Math.max(0,Math.min(100,territory.pressure+outcome.territory[1]));
+    territory.stability=100-territory.pressure;
+    territory.contested=territory.pressure>=60;
+  }
+  if(outcome.faction){
+    const [faction,delta]=outcome.faction;
+    n.factionStanding[faction]=Math.max(-100,Math.min(100,n.factionStanding[faction]+delta));
+  }
+  if((outcome.flags??[]).includes("studied-inscription")||(outcome.flags??[]).includes("copied-inscription")){
+    advanceQuest(n,"shrine-inscription");
+    const shrine=n.territories.shrine;
+    shrine.pressure=Math.max(0,shrine.pressure-10);
+    shrine.stability=100-shrine.pressure;
+    shrine.contested=shrine.pressure>=60;
+  }
+  if((outcome.flags??[]).includes("lin-rescued")){
+    const village=n.territories.village;
+    village.pressure=Math.max(0,village.pressure-5);
+    village.stability=100-village.pressure;
+    village.contested=village.pressure>=60;
+  }
+
+  advanceWorldTime(n,30);
+  if(outcome.next)n.progress[id]=outcome.next;
+  else{
+    delete n.progress[id];
+    if(!n.completed.includes(id))n.completed.push(id);
+  }
+
+  const detail=checkResult
+    ? checkResult.message+" "+outcome.detail
+    : outcome.detail;
+  const message=checkResult
+    ? checkResult.message+" "+outcome.detail
+    : outcome.next?"Decision recorded. The story continues.":story.title+" completed.";
+  return {
+    save:record(n,node.title,detail),
+    message,
+    ok:true,
+    ...(checkResult?{
+      roll:checkResult.roll,
+      dice:checkResult.dice,
+      mode:checkResult.mode,
+      modifier:checkResult.modifier,
+      total:checkResult.total,
+      difficulty:checkResult.difficulty,
+      success:checkResult.success,
+      critical:checkResult.critical,
+      skill:choice.check!.skill,
+    }:{})
+  };
+}
 
 export const conditionCatalog:Record<ConditionId,{name:string;damage:number;attackPenalty:number;defensePenalty:number;duration:number;description:string}>={
 bleeding:{name:"Bleeding",damage:3,attackPenalty:0,defensePenalty:0,duration:2,description:"Open wounds cause recurring damage."},
