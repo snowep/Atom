@@ -108,9 +108,9 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
   }
 
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect(page.getByText("Healing Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect(page.getByText("Qi Pill crafted.")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBeGreaterThan(0);
 
   const useButtons = page.getByRole("button", { name: "Use", exact: true });
   while (await useButtons.count()) {
