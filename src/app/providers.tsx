@@ -19,32 +19,6 @@ const theme = createTheme({
     text: { primary: "#eeeade", secondary: "#adb2a6" },
     divider: "rgba(224, 226, 209, 0.12)",
   },
-  shape: { borderRadius: 8 },
-  typography: {
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    h1: { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700 },
-    h2: { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700 },
-    h3: { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700 },
-    button: { textTransform: "none", fontWeight: 600 },
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        body: { minHeight: "100vh", backgroundColor: "#0d100e", color: "#eeeade" },
-      },
-    },
-    MuiAppBar: {
-      styleOverrides: {
-        root: {
-          backgroundColor: "rgba(13, 16, 14, 0.92)",
-          backgroundImage: "none",
-          borderBottom: "1px solid rgba(224, 226, 209, 0.12)",
-          backdropFilter: "blur(12px)",
-        },
-      },
-    },
-    MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
-  },
 });
 
 export default function Providers({
