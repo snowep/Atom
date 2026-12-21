@@ -11,10 +11,11 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   const dialogue = page.getByRole("status");
   await expect(dialogue).toBeVisible();
   await expect(dialogue).toContainText("Conversation");
-  await expect(dialogue).toContainText("Mei the Herbalist");
+  await expect(dialogue).toContainText("Mei Qinglan");
+  await expect(dialogue).toContainText("Village healer");
   await page.getByRole("button",{name:"Ask for a rumour"}).first().click();
   await expect(dialogue).toContainText("Local rumour");
-  await expect(dialogue).toContainText("Mei the Herbalist");
+  await expect(dialogue).toContainText("Mei Qinglan");
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
   await expect(page.getByText("Lin Zhaoyu",{exact:true})).toBeVisible();
   await expect(page.getByText("Mei Qinglan",{exact:true})).toHaveCount(0);
