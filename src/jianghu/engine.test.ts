@@ -129,7 +129,9 @@ test("all living enemies take one ordered turn per player turn in group combat",
   assert.deepEqual("enemyAttacks" in result?result.enemyAttacks?.map(item=>item.enemyId).sort():[],["enemy","enemy-2","enemy-3"]);
 });
 test("moving away from a group provokes one opportunity attack from each adjacent enemy",()=>{
-  const started=startCombat(fresh(),["Bamboo Bandit","Wild Boar"]).save;
+  const base=fresh();
+  base.health=1000;
+  const started=startCombat(base,["Bamboo Bandit","Wild Boar"]).save;
   started.combat!.enemies!.forEach(enemy=>{enemy.attack=100;enemy.distanceFt=5;enemy.reactionAvailable=true;});
   const result=moveInCombat(started,5,"away");
   assert.equal(result.ok,true);
