@@ -205,3 +205,44 @@ test("snapshot metadata version must match the checksummed payload version", () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("recovered progress remains stable after a write and database restart", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-restart-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const initial = fresh("Restart Recovery Wanderer");
+    persistLocalSave(initial);
+    persistLocalSave({ ...initial, coins: initial.coins + 12 });
+
+    sqlite.prepare(
+      "UPDATE character_saves SET checksum = ? WHERE id = (SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1)",
+    ).run("damaged-latest-checksum", "local-player");
+
+    const recovered = loadLocalSaveRecord();
+    assert.equal(recovered?.recoveredFromBackup, true);
+    assert.equal(recovered?.save.coins, initial.coins);
+
+    persistLocalSave(recovered!.save);
+    sqlite.close();
+    Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+
+    sqlite = getLocalDatabase().sqlite;
+    const afterRestart = loadLocalSaveRecord();
+    assert.equal(afterRestart?.recoveredFromBackup, false);
+    assert.equal(afterRestart?.save.name, initial.name);
+    assert.equal(afterRestart?.save.coins, initial.coins);
+
+    const damagedRows = sqlite.prepare(
+      "SELECT COUNT(*) AS count FROM character_saves WHERE checksum = ?",
+    ).get("damaged-latest-checksum") as { count: number };
+    assert.equal(damagedRows.count, 1);
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
