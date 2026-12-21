@@ -18,28 +18,28 @@ export type NpcNarrativeProfile = {
 
 export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
   herbalist: {
-    id: "herbalist", canonicalName: "Mei", publicIdentity: "Willowbank village herbalist",
-    background: "A practical healer who learned village medicine from several generations of local women.",
+    id: "herbalist", canonicalName: "Mei Qinglan", publicIdentity: "Willowbank village herbalist",
+    background: "Mei Qinglan descends from the Mei family’s Willowbank medicine line. Her mother and grandmother taught her which remedies belong in a village home and which must remain under a healer’s care.",
     motivation: "Keep Willowbank's people alive and preserve remedies that cannot be bought in the market.",
     fear: "A preventable illness spreading while rare ingredients are wasted on vanity.",
     secret: "She quietly keeps notes on unusual injuries and symptoms that do not match ordinary beasts.",
     voice: "Measured, warm but unsentimental; speaks in concrete observations.",
     values: ["care", "craft", "reciprocity"], boundaries: ["will not sell a patient's confidence", "will not teach poison recipes to a reckless stranger"],
-    knowledge: ["local herbs", "village illnesses", "Lin's apprenticeship"], storyIds: ["herbalist"]
+    knowledge: ["local herbs", "village illnesses", "Lin Zhaoyu's apprenticeship"], storyIds: ["herbalist"]
   },
   grandmother: {
-    id: "grandmother", canonicalName: "Lin's Grandmother", publicIdentity: "Willowbank elder",
-    background: "A village matriarch who has watched several generations leave for the Jianghu and fewer return.",
+    id: "grandmother", canonicalName: "Lin Yueqin", publicIdentity: "Willowbank elder",
+    background: "Lin Yueqin is the matriarch of Willowbank’s Lin household, a riverside family whose elders have kept the village’s herb paths and flood records for generations.",
     motivation: "Keep her family safe and preserve the village's ordinary life.",
     fear: "Losing the last of her family to martial ambition.",
-    secret: "She knows Lin has been sneaking beyond the safe paths to prove he is useful.",
+    secret: "She knows Lin Zhaoyu has been sneaking beyond the safe paths to prove he is useful.",
     voice: "Plain-spoken, affectionate when trust is earned, sharp when people posture.",
     values: ["family", "stability", "honesty"], boundaries: ["will not tolerate threats against children", "will not trade family secrets for coin"],
-    knowledge: ["Lin's habits", "Willowbank families", "village rumours"], storyIds: ["herbalist"]
+    knowledge: ["Lin Zhaoyu's habits", "Willowbank families", "village rumours"], storyIds: ["herbalist"]
   },
   lin: {
-    id: "lin", canonicalName: "Lin", publicIdentity: "Herbalist apprentice",
-    background: "A curious apprentice who learned plants by following Mei and testing his memory in the forest.",
+    id: "lin", canonicalName: "Lin Zhaoyu", publicIdentity: "Herbalist apprentice",
+    background: "Lin Zhaoyu is Lin Yueqin’s grandson and the youngest member of Willowbank’s Lin household. He learned plant lore from the Mei family and wants to restore the standing his family once held as reliable village gatherers.",
     motivation: "Become capable enough that the adults stop treating him as a child.",
     fear: "Being useless when someone he cares about needs help.",
     secret: "He has marked a few unsafe paths with small knots of red thread.",
@@ -48,8 +48,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["common herbs", "forest paths", "local children"], storyIds: ["herbalist"]
   },
   gatekeeper: {
-    id: "gatekeeper", canonicalName: "Azure Gatekeeper", publicIdentity: "Keeper of the Azure Mountain gate",
-    background: "A disciplined sect retainer entrusted with deciding who may cross the outer threshold.",
+    id: "gatekeeper", canonicalName: "Zhao Shouyi", publicIdentity: "Keeper of the Azure Mountain gate",
+    background: "Zhao Shouyi was raised in a Zhao family branch that has guarded the Azure Mountain approach for three generations. His duty is inherited, but each admission remains his responsibility.",
     motivation: "Protect the sect from spies, opportunists and needless internal disputes.",
     fear: "A careless admission causing harm to the disciples under his watch.",
     secret: "He records outsiders who show restraint as carefully as those who show strength.",
@@ -58,8 +58,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["sect entry rules", "outer court routines", "visitors"], storyIds: ["azure"]
   },
   "outer-disciple": {
-    id: "outer-disciple", canonicalName: "Outer Court Disciple", publicIdentity: "Azure Mountain student",
-    background: "A junior martial student competing for recognition in a crowded outer court.",
+    id: "outer-disciple", canonicalName: "Bai Cheng’an", publicIdentity: "Azure Mountain student",
+    background: "Bai Cheng’an comes from a minor Bai branch in the foothills. He entered the Azure Mountain outer court without a family patron and competes for recognition through discipline.",
     motivation: "Earn a place in the inner curriculum without becoming a bully.",
     fear: "Being surpassed and forgotten.",
     secret: "He practises after curfew because his official training is behind his peers.",
@@ -68,8 +68,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["outer court gossip", "basic forms", "training rivalries"], storyIds: ["azure"]
   },
   instructor: {
-    id: "instructor", canonicalName: "Instructor Han", publicIdentity: "Azure Mountain outer court instructor",
-    background: "A martial instructor who values correct foundations over spectacular but wasteful techniques.",
+    id: "instructor", canonicalName: "Han Zhengyuan", publicIdentity: "Azure Mountain outer court instructor",
+    background: "Han Zhengyuan belongs to a Han family line that has supplied martial instructors to the Azure Mountain outer court. He values correct foundations over spectacular but wasteful techniques.",
     motivation: "Produce students who can survive real conflict and control their strength.",
     fear: "A talented student causing irreversible harm through arrogance.",
     secret: "He once studied under a wandering swordsman whose teaching he still cannot fully explain.",
@@ -78,8 +78,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["outer court curriculum", "martial fundamentals", "sect conduct"], storyIds: ["azure", "sword-without-a-name"]
   },
   "market-trader": {
-    id: "market-trader", canonicalName: "South Gate Trader", publicIdentity: "Independent market trader",
-    background: "A travelling broker who survives by knowing what is scarce, who is desperate and which rumours are worth a copper.",
+    id: "market-trader", canonicalName: "Guo Wenchang", publicIdentity: "Independent market trader",
+    background: "Guo Wenchang was born into the South Gate Guo merchant clan, whose caravan contracts connect the market to river towns and mountain settlements. He survives by knowing what is scarce, who is desperate and which rumours are worth a copper.",
     motivation: "Keep a profitable network of suppliers and customers.",
     fear: "Being trapped by a debt or a faction that expects loyalty without payment.",
     secret: "He sometimes withholds a rumour until he knows whether the listener can act on it.",
@@ -88,8 +88,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["market prices", "caravan schedules", "public rumours"], storyIds: ["moon", "river-toll"]
   },
   "caravan-scout": {
-    id: "caravan-scout", canonicalName: "Rui", publicIdentity: "Jade River caravan scout",
-    background: "A route scout responsible for keeping merchants and ferry crews moving through dangerous roads.",
+    id: "caravan-scout", canonicalName: "Lu Rui'an", publicIdentity: "Jade River caravan scout",
+    background: "Lu Rui’an belongs to a Jade River Lu family branch known for producing ferry pilots and caravan scouts. He is responsible for keeping merchants and ferry crews moving through dangerous roads.",
     motivation: "Keep the river route open and bring people home alive.",
     fear: "A preventable ambush caused by ignored information.",
     secret: "He keeps a private ledger of safe houses and people who have helped travellers.",
@@ -98,8 +98,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["river road", "caravan traffic", "ferry crews"], storyIds: ["river-toll"]
   },
   "mine-foreman": {
-    id: "mine-foreman", canonicalName: "Old Qiao", publicIdentity: "Retired mine foreman",
-    background: "A former mine supervisor who knows the mountain's supports, ore seams and dangerous galleries.",
+    id: "mine-foreman", canonicalName: "Qiao Shide", publicIdentity: "Retired mine foreman",
+    background: "Qiao Shide comes from an old Qiao mining branch that worked the mountain before the lower gallery was abandoned. He knows its supports, ore seams and dangerous passages.",
     motivation: "Prevent another collapse and keep scavengers away from the lower shaft.",
     fear: "The buried Qi vein destabilising the mountain and killing people who do not understand it.",
     secret: "He heard the lower gallery pulse long before the mine was abandoned.",
@@ -108,8 +108,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["mine structure", "mountain geology", "abandoned galleries"], storyIds: ["silent-vein"]
   },
   "grove-hermit": {
-    id: "grove-hermit", canonicalName: "Stillwater Hermit", publicIdentity: "Reclusive cultivator",
-    background: "A cultivator who withdrew from sect politics after seeing ambition damage students and teachers alike.",
+    id: "grove-hermit", canonicalName: "Mo Cangshan", publicIdentity: "Reclusive cultivator",
+    background: "Mo Cangshan was once the heir to a remote Mo family cultivation branch. He withdrew from sect politics after seeing ambition damage students and teachers alike.",
     motivation: "Preserve a method of calm Qi circulation and teach only those capable of restraint.",
     fear: "His teaching being turned into another shortcut for domination.",
     secret: "He recognises the Moon Shrine inscription as part of a larger breathing method.",
@@ -118,8 +118,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["Qi circulation", "Stillwater Grove", "Moon Shrine breathing clues"], storyIds: ["hermits-promise", "silent-vein"]
   },
   "shen-yue": {
-    id: "shen-yue", canonicalName: "Shen Yue", publicIdentity: "Disgraced physician",
-    background: "A physician who left imperial service after a medical decision was used to justify political violence.",
+    id: "shen-yue", canonicalName: "Shen Wenyue", publicIdentity: "Disgraced physician",
+    background: "Shen Wenyue inherited the Shen family’s physician tradition and once served the imperial medical bureau. She left after a medical decision was used to justify political violence.",
     motivation: "Preserve the knowledge needed to save lives without allowing it to become a weapon of court or sect.",
     fear: "A gifted but unprincipled cultivator gaining access to her medical inheritance.",
     secret: "She carries the final page of a forbidden meridian treatment record.",
@@ -128,8 +128,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["advanced medicine", "meridian injuries", "White Crane Pavilion history"], storyIds: ["last-pulse"]
   },
   "mu-qing": {
-    id: "mu-qing", canonicalName: "Mu Qing", publicIdentity: "Blind sword hermit",
-    background: "A wandering sword master who abandoned titles and settled away from the sects.",
+    id: "mu-qing", canonicalName: "Mu Qingxuan", publicIdentity: "Blind sword hermit",
+    background: "Mu Qingxuan descends from a minor Mu sword lineage. He abandoned its titles and settled away from the sects after learning how easily a family art becomes a badge for violence.",
     motivation: "Find a successor who understands when not to draw a sword.",
     fear: "His art becoming a badge used to justify violence.",
     secret: "He once defeated the previous Sword Saint and refused the succession.",
@@ -138,19 +138,19 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["sword intent", "old masters", "nameless sword lineage"], storyIds: ["sword-without-a-name"]
   },
   "qiao-forgemaster": {
-    id: "qiao-forgemaster", canonicalName: "Qiao the Forgemaster", publicIdentity: "Retired weaponsmith",
-    background: "A retired smith whose best work was made before a faction dispute ended his career.",
+    id: "qiao-forgemaster", canonicalName: "Qiao Tiehan", publicIdentity: "Retired weaponsmith",
+    background: "Qiao Tiehan comes from a separate smithing branch of the Qiao clan. His best work was made before a faction dispute ended his career.",
     motivation: "Finish a blade whose design requires a worthy purpose, not merely rare materials.",
     fear: "His craft being used to arm another purge.",
-    secret: "He remembers the maker's mark on a broken sword associated with Mu Qing.",
+    secret: "He remembers the maker's mark on a broken sword associated with Mu Qingxuan.",
     voice: "Blunt, tactile and exact about materials and workmanship.",
     values: ["craft", "honour", "patience"], boundaries: ["will not forge for indiscriminate violence", "will not work with stolen materials"],
     knowledge: ["weapon forging", "rare alloys", "old sword marks"], storyIds: ["sword-without-a-name"],
     identityReview: "possible-duplicate"
   },
   "abbess-lian": {
-    id: "abbess-lian", canonicalName: "Abbess Lian", publicIdentity: "Keeper of the Ruined Moon Shrine",
-    background: "A custodian of old records who remained after the shrine's influence faded.",
+    id: "abbess-lian", canonicalName: "Lian Huizhen", publicIdentity: "Keeper of the Ruined Moon Shrine",
+    background: "Lian Huizhen was entrusted by her Lian family elders to preserve the Moon Shrine records after the shrine’s influence faded.",
     motivation: "Keep dangerous history intact until someone can understand it responsibly.",
     fear: "The shrine's records being destroyed or selectively rewritten by a faction.",
     secret: "She knows the inscription is a fragment of a route to a sealed archive.",
@@ -159,8 +159,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     knowledge: ["Moon Shrine history", "inscriptions", "archive protocols"], storyIds: ["moon"]
   },
   "black-veil-envoy": {
-    id: "black-veil-envoy", canonicalName: "Black Veil Envoy", publicIdentity: "Heavenly Demon intermediary",
-    background: "An emissary navigating a succession struggle inside the Heavenly Demon faction.",
+    id: "black-veil-envoy", canonicalName: "Yan Wusheng", publicIdentity: "Heavenly Demon intermediary",
+    background: "Yan Wusheng was raised within a secluded Yan family branch bound to the Black Veil’s service. He measures allegiance by deeds rather than titles.",
     motivation: "Identify capable people who can change the balance without exposing the faction's internal weakness.",
     fear: "A rival claimant using the succession crisis to fracture the palace.",
     secret: "The envoy's public assignment conceals a private test of competing candidates.",
@@ -178,10 +178,10 @@ export type DialogueResult = { ok: boolean; text: string; tone: "warm" | "neutra
 
 export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, string>>> = {
   herbalist: {
-    greeting: "Mei wipes her hands on a linen cloth. “If you are hurt, sit. If you are well, tell me what you have seen.”",
+    greeting: "Mei Qinglan wipes her hands on a linen cloth. “If you are hurt, sit. If you are well, tell me what you have seen.”",
     personal: "“I learned medicine from women who could not afford to be wrong. A remedy is a promise, not a performance.”",
     rumour: "“Three travellers came back with the same fever and different wounds. That is not a coincidence.”",
-    quest: "“Lin is still young enough to mistake danger for proof of courage. I will not force you to look for him.”",
+    quest: "“Lin Zhaoyu is still young enough to mistake danger for proof of courage. I will not force you to look for him.”",
     history: "“Our village remedies are older than the sect road. Some knowledge survives because no one thought it worth stealing.”",
     trade: "“Bring clean ingredients and I will pay fairly. Bring a sick person's secret and I will send you away.”",
     faction: "“The village needs neighbours more than banners. Do not ask me to choose a faction over a patient.”"
@@ -189,7 +189,7 @@ export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, strin
   grandmother: {
     greeting: "“Come in from the road. A person speaks better after warm tea.”",
     personal: "“I have buried enough people who thought the Jianghu owed them a glorious ending.”",
-    rumour: "“Children hear what adults whisper. Lin has been asking about the old shrine again.”",
+    rumour: "“Children hear what adults whisper. Lin Zhaoyu has been asking about the old shrine again.”",
     quest: "“I will ask you once: help him if you can, but do not throw your life away to impress me.”",
     history: "“Before the sect built its gate, this village already had names for every bend in the river.”",
     faction: "“A banner does not mend a roof. Remember who has to live here after the warriors leave.”"
@@ -199,7 +199,7 @@ export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, strin
     personal: "“I know I am not strong yet. I just hate watching everyone else do the dangerous work.”",
     rumour: "“I heard something moving near the shrine, but it sounded too heavy to be a person.”",
     quest: "“If you go looking, take a bandage. I thought I was prepared. I was not.”",
-    history: "“The old shrine letters look like plant roots. Mei says I should stop guessing.”"
+    history: "“The old shrine letters look like plant roots. Mei Qinglan says I should stop guessing.”"
   },
   gatekeeper: {
     greeting: "“State your business at Azure Mountain. Entry is granted by conduct, not by volume.”",
@@ -336,29 +336,29 @@ function missingHerbalistAftermathDialogue(save: Save, npcId: NpcId): string | n
 
   if (npcId === "lin") {
     if (toldTruth && treatmentFailed) {
-      return "I went after the moon-herb because I wanted Mei to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. My ankle still hurts, and I will learn the safe routes before I go again.";
+      return "I went after the moon-herb because I wanted Mei Qinglan to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. My ankle still hurts, and I will learn the safe routes before I go again.";
     }
     if (toldTruth && treated) {
-      return "I wanted Mei to trust me with the harder work. I thought bringing home rare bulbs would prove I was ready. The bandage held, but I should have stayed on the marked path and asked for help.";
+      return "I wanted Mei Qinglan to trust me with the harder work. I thought bringing home rare bulbs would prove I was ready. The bandage held, but I should have stayed on the marked path and asked for help.";
     }
     if (toldTruth) {
-      return "I went after the moon-herb because I wanted Mei to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. I will learn the safe routes before I go again.";
+      return "I went after the moon-herb because I wanted Mei Qinglan to trust me with the harder work. I told myself the marked path was for people who were afraid. I was wrong. I will learn the safe routes before I go again.";
     }
     if (treatmentFailed) {
-      return "The ankle still hurts. Mei says it will mend if I rest. I thought bringing back more herbs would make me useful. Instead everyone had to come looking for me.";
+      return "The ankle still hurts. Mei Qinglan says it will mend if I rest. I thought bringing back more herbs would make me useful. Instead everyone had to come looking for me.";
     }
     if (treated) {
-      return "The bandage held. I was frightened when the boar blocked the path, but I was more frightened that I had made Grandmother worry. I should have asked Mei before taking the lower trail.";
+      return "The bandage held. I was frightened when the boar blocked the path, but I was more frightened that I had made Grandmother worry. I should have asked Mei Qinglan before taking the lower trail.";
     }
     return "You drew the boar away so I could get out. I wanted to prove I could gather the rare bulbs on my own. I did not think about what would happen if I startled it.";
   }
 
   if (npcId === "grandmother") {
     if (treatmentFailed) {
-      return "He is home, and that is what matters first. Mei will watch the ankle. I was angry because he broke his promise, but I was afraid because I know how quickly the Jianghu takes a child who wants to be seen as a man.";
+      return "He is home, and that is what matters first. Mei Qinglan will watch the ankle. I was angry because he broke his promise, but I was afraid because I know how quickly the Jianghu takes a child who wants to be seen as a man.";
     }
     if (treated) {
-      return "Mei says the treatment was careful. Thank you for taking the time to help him instead of treating the rescue as a race. I will speak with him when he has rested.";
+      return "Mei Qinglan says the treatment was careful. Thank you for taking the time to help him instead of treating the rescue as a race. I will speak with him when he has rested.";
     }
     return "He is safe. He told me you led the boar away rather than trying to strike it down. Perhaps he will understand that courage is not the same as making danger look easy.";
   }
@@ -370,7 +370,7 @@ function missingHerbalistAftermathDialogue(save: Save, npcId: NpcId): string | n
     if (treated) {
       return "You cleaned the wound and bound the ankle before moving him. That is the right order. A healer's first duty is not to look impressive; it is to keep the patient alive and give the body a chance to mend.";
     }
-    return "You got Lin out without turning the boar into another casualty. I will examine the ankle. He needs to understand that collecting a rare herb is not worth frightening an entire household.";
+    return "You got Lin Zhaoyu out without turning the boar into another casualty. I will examine the ankle. He needs to understand that collecting a rare herb is not worth frightening an entire household.";
   }
 
   return null;
