@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { beginJourney } from "./helpers";
-import { fresh } from "../../src/jianghu/engine";
+import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
