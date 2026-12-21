@@ -106,7 +106,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
           <Box><Typography variant="overline" color="primary.main">CANONICAL CHARACTER LOOK</Typography><Typography variant="h6">JH-PROTAGONIST-001</Typography></Box>
           <Chip size="small" variant="outlined" label="Design locked" color="success" />
         </Stack>
-        <Grid container spacing={2} alignItems="center">
+        <Grid container spacing={2} sx={{ alignItems: "center" }}>
           <Grid size={{ xs: 12, sm: 4 }}><CharacterImageSlot parts={save.appearance.parts} height={300} label={`Canonical full-body character reference for ${save.name}`} view="full" /></Grid>
           <Grid size={{ xs: 12, sm: 8 }}>
             <Typography variant="subtitle1" fontWeight={700}>The wandering martial artist</Typography>
