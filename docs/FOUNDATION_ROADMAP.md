@@ -247,14 +247,16 @@ This release sequence groups the existing M0–M10 foundation work into six play
 ### v0.1.5 — Core correctness and persistence
 
 - Complete the uninterrupted character progression loop: creation, actions, rewards, class/profession mastery, cultivation and save/reload.
+- Distinguish missing saves, damaged snapshots, unsupported save versions and database I/O failures; retain and export rejected data.
+- Prove recovery after restart, timestamp-tie determinism, transactional rollback and browser-backup fallback.
 - Connect gameplay mutations to durable save snapshots and ordered world-event writes.
 - Verify idempotent event writes, deterministic replay, projection rebuild and restart recovery.
 - Complete migration, backup, export/import and corruption recovery coverage.
-- Correct tabletop D20 edge cases against SRD 5.2.1 and add required CC BY 4.0 attribution.
-- Establish asset-independent UI tokens, typography, focus behavior and responsive acceptance.
+- Correct D20 advantage/disadvantage cancellation and natural-roll behavior against SRD 5.2.1; retain the required CC BY 4.0 attribution.
+- Establish asset-independent UI tokens, typography, focus behavior and responsive acceptance; simplify the character workspace and add desktop/mobile WCAG 2.2 AA axe scans.
 - Keep the current MUI v9 shell and preserve the current save schema unless a reviewed migration is required.
 
-Acceptance: a character can complete the core progression loop, close the application, reopen it and recover the exact state; critical save and migration tests pass; UI foundations pass CI.
+Acceptance: a character can complete the core progression loop, close the application, reopen it and recover the exact state; corrupted-save and database-outage paths preserve player data; world-event replay is deterministic and idempotent; D20 edge cases and desktop/mobile WCAG 2.2 AA scans pass CI. Implementation complete; formal release follows the version bump and main CI.
 
 ### v0.1.6 — World integration and navigation overhaul
 
