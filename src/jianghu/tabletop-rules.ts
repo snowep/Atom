@@ -257,3 +257,148 @@ export function spendTurnResource(
   next[key] = false;
   return { budget: next, ok: true, message: `${resource} used.` };
 }
+
+
+/** Roll damage for an attack. Critical hits double damage dice, never flat modifiers. */
+export function rollAttackDamage(
+  seed: number,
+  expression: string,
+  criticalHit = false,
+): { rolls: number[]; modifier: number; total: number; nextSeed: number; criticalHit: boolean } {
+  const match = /^(\\d{1,2})d(\\d{1,2})([+-]\\d{1,3})?$/.exec(expression.trim());
+  if (!match) throw new Error("Damage must use a dice expression such as 2d6+3.");
+  const count = Number(match[1]);
+  const faces = Number(match[2]);
+  const modifier = Number(match[3] ?? 0);
+  if (count < 1 || count > 20 || faces < 2 || faces > 100) {
+    throw new Error("Damage dice must contain 1–20 dice with 2–100 faces each.");
+  }
+
+  const diceExpression = `${count}d${faces}`;
+  const first = rollDamage(seed, diceExpression);
+  const second = criticalHit ? rollDamage(first.nextSeed, diceExpression) : null;
+  const rolls = second ? [...first.rolls, ...second.rolls] : first.rolls;
+  return {
+    rolls,
+    modifier,
+    total: Math.max(0, rolls.reduce((sum, value) => sum + value, modifier)),
+    nextSeed: second?.nextSeed ?? first.nextSeed,
+    criticalHit,
+  };
+}
+
+/**
+ * Calculate AC using one selected base formula. By default this is the
+ * unarmored formula (10 + Dexterity modifier). Armor can supply a different
+ * base and a maximum Dexterity contribution; null means no Dexterity bonus.
+ */
+export function calculateArmorClass(input: {
+  dexterityScore: number;
+  baseArmorClass?: number;
+  maxDexterityModifier?: number | null;
+  shieldBonus?: number;
+  otherBonus?: number;
+}): number {
+  const dexterityModifier = abilityModifier(input.dexterityScore);
+  const baseArmorClass = input.baseArmorClass ?? 10;
+  const shieldBonus = input.shieldBonus ?? 0;
+  const otherBonus = input.otherBonus ?? 0;
+  if (!Number.isInteger(baseArmorClass) || baseArmorClass < 0 || baseArmorClass > 100) {
+    throw new Error("Base armor class must be an integer between 0 and 100.");
+  }
+  if (input.maxDexterityModifier !== undefined && input.maxDexterityModifier !== null
+    && (!Number.isInteger(input.maxDexterityModifier) || input.maxDexterityModifier < 0 || input.maxDexterityModifier > 20)) {
+    throw new Error("Maximum Dexterity modifier must be an integer between 0 and 20.");
+  }
+  if (![shieldBonus, otherBonus].every(Number.isInteger)) {
+    throw new Error("Armor class bonuses must be integers.");
+  }
+  const dexterityContribution = input.maxDexterityModifier === null ? 0
+    : input.maxDexterityModifier === undefined ? dexterityModifier
+      : Math.min(dexterityModifier, input.maxDexterityModifier);
+  return baseArmorClass + dexterityContribution + shieldBonus + otherBonus;
+}
+
+/** Roll initiative with the character's Dexterity modifier and any authored bonus. */
+export function rollInitiative(
+  seed: number,
+  dexterityModifier: number,
+  bonus = 0,
+): D20Result & { modifier: number; total: number } {
+  if (!Number.isInteger(dexterityModifier) || !Number.isInteger(bonus)) {
+    throw new Error("Initiative modifiers must be integers.");
+  }
+  const roll = rollD20(seed);
+  const modifier = dexterityModifier + bonus;
+  return { ...roll, modifier, total: roll.selected + modifier };
+}
+
+export type DeathSaveStatus = "dying" | "stable" | "dead" | "conscious";
+export type DeathSaveResult = {
+  roll: number;
+  successes: number;
+  failures: number;
+  status: DeathSaveStatus;
+  hitPointsGained: 0 | 1;
+  nextSeed: number;
+};
+
+/** SRD death saves: 10+ succeeds, 1 causes two failures, and 20 restores 1 HP. */
+export function resolveDeathSavingThrow(
+  seed: number,
+  successes = 0,
+  failures = 0,
+): DeathSaveResult {
+  if (![successes, failures].every(value => Number.isInteger(value) && value >= 0 && value <= 2)) {
+    throw new Error("Death save successes and failures must each be between 0 and 2.");
+  }
+  const roll = rollD20(seed);
+  if (roll.selected === 20) {
+    return { roll: 20, successes: 0, failures: 0, status: "conscious", hitPointsGained: 1, nextSeed: roll.nextSeed };
+  }
+
+  let nextSuccesses = successes;
+  let nextFailures = failures;
+  if (roll.selected === 1) nextFailures += 2;
+  else if (roll.selected >= 10) nextSuccesses += 1;
+  else nextFailures += 1;
+
+  if (nextFailures >= 3) {
+    return { roll: roll.selected, successes: nextSuccesses, failures: nextFailures, status: "dead", hitPointsGained: 0, nextSeed: roll.nextSeed };
+  }
+  if (nextSuccesses >= 3) {
+    return { roll: roll.selected, successes: 0, failures: 0, status: "stable", hitPointsGained: 0, nextSeed: roll.nextSeed };
+  }
+  return {
+    roll: roll.selected,
+    successes: nextSuccesses,
+    failures: nextFailures,
+    status: "dying",
+    hitPointsGained: 0,
+    nextSeed: roll.nextSeed,
+  };
+}
+
+/** Damage suffered while already at 0 HP causes one failure, or two on a critical hit. */
+export function resolveDamageWhileDying(input: {
+  successes: number;
+  failures: number;
+  damage: number;
+  hitPointMaximum: number;
+  criticalHit?: boolean;
+}): { successes: number; failures: number; status: "dying" | "dead" } {
+  if (![input.successes, input.failures].every(value => Number.isInteger(value) && value >= 0 && value <= 2)) {
+    throw new Error("Death save successes and failures must each be between 0 and 2.");
+  }
+  if (!Number.isInteger(input.damage) || input.damage < 1) {
+    throw new Error("Damage must be a positive whole number.");
+  }
+  if (!Number.isInteger(input.hitPointMaximum) || input.hitPointMaximum < 1) {
+    throw new Error("Hit point maximum must be a positive whole number.");
+  }
+  if (input.damage >= input.hitPointMaximum) {
+    return { successes: input.successes, failures: input.failures, status: "dead" };
+  }
+  const failures = input.failures + (input.criticalHit ? 2 : 1);
+  return { successes: input.successes, failures, status: failures >= 3 ? "dead" : "dying" };
+}
