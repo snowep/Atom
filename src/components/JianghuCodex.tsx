@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import GamePageHeader from "./GamePageHeader";
-import { Alert, Box, Chip, Divider, Grid, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { Alert, Box, Chip, Divider, Grid, Link, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
 import {
   CULTIVATION_REALMS,
   FACTIONS,
@@ -12,11 +12,10 @@ import {
   PROFESSIONS,
   SECRET_QUEST_CHAINS,
   SECTS,
-  WORLD_BACKGROUND_ART,
   type UnlockRequirement,
 } from "@/jianghu/player-content";
 
-type TabId = "classes" | "sects" | "realms" | "npcs" | "herbs" | "secrets" | "art";
+type TabId = "classes" | "sects" | "realms" | "npcs" | "herbs" | "secrets" | "rules";
 
 function requirementText(requirements: readonly UnlockRequirement[]) {
   if (!requirements.length) return "Available at character creation";
@@ -63,7 +62,7 @@ export default function JianghuCodex() {
     { id: "npcs", label: "NPCs" },
     { id: "herbs", label: "Herbs" },
     { id: "secrets", label: "Secret quests" },
-    { id: "art", label: "World art" },
+    { id: "rules", label: "Rules & credits" },
   ];
 
   return (
@@ -150,13 +149,26 @@ export default function JianghuCodex() {
         </Paper>)}
       </Stack>}
 
-      {tab === "art" && <Stack spacing={1.5}>
-        <Alert severity="info" variant="outlined">These are named WebP art slots for the Chinese ink-painting environment direction. The files are not populated yet.</Alert>
-        <Grid container spacing={1.5}>
-          {WORLD_BACKGROUND_ART.map((art) => <Grid key={art.id} size={{ xs: 12, md: 6 }}>
-            <Entry title={art.title} subtitle={art.usage} description={art.style} detail={art.asset}/>
-          </Grid>)}
-        </Grid>
+      {tab === "rules" && <Stack spacing={1.5}>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Typography variant="h6">Rules reference</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.75 }}>
+            Atom uses the 2024 System Reference Document 5.2.1 as the reference for its D20 rules implementation. Wuxia setting, cultivation, factions, characters and story content are original Atom material.
+          </Typography>
+          <Divider sx={{ my: 2 }} />
+          <Typography variant="body2" sx={{ lineHeight: 1.8 }}>
+            This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at{" "}
+            <Link href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">D&D Beyond SRD 5.2.1</Link>.
+            The SRD 5.2.1 is licensed under the{" "}
+            <Link href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noreferrer">Creative Commons Attribution 4.0 International License</Link>.
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2, lineHeight: 1.7 }}>
+            Atom is an independent project and is not affiliated with or endorsed by Wizards of the Coast LLC. D&D and related marks remain the property of their respective owner.
+          </Typography>
+        </Paper>
+        <Alert severity="info" variant="outlined">
+          The SRD is a rules reference, not a setting or art source. Additional character-creation, combat and condition rules are being integrated release by release.
+        </Alert>
       </Stack>}
     </Stack>
   );
