@@ -87,6 +87,7 @@ test("enemy initiative resolves and displays its opening D20 attack", async ({ p
   await openWithSave(page, { ...base, place: "forest", seed });
   await page.getByRole("button", { name: "Begin encounter" }).click();
   await expect(page.getByText(/First: Bamboo Bandit/)).toBeVisible();
+  await expect(page.getByText("Combat · Round 1", { exact: true })).toBeVisible();
   const roll = page.getByRole("status");
   await expect(roll).toBeVisible();
   await expect(roll.getByText(/INITIATIVE ATTACK|CRITICAL OPENING STRIKE/)).toBeVisible();
