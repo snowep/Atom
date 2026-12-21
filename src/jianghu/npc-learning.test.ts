@@ -33,7 +33,7 @@ test("NPC knowledge can be learned and transmitted with reduced confidence", () 
     id: "discover-herb", day: 2, kind: "observation", outcome: "positive", intensity: 1, tags: ["studied"],
     knowledge: { id: "moon-herb", label: "Moon herb grows near shaded water", domain: "herbalism", confidence: 90, source: "environment" },
   });
-  const receiver = transmitNpcKnowledge(createNpcLearningState(), sender, "moon-herb", "npc-mei", 3);
+  const receiver = transmitNpcKnowledge(createNpcLearningState(), sender, "moon-herb", "npc-mei", "npc-teacher", 3);
   assert.equal(receiver.knowledge[0]?.confidence, 63);
   assert.equal(receiver.knowledge[0]?.source, "npc");
   assert.equal(receiver.knowledge[0]?.learnedOnDay, 3);
