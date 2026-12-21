@@ -20,3 +20,14 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   await expect(page.getByText("Lin Zhaoyu",{exact:true})).toBeVisible();
   await expect(page.getByText("Mei Qinglan",{exact:true})).toHaveCount(0);
 });
+
+test("undiscovered NPC cards conceal the name and show the occupation beneath it",async({page})=>{
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("NPC Identity Tester");
+  await beginJourney(page);
+  await page.getByRole("button",{name:"Whispering Bamboo Forest"}).click();
+  await page.getByRole("button",{name:"Stillwater Hidden Grove"}).click();
+  await expect(page.getByText("Unknown traveler",{exact:true})).toBeVisible();
+  await expect(page.getByText("Reclusive cultivator",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Learn name · Persuasion"})).toBeVisible();
+});
