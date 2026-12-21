@@ -3,9 +3,9 @@
 import { useState } from "react";
 import {
   Alert, Box, Button, Card, CardActionArea, CardContent, Chip, Divider,
-  LinearProgress, Paper, Slider, Stack, Typography,
+  LinearProgress, Paper, Slider, Stack as MuiStack, Typography as MuiTypography,
 } from "@mui/material";
-import type { ChangeEvent, Dispatch, SetStateAction } from "react";
+import type { ChangeEvent, ComponentProps, Dispatch, SetStateAction } from "react";
 import {
   ATTRIBUTE_POINT_BUDGET, martialPathCatalog, originCatalog,
   type Attribute, type MartialPathId, type OriginId,
@@ -31,6 +31,14 @@ type Props = {
   setDraftAttributes: Dispatch<SetStateAction<Record<Attribute, number>>>;
   onCreate: () => void;
 };
+
+type ResponsiveValue = string | Record<string, string>;
+function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & { justifyContent?: ResponsiveValue; alignItems?: ResponsiveValue }) {
+  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}) }} />;
+}
+function Typography({ fontWeight, letterSpacing, fontSize, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number; letterSpacing?: string; fontSize?: number }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}), ...(letterSpacing ? { letterSpacing } : {}), ...(fontSize !== undefined ? { fontSize } : {}) }} />;
+}
 
 const steps = [
   { title: "Identity", subtitle: "What shall the Jianghu call you?" },
@@ -120,7 +128,7 @@ export default function CharacterCreationWizard(props: Props) {
           <Typography color="text.secondary" sx={{ mt: .75, mb: 3 }}>{steps[step].subtitle}</Typography>
 
           {step === 0 && (
-            <Stack spacing={2} maxWidth={620}>
+            <Stack spacing={2} sx={{ maxWidth: 620 }}>
               <Typography variant="body2" color="text.secondary">Choose the name that will appear in your journal, dialogue, and Jianghu records.</Typography>
               <Box component="label" htmlFor="character-name">
                 <Typography variant="subtitle2" sx={{ mb: .75 }}>Character name</Typography>
@@ -206,7 +214,7 @@ export default function CharacterCreationWizard(props: Props) {
 
           {step === 5 && (
             <Stack spacing={2}>
-              <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ flexWrap: "wrap", gap: 1 }}>
                 <Box>
                   <Typography variant="h6">Attribute allocation</Typography>
                   <Typography variant="body2" color="text.secondary">Allocate exactly {ATTRIBUTE_POINT_BUDGET} points. Each attribute accepts 0–3.</Typography>
