@@ -1,5 +1,11 @@
 # Jianghu Player Changelog
 
+## [0.1.21] - 2026-12-22
+
+### Save integrity
+- Cloud character saves and multiplayer campaigns now use one shared integrity check, keeping verification consistent across character upload, campaign creation, campaign actions and invitation joins.
+- Existing characters and campaigns remain compatible. No database migration or save reset is required.
+
 ## [0.1.20] - 2026-12-22
 
 ### A narrative Dungeon Master

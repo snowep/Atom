@@ -140,6 +140,33 @@ testCase("parses exact four-part hotfix release notes", () => {
   assert.deepEqual(parseReleaseNotes(markdown, "0.1.6"), []);
 });
 
+testCase("updater accepts, validates and reports a four-part hotfix release", () => {
+  const installedPackage = { version: "0.1.21", atomVersion: "0.1.21" };
+  const hotfixPackage = { version: "0.1.21", atomVersion: "0.1.21.1" };
+  const currentVersion = resolveReleaseVersion(installedPackage);
+  const targetVersion = resolveReleaseVersion(hotfixPackage);
+  const changelog = [
+    "## [0.1.21.1] - 2026-12-22",
+    "",
+    "### Hotfix",
+    "- **Updater patch:** This four-part release can be installed independently of 0.1.22.",
+  ].join("\n");
+
+  assert.equal(currentVersion, "0.1.21");
+  assert.equal(targetVersion, "0.1.21.1");
+  assert.equal(isGreaterVersion(targetVersion!, currentVersion!), true);
+  assert.deepEqual(parseReleaseNotes(changelog, targetVersion!), [{
+    category: "Hotfix",
+    title: "Updater patch",
+    description: "This four-part release can be installed independently of 0.1.22.",
+  }]);
+
+  // Atom's package manager version stays three-part for compatibility;
+  // the updater reports the installed application version from atomVersion.
+  assert.match(hotfixPackage.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(resolveReleaseVersion(hotfixPackage), "0.1.21.1");
+});
+
 testCase("keeps the Atom application version and latest player changelog entry in sync", () => {
   const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
     version: string;

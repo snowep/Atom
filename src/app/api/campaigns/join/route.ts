@@ -1,26 +1,13 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
 import { getCloudDatabase } from "@/lib/cloud-db";
 import { cloudCharacters, campaignInvites, campaignMembers, campaigns } from "@/lib/cloud-db/schema";
+import { checksum } from "@/lib/checksum";
 import { mergeCampaignSave } from "@/lib/campaigns/engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function checksum(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
-}
 
 export async function POST(request: Request) {
   if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud service is not configured." }, { status: 503 });
