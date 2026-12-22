@@ -14,6 +14,40 @@ This is the canonical development plan. Update it whenever scope, implementation
 - All permanent progression, death, succession and world events must be deterministic, testable and auditable.
 - Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
 
+## v0.1.15–v0.1.19 delivery track
+
+This consolidated release completes the five agreed gameplay slices without publishing intermediate versions. The release process remains a single v0.1.19 bump after the full quality gate.
+
+### v0.1.15 — Faction and territorial governance
+- [x] Surface the selected player's faction rank and reputation in Character.
+- [x] Expose controller, pressure, stability and contested state for each territory.
+- [x] Reward positive dialogue standing only when the NPC faction ID exactly matches the player's selected affiliation; do not infer equivalence between legacy local factions, sects and broader alliances.
+
+- [x] Add once-per-day local relief, patrol, mediation and sect petition actions with costs, D20 checks, territorial pressure and faction-standing consequences.
+### v0.1.16 — Player-facing NPC conversations
+- [x] Replace the three topic buttons with a conversation panel and explicit response choices.
+- [x] Support authored work, rumour, faction, history and trust-gated personal topics.
+- [x] Resolve Persuasion, Insight and Intimidation through deterministic D20 checks and persist the resulting trust/memory/Chronicle changes.
+- [x] Preserve concealed NPC identities and their separate discovery checks.
+
+### v0.1.17 — Deterministic living-world requests
+- [x] Generate optional relationship requests from present NPC trust state.
+- [x] Generate optional territorial stability requests when pressure is elevated.
+- [x] Persist acceptance and completion state in the existing Save.progress map; validate completion against current saved NPC/territory state before paying rewards.
+- [ ] Integrate the broader three-valued quest-condition and authored branch engine into every campaign and secret quest chain (remains a larger M7 task).
+
+### v0.1.18 — Character progression integration
+- [x] Evaluate existing class/profession unlock requirements against saved flags, quests, NPC trust, skills, cultivation, faction reputation and herb knowledge.
+- [x] Expose eligible paths and next-realm breakthrough guidance in Character.
+- [x] Persist class adoption and profession acquisition without adding a save migration.
+- [ ] Complete mastery XP/rank progression, sect governance and all advancement reward paths (remains open in M5/M8).
+
+### v0.1.19 — Tactical combat extension
+- [x] Add a once-per-round bonus-action Feint resolved with a D20 Deception check against the selected enemy's defence.
+- [x] A successful Feint grants advantage on the next weapon or technique attack in that round; a failed Feint still spends the bonus action.
+- [x] Add deterministic regression coverage for successful/failed checks, action limits and advantage application.
+- [ ] Complete the broader D&D action economy, player reactions, injuries and recovery (remains open in M8).
+
 ## Current baseline
 
 ### M0 — Local playable prototype
@@ -61,7 +95,7 @@ Priority: current workstream.
 - [x] Persist selected primary martial class and secondary professions plus basic profession progress values (PR #60). Add configurable class/profession mastery calculation (PR #93); per-path mastery save persistence and UI integration remain open.
 - [x] Separate class rarity from cultivation realm, class mastery and profession mastery (PR #84 and #93).
 - [x] Support rarity-based class/profession capacity in the global world reducer: Common unlimited, Legendary unique, other limited tiers require authored caps (PR #84). Permanent death releases held path capacity globally (PR #101). Ownership/succession UI remains deferred.
-- [ ] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts.
+- [x] Connect authored class/profession unlock conditions to quest, NPC trust, skills, cultivation, faction and discovery facts through the saved progression profile and Character UI.
 - [ ] Complete character creation, progression UI, migration and deterministic test coverage.
 - [ ] Implement sect membership/ranks and faction rank ladders as independent affiliations.
 
@@ -87,7 +121,7 @@ Priority: after progression profile persistence is stable.
 - [ ] World-event audit trail with source event, actor, scope, tick, before/after state and replay validation.
 
 ### M8 — Gameplay depth and economy
-- [x] Combat depth foundation: D20 attacks, enemy intent, initiative, tactical movement, melee reach, opportunity reactions and two-to-four-opponent encounters with individual initiative and target selection (v0.1.8–v0.1.14). Technique interactions, positioning depth, injuries, recovery and balance remain open.
+- [x] Combat depth foundation: D20 attacks, enemy intent, initiative, tactical movement, melee reach, opportunity reactions, two-to-four-opponent encounters, target selection and bonus-action Feint (v0.1.8–v0.1.19). The full action economy, player reactions, technique interactions, injuries, recovery and balance remain open.
 - [ ] Cultivation breakthroughs, meridian risks, manuals, comprehension and training specializations.
 - [ ] Profession gameplay: medicine, blacksmithing, alchemy, herbalism, merchant trade, cooking, inscription, formations and other crafts.
 - [ ] Gathering, crafting, market scarcity, supply chains and regional economic consequences.
