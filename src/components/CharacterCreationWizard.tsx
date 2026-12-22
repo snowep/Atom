@@ -68,7 +68,7 @@ function ChoiceCard({ title, detail, selected, onClick, meta }: {
       bgcolor: selected ? "action.selected" : "background.paper",
       transition: "border-color 160ms ease, background-color 160ms ease",
     }}>
-      <CardActionArea onClick={onClick} aria-pressed={selected} sx={{ height: "100%", alignItems: "stretch" }}>
+      <CardActionArea component="button" type="button" onClick={onClick} aria-pressed={selected} sx={{ height: "100%", alignItems: "stretch", textAlign: "left" }}>
         <CardContent sx={{ p: 2 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
             <Typography fontWeight={700}>{title}</Typography>
