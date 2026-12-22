@@ -15,8 +15,14 @@
 - Defeating the Boar King records the victory, marks Lin as rescued, updates Lin's memory and unlocks the escort-home objective. The apprentice remains absent from public NPC schedules until the rescue flag is recorded.
 - Stories and Quest Journal are scoped to this single campaign and objective for the vertical slice. Existing character stats, character creation, equipment, cultivation, market services and save compatibility remain intact.
 
+### Optional AI Brain
+- Added an optional, disabled-by-default OpenAI-compatible dialogue provider. Atom still resolves topics, skill checks, relationships and world effects locally; the provider can only rephrase authored NPC dialogue.
+- Added configurable provider URL, model, response budget, temperature and memory depth. API keys stay in browser session storage and are restored after a page reload without entering persistent settings.
+- Added append-only, NPC-scoped SQLite conversation memory for witnessed exchanges, relationship changes and explicit player promises. Memory remains available when the provider is disabled.
+- Provider failures and malformed responses fall back to the deterministic authored reply. Retrieved memory and conversation text are treated as untrusted prompt data.
+
 ### Save compatibility
-- No new save fields or database migration. Campaign progress, NPC memories, relationships, Chronicle entries and combat state use the existing persisted save structure.
+- Character saves remain compatible without reset. A SQLite migration adds the separate NPC-memory event table; existing character progression and campaign state are preserved.
 
 ## [0.1.19] - 2026-12-22
 
