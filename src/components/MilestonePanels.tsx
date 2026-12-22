@@ -266,6 +266,20 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (role === "Occupation unknown") displayText = displayText.replaceAll(profile.publicIdentity, "the traveler");
     // Resolve all game effects locally before requesting optional prose. The model cannot change this result.
     onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
+    const trustDelta = (resolution.save.npcStates[npcId]?.trust ?? 0) - (save.npcStates[npcId]?.trust ?? 0);
+    const affinityDelta = (resolution.save.npcStates[npcId]?.affinity ?? 0) - (save.npcStates[npcId]?.affinity ?? 0);
+    try {
+      await fetch("/api/ai-brain/memory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          npcId, playerMessage: message, npcReply: displayText,
+          place: save.place, day: save.day, trustDelta, affinityDelta,
+        }),
+      });
+    } catch {
+      // Memory persistence failure must not interrupt deterministic gameplay.
+    }
     setReplyDraft("");
     setReplyError("");
     let finalText = displayText;
