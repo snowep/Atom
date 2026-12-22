@@ -31,14 +31,14 @@ export function FactionGovernancePanel({ save }: { save: Save }) {
         <Box sx={{ mt: 1.5 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" fontWeight={700}>{rank.name}</Typography>
-              <Typography variant="body2" color="text.secondary">{rank.rank} · {rank.reputation} reputation</Typography>
+              <Typography variant="subtitle1" fontWeight={700}>Faction standing</Typography>
+              <Typography variant="body2" color="text.secondary">{rank.name} · {rank.rank} · {rank.reputation} reputation</Typography>
             </Box>
             {rank.nextRank && <Chip size="small" label={rank.nextRank} variant="outlined" />}
           </Stack>
           {rank.progressToNext !== null && (
             <Box sx={{ mt: 1 }}>
-              <LinearProgress variant="determinate" value={Math.min(100, (rank.reputation / Math.max(1, rank.reputation + rank.progressToNext)) * 100)} />
+              <LinearProgress aria-label={`${rank.name} rank progress`} variant="determinate" value={rank.progressPercent} />
               <Typography variant="caption" color="text.secondary">{rank.progressToNext} reputation to the next rank</Typography>
             </Box>
           )}
@@ -56,7 +56,7 @@ export function FactionGovernancePanel({ save }: { save: Save }) {
               <Typography variant="caption" color="text.secondary" textAlign="right">{territory.controller}</Typography>
             </Stack>
             <Stack direction="row" spacing={1} alignItems="center">
-              <Box sx={{ flex: 1 }}><LinearProgress variant="determinate" value={territory.pressure} color={territory.contested ? "warning" : "primary"} /></Box>
+              <Box sx={{ flex: 1 }}><LinearProgress aria-label={`${territory.name} pressure`} variant="determinate" value={territory.pressure} color={territory.contested ? "warning" : "primary"} /></Box>
               <Typography variant="caption" color="text.secondary" sx={{ minWidth: 94, textAlign: "right" }}>
                 {territory.contested ? "Contested" : "Stable"} · {territory.pressure} pressure
               </Typography>
@@ -164,14 +164,24 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
   onAction: ActionHandler;
   onClose: () => void;
 }) {
-  const [messages, setMessages] = useState<Array<{ id: number; text: string; tone: string; check?: string }>>([]);
+  const [messages, setMessages] = useState<Array<{ id: number; topic: string; text: string; tone: string; check?: string }>>([]);
   const choices = getNpcConversationChoices(save, npcId);
   const choose = (choiceId: ConversationChoiceId) => {
     const resolution = resolveNpcConversationChoice(save, npcId, choiceId);
     const check = resolution.check
       ? `${resolution.check.skill} check: d20 ${resolution.check.roll} + modifiers = ${resolution.check.total} vs DC ${resolution.check.difficulty} — ${resolution.check.success ? "success" : "failure"}.`
       : undefined;
-    setMessages((current) => [...current, { id: current.length, text: resolution.result.text, tone: resolution.result.tone, check }].slice(-8));
+    const topicLabels: Record<ConversationChoiceId, string> = {
+      work: "Work and requests",
+      rumour: "Local rumour",
+      faction: "Faction ties",
+      history: "Local history",
+      personal: "Personal story",
+      persuade: "Persuasion",
+      insight: "Insight",
+      intimidate: "Intimidation",
+    };
+    setMessages((current) => [...current, { id: current.length, topic: topicLabels[choiceId], text: resolution.result.text, tone: resolution.result.tone, check }].slice(-8));
     onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
   };
   return (
@@ -190,6 +200,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
         <Stack spacing={1} sx={{ mt: 1.5 }}>
           {messages.map((message) => (
             <Box key={message.id}>
+              <Typography variant="overline" color="primary.main">{message.topic}</Typography>
               <Typography variant="body1" sx={{ lineHeight: 1.75 }}>{message.text}</Typography>
               {message.check && <Typography variant="caption" color="text.secondary">{message.check}</Typography>}
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "capitalize" }}>{message.tone}</Typography>
