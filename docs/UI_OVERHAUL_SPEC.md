@@ -86,7 +86,10 @@ Use outlined Paper only when a section needs a visible boundary. The central MUI
 <Paper component="section" variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
   <Typography component="h2" variant="h6">Quick supplies</Typography>
   <Stack spacing={1.25} sx={{ mt: 1.5 }}>
-    <SupplyRow />
+    <Stack direction="row" justifyContent="space-between">
+      <Typography variant="body2">Healing Pill</Typography>
+      <Button size="small">Use</Button>
+    </Stack>
   </Stack>
 </Paper>
 ```
@@ -182,10 +185,23 @@ Messages are visually separated by speaker, the NPC identity stays in the header
     </Box>
     <Button color="inherit" onClick={onClose}>Close</Button>
   </Stack>
-  <ConversationTranscript messages={messages} />
+  <Stack spacing={1}>
+    {messages.map((message) => (
+      <Paper key={message.id} variant="outlined" sx={{ p: 1.5 }}>
+        <Typography variant="caption" color="text.secondary">{message.speaker}</Typography>
+        <Typography variant="body2">{message.text}</Typography>
+      </Paper>
+    ))}
+  </Stack>
   <TextField fullWidth multiline maxRows={3} label="Write or search a reply" />
   <Button variant="contained" disabled={!replyDraft.trim()} onClick={sendReply}>Send reply</Button>
-  <PreparedReplySuggestions items={suggestions} />
+  <Stack spacing={0.75}>
+    {suggestions.map((suggestion) => (
+      <Button key={suggestion.id} variant="outlined" onClick={() => sendPreparedReply(suggestion)}>
+        {suggestion.message}
+      </Button>
+    ))}
+  </Stack>
 </Paper>
 ```
 
