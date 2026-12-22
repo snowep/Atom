@@ -284,7 +284,47 @@ export function gatherStockRemaining(save: Save, item: Item): number {
 export function action(s:Save,a:{type:"travel";place:Place}|{type:"gather";item:Item}|{type:"cultivate"|"train"|"rest"}){const n=structuredClone(s);
 if(a.type==="travel"){if(!places[s.place].links.includes(a.place))return {save:s,message:"That destination is not connected.",ok:false};if(n.stamina<5)return {save:s,message:"Too exhausted. Rest first.",ok:false};n.stamina-=5;n.place=a.place;if(a.place==="shrine")advanceQuest(n,"shrine-survey");const event=advanceWorldTime(n,120);const eventText=event?" "+event.text:"";return {save:record(n,"Journey continued",`You traveled to ${places[a.place].name}.${eventText}`),message:`Arrived at ${places[a.place].name}.${event?" "+event.title+": "+event.text:""}`,ok:true};}
 if(a.type==="gather"){if(!places[s.place].resources.includes(a.item))return {save:s,message:"This resource is not found here.",ok:false};if(gatherStockRemaining(s,a.item)<=0)return {save:s,message:`No ${a.item} remains to gather in ${places[s.place].name} today. Try again after the next day.`,ok:false};if(n.stamina<8)return {save:s,message:"You need more stamina.",ok:false};n.stamina-=8;n.seed=(n.seed*48271)%2147483647;const amount=n.seed/2147483647>.12?1:0;if(amount){n.inventory[a.item]++;if(a.item in DAILY_GATHER_LIMIT){const resource=a.item as keyof typeof DAILY_GATHER_LIMIT;const stockKey=gatherStockKey(n,resource);n.progress[stockKey]=String(Number(n.progress[stockKey]??0)+1);}if(a.item==="herb"){advanceQuest(n,"herbalist-supply");progressSkill(n,"herbalism",20);}}const msg=amount?`Gathered 1 ${a.item}.`:"You searched but found nothing.";const event=advanceWorldTime(n,45);return {save:record(n,"Foraging",msg+(event?" "+event.text:"")),message:msg+(event?" "+event.title+": "+event.text:""),ok:!!amount};}
-if(a.type==="cultivate"){if(n.stamina<10||n.qi<2)return {save:s,message:"Need at least 10 stamina and 2 Qi.",ok:false};n.stamina-=10;n.qi-=2;n.cultivation+=12;progressSkill(n,"cultivation",20);advanceWorldTime(n,90);if(n.cultivation>=100&&n.realm==="Mortal"){n.cultivation-=100;n.realm="Qi Gathering";n.level++;n.qi=Math.min(deriveStats(n).maxQi,n.qi+20);return {save:record(n,"First breakthrough","You cross into Qi Gathering. Your dantian holds a stable reserve of Qi."),message:"Breakthrough: Qi Gathering!",ok:true};}if(n.cultivation>=300&&n.realm==="Qi Gathering"){n.cultivation-=300;n.realm="Foundation Establishment";n.level+=2;return {save:record(n,"Foundation established","Your meridians settle into stronger circulation."),message:"Breakthrough: Foundation Establishment!",ok:true};}return {save:record(n,"Cultivation session","You settle your breathing and guide Qi through your meridians."),message:"You complete a cultivation session.",ok:true};}
+if(a.type==="cultivate"){
+  if(n.stamina<10||n.qi<2)return {save:s,message:"Need at least 10 stamina and 2 Qi.",ok:false};
+  n.stamina-=10;n.qi-=2;n.cultivation+=12;progressSkill(n,"cultivation",20);advanceWorldTime(n,90);
+  let profileXp=Number(n.progress["cultivation-profile-xp"]??0)+12;
+  let profileBreakthrough=false;
+  let profileRealm=CULTIVATION_REALMS.findIndex((realm)=>realm.id===n.cultivationRealmId);
+  if(profileRealm<0)profileRealm=0;
+  while(profileXp>=100){
+    const current=CULTIVATION_REALMS[profileRealm];
+    if(n.cultivationStage<current.stages){
+      n.cultivationStage+=1;
+      profileXp-=100;
+      profileBreakthrough=true;
+      continue;
+    }
+    const next=CULTIVATION_REALMS[profileRealm+1];
+    if(!next){
+      profileXp=99;
+      break;
+    }
+    profileRealm+=1;
+    n.cultivationRealmId=next.id;
+    n.cultivationStage=1;
+    profileXp-=100;
+    profileBreakthrough=true;
+  }
+  n.progress["cultivation-profile-xp"]=String(profileXp);
+  if(n.cultivation>=100&&n.realm==="Mortal"){
+    n.cultivation-=100;n.realm="Qi Gathering";n.level++;n.qi=Math.min(deriveStats(n).maxQi,n.qi+20);
+    return {save:record(n,"First breakthrough","You cross into Qi Gathering. Your dantian holds a stable reserve of Qi."),message:"Breakthrough: Qi Gathering!",ok:true};
+  }
+  if(n.cultivation>=300&&n.realm==="Qi Gathering"){
+    n.cultivation-=300;n.realm="Foundation Establishment";n.level+=2;
+    return {save:record(n,"Foundation established","Your meridians settle into stronger circulation."),message:"Breakthrough: Foundation Establishment!",ok:true};
+  }
+  const currentRealm=CULTIVATION_REALMS.find((realm)=>realm.id===n.cultivationRealmId);
+  const message=profileBreakthrough
+    ? `Your cultivation advances to ${currentRealm?.name??n.cultivationRealmId}, Stage ${n.cultivationStage}.`
+    : "You complete a cultivation session.";
+  return {save:record(n,profileBreakthrough?"Cultivation stage advanced":"Cultivation session","You settle your breathing and guide Qi through your meridians. "+message),message,ok:true};
+}
 if(a.type==="train"){if(n.stamina<15)return {save:s,message:"Need 15 stamina to train.",ok:false};n.stamina-=15;n.strength++;n.agility++;n.trainingSessions++;advanceQuest(n,"disciple-training");advanceWorldTime(n,90);progressSkill(n,"unarmed",20);progressSkill(n,"footwork",20);if(n.trainingSessions>=3&&!n.techniques.includes("Iron Palm")){n.techniques.push("Iron Palm");return {save:record(n,"Technique learned","Repeated practice unlocks Iron Palm."),message:"Strength and agility improved. Technique learned: Iron Palm.",ok:true};}if(n.trainingSessions>=6&&!n.techniques.includes("Flowing Step")){n.techniques.push("Flowing Step");return {save:record(n,"Technique learned","Your footwork develops into Flowing Step."),message:"Strength and agility improved. Technique learned: Flowing Step.",ok:true};}return {save:record(n,"Martial practice","You repeat basic footwork and striking forms."),message:"Strength and agility improved.",ok:true};}
 const derived=deriveStats(n);n.stamina=Math.min(derived.maxStamina,n.stamina+35);n.health=Math.min(derived.maxHealth,n.health+15);n.qi=Math.min(derived.maxQi,n.qi+12);advanceWorldTime(n,480);return {save:record(n,"Rest and recovery","You recover and let the day's noise settle."),message:"You recover. Time advances.",ok:true};}
 export function begin(s:Save,id:string){const st=stories.find(x=>x.id===id);if(!st||st.place!==s.place||s.completed.includes(id)||s.progress[id])return {save:s,message:"This story cannot be started here.",ok:false};if(st.requiresFlags?.some(flag=>!s.flags.includes(flag))||st.requiresAnyFlags?.length&&!st.requiresAnyFlags.some(flag=>s.flags.includes(flag))||st.requiresCompleted?.some(story=>!s.completed.includes(story)))return {save:s,message:st.prerequisiteText??"Story prerequisites have not been met.",ok:false};const n={...s,progress:{...s.progress,[id]:st.nodes[0].id}};return {save:record(n,st.title,st.description),message:"Story started.",ok:true};}
