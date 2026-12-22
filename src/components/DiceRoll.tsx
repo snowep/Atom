@@ -67,7 +67,7 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
   const { play } = useSound();
   useEffect(() => {
     play("dice_roll");
-    const isCombatRoll = /ATTACK|STRIKE|FEINT/i.test(result.label);
+    const isCombatRoll = /ATTACK|STRIKE|FEINT/i.test(result.label ?? "");
     const timer = window.setTimeout(() => { if (isCombatRoll) play(result.success ? "hit" : "miss"); }, prefersReducedMotion ? 0 : 1020);
     return () => window.clearTimeout(timer);
     // Each keyed roll plays once; preference changes must not replay it.
