@@ -57,4 +57,28 @@ export const worldEventLog = sqliteTable(
   ],
 );
 
-export const schema = { characters, characterSaves, chronicleEntries, worldEventLog };
+export const npcMemoryEvents = sqliteTable(
+  "npc_memory_events",
+  {
+    id: text("id").primaryKey(),
+    npcId: text("npc_id").notNull(),
+    kind: text("kind").notNull(),
+    scope: text("scope").notNull(),
+    day: integer("day").notNull(),
+    place: text("place").notNull(),
+    summary: text("summary").notNull(),
+    playerText: text("player_text"),
+    npcText: text("npc_text"),
+    trustDelta: integer("trust_delta").notNull().default(0),
+    affinityDelta: integer("affinity_delta").notNull().default(0),
+    promiseStatus: text("promise_status"),
+    sourceEventId: text("source_event_id").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("npc_memory_source_kind_unique").on(table.npcId, table.sourceEventId, table.kind),
+    index("npc_memory_npc_day_idx").on(table.npcId, table.day, table.createdAt),
+  ],
+);
+
+export const schema = { characters, characterSaves, chronicleEntries, worldEventLog, npcMemoryEvents };
