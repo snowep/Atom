@@ -57,6 +57,8 @@ export async function POST(request: Request) {
       ...common,
       kind: "promise-made",
       summary: `The player made a commitment: "${promise}".`,
+      trustDelta: 0,
+      affinityDelta: 0,
       promiseStatus: "open",
     });
   }
@@ -66,6 +68,8 @@ export async function POST(request: Request) {
       ...common,
       kind: "relationship-change",
       summary: `This interaction changed trust by ${trustDelta} and affinity by ${affinityDelta}.`,
+      trustDelta: 0,
+      affinityDelta: 0,
     });
   }
 
