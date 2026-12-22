@@ -401,7 +401,7 @@ export default function DungeonMasterPanel({
           <Typography variant="caption" color="text.secondary">Campaign progress</Typography>
           <Typography variant="caption" fontWeight={700}>{scene.objectiveProgress}/{scene.objectiveSteps.length}</Typography>
         </Stack>
-        <LinearProgress variant="determinate" value={currentProgressPercent} />
+        <LinearProgress aria-label="Campaign objective progress" variant="determinate" value={currentProgressPercent} />
         <Grid container spacing={1.25} sx={{ mt: 1.5 }}>
           {scene.objectiveSteps.map((step, index) => (
             <Grid key={step.id} size={{ xs: 12, sm: 6, lg: 3 }}>
