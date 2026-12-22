@@ -52,7 +52,7 @@ test("the Iron-Tusk Boar King is the single campaign boss and gates Lin's rescue
       flags: [...base.flags, "boar-king-opening"],
       seed,
     }, "Iron-Tusk Boar King");
-    if (candidate.initiative?.[0] === "enemy") break;
+    if ("initiative" in candidate && candidate.initiative?.[0] === "enemy") break;
     seed += 1;
   }
   expect(seed).toBeLessThan(500);
