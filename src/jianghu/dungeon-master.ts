@@ -176,7 +176,7 @@ export function buildDungeonMasterScene(save: Save): DungeonMasterScene {
       const telegraph = save.combat.round > 1 && save.combat.round % 2 === 0
         ? "Its shoulder drops and the scarred tusk turns toward your centre line. The next charge is coming."
         : "It circles the shrine stones, keeping its bulk between you and the open path.";
-      combatNarrative = `${enemy} · Round ${save.combat.round}. ${telegraph} The beast has ${save.combat.enemyHealth} of ${save.combat.enemyMaxHealth} vitality remaining.`;
+      combatNarrative = `${enemy} · Round ${save.combat.round}. Intent · Iron-Tusk Charge. ${telegraph} The beast has ${save.combat.enemyHealth} of ${save.combat.enemyMaxHealth} vitality remaining.`;
     } else {
       combatNarrative = `${enemy} · Round ${save.combat.round}. It has ${save.combat.enemyHealth} of ${save.combat.enemyMaxHealth} vitality remaining.`;
     }
