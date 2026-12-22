@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -15,6 +15,7 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
   await page.getByRole("button", { name: "Whispering Bamboo Forest", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "World map", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Travel to Willowbank Village" })).toBeEnabled();
@@ -28,6 +29,7 @@ test("campaign progress and map location remain consistent after reload", async 
   await beginJourney(page);
 
   await page.getByRole("button", { name: "Submit action" }).isVisible();
+  await openNavigation(page);
   await page.getByRole("button", { name: "Quest journal", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Rescue Lin Zhaoyu and bring him home" })).toBeVisible();
 

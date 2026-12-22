@@ -1,4 +1,5 @@
 import {expect,test} from "@playwright/test";
+import { openNavigation } from "./helpers";
 test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 
 async function completeDefaultCreation(page: import("@playwright/test").Page) {
@@ -24,19 +25,20 @@ test("background and martial path choices can be selected before creation",async
   await page.goto("/");
   await page.getByLabel("Character name").fill("Sect Initiate");
   await page.getByRole("button",{name:"Continue"}).click();
-  await page.getByRole("button",{name:/Former Sect Disciple/}).click();
+  await page.getByText("Former Sect Disciple",{exact:true}).click();
   await page.getByRole("button",{name:"Continue"}).click();
-  await page.getByRole("button",{name:/Iron Body/}).click();
+  await page.getByText("Iron Body",{exact:true}).click();
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Starting class")).toBeVisible();
   await page.getByRole("button",{name:"Continue"}).click();
-  await page.getByRole("button",{name:/Azure Mountain Sect/}).click();
+  await page.getByText("Azure Mountain Sect",{exact:true}).first().click();
   await page.getByRole("button",{name:"Continue"}).click();
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Iron Body",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("Azure Mountain Sect",{exact:true}).first()).toBeVisible();
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await expect(page.getByText("Sect Initiate",{exact:true}).first()).toBeVisible();
+  await openNavigation(page);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText("Iron Palm",{exact:true}).first()).toBeVisible();
 });

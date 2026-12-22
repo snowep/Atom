@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -56,6 +56,7 @@ test("NPC identity concealment remains in the Codex until discovered", async ({ 
   await page.getByLabel("Character name").fill("NPC Identity Tester");
   await beginJourney(page);
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Jianghu Codex" }).click();
   await page.getByRole("tab", { name: "NPCs" }).click();
 

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { combatTurn, fresh, startCombat } from "../../src/jianghu/engine";
+import { openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -57,19 +58,22 @@ test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the res
   expect(after.npcStates.lin.memories).toContain("rescued-from-iron-tusk-boar-king");
 });
 
-test("desktop navigation stays visible and switches the campaign, journal, and codex sections", async ({ page }) => {
+test("desktop slide-out navigation switches campaign, journal, and codex sections", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.request.put("/api/save", { data: fresh("Navigation Tester") });
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
+  await openNavigation(page);
   await expect(page.getByRole("button", { name: "World map" })).toBeVisible();
 
   await page.getByRole("button", { name: "Quest journal" }).click();
   await expect(page.getByRole("heading", { name: "Rescue Lin Zhaoyu and bring him home" })).toBeVisible();
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Stories" }).click();
   await expect(page.getByRole("heading", { name: "The Missing Herbalist", level: 1 })).toBeVisible();
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Chronicle" }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
 });
