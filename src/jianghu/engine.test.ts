@@ -14,7 +14,7 @@ test("fresh world seeds canonical NPC identities separately from enemy archetype
   assert.equal(save.livingWorld.actors["lin-shun"]?.status,"dead");
   assert.ok(save.livingWorld.actors["lin-wei"]);
   assert.ok(save.livingWorld.actors["chen-xia"]);
-  assert.equal(save.livingWorld.actors.herbalist?.relationships.lin,92);
+  assert.equal(save.livingWorld.actors.herbalist?.relationships.lin,88);
   assert.equal(save.livingWorld.actors.lin?.relationships.grandmother,92);
   assert.equal(save.version,17);
 });

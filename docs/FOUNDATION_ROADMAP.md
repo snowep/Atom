@@ -21,8 +21,9 @@ The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/21
 - [x] Add a persisted living-world clock to save format v17, with persistent actor state, fractional carry and bounded catch-up batches.
 - [x] Process offline elapsed time before restoring player input; replay due events idempotently on resume.
 - [x] Apply hostile damage every ten real minutes during an unattended combat encounter; valid player actions reset the timer.
-- [x] Author the Iron-Tusk Boar King pressure schedule and Willowbank attack outcome.
-- [x] Propagate Lin Zhaoyu's death into Mei Qinglan becoming missing and the disciple-training quest taking an alternate branch.
+- [x] Generalize autonomous decisions across the canonical NPC catalogue, monster archetypes, faction agents and wildlife groups.
+- [x] Resolve movement, rest, foraging, social interaction, local predation, settlement attacks, injuries, deaths and flight through seeded probability rolls based on actor traits, needs, relationships and local conditions.
+- [x] Make dependent NPC reactions conditional on relationship thresholds and probability checks; the Iron-Tusk Boar King is one sample actor, not a guaranteed scene.
 - [x] Connect persistent actor life, presence and location state to the nearby-NPC list; record material consequences in the Chronicle.
 - [x] Add native Web Audio preferences, mute/volume controls, UI/dice cues, and procedural location/combat ambience.
 - [x] Add persistent desktop navigation, seven mobile tabs, a contextual right rail, collapsible mobile details, and a narrative-width constraint.

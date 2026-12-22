@@ -64,6 +64,11 @@ export type LivingActorSeed = {
   decisionIntervalMinutes?: number;
   targetLocationId?: string;
   targetQuestId?: string;
+  occupation?: string;
+  factionId?: string;
+  householdId?: string;
+  background?: string;
+  ageAtWorldStart?: number;
 };
 
 export type LivingActor = LivingActorSeed & {
