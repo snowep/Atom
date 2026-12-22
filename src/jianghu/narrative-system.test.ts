@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh } from "./engine";
 import { resolveFreeActivity } from "./free-activities";
-import { applyDialogueResult, auditNarrativeStories, npcDialogueLines, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
+import { applyDialogueResult, auditNarrativeStories, getNpcReplySuggestions, interpretNpcReply, npcDialogueLines, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
 
 test("every runtime NPC has a complete narrative profile and valid story references", () => {
   assert.deepEqual(validateNpcNarrativeRegistry(), []);
@@ -157,4 +157,46 @@ test("Missing Herbalist aftermath dialogue remains unavailable to NPCs who are n
   const result = resolveNpcDialogue(save, "lin", { topic: "personal", intent: "ask" });
   assert.equal(result.ok, false);
   assert.match(result.text, /not here at this time/);
+});
+
+test("NPC conversations offer context-sensitive, searchable prewritten replies", () => {
+  const rumour = getNpcReplySuggestions("rumour");
+  assert.ok(rumour.length >= 5);
+  assert.ok(rumour.some((reply) => reply.id === "where"));
+  assert.ok(getNpcReplySuggestions("rumour", "source").some((reply) => reply.id === "source"));
+  assert.equal(getNpcReplySuggestions("rumour", "not-a-reply").length, 0);
+  assert.ok(getNpcReplySuggestions("faction").some((reply) => reply.topic === "faction"));
+});
+
+test("typed NPC replies are matched to known topics and intents without AI", () => {
+  assert.deepEqual(interpretNpcReply("Who told you this rumour?", "greeting"), { topic: "rumour", intent: "ask" });
+  assert.deepEqual(interpretNpcReply("I can pay you in exchange for the ledger.", "greeting"), { topic: "trade", intent: "offer" });
+  assert.deepEqual(interpretNpcReply("You are withholding the truth.", "greeting"), { topic: "greeting", intent: "accuse" });
+  assert.deepEqual(interpretNpcReply("Tell me about your family.", "greeting"), { topic: "personal", intent: "ask" });
+  assert.deepEqual(interpretNpcReply("I have a question.", "history"), { topic: "history", intent: "ask" });
+});
+
+test("NPC follow-up replies add a contextual response and preserve social consequences", () => {
+  const save = fresh("Follow-up Tester");
+  const playerReply = "Where was this last seen?";
+  const context = { ...interpretNpcReply(playerReply, "rumour"), replyText: playerReply };
+  const result = resolveNpcDialogue(save, "herbalist", context);
+  assert.equal(result.ok, true);
+  assert.match(result.text, /local herbs/);
+  const next = applyDialogueResult(save, "herbalist", result, context.topic);
+  assert.equal(next.journal.length, save.journal.length + 1);
+  assert.equal(save.npcStates.herbalist.trust, 0);
+  assert.equal(next.npcStates.herbalist.lastInteractionDay, save.day);
+});
+
+test("personal follow-ups remain relationship-gated", () => {
+  const save = fresh("Private Conversation");
+  const reply = "Tell me about your family.";
+  const context = { ...interpretNpcReply(reply, "personal"), replyText: reply };
+  const refused = resolveNpcDialogue(save, "herbalist", context);
+  assert.equal(refused.ok, false);
+  save.relations.herbalist = 12;
+  const accepted = resolveNpcDialogue(save, "herbalist", context);
+  assert.equal(accepted.ok, true);
+  assert.match(accepted.text, /Mei Qinglan descends from the Mei family/);
 });

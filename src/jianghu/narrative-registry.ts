@@ -172,8 +172,107 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
 
 export type DialogueTopic = "greeting" | "personal" | "rumour" | "quest" | "faction" | "history" | "trade" | "threat";
 export type DialogueIntent = "ask" | "persuade" | "intimidate" | "deceive" | "offer" | "accuse";
-export type DialogueContext = { topic: DialogueTopic; intent: DialogueIntent; fact?: string };
+export type DialogueContext = { topic: DialogueTopic; intent: DialogueIntent; fact?: string; replyText?: string };
+export type DialogueReplyOption = { id: string; label: string; text: string; topic: DialogueTopic; intent: DialogueIntent };
 export type DialogueResult = { ok: boolean; text: string; tone: "warm" | "neutral" | "guarded" | "hostile"; trustDelta: number; reason: string };
+
+
+const dialogueReplyOptions: Record<DialogueTopic, DialogueReplyOption[]> = {
+  greeting: [
+    { id:"introduce",label:"Introduce yourself",text:"I am a traveller passing through. I mean no trouble.",topic:"greeting",intent:"ask" },
+    { id:"work",label:"Ask about their work",text:"What keeps you occupied here each day?",topic:"trade",intent:"ask" },
+    { id:"trouble",label:"Ask what troubles the village",text:"Something feels unsettled here. What has happened?",topic:"rumour",intent:"ask" },
+    { id:"help",label:"Offer assistance",text:"If there is work that needs doing, I may be able to help.",topic:"quest",intent:"persuade" },
+    { id:"why-here",label:"Ask why they are here",text:"What brought you to this place?",topic:"personal",intent:"ask" },
+    { id:"guarded",label:"Keep your intentions guarded",text:"I prefer to listen before I speak of myself.",topic:"greeting",intent:"ask" }
+  ],
+  personal: [
+    { id:"past",label:"Ask about their past",text:"What path brought you to the life you lead now?",topic:"personal",intent:"ask" },
+    { id:"family",label:"Ask about their family",text:"Do you have family nearby?",topic:"personal",intent:"ask" },
+    { id:"lesson",label:"Ask what shaped them",text:"What lesson did life teach you the hard way?",topic:"history",intent:"ask" },
+    { id:"sympathy",label:"Show understanding",text:"That sounds difficult. I will not press you.",topic:"personal",intent:"persuade" },
+    { id:"share",label:"Share your own experience",text:"I have known hardship on the road as well.",topic:"personal",intent:"ask" },
+    { id:"respect",label:"Respect their silence",text:"You need not tell me more than you wish.",topic:"greeting",intent:"ask" }
+  ],
+  rumour: [
+    { id:"where",label:"Ask where it happened",text:"Where was this last seen?",topic:"rumour",intent:"ask" },
+    { id:"who",label:"Ask who else knows",text:"Who else has heard of this?",topic:"rumour",intent:"ask" },
+    { id:"source",label:"Question the source",text:"Who told you, and how certain are they?",topic:"rumour",intent:"ask" },
+    { id:"evidence",label:"Ask for evidence",text:"What evidence supports that story?",topic:"history",intent:"ask" },
+    { id:"reward",label:"Offer a reward for details",text:"I can offer a fair payment for useful information.",topic:"trade",intent:"offer" },
+    { id:"challenge",label:"Challenge the story",text:"That account sounds convenient. Are you withholding something?",topic:"rumour",intent:"accuse" }
+  ],
+  quest: [
+    { id:"task",label:"Ask what needs doing",text:"Tell me what needs to be done.",topic:"quest",intent:"ask" },
+    { id:"stakes",label:"Ask what is at stake",text:"Who will suffer if this is left unresolved?",topic:"quest",intent:"ask" },
+    { id:"offer-help",label:"Offer to help",text:"I will consider helping. Tell me the full circumstances.",topic:"quest",intent:"persuade" },
+    { id:"details",label:"Ask what has happened so far",text:"What have you tried, and what went wrong?",topic:"history",intent:"ask" },
+    { id:"terms",label:"Ask about compensation",text:"What can you offer in return for my help?",topic:"trade",intent:"offer" },
+    { id:"decline",label:"Decline politely",text:"I cannot take this on at present. I hope you find help.",topic:"greeting",intent:"ask" }
+  ],
+  faction: [
+    { id:"allegiance",label:"Ask where their allegiance lies",text:"Who do you truly answer to?",topic:"faction",intent:"ask" },
+    { id:"rules",label:"Ask about their rules",text:"What does your faction demand of its members?",topic:"faction",intent:"ask" },
+    { id:"rival",label:"Ask about their rivals",text:"Which faction threatens your position?",topic:"rumour",intent:"ask" },
+    { id:"join",label:"Ask how to earn entry",text:"What must a stranger prove before being accepted?",topic:"faction",intent:"persuade" },
+    { id:"accuse",label:"Challenge their motives",text:"Your faction speaks of honour, but whose interests does it serve?",topic:"faction",intent:"accuse" },
+    { id:"threaten",label:"Demand an answer",text:"Answer plainly, or I will find someone less guarded.",topic:"threat",intent:"intimidate" }
+  ],
+  history: [
+    { id:"origin",label:"Ask about its origin",text:"Who first taught this tradition?",topic:"history",intent:"ask" },
+    { id:"records",label:"Ask where records are kept",text:"Where could I verify this account for myself?",topic:"history",intent:"ask" },
+    { id:"meaning",label:"Ask what it means",text:"What meaning has been lost over the years?",topic:"history",intent:"ask" },
+    { id:"secret",label:"Ask what is being withheld",text:"There is more to this story. What are you not telling me?",topic:"history",intent:"persuade" },
+    { id:"compare",label:"Compare it with another clue",text:"I found something that may be connected. Help me understand it.",topic:"history",intent:"ask" },
+    { id:"lie",label:"Invent a claim to test them",text:"I already know the hidden account. Tell me whether my version is correct.",topic:"history",intent:"deceive" }
+  ],
+  trade: [
+    { id:"price",label:"Ask the price",text:"What would be a fair price for this?",topic:"trade",intent:"ask" },
+    { id:"terms",label:"Negotiate the terms",text:"Can we agree on better terms?",topic:"trade",intent:"persuade" },
+    { id:"barter",label:"Offer a barter",text:"I can offer useful goods instead of coin.",topic:"trade",intent:"offer" },
+    { id:"supply",label:"Ask about supply",text:"What goods are scarce in this region?",topic:"rumour",intent:"ask" },
+    { id:"work",label:"Ask about paid work",text:"Do you know anyone who needs reliable help?",topic:"quest",intent:"ask" },
+    { id:"walk",label:"End the negotiation",text:"I will think on your terms and return later.",topic:"greeting",intent:"ask" }
+  ],
+  threat: [
+    { id:"back-down",label:"Lower your voice",text:"I do not wish for this to become a fight.",topic:"greeting",intent:"ask" },
+    { id:"evidence",label:"Demand evidence",text:"Show me proof before I decide what to believe.",topic:"history",intent:"ask" },
+    { id:"warn",label:"Issue a warning",text:"Do not mistake my restraint for weakness.",topic:"threat",intent:"intimidate" },
+    { id:"accuse",label:"Make a direct accusation",text:"You are responsible for what happened.",topic:"threat",intent:"accuse" },
+    { id:"bargain",label:"Offer a way out",text:"Help me understand the truth and we can settle this quietly.",topic:"quest",intent:"persuade" },
+    { id:"leave",label:"Walk away",text:"This conversation is over for now.",topic:"greeting",intent:"ask" }
+  ]
+};
+
+export function getNpcReplySuggestions(topic: DialogueTopic, query = ""): DialogueReplyOption[] {
+  const normalized = query.trim().toLocaleLowerCase();
+  const options = dialogueReplyOptions[topic] ?? dialogueReplyOptions.greeting;
+  if (!normalized) return options;
+  return options.filter((option) =>
+    [option.label, option.text, option.id].some((value) => value.toLocaleLowerCase().includes(normalized)),
+  );
+}
+
+/** Deterministic parser for player-written replies; unmatched text becomes a follow-up question on the current topic. */
+export function interpretNpcReply(text: string, fallbackTopic: DialogueTopic): Pick<DialogueContext, "topic" | "intent"> {
+  const value = text.normalize("NFKC").toLocaleLowerCase();
+  let topic = fallbackTopic;
+  if (/\b(quest|task|job|help|missing|rescue|work to do)\b/.test(value)) topic = "quest";
+  else if (/\b(threat|kill|hurt|force|or else|weakness|fight)\b/.test(value)) topic = "threat";
+  else if (/\b(faction|sect|clan|guild|allegiance|rank|banner)\b/.test(value)) topic = "faction";
+  else if (/\b(price|coin|pay|payment|buy|sell|trade|offer|cost|reward)\b/.test(value)) topic = "trade";
+  else if (/\b(history|ancestor|origin|past|shrine|inscription|record|tradition|herb|herbs|medicine|remedy|plants)\b/.test(value)) topic = "history";
+  else if (/\b(rumou?r|heard|who told|where did|witness|gossip|saw)\b/.test(value)) topic = "rumour";
+  else if (/\b(family|mother|father|childhood|yourself|your past|life story|feel)\b/.test(value)) topic = "personal";
+
+  let intent: DialogueIntent = "ask";
+  if (/\b(threaten|kill|hurt|force|or else|obey|weakness)\b/.test(value)) intent = "intimidate";
+  else if (/\b(you lied|you are lying|your fault|you did this|responsible|accuse|withholding)\b/.test(value)) intent = "accuse";
+  else if (/\b(pretend|lie to|make them believe|i already know|secretly claim|fake)\b/.test(value)) intent = "deceive";
+  else if (/\b(offer|pay|coin|reward|in exchange|trade you|give you)\b/.test(value)) intent = "offer";
+  else if (/\b(please|trust me|give me a chance|let me|help me|promise|convince)\b/.test(value)) intent = "persuade";
+  return { topic, intent };
+}
 
 
 export const npcDialogueLines: Record<NpcId, Partial<Record<DialogueTopic, string>>> = {
@@ -399,7 +498,7 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
       return { ok: false, text: `${profile.canonicalName} gives you a guarded look. “That is not a story I share with strangers.”`, tone: "guarded", trustDelta: 0, reason: "Personal disclosure requires an established relationship." };
     }
     const aftermath = missingHerbalistAftermathDialogue(save, npcId);
-    return { ok: true, text: aftermath ?? npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: aftermath ? "The NPC's personal response reflects the Missing Herbalist outcome." : "Positive relationship state permits character-specific personal disclosure." };
+    return { ok: true, text: context.replyText ? profile.canonicalName + " answers more openly. “" + profile.background + "”" : aftermath ?? npcDialogueLines[npcId].personal ?? profile.motivation, tone: "warm", trustDelta: 1, reason: aftermath ? "The NPC's personal response reflects the Missing Herbalist outcome." : "Positive relationship state permits character-specific personal disclosure." };
   }
   if (context.topic === "quest") {
     const aftermath = missingHerbalistAftermathDialogue(save, npcId);
@@ -412,7 +511,25 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
     return { ok: false, text: `${profile.canonicalName} considers your request, then declines. “You have not given me a reason to take that risk.”`, tone: "guarded", trustDelta: 0, reason: "Relationship evidence is below the authored persuasion threshold." };
   }
   if (context.intent === "accuse") return { ok: false, text: `${profile.canonicalName} falls silent. “Accusations are easy. Evidence is harder.”`, tone: "guarded", trustDelta: -1, reason: "An accusation without a verified supporting fact damages trust." };
-  if (context.intent === "offer") return { ok: true, text: `${profile.canonicalName} considers the offer. “Tell me exactly what you are offering, and what you expect in return.”`, tone, trustDelta: 0, reason: "The NPC invites a concrete, authored offer before committing." };
+  if (context.intent === "offer" && !context.replyText) return { ok: true, text: profile.canonicalName + " considers the offer. “Tell me exactly what you are offering, and what you expect in return.”", tone, trustDelta: 0, reason: "The NPC invites a concrete, authored offer before committing." };
+  if (context.replyText) {
+    const followUp = context.topic === "greeting"
+      ? profile.canonicalName + " considers your words. “" + profile.motivation + "”"
+      : context.topic === "rumour"
+        ? profile.canonicalName + " lowers their voice. “What I can stand behind is " + profile.knowledge[0] + ". I will not repeat a name without knowing who may be harmed.”"
+        : context.topic === "personal"
+          ? profile.canonicalName + " answers more openly. “" + profile.background + "”"
+          : context.topic === "quest"
+            ? profile.canonicalName + " weighs the request. “" + profile.motivation + " If you intend to help, begin with what can be verified.”"
+            : context.topic === "faction"
+              ? profile.canonicalName + " chooses each word. “" + npc.faction + " has duties and limits. Learn what it protects before you ask what it can give you.”"
+              : context.topic === "history"
+                ? profile.canonicalName + " reflects before answering. “" + profile.knowledge[0] + " is one thread. The surviving records are incomplete, so separate what is witnessed from what is merely repeated.”"
+                : context.topic === "trade"
+                  ? profile.canonicalName + " studies the offer. “A fair exchange depends on quality, timing and trust. State what you can provide and I will judge it honestly.”"
+                  : profile.canonicalName + " holds your gaze. “I will not be hurried by threats. Speak with evidence, or leave this matter alone.”";
+    return { ok: true, text: followUp, tone: context.intent === "persuade" && affinity + trust >= 10 ? "warm" : tone, trustDelta: context.intent === "persuade" ? 1 : 0, reason: "A player-authored reply was interpreted through deterministic topic and social-intent rules." };
+  }
   const authoredLine = npcDialogueLines[npcId]?.[context.topic];
   if (authoredLine) return { ok: true, text: authoredLine, tone, trustDelta: 0, reason: "Character-specific authored dialogue selected by topic and current relationship state." };
   const line = context.topic === "rumour" ? `${profile.canonicalName} weighs the room before answering. “I know something of ${profile.knowledge[0]}, but rumours have a price.”`

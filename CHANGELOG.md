@@ -1,5 +1,18 @@
 # Jianghu Player Changelog
 
+## [0.1.16] - 2026-12-22
+
+### Reply to NPCs
+- Conversations now keep a visible transcript of what the NPC and player have said.
+- Choose from context-sensitive suggested replies. Search the suggestions by subject or wording.
+- Type a custom reply (up to 240 characters) and send it as a follow-up.
+- Typed replies are matched to authored topics and social intents such as asking, persuading, offering, accusing, deceiving and intimidating. Unmatched text is treated as a follow-up question on the current topic.
+- NPC responses still depend on identity, knowledge, relationship, trust, story flags and presence. Personal disclosures remain relationship-gated.
+
+### Compatibility
+- Existing character saves remain compatible. Conversation transcript and search text are temporary UI state; social consequences continue to use the existing persistent NPC relationship and journal fields.
+- No AI service or API key is required.
+
 ## [0.1.15] - 2026-12-22
 
 ### Local factions and community decisions

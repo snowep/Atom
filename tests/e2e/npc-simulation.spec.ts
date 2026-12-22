@@ -30,3 +30,23 @@ test("undiscovered NPC cards conceal the name and show the occupation beneath it
   await expect(page.getByText("Reclusive cultivator",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Learn name · Persuasion"})).toBeVisible();
 });
+
+test("NPC dialogue supports searchable suggested replies and typed follow-ups",async({page})=>{
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Dialogue Reply Tester");
+  await beginJourney(page);
+  await page.getByRole("button",{name:"Talk"}).first().click();
+  const conversation=page.getByRole("status");
+  await expect(conversation).toBeVisible();
+  await expect(conversation.getByRole("log",{name:"Conversation transcript"})).toContainText("If you are hurt");
+  await expect(page.getByLabel("Search suggested replies")).toBeVisible();
+  await page.getByLabel("Search suggested replies").fill("work");
+  await expect(page.getByRole("button",{name:/Ask about their work/})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Offer assistance/})).toHaveCount(0);
+  await page.getByRole("button",{name:/Ask about their work/}).click();
+  await expect(conversation.getByRole("log",{name:"Conversation transcript"})).toContainText("What keeps you occupied here each day?");
+  await page.getByLabel("Your message").fill("Where can I find medicinal herbs?");
+  await page.getByRole("button",{name:"Send reply"}).click();
+  await expect(conversation.getByRole("log",{name:"Conversation transcript"})).toContainText("Where can I find medicinal herbs?");
+  await expect(conversation.getByRole("log",{name:"Conversation transcript"})).toContainText("local herbs");
+});
