@@ -106,11 +106,11 @@ function applyLivingWorldState(save: Save, world: LivingWorldState, previous: Li
     "npc.killed": "NPC death",
     "npc.missing": "NPC missing",
     "npc.returned": "NPC returned",
-    "npc.injured": "NPC injured",
-    "actor.fled": "NPC fled",
+    "actor.injured": "NPC injured",
+    "actor.fled": "Living entity fled",
     "quest.branch-changed": "Quest branch changed",
   };
-  const chronicleEvents = newEvents.filter((event) => ["combat.idle-damage","settlement.attacked","npc.killed","npc.missing","npc.returned","npc.injured","quest.branch-changed","actor.fled"].includes(event.kind));
+  const chronicleEvents = newEvents.filter((event) => ["combat.idle-damage","settlement.attacked","npc.killed","npc.missing","npc.returned","actor.injured","actor.killed","quest.branch-changed","actor.fled"].includes(event.kind));
   const journal = chronicleEvents.map((event) => ({
     id: "living-world:" + event.id,
     day: Math.floor(event.minute / 1440) + 1,
@@ -232,10 +232,10 @@ function QuestBoard({save,onAccept,onClaim,disabled}:{save:Save;onAccept:(id:Que
 function WorldAftermathPanel({save,onMap,onStories}:{save:Save;onMap:()=>void;onStories:()=>void}) {
   const latest=save.journal.filter(entry=>entry.id.startsWith("living-world:")).slice(-8).reverse();
   return <MuiStack spacing={2.5}>
-    <GamePageHeader eyebrow="LIVING-WORLD CONSEQUENCE" title="Willowbank aftermath" description="The world did not pause while you were away. The Boar King's attack permanently changed the village, its people, and the stories connected to them."/>
+    <GamePageHeader eyebrow="LIVING-WORLD CONSEQUENCE" title="Willowbank aftermath" description="A world event changed the village. The Boar King's attack permanently changed the village, its people, and the stories connected to them."/>
     <Paper variant="outlined" sx={{p:{xs:2,md:3},borderColor:"error.main"}}>
       <MuiTypography variant="overline" color="error.main">CAMPAIGN BRANCH · VILLAGE ATTACKED</MuiTypography>
-      <MuiTypography component="h2" variant="h5" sx={{mt:.5}}>The rescue story is no longer available.</MuiTypography>
+      <MuiTypography component="h2" variant="h5" sx={{mt:.5}}>The village has changed.</MuiTypography>
       <MuiTypography variant="body1" color="text.secondary" sx={{mt:1,lineHeight:1.8}}>
         The Iron-Tusk Boar King reached Willowbank, but the consequences were not predetermined. Each resident's location, preparedness, exposure and the village's defenses affected what happened. The Chronicle records the actual losses, injuries and departures in this save.
       </MuiTypography>

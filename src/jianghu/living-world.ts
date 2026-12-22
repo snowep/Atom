@@ -5,7 +5,7 @@ export type LivingWorldEventKind =
   | "npc.killed"
   | "npc.missing"
   | "npc.returned"
-  | "npc.injured"
+  | "actor.injured"
   | "quest.branch-changed"
   | "actor.moved"
   | "actor.rested"
@@ -419,7 +419,7 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
             summary: actor.name + " killed " + victim.name + " in " + actor.locationId + "." });
           if (victim.kind === "npc") applyNpcDeathConsequences(state, victim, minute, roll);
         } else {
-          appendEvent(state, { minute, kind: "npc.injured", actorId: actor.id, targetId: victim.id,
+          appendEvent(state, { minute, kind: "actor.injured", actorId: actor.id, targetId: victim.id,
             summary: actor.name + " attacked " + victim.name + " in " + actor.locationId + ", leaving them wounded." });
         }
         actor.needs.hunger = clamp(actor.needs.hunger - 8);
@@ -484,6 +484,8 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
           actor.locationId = step;
           appendEvent(state, { minute, kind: "actor.fled", actorId: actor.id, targetId: step, summary: actor.name + " withdrew from " + destination + " without attacking." });
         }
+        const threat = state.threats[actor.id];
+        if (threat) threat.status = "escaped";
         actor.targetLocationId = undefined;
       }
     }
@@ -538,7 +540,7 @@ function resolveSettlementAttack(
     } else {
       resident.health = Math.max(1, resident.health - Math.max(1, Math.floor(attacker.exposure / 12)));
       resident.needs.fear = clamp(resident.needs.fear + 55);
-      appendEvent(state, { minute, kind: "npc.injured", actorId: attacker.id, targetId: resident.id,
+      appendEvent(state, { minute, kind: "actor.injured", actorId: attacker.id, targetId: resident.id,
         summary: resident.name + " survived the attack on " + settlementId + " but was injured and frightened." });
       if (roll("flee:" + resident.id) < basisPoints(resident.needs.fear * 45 + resident.behavior.fearfulness * 28)) {
         const step = nextStep(state, settlementId, resident.homeLocationId);
@@ -799,10 +801,38 @@ export function restoreLivingWorldState(raw: unknown, actorSeeds: readonly Livin
       actors[id] = merged;
     }
   }
+  const persistedActors = value.actors && typeof value.actors === "object"
+    ? value.actors as Record<string, LivingActor>
+    : {};
+  for (const [id, actor] of Object.entries(actors)) {
+    if (persistedActors[id]) continue;
+    const legacyStatus = value.npcStatus[id];
+    if (actor.kind === "npc" && (legacyStatus === "dead" || legacyStatus === "missing")) {
+      actor.status = legacyStatus;
+      actor.present = false;
+      if (legacyStatus === "dead") actor.health = 0;
+    }
+  }
   const threats: Record<string, LivingThreat> = {};
   for (const [id, rawThreat] of Object.entries(value.threats ?? fallback.threats)) {
     const threat = migrateThreat({ ...rawThreat, id: rawThreat.id ?? id }, actors[id]);
-    if (threat) threats[id] = threat;
+    if (threat) {
+      threats[id] = threat;
+      const actor = actors[id];
+      if (actor && !persistedActors[id]) {
+        actor.locationId = threat.locationId;
+        actor.nextDecisionMinute = threat.nextAdvanceMinute;
+        actor.decisionIntervalMinutes = threat.intervalMinutes;
+        actor.engaged = threat.status === "engaged";
+        if (threat.status === "defeated") {
+          actor.status = "dead";
+          actor.present = false;
+          actor.health = 0;
+          actor.targetLocationId = undefined;
+        } else if (threat.status === "escaped") actor.targetLocationId = undefined;
+        else actor.targetLocationId = threat.destinationId;
+      }
+    }
   }
   const locations = { ...fallback.locations };
   if (value.locations && typeof value.locations === "object") {

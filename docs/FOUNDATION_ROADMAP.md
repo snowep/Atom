@@ -18,12 +18,12 @@ This is the canonical development plan. Update it whenever scope, implementation
 
 The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/210). It moves Atom from isolated v0.1.x feature additions to a cohesive narrative-first game shell and an offline-capable living world.
 
-- [x] Add a persisted living-world clock to save format v16, with fractional carry and bounded catch-up batches.
+- [x] Add a persisted living-world clock to save format v17, with persistent actor state, fractional carry and bounded catch-up batches.
 - [x] Process offline elapsed time before restoring player input; replay due events idempotently on resume.
 - [x] Apply hostile damage every ten real minutes during an unattended combat encounter; valid player actions reset the timer.
 - [x] Author the Iron-Tusk Boar King pressure schedule and Willowbank attack outcome.
 - [x] Propagate Lin Zhaoyu's death into Mei Qinglan becoming missing and the disciple-training quest taking an alternate branch.
-- [x] Connect NPC death/missing state to the visible nearby-NPC list and Chronicle.
+- [x] Connect persistent actor life, presence and location state to the nearby-NPC list; record material consequences in the Chronicle.
 - [x] Add native Web Audio preferences, mute/volume controls, UI/dice cues, and procedural location/combat ambience.
 - [x] Add persistent desktop navigation, seven mobile tabs, a contextual right rail, collapsible mobile details, and a narrative-width constraint.
 - [x] Replace the single quest-summary view with a quest board showing prerequisites, acceptance, objective progress and reward claiming.

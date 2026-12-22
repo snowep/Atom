@@ -3,6 +3,14 @@ import { defaultCharacterParts, restoreCharacterParts } from "./character-assets
 import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat,selectCombatTarget} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
+test("fresh world seeds every canonical NPC, enemy archetype and wildlife group as persistent actors",()=>{
+  const save=fresh();
+  for(const id of Object.keys(npcCatalog)) assert.equal(save.livingWorld.actors[id]?.kind,"npc",id+" must have an autonomous actor record");
+  for(const id of ["bamboo-bandit","outer-disciple","wild-boar-encounter","shrine-wraith","river-thug","mountain-wolf","mine-raider","grove-warden"]) assert.ok(save.livingWorld.actors[id],"missing living entity actor: "+id);
+  for(const id of ["wildlife:mountain-deer","wildlife:wild-hare","wildlife:mountain-pheasant","wildlife:river-carp"]) assert.equal(save.livingWorld.actors[id]?.kind,"wildlife");
+  assert.ok(save.livingWorld.actors["iron-tusk-boar-king"]);
+  assert.equal(save.version,17);
+});
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
 test("travel only works along connected paths",()=>{const s=fresh();assert.equal(action(s,{type:"travel",place:"shrine"}).ok,false);assert.equal(action(s,{type:"travel",place:"forest"}).save.place,"forest");});
 test("gathering is restricted by location",()=>{const s=fresh();assert.equal(action(s,{type:"gather",item:"spiritGrass"}).ok,false);});
@@ -336,7 +344,7 @@ test("character construction is persisted and old saves receive modular defaults
   delete (legacy.appearance as Partial<typeof legacy.appearance>).parts;
   const migrated=restore(JSON.stringify(legacy));
   assert.equal(migrated?.appearance.parts.hair,"hair-topknot");
-  assert.equal(migrated?.version,16);
+  assert.equal(migrated?.version,17);
 });
 
 
