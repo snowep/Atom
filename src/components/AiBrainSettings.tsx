@@ -95,15 +95,15 @@ export default function AiBrainSettings() {
 
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
           <Stack spacing={2}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
+            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
               <Box>
-                <Typography fontWeight={700}>AI Brain runtime</Typography>
+                <Typography sx={{ fontWeight: 700 }}>AI Brain runtime</Typography>
                 <Typography variant="body2" color="text.secondary">Disabled by default. Enable only after testing your provider.</Typography>
               </Box>
               <FormControlLabel control={<Switch checked={config.enabled} onChange={(e) => update("enabled", e.target.checked)} />} label={config.enabled ? "Enabled" : "Off"} />
             </Stack>
             <Divider />
-            <Typography variant="subtitle1" fontWeight={700}>Provider connection</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Provider connection</Typography>
             <TextField select fullWidth label="Provider preset" value={config.provider} onChange={(e) => update("provider", e.target.value as BrainConfig["provider"])}>
               <MenuItem value="freellmapi">FreeLLMAPI / compatible gateway</MenuItem>
               <MenuItem value="openai-compatible">Custom OpenAI-compatible endpoint</MenuItem>
@@ -122,7 +122,7 @@ export default function AiBrainSettings() {
 
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
           <Stack spacing={2}>
-            <Typography variant="subtitle1" fontWeight={700}>Brain behavior</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Brain behavior</Typography>
             <TextField select fullWidth label="Memory context depth" value={config.memoryContext} onChange={(e) => update("memoryContext", e.target.value as BrainConfig["memoryContext"])}>
               <MenuItem value="focused">Focused — current scene and recent turns</MenuItem>
               <MenuItem value="balanced">Balanced — scene, NPC memory and relevant world facts</MenuItem>
@@ -145,8 +145,8 @@ export default function AiBrainSettings() {
 
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
           <Stack spacing={1}>
-            <Stack direction="row" alignItems="center" gap={1}>
-              <Typography variant="subtitle1" fontWeight={700}>Authority boundaries</Typography>
+            <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Authority boundaries</Typography>
               <Chip size="small" label="Hard boundary" color="success" variant="outlined" />
             </Stack>
             <Typography variant="body2" color="text.secondary">The AI Brain receives a filtered snapshot of the current scene, NPC identity and knowledge, relevant events, relationship facts and retrieved memories.</Typography>
