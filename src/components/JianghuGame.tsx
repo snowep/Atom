@@ -17,7 +17,7 @@ import DungeonMasterPanel from "@/components/DungeonMasterPanel";
 import JianghuCodex from "@/components/JianghuCodex";
 import GamePageHeader from "@/components/GamePageHeader";
 import { PLAYER_CLASSES, type PlayerClassId, type ProfessionId } from "@/jianghu/player-content";
-import { resolveFreeActivity, wildlifeCatalog } from "@/jianghu/free-activities";
+import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
 import ChronicleView from "@/components/ChronicleView";
