@@ -57,8 +57,8 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             minHeight: { xs: 300, sm: 360 },
             borderRadius: 2,
             overflow: "hidden",
-            backgroundColor: "#344139",
-            backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, #48574a 0%, #303e37 48%, #26352e 100%)",
+            backgroundColor: "background.paper",
+            backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(196,160,106,.10), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(196,160,106,.07), transparent 30%)",
           }}
         >
           <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
@@ -104,11 +104,11 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                   fontSize: { xs: 9, sm: 11 },
                   lineHeight: 1.2,
                   bgcolor: active ? "primary.main" : "rgba(24,27,23,.9)",
-                  color: active ? "#21170d" : "#e8d8b7",
-                  borderColor: active ? "primary.main" : "rgba(224,205,164,.55)",
+                  color: active ? "primary.contrastText" : "text.primary",
+                  borderColor: active ? "primary.main" : "divider",
                   "&.Mui-disabled": {
-                    color: active ? "#21170d" : "rgba(232,216,183,.42)",
-                    borderColor: active ? "primary.main" : "rgba(224,205,164,.22)",
+                    color: active ? "primary.contrastText" : "text.disabled",
+                    borderColor: active ? "primary.main" : "divider",
                     opacity: 1,
                   },
                 }}
