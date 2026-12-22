@@ -24,6 +24,12 @@ test("local knowledge hints appear after the player has discovered the NPC ident
   assert.ok(!suggestions.some((item) => /help you gather|herb gathering|quest/i.test(item.message)));
 });
 
+test("several ordinary conversation turns can unlock subtle local hints", () => {
+  const suggestions = getNpcReplySuggestions(fresh(), "herbalist", "", undefined, "", 3);
+  assert.ok(suggestions.some((item) => item.message === "Ask what grows along the nearby paths"));
+  assert.ok(!suggestions.some((item) => /quest|reward|help you gather/i.test(item.message)));
+});
+
 test("familiar follow-up hints respond to the conversation topic", () => {
   const save = fresh();
   save.flags.push("npc-name-known:herbalist", "npc-occupation-known:herbalist");

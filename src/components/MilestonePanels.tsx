@@ -229,7 +229,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const onActionRef = useRef(onAction);
   useEffect(() => { onActionRef.current = onAction; }, [onAction]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
-  const suggestions = getNpcReplySuggestions(save, npcId, "", lastChoiceId, lastNpcResponse);
+  const conversationTurns = messages.filter((message) => message.speaker === "You").length;
+  const suggestions = getNpcReplySuggestions(save, npcId, "", lastChoiceId, lastNpcResponse, conversationTurns);
 
   useEffect(() => {
     let active = true;
@@ -318,7 +319,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         id: "npc-chat-" + npcId + "-" + save.day + "-" + save.journal.length,
         day: save.day,
         title: "Conversation with " + npcName,
-        text: "You: " + message + "\\n" + npcName + ": " + finalText,
+        text: "You: " + message + " · " + npcName + ": " + finalText,
       }].slice(-200);
       onActionRef.current({ save: conversationSave, ok: resultOk, message: finalText });
     }

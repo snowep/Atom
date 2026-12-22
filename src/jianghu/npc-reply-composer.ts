@@ -25,19 +25,19 @@ const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
 function normalize(value: string): string {
   return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
 }
-function isNpcFamiliar(save: Save, npcId: NpcId): boolean {
+function isNpcFamiliar(save: Save, npcId: NpcId, conversationTurns: number): boolean {
   const state = save.npcStates[npcId];
   const conversations = state.memories.filter((entry) => entry.startsWith("dialogue:")).length;
   const nameKnown = npcIdentityKnown(save, npcId, "name");
   const occupationKnown = npcIdentityKnown(save, npcId, "occupation");
-  return (nameKnown && occupationKnown) || ((nameKnown || occupationKnown) && conversations >= 1) || (conversations >= 3 && state.trust >= 4);
+  return (nameKnown && occupationKnown) || ((nameKnown || occupationKnown) && conversations >= 1) || (conversations >= 3 && state.trust >= 4) || conversationTurns >= 3;
 }
 
 /** First meetings stay broad; local opportunities become discoverable through familiarity. */
-export function getNpcReplySuggestions(save: Save, npcId: NpcId, _search = "", _lastChoiceId?: ConversationChoiceId, lastNpcText = ""): NpcReplySuggestion[] {
+export function getNpcReplySuggestions(save: Save, npcId: NpcId, _search = "", _lastChoiceId?: ConversationChoiceId, lastNpcText = "", conversationTurns = 0): NpcReplySuggestion[] {
   void _search;
   if (getNpcConversationChoices(save, npcId).length === 0) return [];
-  if (!isNpcFamiliar(save, npcId)) return [
+  if (!isNpcFamiliar(save, npcId, conversationTurns)) return [
     { id: "introduce", message: "Introduce yourself" },
     { id: "local-life", message: "Ask about life around here" },
     { id: "day", message: "Ask how their day is going" },
