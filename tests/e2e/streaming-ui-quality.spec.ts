@@ -25,6 +25,8 @@ test("all primary navigation controls switch to their destination without runtim
   ] as const;
 
   for (const [control, heading] of destinations) {
+    await openNavigation(page);
+    await openNavigation(page);
     await page.getByRole("button", { name: control, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
   }
@@ -56,7 +58,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
-  await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
 
   await command.fill("travel to the bamboo forest");
   await page.getByRole("button", { name: "Submit action" }).click();
@@ -154,7 +156,8 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
   await page.getByLabel("Character name").fill("Responsive Audit");
   await beginJourney(page);
   await expect(page.getByRole("img", { name: /Stylized ink-wash landscape of/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Jianghu half-body portrait of/ }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Character status" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recent events" })).toBeVisible();
   await expect(page.locator('img[src$=".svg"]')).toHaveCount(0);
 
   for (const viewport of [
@@ -213,6 +216,8 @@ test("default MUI surface styling is consistent across gameplay views", async ({
   ] as const;
 
   for (const [control, heading] of destinations) {
+    await openNavigation(page);
+    await openNavigation(page);
     await page.getByRole("button", { name: control, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
 
@@ -234,6 +239,7 @@ test("primary navigation uses consistent MUI iconography without emoji glyphs", 
   await beginJourney(page);
 
   for (const label of ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character"]) {
+    await openNavigation(page);
     const control = page.getByRole("button", { name: label, exact: true });
     await expect(control).toBeVisible();
     await expect(control.locator("svg.MuiSvgIcon-root")).toHaveCount(1);
