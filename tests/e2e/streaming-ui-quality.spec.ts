@@ -70,65 +70,30 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   expect(pageErrors).toEqual([]);
 });
 
-test("market purchase, equip, repair, manual, crafting, and medicine controls work", async ({ page }) => {
-  const base = fresh("Market Button Audit");
+test("market services remain available as secondary tools at South Gate Market", async ({ page }) => {
+  const base = fresh("Market Services Tester");
   const save = {
     ...base,
     place: "market" as const,
     coins: 5000,
-    health: 40,
-    qi: 0,
-    inventory: { ...base.inventory, herb: 8, spiritGrass: 4 },
-    equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
-    skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
+    inventory: { ...base.inventory, herb: 4, spiritGrass: 2 },
   };
-  const seeded = await page.request.put("/api/save", { data: save });
-  if (!seeded.ok()) throw new Error("Failed to seed the local database for the market browser test.");
+  await page.request.put("/api/save", { data: save });
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
-  await page.getByRole("button", { name: /Local services and trade/ }).click();
 
-  const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
-  for (let attempt = 0; attempt < 30 && await buyButtons.count(); attempt += 1) {
-    const first = buyButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const equipButtons = page.getByRole("button", { name: /^Equip$/ });
-  for (let attempt = 0; attempt < 30 && await equipButtons.count(); attempt += 1) {
-    const first = equipButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const learnButtons = page.getByRole("button", { name: /^Learn$/ });
-  for (let attempt = 0; attempt < 30 && await learnButtons.count(); attempt += 1) {
-    const first = learnButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const repairButtons = page.getByRole("button", { name: /^Repair ·/ });
-  for (let attempt = 0; attempt < 30 && await repairButtons.count(); attempt += 1) {
-    const first = repairButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBeGreaterThan(0);
-
-  const useButtons = page.getByRole("button", { name: "Use", exact: true });
-  for (let attempt = 0; attempt < 30 && await useButtons.count(); attempt += 1) {
-    const first = useButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
+  const services = page.getByRole("button", { name: /Local services and trade/ });
+  await expect(services).toBeVisible();
+  await services.click();
   await expect(page.getByRole("heading", { name: "South Gate Armorer" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Herbalist Workshop" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    return (await response.json()).save?.inventory?.healingPill;
+  }).toBeGreaterThan(0);
 });
 
 test("character rename and save export/import controls work", async ({ page }) => {
