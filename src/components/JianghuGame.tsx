@@ -127,7 +127,8 @@ function applyLivingWorldState(save: Save, world: LivingWorldState, previous: Li
     journal: [...save.journal, ...journal].slice(-200),
   };
 }
-\n
+
+
 function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:typeof places[Place];npcs:ReturnType<typeof npcsAtLocation>;onTalk:(person:ReturnType<typeof npcsAtLocation>[number])=>void;onMap:()=>void}) {
   const details=<MuiStack spacing={1.5}>
     <Paper variant="outlined" sx={{p:1.75}}>
