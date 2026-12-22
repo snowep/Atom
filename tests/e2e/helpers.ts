@@ -8,7 +8,12 @@ export async function beginJourney(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Begin your journey" }).click();
 }
 
-/** Open the slide-out navigation drawer on desktop and mobile. */
+/** Open the mobile drawer; desktop navigation is permanently visible. */
 export async function openNavigation(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Open navigation" }).click();
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  if (await trigger.isVisible()) {
+    await trigger.click();
+    return;
+  }
+  await page.getByRole("button", { name: "World", exact: true }).waitFor({ state: "visible" });
 }
