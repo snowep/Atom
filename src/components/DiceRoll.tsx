@@ -49,10 +49,14 @@ const diceVariants = {
 };
 
 /**
- * Dice presentation is decorative. The authoritative result text is rendered
- * separately and remains visible even when motion is disabled or unavailable.
+ * Keying the animation by the roll sequence gives every roll a fresh lifecycle.
+ * A newer roll unmounts the previous one, clearing its interval and timeouts.
  */
 export default function DiceRoll({ result }: { result: DiceRollResult }) {
+  return <DiceRollPresentation key={result.sequence} result={result} />;
+}
+
+function DiceRollPresentation({ result }: { result: DiceRollResult }) {
   const dice = useMemo(
     () => result.dice?.length ? result.dice : [result.roll],
     [result.dice, result.roll],
@@ -62,22 +66,14 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
   const [phase, setPhase] = useState<DiceAnimationPhase>("shake");
   const modeLabel = result.mode === "advantage" ? "ADVANTAGE"
     : result.mode === "disadvantage" ? "DISADVANTAGE" : "NORMAL";
-  const visiblePhase = prefersReducedMotion ? "result" : phase;
+  const visiblePhase: DiceAnimationPhase = prefersReducedMotion ? "result" : phase;
   const settled = visiblePhase === "result";
+  const faceValues = prefersReducedMotion || settled ? dice : displayedDice;
 
   useEffect(() => {
-    if (prefersReducedMotion) {
-      setDisplayedDice(dice);
-      setPhase("result");
-      return;
-    }
+    if (prefersReducedMotion) return;
 
     let tick = 0;
-    setPhase("shake");
-    setDisplayedDice((current) => current.length === dice.length
-      ? current
-      : dice.map((_, index) => ((result.sequence + index * 7) % 20) + 1));
-
     const rollInterval = window.setInterval(() => {
       tick += 1;
       setDisplayedDice(dice.map((_, index) => ((result.sequence * 3 + tick * (index + 1) * 5) % 20) + 1));
@@ -97,7 +93,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
       window.clearTimeout(settleTimer);
       window.clearTimeout(finishTimer);
     };
-  }, [dice, prefersReducedMotion, result.roll, result.sequence]);
+  }, [dice, prefersReducedMotion, result.sequence]);
 
   return (
     <Paper
@@ -116,7 +112,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
       }}
     >
       <Box aria-hidden="true" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        {displayedDice.map((value, index) => {
+        {faceValues.map((value, index) => {
           const isPrimaryResult = settled && value === result.roll;
           return (
             <motion.div
