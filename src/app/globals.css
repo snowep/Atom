@@ -44,3 +44,20 @@ button { -webkit-tap-highlight-color: transparent; }
     transition-duration: 0s !important;
   }
 }
+
+.skip-link {
+  position: fixed;
+  z-index: 2000;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  border: 2px solid var(--atom-focus-ring);
+  border-radius: 6px;
+  background: var(--atom-surface-raised);
+  color: var(--atom-text);
+  transform: translateY(calc(-100% - 12px));
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+#main-content:focus { outline: none; }
