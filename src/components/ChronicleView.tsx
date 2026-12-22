@@ -54,7 +54,7 @@ export default function ChronicleView({ save }: { save: Save }) {
                   <Chip size="small" variant="outlined" label={`Day ${entry.day}`} />
                   <Typography variant="overline" color="text.secondary">Journal entry</Typography>
                 </Stack>
-                <Typography component="h2" variant="h6" fontWeight={700}>{entry.title}</Typography>
+                <MuiTypography component="h2" variant="h6" sx={{ fontWeight: 700 }}>{entry.title}</MuiTypography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.65, lineHeight: 1.75, maxWidth: 760 }}>{entry.text}</Typography>
               </Paper>
             </Stack>
@@ -62,7 +62,7 @@ export default function ChronicleView({ save }: { save: Save }) {
         </Stack>
       ) : (
         <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
-          <Typography component="h2" variant="h6" fontWeight={700}>{query.trim() ? "No matching entries" : "Your chronicle is waiting"}</Typography>
+          <MuiTypography component="h2" variant="h6" sx={{ fontWeight: 700 }}>{query.trim() ? "No matching entries" : "Your chronicle is waiting"}</MuiTypography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 420, mx: "auto" }}>
             {query.trim() ? "Try another name, place, or phrase." : "Important decisions, discoveries, and encounters will appear here as your journey unfolds."}
           </Typography>
