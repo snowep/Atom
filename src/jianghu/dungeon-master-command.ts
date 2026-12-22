@@ -206,6 +206,18 @@ export function parseDungeonMasterCommand(save: Save, rawMessage: string): Dunge
     return { status: "matched", intent: { type: "travel", place: travelTarget } };
   }
 
+  if (
+    currentStoryStage(save) === "start"
+    && save.place === "village"
+    && /\\blin\\b/.test(query)
+    && /\\b(where|went|gone|missing|last route|last seen|what happened|disappeared|vanished)\\b/.test(query)
+  ) {
+    const grandmotherPresent = npcsAtLocation(save).some((person) => person.id === "grandmother");
+    if (grandmotherPresent) {
+      return { status: "matched", intent: { type: "talk", npcId: "grandmother", message: raw } };
+    }
+  }
+
   if (/\b(talk|speak|ask|question|greet)\b/.test(query)) {
     const target = resolveNpcMention(raw, save);
     if (target) {
