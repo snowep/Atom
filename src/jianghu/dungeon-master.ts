@@ -1,6 +1,5 @@
 import {
   npcIdentityKnown,
-  npcNarrativeRegistry,
   npcCatalog,
   npcsAtLocation,
   originCatalog,
@@ -12,6 +11,7 @@ import {
   type Save,
 } from "./engine";
 import { PLAYER_CLASSES } from "./player-content";
+import { npcNarrativeRegistry } from "./narrative-registry";
 
 const hiddenNpcNames = new Set<NpcId>(["caravan-scout", "grove-hermit", "mu-qing", "black-veil-envoy"]);
 const hiddenNpcOccupations = new Set<NpcId>(["shen-yue", "abbess-lian", "black-veil-envoy"]);
