@@ -69,6 +69,8 @@ export type LivingActorSeed = {
   householdId?: string;
   background?: string;
   ageAtWorldStart?: number;
+  injurySeverity?: number;
+  injuryTreated?: boolean;
 };
 
 export type LivingActor = LivingActorSeed & {
@@ -398,10 +400,45 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
 
   if (actor.kind === "npc") {
     const phase = phaseAt(minute);
+    const rescueSite = actor.id === "lin" && context.flags?.includes("lin-at-shrine") && !context.flags?.includes("lin-rescued");
+    if (rescueSite) {
+      actor.present = true;
+      actor.locationId = "shrine";
+      actor.schedule = { morning: "shrine", afternoon: "shrine", evening: "shrine", night: "shrine" };
+      actor.injurySeverity ??= 25;
+      if (context.flags?.includes("lin-treated") && !actor.injuryTreated) {
+        actor.injurySeverity = Math.max(5, actor.injurySeverity - 20);
+        actor.injuryTreated = true;
+        addMemory(actor, minute, "treatment", "His injured ankle was treated at the ruined shrine.", "player");
+      }
+      actor.injurySeverity = clamp(actor.injurySeverity + (actor.injuryTreated ? 1 : 3));
+      actor.health = Math.max(0, Math.ceil(actor.maxHealth * (100 - actor.injurySeverity) / 100));
+      if (actor.injurySeverity >= 100 || actor.health <= 0) {
+        actor.status = "dead";
+        actor.present = false;
+        actor.health = 0;
+        state.npcStatus[actor.id] = "dead";
+        appendEvent(state, { minute, kind: "npc.killed", actorId: "untreated-injury", targetId: actor.id,
+          summary: actor.name + " died from the injuries sustained at the ruined shrine." });
+        applyNpcDeathConsequences(state, actor, minute, roll);
+        return;
+      }
+    }
     const override = actor.scheduleOverrides?.find((entry) => context.flags?.includes(entry.flag));
-    const scheduled = (override?.schedule ?? actor.schedule)?.[phase];
+    const scheduled = rescueSite ? "shrine" : (override?.schedule ?? actor.schedule)?.[phase];
     if (scheduled === null || scheduled === undefined) {
       actor.present = false;
+      if (phase === "night") {
+        const step = nextStep(state, actor.locationId, actor.homeLocationId);
+        if (step) {
+          const previous = actor.locationId;
+          actor.locationId = step;
+          appendEvent(state, { minute, kind: "actor.moved", actorId: actor.id, targetId: step, summary: actor.name + " returned from " + previous + " to rest at home." });
+        }
+        actor.needs.fatigue = clamp(actor.needs.fatigue - 20);
+        actor.needs.fear = clamp(actor.needs.fear - 8);
+        appendEvent(state, { minute, kind: "actor.rested", actorId: actor.id, targetId: actor.id, summary: actor.name + " rested during the night." });
+      }
       return;
     }
     actor.present = true;
@@ -434,8 +471,10 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
       .sort((a, b) => (a.defense - a.exposure) - (b.defense - b.exposure) || a.id.localeCompare(b.id));
     const victim = localVictims[0];
     if (victim) {
+      const phase = phaseAt(minute);
+      const nightModifier = phase === "night" ? 1_200 : phase === "evening" ? 400 : 0;
       const localAttackChance = basisPoints(actor.behavior.aggression * 25 + actor.behavior.hungerDrive * 14
-        + actor.needs.hunger * 12 - actor.behavior.caution * 16 - actor.needs.fear * 12);
+        + actor.needs.hunger * 12 - actor.behavior.caution * 16 - actor.needs.fear * 12 + nightModifier);
       if (roll("local-attack:" + victim.id) < localAttackChance) {
         const damage = Math.max(1, Math.floor(actor.maxHealth / 14) + Math.floor(actor.behavior.aggression / 18));
         victim.health = Math.max(0, victim.health - damage);
@@ -462,8 +501,10 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
     const destination = actor.targetLocationId;
     if (actor.locationId !== destination) {
       const localSafety = locationOf(state, actor.locationId).safety;
+      const phase = phaseAt(minute);
+      const nightModifier = phase === "night" ? 700 : phase === "evening" ? 250 : 0;
       const approachChance = basisPoints(1_100 + actor.behavior.aggression * 48 + actor.behavior.hungerDrive * 14
-        + actor.behavior.territoriality * 18 - actor.behavior.caution * 34 - actor.needs.fear * 24 - localSafety * 12);
+        + actor.behavior.territoriality * 18 - actor.behavior.caution * 34 - actor.needs.fear * 24 - localSafety * 12 + nightModifier);
       if (roll("approach") < approachChance) {
         const step = nextStep(state, actor.locationId, destination);
         if (step) {
@@ -638,6 +679,77 @@ function processActorInteractions(state: LivingWorldState, minute: number): void
   }
 }
 
+function applyStoryWorldFlags(state: LivingWorldState, flags: readonly string[]): void {
+  const boar = state.actors["iron-tusk-boar-king"];
+  const lin = state.actors.lin;
+  const threat = state.threats["iron-tusk-boar-king"];
+  if (flags.includes("boar-king-spotted") && boar && !boar.memories.some((memory) => memory.kind === "first-sighting")) {
+    addMemory(boar, state.worldMinute, "first-sighting", "The wanderer found the Iron-Tusk Boar King at the ruined shrine feeding hollow.");
+    if (boar.status === "alive") {
+      boar.locationId = "shrine";
+      boar.present = true;
+      boar.targetLocationId = undefined;
+      boar.nextDecisionMinute = Math.max(boar.nextDecisionMinute, state.worldMinute + boar.decisionIntervalMinutes);
+      if (threat) {
+        threat.locationId = "shrine";
+        threat.destinationId = undefined;
+        threat.nextAdvanceMinute = state.worldMinute + threat.intervalMinutes;
+      }
+    }
+    if (lin?.status === "alive" && !flags.includes("lin-rescued")) {
+      lin.locationId = "shrine";
+      lin.present = true;
+      lin.injurySeverity ??= 25;
+      lin.schedule = { morning: "shrine", afternoon: "shrine", evening: "shrine", night: "shrine" };
+      appendEvent(state, { minute: state.worldMinute, kind: "actor.moved", actorId: lin.id, targetId: "shrine",
+        summary: "Lin Zhaoyu is sheltering beneath the ruined shrine with an injured ankle." });
+    }
+    appendEvent(state, { minute: state.worldMinute, kind: "actor.moved", actorId: boar.id, targetId: "shrine",
+      summary: "The Iron-Tusk Boar King is holding the shrine feeding hollow. It remains a territorial animal, not a summoned enemy." });
+  }
+  if (flags.includes("lin-treated") && lin && !lin.injuryTreated) {
+    lin.injurySeverity = Math.max(5, (lin.injurySeverity ?? 25) - 20);
+    lin.injuryTreated = true;
+    addMemory(lin, state.worldMinute, "treatment-applied", "The wanderer cleaned and bound Lin's injured ankle.");
+  }
+  if (flags.includes("lin-rescued") && lin && !lin.memories.some((memory) => memory.kind === "rescued")) {
+    addMemory(lin, state.worldMinute, "rescued", "The wanderer brought Lin Zhaoyu out of the ruined shrine.");
+    if (lin.status === "alive") {
+      lin.locationId = "village";
+      lin.present = true;
+      lin.injurySeverity = Math.min(lin.injurySeverity ?? 0, 10);
+      lin.schedule = { morning: "village", afternoon: "village", evening: "village", night: null };
+    }
+    if (boar?.status === "alive") boar.targetLocationId = undefined;
+    if (threat?.status === "engaged") threat.status = "active";
+  }
+  const forest = state.locations.forest;
+  const regional = [
+    { flag: "mine-exploited", kind: "mine-exploitation", summary: "Mining the Qi vein reduced forest food availability and increased the Boar King's hunger and aggression.", apply: () => {
+      forest.foodAvailability = clamp(forest.foodAvailability - 18);
+      if (boar) { boar.behavior.hungerDrive = clamp(boar.behavior.hungerDrive + 16); boar.behavior.aggression = clamp(boar.behavior.aggression + 12); boar.targetLocationId = "village"; }
+      if (threat) threat.destinationId = "village";
+    } },
+    { flag: "mine-stabilized", kind: "mine-stabilization", summary: "Stabilizing the Qi vein improved forest conditions and reduced pressure from the Boar King.", apply: () => {
+      forest.foodAvailability = clamp(forest.foodAvailability + 12);
+      if (boar) { boar.behavior.hungerDrive = clamp(boar.behavior.hungerDrive - 14); boar.behavior.aggression = clamp(boar.behavior.aggression - 10); boar.targetLocationId = undefined; }
+      if (threat) threat.destinationId = undefined;
+    } },
+    { flag: "mine-sealed", kind: "mine-sealing", summary: "Sealing the lower mine limited further disturbance and reduced the Boar King's roaming pressure.", apply: () => {
+      forest.foodAvailability = clamp(forest.foodAvailability + 3);
+      if (boar) { boar.behavior.hungerDrive = clamp(boar.behavior.hungerDrive - 5); boar.behavior.wanderlust = clamp(boar.behavior.wanderlust - 8); boar.targetLocationId = undefined; }
+      if (threat) threat.destinationId = undefined;
+    } },
+  ];
+  for (const effect of regional) {
+    if (flags.includes(effect.flag) && boar && !boar.memories.some((memory) => memory.kind === effect.kind)) {
+      addMemory(boar, state.worldMinute, effect.kind, effect.summary);
+      effect.apply();
+      appendEvent(state, { minute: state.worldMinute, kind: "actor.interacted", actorId: boar.id, targetId: effect.flag, summary: effect.summary });
+    }
+  }
+}
+
 /** Deterministically catches a persisted world up to a wall-clock timestamp. */
 export function advanceLivingWorld(
   current: LivingWorldState,
@@ -649,6 +761,7 @@ export function advanceLivingWorld(
   if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("World timestamp must be non-negative.");
   if (config.realMillisecondsPerCombatTurn <= 0 || config.gameMinutesPerRealMinute <= 0 || config.maxCatchUpRealMilliseconds <= 0) throw new Error("Living-world clock rules must be positive.");
   const next = structuredClone(current);
+  applyStoryWorldFlags(next, context.flags ?? []);
   const elapsed = Math.max(0, Math.min(nowMs - current.lastRealTimeMs, config.maxCatchUpRealMilliseconds));
   const targetRealTime = current.lastRealTimeMs + elapsed;
   const previousWorldMinute = next.worldMinute;
