@@ -37,17 +37,6 @@
 ### Compatibility
 - Existing saves remain compatible. The release reuses the current territory, faction, journal and world-event fields; no database migration or reset is required.
 
-## [0.1.15] - 2026-12-22
-
-### Local factions and community decisions
-- Take practical local actions in Willowbank, the roads, the market, the river town and Azure Mountain Sect.
-- Organize relief, patrol dangerous routes, mediate disputes and submit a sect petition. Actions spend coins or stamina and use visible Persuasion or Survival checks where appropriate.
-- Successful actions change local territory pressure, stability and faction standing. Results are recorded in the journal and world-event history.
-- Each action is limited to once per in-game day at its location, so local influence cannot be increased by repeatedly tapping the same control.
-
-### Compatibility
-- Existing saves remain compatible. The release reuses the current territory, faction, journal and world-event fields; no database migration or reset is required.
-
 ## [0.1.14] - 2026-12-22
 
 ### Group encounters and individual initiative
