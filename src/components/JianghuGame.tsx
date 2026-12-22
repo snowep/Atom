@@ -23,7 +23,7 @@ import { type PlayerClassId, type ProfessionId } from "@/jianghu/player-content"
 import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
-import { advanceLivingWorld, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "@/jianghu/living-world";
+import { advanceLivingWorld, catchUpLivingWorld, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "@/jianghu/living-world";
 import { useSound } from "@/components/SoundProvider";
 import ChronicleView from "@/components/ChronicleView";
 import { CombatManeuverControls, CharacterProgressionPanel, FactionGovernancePanel, NpcConversation } from "@/components/MilestonePanels";
@@ -143,7 +143,7 @@ useEffect(()=>{
       world={...world,combat:{active:true,enemyId:enemy?.id??current.combat.enemy,enemyName:enemy?.name??current.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??current.combat.enemyAttack)/2)),lastPlayerActionAtMs:world.lastRealTimeMs,nextIdleDamageAtMs:world.lastRealTimeMs+600000}};
     }else if(!current.combat&&world.combat)world={...world,combat:null};
     world={...world,playerHealth:current.health};
-    const advanced=advanceLivingWorld(world,now);
+    const advanced=catchUpLivingWorld(world,now);
     if(JSON.stringify(advanced)===JSON.stringify(current.livingWorld))return current;
     return applyLivingWorldState(current,advanced,current.livingWorld);
   });
@@ -160,7 +160,7 @@ const availableQuestId=!activeQuestId&&(save.place==="village"||save.place==="ma
 const trackedQuestId=activeQuestId??availableQuestId;
 const trackedQuestState=trackedQuestId?save.quests[trackedQuestId]:null;
 const trackedQuestDefinition=trackedQuestId?questDefinitions[trackedQuestId]:null;
-const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");const now=Date.now();let world=advanceLivingWorld(save.livingWorld,now);world.worldMinute=Math.max(world.worldMinute,(r.save.day-1)*1440+r.save.hour*60+r.save.minute);if(save.combat?.enemy==="Iron-Tusk Boar King"&&!r.save.combat&&r.save.health>0)world=defeatLivingThreat(world,"iron-tusk-boar-king",now);if(r.save.combat){const enemy=r.save.combat.enemies?.find(item=>item.id===r.save.combat?.targetId&&item.health>0)??r.save.combat.enemies?.find(item=>item.health>0);if(!world.combat?.active)world={...world,combat:{active:true,enemyId:enemy?.id??r.save.combat.enemy,enemyName:enemy?.name??r.save.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??r.save.combat.enemyAttack)/2)),lastPlayerActionAtMs:now,nextIdleDamageAtMs:now+600000}};world=recordLivingPlayerAction(world,now);}else world={...world,combat:null};world.playerHealth=r.save.health;world.playerDead=r.save.health<=0&&!!r.save.combat;setSave(applyLivingWorldState(r.save,world,save.livingWorld));setNotice(r.message);};
+const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");const now=Date.now();let world=catchUpLivingWorld(save.livingWorld,now);const idleDamage=Math.max(0,save.health-world.playerHealth);world.playerHealth=Math.max(0,r.save.health-idleDamage);world.worldMinute=Math.max(world.worldMinute,(r.save.day-1)*1440+r.save.hour*60+r.save.minute);if(save.combat?.enemy==="Iron-Tusk Boar King"&&!r.save.combat&&r.save.health>0)world=defeatLivingThreat(world,"iron-tusk-boar-king",now);if(r.save.combat){const enemy=r.save.combat.enemies?.find(item=>item.id===r.save.combat?.targetId&&item.health>0)??r.save.combat.enemies?.find(item=>item.health>0);if(!world.combat?.active)world={...world,combat:{active:true,enemyId:enemy?.id??r.save.combat.enemy,enemyName:enemy?.name??r.save.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??r.save.combat.enemyAttack)/2)),lastPlayerActionAtMs:now,nextIdleDamageAtMs:now+600000}};world=recordLivingPlayerAction(world,now);}else world={...world,combat:null};world.playerDead=world.playerHealth<=0&&!!r.save.combat;setSave(applyLivingWorldState(r.save,world,save.livingWorld));setNotice(r.message);};
 const runFactionAction=(id:FactionActionId)=>{
   const result=resolveFactionAction(save,id);
   if(!result.ok){setNotice(result.message);return;}

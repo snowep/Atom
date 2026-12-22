@@ -127,3 +127,14 @@ export function restoreLivingWorldState(raw: unknown): LivingWorldState {
       && typeof event.id === "string" && typeof event.kind === "string" && Number.isSafeInteger(event.minute)).slice(-1000),
   };
 }
+
+/** Processes all bounded catch-up batches before gameplay resumes. */
+export function catchUpLivingWorld(current: LivingWorldState, nowMs: number, rules: Partial<LivingWorldRules> = {}): LivingWorldState {
+  let next = current;
+  while (next.lastRealTimeMs < nowMs) {
+    const advanced = advanceLivingWorld(next, nowMs, rules);
+    if (advanced.lastRealTimeMs <= next.lastRealTimeMs) break;
+    next = advanced;
+  }
+  return next;
+}
