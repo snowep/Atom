@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { Box, Chip, Pagination, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
 import GamePageHeader from "./GamePageHeader";
@@ -16,7 +16,7 @@ export default function ChronicleView({ save }: { save: Save }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 12;
-  useEffect(() => setPage(1), [query]);
+  
   const entries = useMemo(
     () => save.journal.slice().reverse().filter((entry) => !query.trim() || (entry.title + " " + entry.text).toLowerCase().includes(query.trim().toLowerCase())),
     [save.journal, query],
@@ -32,7 +32,7 @@ export default function ChronicleView({ save }: { save: Save }) {
         fullWidth
         label="Search the chronicle"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => { setQuery(event.target.value); setPage(1); }}
         slotProps={{ htmlInput: { "aria-label": "Search chronicle entries" } }}
       />
       {entries.length > 0 ? (

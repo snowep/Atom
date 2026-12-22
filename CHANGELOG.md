@@ -11,6 +11,20 @@
 - Reused theme colors for dice and map controls.
 - Memoized derived character statistics and stabilized the shared-campaign refresh callback to avoid unnecessary recalculation and heartbeat restarts.
 
+### Narrative-first play
+- The World view now uses a single reading column instead of the old 8/4 dashboard split. A compact status strip keeps health, stamina, Qi, level, day/time and location visible while the permanent navigation drawer has become a slide-out menu.
+- A scrollable recent-events log keeps the latest twelve Chronicle entries in view, with new entries appearing at the bottom. Story text has a larger type scale and a controlled reading width.
+- Map and NPC panels now stack in the main play column; character resources no longer compete with the story in a permanent right rail.
+
+### NPC conversations
+- NPC chat accepts ordinary free-text messages. Unclassified messages receive a deterministic in-world response instead of being rejected for not matching a prepared topic.
+- Suggestions remain optional. First meetings offer broad social prompts; more specific local hints appear only after the player has learned the NPC's identity or built a relationship. Hints reflect local knowledge and nearby resources without revealing hidden quests or rewards.
+- Work, rumours, persuasion, insight and intimidation still use authored dialogue and Atom's deterministic D20 and relationship rules. Ordinary conversation does not mutate world state.
+- Recent NPC exchanges are restored from NPC-scoped conversation memory when available. The optional AI Brain remains disabled by default and cannot control game state.
+
+### Save reliability
+- Browser backups are written immediately after a save changes; SQLite writes remain briefly debounced to coalesce rapid updates.
+
 ### Compatibility
 - No save format changes or database migration. Existing journeys remain compatible.
 

@@ -411,7 +411,7 @@ export default function DungeonMasterPanel({
           </Stack>
           <Divider sx={{ my: 2 }} />
           <Typography variant="overline" color="text.secondary">THE DUNGEON MASTER</Typography>
-          <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.9, fontSize: { xs: 15, md: 16.5 } }}>
+          <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.9, fontSize: { xs: 17, md: 19 }, maxWidth: "65ch", mx: "auto" }}>
             {scene.sceneText}
           </Typography>
           {scene.combatNarrative && <Alert severity="warning" variant="outlined" sx={{ mt: 2 }}>{scene.combatNarrative}</Alert>}
@@ -521,7 +521,7 @@ export default function DungeonMasterPanel({
       {diceResult && <DiceRoll result={diceResult} />}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>
+        <Grid size={{ xs: 12 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
               <MuiTypography component="h2" variant="h6">Jianghu route map</MuiTypography>
@@ -602,7 +602,7 @@ export default function DungeonMasterPanel({
             )}
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, lg: 5 }}>
+        <Grid size={{ xs: 12 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <MuiTypography component="h2" variant="h6">People here</MuiTypography>

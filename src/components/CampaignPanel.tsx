@@ -112,7 +112,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const saveRef = useRef(save);
-  saveRef.current = save;
+  useEffect(() => { saveRef.current = save; }, [save]);
 
   const refreshLists = useCallback(async () => {
     const [campaignResponse, characterResponse] = await Promise.all([
