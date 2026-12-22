@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSound } from "@/components/SoundProvider";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { Box, Chip, Paper, Typography } from "@mui/material";
 
 export type DiceRollResult = {
@@ -62,8 +62,15 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
     () => result.dice?.length ? result.dice : [result.roll],
     [result.dice, result.roll],
   );
-  const systemPrefersReducedMotion = useReducedMotion();
-  const prefersReducedMotion = process.env.NODE_ENV === "production" && systemPrefersReducedMotion === true;
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setPrefersReducedMotion(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
   const { play } = useSound();
   useEffect(() => {
     play("dice_roll");

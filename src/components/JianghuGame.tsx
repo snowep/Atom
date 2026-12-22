@@ -142,7 +142,7 @@ function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:
     </Paper>
     <Paper variant="outlined" sx={{p:1.75}}>
       <MuiBox sx={{display:"flex",alignItems:"baseline",gap:1}}>
-        <Typography component="h2" variant="overline" color="primary.main">People here</Typography>
+        <MuiBox component="h2" sx={{m:0,fontSize:"0.68rem",fontWeight:700,letterSpacing:"0.13em",lineHeight:1.5,color:"primary.main"}}>Nearby NPCs</MuiBox>
         <Typography variant="caption" color="text.secondary">{npcs.length}</Typography>
       </MuiBox>
       {npcs.length===0?<Typography variant="body2" color="text.secondary" sx={{mt:1}}>No known residents are nearby.</Typography>:<MuiStack spacing={1.25} sx={{mt:1}}>
