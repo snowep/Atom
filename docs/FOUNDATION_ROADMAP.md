@@ -51,7 +51,7 @@ Tracking: [ML-01 issue #211](https://github.com/snowep/Atom/issues/211) · [impl
 
 Follow-on milestones: ML-02 accelerated headless simulation and trace export; ML-03 imitation-trained shared policy and offline evaluation; ML-04 audited multi-agent RL; ML-05 versioned ONNX inference.
 
-## Procedural pixel-art asset workstream — in progress
+## Procedural pixel-art asset workstream — complete
 
 This workstream advances independently of simulation and UI implementation. All current assets are drawn with TypeScript Canvas primitives; no remote images or external image files are required.
 
@@ -59,9 +59,9 @@ This workstream advances independently of simulation and UI implementation. All 
 - [x] Add reusable pixel creature sprites: Iron-Tusk Boar, Shadow Wolf, Cave Bat and Jade Crane.
 - [x] Add reusable foreground props: herb patch, training dummy, ore vein, stone lantern, market crates and spirit lotus.
 - [x] Place the new creature and prop assets in nine location scenes.
-- [ ] Pass lint, typecheck, unit tests and production build on the mainline asset PR.
+- [x] Pass lint, typecheck, unit tests, all four browser E2E shards and production build on the exact mainline asset PR head; merged in [PR #213](https://github.com/snowep/Atom/pull/213) at commit `1579644`.
 
-Tracking: [asset PR #213](https://github.com/snowep/Atom/pull/213).
+Tracking: [merged asset PR #213](https://github.com/snowep/Atom/pull/213).
 
 ## Future gameplay systems backlog
 
