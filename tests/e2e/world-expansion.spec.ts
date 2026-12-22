@@ -12,7 +12,7 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
   await beginJourney(page);
 
   await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
+  await page.getByRole("button", { name: "Whispering Bamboo Forest", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
 
   await page.getByRole("button", { name: "World map", exact: true }).click();
