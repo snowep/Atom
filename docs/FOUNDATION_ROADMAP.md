@@ -14,6 +14,21 @@ This is the canonical development plan. Update it whenever scope, implementation
 - All permanent progression, death, succession and world events must be deterministic, testable and auditable.
 - Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
 
+## v0.2.0 delivery track — in progress
+
+The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/210). It moves Atom from isolated v0.1.x feature additions to a cohesive narrative-first game shell and an offline-capable living world.
+
+- [x] Add a persisted living-world clock to save format v16, with fractional carry and bounded catch-up batches.
+- [x] Process offline elapsed time before restoring player input; replay due events idempotently on resume.
+- [x] Apply hostile damage every ten real minutes during an unattended combat encounter; valid player actions reset the timer.
+- [x] Author the Iron-Tusk Boar King pressure schedule and Willowbank attack outcome.
+- [x] Propagate Lin Zhaoyu's death into Mei Qinglan becoming missing and the disciple-training quest taking an alternate branch.
+- [x] Connect NPC death/missing state to the visible nearby-NPC list and Chronicle.
+- [x] Add native Web Audio preferences, mute/volume controls, UI/dice cues, and procedural location/combat ambience.
+- [x] Add persistent desktop navigation, seven mobile tabs, a contextual right rail, collapsible mobile details, and a narrative-width constraint.
+- [ ] Complete the remaining narrative/action coupling and responsive polish across World, Map, Stories, Quests, Combat, Chronicle, Codex and Character.
+- [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
+
 ## v0.1.15–v0.1.19 delivery track
 
 This consolidated release completes the five agreed gameplay slices without publishing intermediate versions. The release process remains a single v0.1.19 bump after the full quality gate.
@@ -72,7 +87,7 @@ Status: simulation foundations implemented; broader game integration remains.
 - [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
 - [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
 - [x] Persist ordered world-event history in local SQLite (PR #79) and rebuild deterministic global/regional projections from the event log (PR #100); write-through integration and recovery acceptance remain open.
-- [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
+- [x] Connect the authored Iron-Tusk threat to location pressure, NPC mortality and campaign branch changes (v0.2.0); broader ecology, market scarcity and territory-event UI integration remain open.
 - [ ] Add deterministic event replay, audit history and save recovery coverage.
 
 ### M3 — Shared-world multiplayer
@@ -83,8 +98,9 @@ Status: shared campaign and account foundations exist; production acceptance rem
 - [ ] Add moderation, abuse prevention and player reporting before public beta.
 
 ### M4 — Presentation and player identity
-Status: core presentation foundation merged; actual bespoke raster artwork is a separate gradual track.
-- [x] Responsive MUI v9 shell, navigation, map, Chronicle, quest journal and Character Studio.
+Status: v0.2.0 shell redesign in progress; actual bespoke raster artwork remains a separate gradual track.
+- [x] Responsive MUI v9 shell, map, Chronicle, quest journal and Character Studio.
+- [x] Persistent desktop navigation, mobile bottom tabs, contextual NPC/location/supply rail and collapsible mobile details (v0.2.0 branch).
 - [x] Character image framing and layered WebP renderer infrastructure.
 - [ ] Populate and QA real modular WebP character assets over time.
 - [ ] Populate location/background art over time without blocking gameplay work.
@@ -102,7 +118,7 @@ Priority: current workstream.
 ### M6 — Character lifecycle, calendar and mortality
 Priority: after progression profile persistence is stable.
 - [x] Define deterministic calendar conversion at 3x real elapsed time, age calculation and life stages (PR #86).
-- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); live/offline clock integration remains open.
+- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); persist and process offline time on resume, including ten-minute AFK combat damage (v0.2.0).
 - [x] Add domain rules for life stages, sickness/treatment, natural death, combat death saves and stabilization (PR #86 and #95); save/UI integration remains open.
 - [x] Resolve old-age and fatal-sickness natural death as explicit lifecycle states (PR #86); persistence/Chronicle integration remains open.
 - [x] Combat death-saving state machine: three failures cause permanent death; three successes stabilize the character until revived (PR #86 and #95).
