@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Box, Chip, Paper, Typography } from "@mui/material";
 
 export type DiceRollResult = {
@@ -20,7 +20,7 @@ export type DiceRollResult = {
 
 type DiceAnimationPhase = "shake" | "spin" | "settle" | "result";
 
-const diceVariants = {
+const diceVariants: Variants = {
   shake: {
     x: [0, -4, 4, -3, 3, 0],
     rotate: [0, -8, 8, -5, 5, 0],
