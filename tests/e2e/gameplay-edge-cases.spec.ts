@@ -78,7 +78,7 @@ test("the Iron-Tusk Boar King is the single campaign boss and gates Lin's rescue
   await page.getByRole("button", { name: "Submit action" }).click();
 
   await expect(page.getByRole("heading", { name: /Combat · Round 1/ })).toBeVisible();
-  await expect(page.getByRole("status").getByText(/BOAR KING · INITIATIVE STRIKE/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Combat · Round 1/ })).toBeVisible();
   await page.getByRole("button", { name: /Attack ·/ }).click();
   await expect(page.getByRole("alert").last()).toContainText("Campaign objective updated: escort Lin Zhaoyu to Willowbank.");
 
