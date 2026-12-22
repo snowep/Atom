@@ -1,7 +1,7 @@
-export type LivingWorldEventKind = "combat.idle-damage" | "threat.advanced" | "settlement.attacked" | "npc.killed" | "npc.missing" | "quest.branch-changed";
+export type LivingWorldEventKind = "combat.idle-damage" | "threat.advanced" | "settlement.attacked" | "npc.killed" | "npc.missing" | "npc.returned" | "quest.branch-changed";
 export type LivingWorldEvent = { id: string; minute: number; kind: LivingWorldEventKind; actorId: string; targetId: string; summary: string };
 export type LivingThreat = {
-  id: string; name: string; status: "active" | "defeated" | "escaped"; locationId: string; destinationId?: string;
+  id: string; name: string; status: "active" | "engaged" | "defeated" | "escaped"; locationId: string; destinationId?: string;
   pressure: number; attackPower: number; nextAdvanceMinute: number; intervalMinutes: number;
   protectedNpcIds: string[]; casualtyCount?: number; questId?: string; successBranch?: string; failureBranch?: string;
 };
@@ -97,17 +97,44 @@ export function recordLivingPlayerAction(current: LivingWorldState, nowMs: numbe
   if (next.combat?.active) { next.combat.lastPlayerActionAtMs = nowMs; next.combat.nextIdleDamageAtMs = nowMs + DEFAULT_RULES.realMillisecondsPerCombatTurn; }
   return next;
 }
-export function defeatLivingThreat(current: LivingWorldState, threatId: string, nowMs: number): LivingWorldState {
-  const next = advanceLivingWorld(current, nowMs);
+export function engageLivingThreat(current: LivingWorldState, threatId: string): LivingWorldState {
+  const next = structuredClone(current);
   const threat = next.threats[threatId];
-  if (!threat || threat.status !== "active") return next;
-  threat.status = "defeated";
-  if (threat.questId && threat.successBranch) {
-    next.questBranches[threat.questId] = threat.successBranch;
-    appendEvent(next, { minute: next.worldMinute, kind: "quest.branch-changed", actorId: threatId, targetId: threat.questId, summary: "Quest " + threat.questId + " advanced to branch " + threat.successBranch + " because " + threat.name + " was defeated." });
+  if (threat?.status === "active") threat.status = "engaged";
+  return next;
+}
+export function releaseLivingThreat(current: LivingWorldState, threatId: string): LivingWorldState {
+  const next = structuredClone(current);
+  const threat = next.threats[threatId];
+  if (threat?.status === "engaged") {
+    threat.status = "active";
+    threat.nextAdvanceMinute = next.worldMinute + Math.max(1, threat.intervalMinutes);
   }
   return next;
 }
+export function defeatLivingThreat(current: LivingWorldState, threatId: string, nowMs: number): LivingWorldState {
+  const next = structuredClone(current);
+  const threat = next.threats[threatId];
+  if (!threat || threat.status === "defeated") return catchUpLivingWorld(current, nowMs);
+  const preventedSettlementAttack = threat.status === "active" || threat.status === "engaged";
+  threat.status = "defeated";
+  const advanced = catchUpLivingWorld(next, nowMs);
+  if (preventedSettlementAttack && threat.questId && threat.successBranch) {
+    advanced.questBranches[threat.questId] = threat.successBranch;
+    appendEvent(advanced, { minute: advanced.worldMinute, kind: "quest.branch-changed", actorId: threatId, targetId: threat.questId, summary: "Quest " + threat.questId + " advanced to branch " + threat.successBranch + " because " + threat.name + " was defeated." });
+  }
+  return advanced;
+}
+export function returnMissingNpc(current: LivingWorldState, npcId: string, displayName: string, questId: string, branch: string, nowMs: number): LivingWorldState {
+  const next = catchUpLivingWorld(current, nowMs);
+  if (next.npcStatus[npcId] !== "missing") return next;
+  next.npcStatus[npcId] = "alive";
+  appendEvent(next, { minute: next.worldMinute, kind: "npc.returned", actorId: npcId, targetId: npcId, summary: displayName + " returned after the search for Lin Zhaoyu." });
+  next.questBranches[questId] = branch;
+  appendEvent(next, { minute: next.worldMinute, kind: "quest.branch-changed", actorId: npcId, targetId: questId, summary: "Quest " + questId + " changed to branch " + branch + " after " + displayName + " returned." });
+  return next;
+}
+
 export function createInitialLivingWorldState(nowMs = 0): LivingWorldState {
   return {
     lastRealTimeMs: nowMs, worldMinute: 480, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null,

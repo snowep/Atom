@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceLivingWorld, catchUpLivingWorld, createInitialLivingWorldState, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
+import { advanceLivingWorld, catchUpLivingWorld, createInitialLivingWorldState, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc, type LivingWorldState } from "./living-world";
 function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
   return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, npcDeathConsequences: {}, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
 }
@@ -65,4 +65,31 @@ test("long offline absences are fully processed in bounded catch-up batches", ()
   const advanced = catchUpLivingWorld(state(), year);
   assert.equal(advanced.lastRealTimeMs, year);
   assert.equal(advanced.worldMinute, 365 * 24 * 60 * 3);
+});
+
+test("an engaged Iron-Tusk Boar King pauses its settlement deadline until combat ends", () => {
+  const initial = state({ threats: { "iron-tusk-boar-king": boarThreat(30) } });
+  const engaged = engageLivingThreat(initial, "iron-tusk-boar-king");
+  const waiting = advanceLivingWorld(engaged, 1_200_000);
+  assert.equal(waiting.threats["iron-tusk-boar-king"].status, "engaged");
+  assert.deepEqual(waiting.attackedSettlements, []);
+  const defeated = defeatLivingThreat(waiting, "iron-tusk-boar-king", 1_200_000);
+  assert.equal(defeated.threats["iron-tusk-boar-king"].status, "defeated");
+  assert.equal(defeated.questBranches["missing-herbalist"], "king-defeated");
+  assert.deepEqual(defeated.attackedSettlements, []);
+});
+test("retreat releases an engaged threat and restarts its approach interval", () => {
+  const initial = state({ threats: { "iron-tusk-boar-king": boarThreat(30) } });
+  const released = releaseLivingThreat(engageLivingThreat(initial, "iron-tusk-boar-king"), "iron-tusk-boar-king");
+  assert.equal(released.threats["iron-tusk-boar-king"].status, "active");
+  assert.equal(released.threats["iron-tusk-boar-king"].nextAdvanceMinute, 30);
+});
+test("a missing NPC can return through a later story branch but a dead NPC cannot", () => {
+  const initial = state({ npcStatus: { herbalist: "missing", lin: "dead" }, npcDeathConsequences: {} });
+  const returned = returnMissingNpc(initial, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
+  assert.equal(returned.npcStatus.herbalist, "alive");
+  assert.equal(returned.questBranches["disciple-training"], "mentor-returned");
+  assert.ok(returned.events.some((entry) => entry.kind === "npc.returned"));
+  const dead = returnMissingNpc({ ...initial, npcStatus: { herbalist: "dead", lin: "dead" } }, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
+  assert.equal(dead.npcStatus.herbalist, "dead");
 });
