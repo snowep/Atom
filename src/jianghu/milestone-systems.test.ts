@@ -185,5 +185,5 @@ test("a new encounter receives a fresh bonus action after an earlier encounter",
   assert.notEqual(secondId, firstId);
   const secondFeint = performCombatFeint(second.save);
   assert.equal(secondFeint.ok, true);
-  assert.notEqual(secondFeint.save.progress[`combat-bonus-used:${secondId}:1"], undefined);
+  assert.equal(secondFeint.save.progress[`combat-bonus-used:${secondId}:1`], "1");
 });
