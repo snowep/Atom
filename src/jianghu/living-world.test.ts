@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceLivingWorld, createInitialLivingWorldState, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
+import { advanceLivingWorld, catchUpLivingWorld, createInitialLivingWorldState, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
 function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
   return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, npcDeathConsequences: {}, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
 }
@@ -58,4 +58,11 @@ test("an NPC death can cascade into another NPC becoming missing and a second qu
   assert.equal(advanced.npcStatus.herbalist, "missing");
   assert.equal(advanced.questBranches["disciple-training"], "mentor-absent");
   assert.ok(advanced.events.some((entry) => entry.kind === "npc.missing" && entry.targetId === "herbalist"));
+});
+
+test("long offline absences are fully processed in bounded catch-up batches", () => {
+  const year = 365 * 24 * 60 * 60 * 1000;
+  const advanced = catchUpLivingWorld(state(), year);
+  assert.equal(advanced.lastRealTimeMs, year);
+  assert.equal(advanced.worldMinute, 365 * 24 * 60 * 3);
 });
