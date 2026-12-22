@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import {
   Alert,
   Avatar,
@@ -111,6 +111,8 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   const [createdInvite, setCreatedInvite] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const saveRef = useRef(save);
+  saveRef.current = save;
 
   const refreshLists = useCallback(async () => {
     const [campaignResponse, characterResponse] = await Promise.all([
@@ -152,10 +154,10 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       if (characterResponse.ok) {
         const character = await characterResponse.json() as { save: Save };
         const synchronized = mergeCampaignWorld(character.save, result.campaign.world);
-        if (JSON.stringify(save) !== JSON.stringify(synchronized)) onSaveChange(synchronized);
+        if (JSON.stringify(saveRef.current) !== JSON.stringify(synchronized)) onSaveChange(synchronized);
       }
     }
-  }, [data?.user?.id, onSaveChange, save]);
+  }, [data?.user?.id, onSaveChange]);
 
   useEffect(() => {
     if (!data?.user?.id) return;
@@ -365,9 +367,9 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       <Button size="small" variant="outlined" onClick={() => { setOpen(true); void refreshLists(); }}>Party</Button>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md">
         <DialogTitle sx={{ fontFamily: "Georgia, serif" }}>Shared campaign</DialogTitle>
-        <DialogContent dividers>
+        <DialogContent dividers aria-busy={busy}>
           <Stack spacing={2}>
-            {message && <Alert severity={message.toLowerCase().includes("failed") || message.toLowerCase().includes("could not") || message.toLowerCase().includes("rejected") ? "warning" : "info"}>{message}</Alert>}
+            {message && <Alert role="status" aria-live="polite" severity={message.toLowerCase().includes("failed") || message.toLowerCase().includes("could not") || message.toLowerCase().includes("rejected") ? "warning" : "info"}>{message}</Alert>}
             {!activeId ? (
               <>
                 <Paper variant="outlined" sx={{ p: 2 }}>
