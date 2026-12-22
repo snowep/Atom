@@ -312,6 +312,17 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       // Deterministic NPC wording remains available if the optional provider fails.
     } finally { setAiPending(false); }
 
+    if (interpretation.status !== "matched") {
+      const conversationSave = structuredClone(save);
+      conversationSave.journal = [...conversationSave.journal, {
+        id: "npc-chat-" + npcId + "-" + save.day + "-" + save.journal.length,
+        day: save.day,
+        title: "Conversation with " + npcName,
+        text: "You: " + message + "\\n" + npcName + ": " + finalText,
+      }].slice(-200);
+      onActionRef.current({ save: conversationSave, ok: resultOk, message: finalText });
+    }
+
     setMessages((current) => {
       const nextId = (current.at(-1)?.id ?? -1) + 1;
       const topic = choiceId ? topicLabels[choiceId] : "Conversation";

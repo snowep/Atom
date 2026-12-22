@@ -304,6 +304,15 @@ export default function DungeonMasterPanel({
     }
     switch (intent.type) {
       case "look":
+        onSaveChange({
+          ...save,
+          journal: [...save.journal, {
+            id: "look-" + save.day + "-" + save.hour + "-" + save.minute + "-" + save.journal.length,
+            day: save.day,
+            title: "Looked around",
+            text: scene.sceneText,
+          }].slice(-200),
+        });
         setFeedback(scene.sceneText);
         setFeedbackError(false);
         return;
