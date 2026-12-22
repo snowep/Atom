@@ -8,7 +8,7 @@ import JianghuArtwork from "@/components/JianghuArtwork";
 import MarketServicesPanel from "@/components/MarketServicesPanel";
 import { NpcConversation } from "@/components/MilestonePanels";
 import {
-  action, begin, combatTurn, decide, moveInCombat, npcCatalog, npcIdentityKnown,
+  action, attemptSkillCheck, begin, combatTurn, decide, moveInCombat, npcCatalog, npcIdentityKnown,
   places, stories, startCombat, type NpcId, type Place, type Save,
 } from "@/jianghu/engine";
 import { buildDungeonMasterScene, type DungeonMasterNpc } from "@/jianghu/dungeon-master";
@@ -129,6 +129,26 @@ export default function DungeonMasterPanel({
       occupation: knownOccupation ? canonical.role : "Occupation unknown",
       initialMessage,
     });
+  };
+
+  const identifyNpc = (person: DungeonMasterNpc, field: "name" | "occupation") => {
+    const skill = field === "name" ? "persuasion" : "insight";
+    const difficulty = field === "name" ? 12 : 15;
+    const attemptedFlag = "npc-" + field + "-attempted:" + person.id + ":" + save.day;
+    if (save.flags.includes(attemptedFlag)) {
+      setFeedback("You have already tried to learn this today. Build more trust and try another day.");
+      setFeedbackError(true);
+      return;
+    }
+    const result = attemptSkillCheck(save, skill, difficulty);
+    const knownFlag = "npc-" + field + "-known:" + person.id;
+    const nextSave = {
+      ...result.save,
+      flags: [...new Set([...result.save.flags, attemptedFlag, ...(result.success ? [knownFlag] : [])])],
+    };
+    const truth = field === "name" ? npcCatalog[person.id].name : npcCatalog[person.id].role;
+    applyResult({ ...result, save: nextSave, message: result.success ? "You discover " + truth + "." : result.message });
+    showSkillRoll(result, skill.toUpperCase() + " · " + field.toUpperCase());
   };
 
   const runCombat = (move: "attack" | "technique" | "guard" | "dodge" | "use-healing-pill" | "use-qi-pill" | "flee" | "death-save") => {
@@ -551,7 +571,29 @@ export default function DungeonMasterPanel({
                           <Typography variant="caption" color="text.secondary">{display.occupation} · {display.faction}</Typography>
                           <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Affinity {person.affinity} · Trust {person.trust} · Mood {person.mood}</Typography>
                         </Box>
-                        <Button size="small" variant="contained" disabled={disabled || !!save.combat} onClick={() => openDialogue(person)}>Talk</Button>
+                        <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "flex-end" }} gap={0.5}>
+                          <Button size="small" variant="contained" disabled={disabled || !!save.combat} onClick={() => openDialogue(person)}>Talk</Button>
+                          {!person.knownName && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              disabled={disabled || !!save.combat || save.flags.includes("npc-name-attempted:" + person.id + ":" + save.day)}
+                              onClick={() => identifyNpc(person, "name")}
+                            >
+                              Learn name · Persuasion
+                            </Button>
+                          )}
+                          {!person.knownOccupation && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              disabled={disabled || !!save.combat || save.flags.includes("npc-occupation-attempted:" + person.id + ":" + save.day)}
+                              onClick={() => identifyNpc(person, "occupation")}
+                            >
+                              Discover occupation · Insight
+                            </Button>
+                          )}
+                        </Stack>
                       </Stack>
                     </Box>
                   );
