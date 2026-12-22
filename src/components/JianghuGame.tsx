@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useRef,useState,type ComponentProps} from "react";\nimport { useRouter } from "next/navigation";
+import {useEffect,useRef,useState,type ComponentProps} from "react";
+import { useRouter } from "next/navigation";
 import {AssignmentTurnedInRounded,AutoStoriesRounded,ExploreRounded,MapRounded,MenuBookRounded,LibraryBooksRounded,MenuRounded,PersonRounded,ExpandMoreRounded} from "@mui/icons-material";
 import {Accordion as MuiAccordion,AccordionDetails as MuiAccordionDetails,AccordionSummary as MuiAccordionSummary,Alert,AppBar,Avatar,Box as MuiBox,Button,Chip,Container,Divider,Drawer,Grid,IconButton,List,ListItem,ListItemButton,ListItemIcon,ListItemText,LinearProgress,Paper,Stack as MuiStack,Toolbar,Typography as MuiTypography,useMediaQuery} from "@mui/material";
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
