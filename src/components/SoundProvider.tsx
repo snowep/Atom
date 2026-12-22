@@ -4,7 +4,8 @@ import { Box, Button, Slider, Typography } from "@mui/material";
 import VolumeOffRounded from "@mui/icons-material/VolumeOffRounded";
 import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
 export type SoundKey = "click" | "navigate" | "dice_roll" | "hit" | "miss" | "quest_done" | "arrive" | "save" | "error";
-type SoundContextValue = { enabled: boolean; volume: number; setEnabled: (enabled: boolean) => void; setVolume: (volume: number) => void; play: (key: SoundKey) => void };
+type AmbientKey = "village" | "forest" | "combat" | null;
+type SoundContextValue = { enabled: boolean; volume: number; setEnabled: (enabled: boolean) => void; setVolume: (volume: number) => void; play: (key: SoundKey) => void; setAmbience: (key: AmbientKey) => void };
 const SoundContext = createContext<SoundContextValue | null>(null);
 const STORAGE_KEY = "atom.sound-preferences.v1";
 function tone(context: AudioContext, frequency: number, duration: number, volume: number, type: OscillatorType = "sine", delay = 0) {
@@ -15,10 +16,10 @@ function tone(context: AudioContext, frequency: number, duration: number, volume
 }
 export function SoundProvider({ children }: { children: ReactNode }) {
   const contextRef = useRef<AudioContext | null>(null);
-  const [enabled, setEnabled] = useState(true); const [volume, setVolume] = useState(0.35); const [showPrompt, setShowPrompt] = useState(true);
+  const [enabled, setEnabled] = useState(true); const [volume, setVolume] = useState(0.35); const [showPrompt, setShowPrompt] = useState(true); const [unlocked, setUnlocked] = useState(false); const [ambience, setAmbience] = useState<AmbientKey>(null);
   useEffect(() => { try { const raw = window.localStorage.getItem(STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw) as { enabled?: unknown; volume?: unknown }; if (typeof parsed.enabled === "boolean") setEnabled(parsed.enabled); if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) setVolume(Math.max(0, Math.min(1, parsed.volume))); } } catch { /* Optional preference storage. */ } }, []);
   useEffect(() => { try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled, volume })); } catch { /* Session preference remains active. */ } }, [enabled, volume]);
-  const unlock = useCallback(() => { if (typeof window === "undefined") return; if (window.AudioContext) { const context = contextRef.current ?? new window.AudioContext(); contextRef.current = context; void context.resume(); } setShowPrompt(false); }, []);
+  const unlock = useCallback(() => { if (typeof window === "undefined") return; if (window.AudioContext) { const context = contextRef.current ?? new window.AudioContext(); contextRef.current = context; void context.resume(); } setUnlocked(true); setShowPrompt(false); }, []);
   useEffect(() => () => { void contextRef.current?.close(); contextRef.current = null; }, []);
   const play = useCallback((key: SoundKey) => {
     if (!enabled || volume <= 0 || typeof window === "undefined") return;
@@ -35,8 +36,20 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       case "error": tone(context, 180, 0.16, v * 0.65, "triangle"); break;
     }
   }, [enabled, volume]);
+  useEffect(() => {
+    const context = contextRef.current;
+    if (!unlocked || !enabled || !context || context.state !== "running" || !ambience || volume <= 0) return;
+    const frequencies = ambience === "combat" ? [55, 82] : ambience === "forest" ? [174, 261] : [110, 165];
+    const oscillators = frequencies.map((frequency, index) => {
+      const oscillator = context.createOscillator(); const gain = context.createGain();
+      oscillator.type = index === 0 ? "sine" : "triangle"; oscillator.frequency.value = frequency;
+      gain.gain.value = volume * 0.012; oscillator.connect(gain); gain.connect(context.destination); oscillator.start();
+      return oscillator;
+    });
+    return () => oscillators.forEach((oscillator) => { try { oscillator.stop(); oscillator.disconnect(); } catch { /* Already stopped. */ } });
+  }, [ambience, enabled, unlocked, volume]);
   const onPointerDownCapture = (_event: PointerEvent<HTMLDivElement>) => unlock();
-  const value = useMemo(() => ({ enabled, volume, setEnabled, setVolume, play }), [enabled, volume, play]);
+  const value = useMemo(() => ({ enabled, volume, setEnabled, setVolume, play, setAmbience }), [enabled, volume, play]);
   return <SoundContext.Provider value={value}>
     <Box onPointerDownCapture={onPointerDownCapture} onClickCapture={(event) => { const target = event.target; if (target instanceof Element && target.closest("button,[role=button]")) play("click"); }}>{children}</Box>
     {showPrompt && <Box sx={{ position: "fixed", zIndex: 1400, right: 16, bottom: 16, display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 4 }}>
