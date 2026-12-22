@@ -246,7 +246,7 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
         progress: 0,
-        target: 5,
+        target: Math.max(10, trust + 5) - trust,
         status: "available",
       });
     } else if (record) {
@@ -256,7 +256,7 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
         progress: Math.max(0, trust - record.baseline),
-        target: 5,
+        target: Math.max(10, record.baseline + 5) - record.baseline,
         status: record.status === "claimed" ? "claimed" : npcQuestIsReady(save, npcId, record) ? "ready" : "accepted",
       });
     }
@@ -373,10 +373,8 @@ export function getUnlockableContent(save: Save): UnlockableContent {
     classes: PLAYER_CLASSES.map((entry) => ({ id: entry.id, name: entry.name, description: entry.description, unlocked: availableClassIds.has(entry.id) })),
     professions: PROFESSIONS.map((entry) => ({ id: entry.id, name: entry.name, description: entry.description, unlocked: availableProfessionIds.has(entry.id) })),
     nextRealm: currentRealm && nextRealm ? { id: nextRealm.id, name: nextRealm.name, breakthrough: nextRealm.breakthrough } : null,
-    cultivationProgress: Math.max(0, Math.min(99, Number(save.progress["cultivation-profile-xp"] ?? 0) || 0)),
-    cultivationXpToNextStage: currentRealm && save.cultivationStage >= currentRealm.stages && !nextRealm
-      ? 0
-      : 100 - Math.max(0, Math.min(99, Number(save.progress["cultivation-profile-xp"] ?? 0) || 0)),
+    cultivationProgress: Math.max(0, Math.min(99, save.cultivation)),
+    cultivationXpToNextStage: 100 - Math.max(0, Math.min(99, save.cultivation)),
   };
 }
 

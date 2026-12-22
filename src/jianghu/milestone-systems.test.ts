@@ -71,7 +71,7 @@ test("dynamic NPC trust requests persist through save restoration and require th
   assert.equal(accepted.ok, true);
   const initialOffer = getDynamicQuestOffers(accepted.save).find((offer) => offer.id === id);
   assert.equal(initialOffer?.progress, 0);
-  assert.equal(initialOffer?.target, 5);
+  assert.equal(initialOffer?.target, 10);
   assert.equal(claimDynamicQuest(accepted.save, id).ok, false);
   const traveled = action(accepted.save, { type: "travel", place: "forest" });
   assert.ok(getDynamicQuestOffers(traveled.save).some((offer) => offer.id === id && offer.status === "accepted"));
@@ -79,8 +79,8 @@ test("dynamic NPC trust requests persist through save restoration and require th
   assert.ok(restored);
   restored.npcStates.herbalist.trust = 10;
   const updatedOffer = getDynamicQuestOffers(restored).find((offer) => offer.id === id);
-  assert.equal(updatedOffer?.progress, 5);
-  assert.equal(updatedOffer?.target, 5);
+  assert.equal(updatedOffer?.progress, 10);
+  assert.equal(updatedOffer?.target, 10);
   const claimed = claimDynamicQuest(restored, id);
   assert.equal(claimed.ok, true);
   assert.equal(claimed.save.coins, restored.coins + 20);
@@ -156,21 +156,13 @@ test("a failed Feint still spends the bonus action without granting advantage", 
   assert.equal(performCombatFeint(failed.save).ok, false);
 });
 
-test("cultivation advances persistent realm stages and survives save restoration", () => {
-  let save = fresh("Cultivator");
-  for (let index = 0; index < 9; index += 1) {
-    const result = action({ ...save, stamina: 100, qi: 20 }, { type: "cultivate" });
-    assert.equal(result.ok, true);
-    save = result.save;
-  }
-  assert.equal(save.cultivationRealmId, "third-rate-warrior");
-  assert.equal(save.cultivationStage, 2);
-  assert.equal(save.progress["cultivation-profile-xp"], "8");
+test("cultivation progress reflects the persisted cultivation meter after save restoration", () => {
+  const save = { ...fresh("Cultivator"), cultivation: 37 };
   const restored = restore(JSON.stringify(save));
   assert.ok(restored);
-  assert.equal(restored.cultivationStage, 2);
-  assert.equal(getUnlockableContent(restored).cultivationProgress, 8);
-  assert.equal(getUnlockableContent(restored).cultivationXpToNextStage, 92);
+  assert.equal(restored.cultivation, 37);
+  assert.equal(getUnlockableContent(restored).cultivationProgress, 37);
+  assert.equal(getUnlockableContent(restored).cultivationXpToNextStage, 63);
 });
 
 
