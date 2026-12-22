@@ -62,7 +62,7 @@ The model may return dialogue text and a clarification intent. It may not return
 
 - OpenAI-compatible Chat Completions endpoint initially.
 - Provider URL, model, API key, temperature and token budget are user-configurable.
-- API key is never committed, logged, included in saves, or sent to the browser after submission. Current settings prototype stores it in browser local storage; before production use, replace this with an encrypted server-side secret store or OS credential store.
+- API key is never committed, logged, included in saves, or stored in persistent local storage. The current local prototype keeps it in browser session storage and sends it only to Atom's local server route for provider calls. This remains unsuitable for shared or untrusted browser sessions; an OS credential store is the preferred desktop-grade follow-up.
 - Use explicit timeouts, bounded response sizes, retry only safe transient failures, and redact authorization headers and request secrets from diagnostics.
 - No provider-specific SDK required for the initial adapter.
 
@@ -82,4 +82,4 @@ Acceptance tests should cover:
 
 ## Current implementation scope
 
-The first settings slice provides an optional provider configuration screen and a connection test for OpenAI-compatible chat-completions endpoints. The live dialogue runtime, Atom-owned episodic/semantic memory, retrieval, strict response validator and encrypted credential storage are subsequent implementation work. Do not describe the brain as complete until those are implemented and tested.
+The current slice provides an optional provider configuration screen, a connection test, and a dialogue-only generation route. The existing deterministic dialogue resolver still selects the topic, performs skill checks and applies all game effects before any model call. The model receives the authored reply as its factual anchor and may only return a JSON dialogue string; malformed output, timeouts and provider failures fall back to the authored response. API keys are held in browser session storage, not persistent local storage. Atom-owned episodic/semantic memory, knowledge-scoped retrieval, durable conversation history, stronger claim validation and OS credential storage remain subsequent work. Do not describe the brain as complete until those are implemented and tested.
