@@ -24,6 +24,7 @@ test("the focused campaign has one objective and Lin's route advances from dialo
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/)).toBeVisible();
   await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
 
