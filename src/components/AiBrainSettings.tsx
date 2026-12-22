@@ -35,7 +35,7 @@ export default function AiBrainSettings() {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(raw) as Partial<BrainConfig> });
+      // Browser storage is loaded after hydration to keep server/client markup identical.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      if (raw) setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(raw) as Partial<BrainConfig> });
     } catch {
       setTestResult({ ok: false, message: "Saved AI Brain settings could not be read. Check browser storage." });
     }
