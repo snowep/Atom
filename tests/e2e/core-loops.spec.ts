@@ -56,7 +56,7 @@ test("the Iron-Tusk Boar King telegraphs its intent and resolves a D20 saving th
   await page.getByRole("button", { name: "Guard" }).click();
   await page.getByRole("button", { name: "Guard" }).click();
   await expect(page.getByRole("alert").last()).toContainText(/dexterity save .* against DC 13: failure/i);
-  await expect(page.getByText(/Exposed/).first()).toBeVisible();
+  await expect(page.getByText(/exposed/i).first()).toBeVisible();
 });
 
 test("desktop navigation stays visible and switches the campaign, journal, and codex sections", async ({ page }) => {
