@@ -10,6 +10,7 @@
 - Talking to an NPC opens a conversation with several response choices: ask about work, rumours, faction ties or local history, or pursue a more personal discussion when trust allows.
 - Persuasion, Insight and Intimidation options now resolve through deterministic D20 checks. Their outcomes update NPC memories, trust and the Chronicle; Intimidation can damage a relationship even when successful.
 - Rumours remain discoverable through conversation, while concealed names and occupations still require their separate checks.
+- The conversation composer accepts typed replies up to 240 characters, filters prepared lines as you type, and suggests follow-up questions based on the NPC's last answer. Ambiguous or unsupported text is rejected without inventing an NPC response.
 
 ### Living-world requests
 - The Quest Journal can generate optional requests from current NPC trust and territorial pressure.
