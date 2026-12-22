@@ -21,15 +21,17 @@ import {
 
 type ResponsiveValue = string | Record<string, string>;
 
-function Stack({ justifyContent, alignItems, gap, sx, ...props }: ComponentProps<typeof MuiStack> & {
+function Stack({ justifyContent, alignItems, flexWrap, gap, sx, ...props }: ComponentProps<typeof MuiStack> & {
   justifyContent?: ResponsiveValue;
   alignItems?: ResponsiveValue;
+  flexWrap?: ResponsiveValue;
   gap?: number | string;
 }) {
   return <MuiStack {...props} sx={{
     ...(sx as object),
     ...(justifyContent ? { justifyContent } : {}),
     ...(alignItems ? { alignItems } : {}),
+    ...(flexWrap ? { flexWrap } : {}),
     ...(gap !== undefined ? { gap } : {}),
   }} />;
 }
