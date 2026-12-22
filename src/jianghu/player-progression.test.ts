@@ -80,7 +80,7 @@ test("version 14 saves migrate safely into the version 16 player progression and
   delete legacy.knownHerbs;
   const restored = restore(JSON.stringify(legacy));
   assert.ok(restored);
-  assert.equal(restored.version, 15);
+  assert.equal(restored.version, 16);
   assert.equal(restored.classId, "sword-disciple");
   assert.deepEqual(restored.professionIds, ["herbalist"]);
   assert.equal(restored.sectId, null);
