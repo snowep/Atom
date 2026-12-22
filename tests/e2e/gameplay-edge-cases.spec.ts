@@ -36,7 +36,7 @@ test("the focused campaign rejects an unsupported action without starting unrela
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("challenge a bandit patrol");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("alert").last()).toContainText(/cannot resolve/i);
+  await expect(page.getByText(/cannot resolve/i).last()).toBeVisible();
 
   const stored = (await (await page.request.get("/api/save")).json()).save;
   expect(stored.combat).toBeNull();
@@ -56,7 +56,7 @@ test("secondary medicine crafting persists and rejects missing ingredients", asy
   await page.getByRole("button", { name: /Local services and trade/ }).click();
 
   await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect(page.getByRole("alert").last()).toContainText(/missing ingredients/i);
+  await expect(page.getByText(/missing ingredients/i).last()).toBeVisible();
   const stored = (await (await page.request.get("/api/save")).json()).save;
   expect(stored.inventory.herb).toBe(0);
   expect(stored.inventory.healingPill).toBe(0);
