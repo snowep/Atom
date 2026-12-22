@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { begin, fresh } from "./engine";
 import { buildDungeonMasterScene } from "./dungeon-master";
+import { resolveNpcConversationChoice } from "./milestone-systems";
 
 test("the first scene narrates the character, arrival, location and present NPCs", () => {
   const scene = buildDungeonMasterScene(fresh("DM Scene Tester"));
@@ -24,6 +25,18 @@ test("the active campaign scene and objective are derived from persistent story 
   assert.equal(scene.sceneTitle, "An Empty Herbal Stall");
   assert.match(scene.sceneText, /Lin Zhaoyu/);
   assert.equal(scene.objectiveSteps[0].current, true);
+});
+
+test("Lin Yueqin's dialogue advances the same persistent campaign and memory", () => {
+  const started = begin(fresh(), "herbalist").save;
+  const answer = resolveNpcConversationChoice(started, "grandmother", "rumour");
+  assert.equal(answer.result.ok, true);
+  assert.equal(answer.save.progress.herbalist, "trail");
+  assert.ok(answer.save.flags.includes("heard-grandmother"));
+  assert.ok(answer.save.flags.includes("heard-woodcutter"));
+  assert.ok(answer.save.npcStates.grandmother.memories.includes("story:herbalist:ask"));
+  assert.ok(answer.save.journal.some((entry) => entry.title === "Lin's Last Route"));
+  assert.match(answer.result.text, /Ruined Moon Shrine/);
 });
 
 test("defeating the boss updates the objective and gives the player an escort-home scene", () => {
