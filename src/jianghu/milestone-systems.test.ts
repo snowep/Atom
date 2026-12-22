@@ -121,7 +121,9 @@ test("Feint is a once-per-round bonus action and a successful check grants attac
   }
   assert.ok(successful);
   assert.equal(successful.ok, true);
-  assert.ok(successful.save.flags.includes("combat-advantage-next-attack:1"));
+  const encounterId = successful.save.progress["combat-encounter-id"];
+  assert.ok(encounterId);
+  assert.ok(successful.save.flags.includes(`combat-advantage-next-attack:${encounterId}:1`));
   const second = performCombatFeint(successful.save);
   assert.equal(second.ok, false);
   assert.match(second.message, /already been used/);
@@ -143,7 +145,9 @@ test("a failed Feint still spends the bonus action without granting advantage", 
   }
   assert.ok(failed);
   assert.equal(failed.ok, true);
-  assert.equal(failed.save.flags.includes("combat-advantage-next-attack:1"), false);
+  const encounterId = failed.save.progress["combat-encounter-id"];
+  assert.ok(encounterId);
+  assert.equal(failed.save.flags.includes(`combat-advantage-next-attack:${encounterId}:1`), false);
   assert.equal(performCombatFeint(failed.save).ok, false);
 });
 
@@ -162,4 +166,24 @@ test("cultivation advances persistent realm stages and survives save restoration
   assert.equal(restored.cultivationStage, 2);
   assert.equal(getUnlockableContent(restored).cultivationProgress, 8);
   assert.equal(getUnlockableContent(restored).cultivationXpToNextStage, 92);
+});
+
+test("a new encounter receives a fresh bonus action after an earlier encounter", () => {
+  const first = startCombat({ ...fresh(), health: 1000 }, "Bamboo Bandit");
+  const firstFeint = performCombatFeint(first.save);
+  assert.equal(firstFeint.ok, true);
+  const firstId = firstFeint.save.progress["combat-encounter-id"];
+  assert.ok(firstId);
+  assert.equal(performCombatFeint(firstFeint.save).ok, false);
+
+  const retreated = combatTurn(firstFeint.save, "flee");
+  assert.equal(retreated.ok, true);
+  const second = startCombat(retreated.save, "Bamboo Bandit");
+  assert.equal(second.ok, true);
+  const secondId = second.save.progress["combat-encounter-id"];
+  assert.ok(secondId);
+  assert.notEqual(secondId, firstId);
+  const secondFeint = performCombatFeint(second.save);
+  assert.equal(secondFeint.ok, true);
+  assert.notEqual(secondFeint.save.progress[`combat-bonus-used:${secondId}:1"], undefined);
 });
