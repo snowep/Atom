@@ -405,14 +405,16 @@ export function performCombatFeint(save: Save): { save: Save; ok: boolean; messa
   const fight = save.combat;
   if (!fight || save.health <= 0) return { save, ok: false, message: "A feint is only available during an active combat turn." };
   const round = fight.round;
-  const usedKey = `combat-bonus-used:${round}`;
+  const encounterId = save.progress["combat-encounter-id"] ?? `legacy:${save.day}:${save.seed}:${fight.enemy}`;
+  const usedKey = `combat-bonus-used:${encounterId}:${round}`;
   if (save.progress[usedKey] === "1") return { save, ok: false, message: "Your bonus action has already been used this round." };
   const target = fight.enemies?.find((enemy) => enemy.id === fight.targetId && enemy.health > 0);
   const targetDefense = target?.defense ?? fight.enemyDefense;
   const check = attemptSkillCheck(save, "deception", Math.max(10, targetDefense));
   const next = structuredClone(check.save);
+  next.progress["combat-encounter-id"] = encounterId;
   next.progress[usedKey] = "1";
-  if (check.success) next.flags = [...new Set([...next.flags, `combat-advantage-next-attack:${round}`])];
+  if (check.success) next.flags = [...new Set([...next.flags, `combat-advantage-next-attack:${encounterId}:${round}`])];
   const checkSummary: ConversationCheck = { skill: "deception", roll: check.roll, total: check.total, difficulty: check.difficulty, success: check.success };
   const message = check.success
     ? `Feint succeeds: Deception ${check.roll} + modifier = ${check.total} vs DC ${check.difficulty}. Your next attack this round has advantage.`
