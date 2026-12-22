@@ -76,7 +76,7 @@ function buildRoll(
     success: boolean;
     damage?: number;
     damageDice?: number[];
-    critical?: boolean;
+    critical?: "none" | "natural-20" | "natural-1";
     sequence: number;
   },
   label: string,
@@ -395,7 +395,7 @@ export default function DungeonMasterPanel({
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "flex-end" }} spacing={1.5}>
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="overline" color="primary.main">{scene.region} · {scene.timeLabel}</Typography>
-              <Typography component="h1" variant="h3" sx={{ mt: 0.5, fontSize: { xs: 30, md: 42 } }}>{scene.locationName}</Typography>
+              <MuiTypography component="h1" variant="h3" sx={{ mt: 0.5, fontSize: { xs: 30, md: 42 } }}>{scene.locationName}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{places[save.place].description}</Typography>
             </Box>
             <Chip icon={<ExploreRounded />} color="primary" variant="outlined" label="You are here" />
@@ -421,7 +421,7 @@ export default function DungeonMasterPanel({
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="overline" color="primary.main">{scene.campaignTag}</Typography>
-            <Typography component="h2" variant="h5">{scene.objectiveTitle}</Typography>
+            <MuiTypography component="h2" variant="h5">{scene.objectiveTitle}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{scene.objectiveDescription}</Typography>
           </Box>
           <Chip size="small" color={scene.campaignCompleted ? "success" : "warning"} variant="outlined" label={scene.campaignCompleted ? "Complete" : scene.campaignStarted ? "Active objective" : "Available"} />
@@ -446,7 +446,7 @@ export default function DungeonMasterPanel({
       {currentNode && (
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
           <Typography variant="overline" color="primary.main">YOUR NEXT DECISION</Typography>
-          <Typography component="h2" variant="h6" sx={{ mb: 1 }}>{currentNode.title}</Typography>
+          <MuiTypography component="h2" variant="h6" sx={{ mb: 1 }}>{currentNode.title}</Typography>
           {currentNode.requiredPlace && currentNode.requiredPlace !== save.place && (
             <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }}>
               This scene is at {places[currentNode.requiredPlace].name}. You are at {scene.locationName}; use the map or command box to travel along a connected route.
@@ -477,7 +477,7 @@ export default function DungeonMasterPanel({
       {save.combat && (
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography component="h2" variant="h6">Combat · Round {save.combat.round}</Typography>
+            <MuiTypography component="h2" variant="h6">Combat · Round {save.combat.round}</Typography>
             <Chip color="warning" label="Initiative active" />
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -515,7 +515,7 @@ export default function DungeonMasterPanel({
         <Grid size={{ xs: 12, lg: 7 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-              <Typography component="h2" variant="h6">Jianghu route map</Typography>
+              <MuiTypography component="h2" variant="h6">Jianghu route map</Typography>
               <Button size="small" startIcon={<MapRounded />} onClick={onOpenMap}>Full map</Button>
             </Stack>
             <Box role="group" aria-label="Connected Jianghu locations" sx={{
@@ -596,7 +596,7 @@ export default function DungeonMasterPanel({
         <Grid size={{ xs: 12, lg: 5 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Typography component="h2" variant="h6">People here</Typography>
+              <MuiTypography component="h2" variant="h6">People here</Typography>
               <Chip size="small" label={scene.visibleNpcs.length + " present"} />
             </Stack>
             {scene.visibleNpcs.length === 0 ? (
@@ -650,7 +650,7 @@ export default function DungeonMasterPanel({
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography component="h2" variant="h6">What the Jianghu remembers</Typography>
+          <MuiTypography component="h2" variant="h6">What the Jianghu remembers</Typography>
           <Typography variant="caption" color="text.secondary">Saved chronicle</Typography>
         </Stack>
         {scene.memories.length === 0 ? (
@@ -672,7 +672,7 @@ export default function DungeonMasterPanel({
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.35)" }}>
         <Typography variant="overline" color="primary.main">YOUR TURN</Typography>
-        <Typography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</Typography>
+        <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</Typography>
         <TextField
           fullWidth
           multiline
