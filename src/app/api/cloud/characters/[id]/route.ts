@@ -3,9 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
 import { restore } from "@/jianghu/engine";
 import { getCloudDatabase } from "@/lib/cloud-db";
-import { campaignMembers, cloudCharacters } from "@/lib/cloud-db/schema";
-
 import { checksum, stableStringify } from "@/lib/checksum";
+import { campaignMembers, cloudCharacters } from "@/lib/cloud-db/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
