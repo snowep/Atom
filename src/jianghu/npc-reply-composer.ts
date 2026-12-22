@@ -133,12 +133,12 @@ const CONTEXTUAL_FOLLOW_UPS: Array<{
   pattern: RegExp;
   messages: readonly string[];
 }> = [
-  { topic: "work", pattern: /\\b(reward|coin|payment|pay|danger|bandit|raider|ambush|attack)\\b/i, messages: ["What reward can you offer for this work?", "How dangerous is the situation?", "Where were the troublemakers last seen?"] },
-  { topic: "rumour", pattern: /\\b(forest|bamboo|grove|mountain|river|mine|shrine|trail|road)\\b/i, messages: ["Can you show me the place on the map?", "Which route leads there?", "How far is it from here?"] },
-  { topic: "rumour", pattern: /\\b(stranger|traveller|traveler|merchant|scout|witness|person)\\b/i, messages: ["Can you describe that person?", "Who else has seen them?", "Do you know where they went?"] },
-  { topic: "faction", pattern: /\\b(leader|master|abbess|elder|lord|chief|commander)\\b/i, messages: ["Who answers to that leader?", "How is authority passed down?", "Who holds the real influence?"] },
-  { topic: "history", pattern: /\\b(ruin|temple|shrine|battle|war|ancient|founding|dynasty|tomb)\\b/i, messages: ["Are there records I can examine?", "What remains of that place today?", "Who still remembers those events?"] },
-  { topic: "personal", pattern: /\\b(family|father|mother|sister|brother|home|childhood|teacher)\\b/i, messages: ["Are they still alive?", "Do you still keep in contact?", "What happened to them?"] },
+  { topic: "work", pattern: /\b(reward|coin|payment|pay|danger|bandit|raider|ambush|attack)\b/i, messages: ["What reward can you offer for this work?", "How dangerous is the situation?", "Where were the troublemakers last seen?"] },
+  { topic: "rumour", pattern: /\b(forest|bamboo|grove|mountain|river|mine|shrine|trail|road)\b/i, messages: ["Can you show me the place on the map?", "Which route leads there?", "How far is it from here?"] },
+  { topic: "rumour", pattern: /\b(stranger|traveller|traveler|merchant|scout|witness|person)\b/i, messages: ["Can you describe that person?", "Who else has seen them?", "Do you know where they went?"] },
+  { topic: "faction", pattern: /\b(leader|master|abbess|elder|lord|chief|commander)\b/i, messages: ["Who answers to that leader?", "How is authority passed down?", "Who holds the real influence?"] },
+  { topic: "history", pattern: /\b(ruin|temple|shrine|battle|war|ancient|founding|dynasty|tomb)\b/i, messages: ["Are there records I can examine?", "What remains of that place today?", "Who still remembers those events?"] },
+  { topic: "personal", pattern: /\b(family|father|mother|sister|brother|home|childhood|teacher)\b/i, messages: ["Are they still alive?", "Do you still keep in contact?", "What happened to them?"] },
 ];
 export type NpcReplyInterpretation =
   | { status: "matched"; choiceId: ConversationChoiceId }
