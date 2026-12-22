@@ -16,9 +16,9 @@ function tone(context: AudioContext, frequency: number, duration: number, volume
 }
 export function SoundProvider({ children }: { children: ReactNode }) {
   const contextRef = useRef<AudioContext | null>(null);
-  const [enabled, setEnabled] = useState(true); const [volume, setVolume] = useState(0.35); const [showPrompt, setShowPrompt] = useState(true); const [unlocked, setUnlocked] = useState(false); const [ambience, setAmbience] = useState<AmbientKey>(null);
-  useEffect(() => { try { const raw = window.localStorage.getItem(STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw) as { enabled?: unknown; volume?: unknown }; if (typeof parsed.enabled === "boolean") setEnabled(parsed.enabled); if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) setVolume(Math.max(0, Math.min(1, parsed.volume))); } } catch { /* Optional preference storage. */ } }, []);
-  useEffect(() => { try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled, volume })); } catch { /* Session preference remains active. */ } }, [enabled, volume]);
+  const [enabled, setEnabled] = useState(true); const [volume, setVolume] = useState(0.35); const [showPrompt, setShowPrompt] = useState(true); const [unlocked, setUnlocked] = useState(false); const [ambience, setAmbience] = useState<AmbientKey>(null); const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  useEffect(() => { try { const raw = window.localStorage.getItem(STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw) as { enabled?: unknown; volume?: unknown }; queueMicrotask(() => { if (typeof parsed.enabled === "boolean") setEnabled(parsed.enabled); if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) setVolume(Math.max(0, Math.min(1, parsed.volume))); setPreferencesLoaded(true); }); } else queueMicrotask(() => setPreferencesLoaded(true)); } catch { queueMicrotask(() => setPreferencesLoaded(true)); } }, []);
+  useEffect(() => { if (!preferencesLoaded) return; try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled, volume })); } catch { /* Session preference remains active. */ } }, [enabled, volume, preferencesLoaded]);
   const unlock = useCallback(() => { if (typeof window === "undefined") return; if (window.AudioContext) { const context = contextRef.current ?? new window.AudioContext(); contextRef.current = context; void context.resume(); } setUnlocked(true); setShowPrompt(false); }, []);
   useEffect(() => () => { void contextRef.current?.close(); contextRef.current = null; }, []);
   const play = useCallback((key: SoundKey) => {
@@ -48,7 +48,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     });
     return () => oscillators.forEach((oscillator) => { try { oscillator.stop(); oscillator.disconnect(); } catch { /* Already stopped. */ } });
   }, [ambience, enabled, unlocked, volume]);
-  const onPointerDownCapture = (_event: PointerEvent<HTMLDivElement>) => unlock();
+  const onPointerDownCapture = () => unlock();
   const value = useMemo(() => ({ enabled, volume, setEnabled, setVolume, play, setAmbience }), [enabled, volume, play]);
   return <SoundContext.Provider value={value}>
     <Box onPointerDownCapture={onPointerDownCapture} onClickCapture={(event) => { const target = event.target; if (target instanceof Element && target.closest("button,[role=button]")) play("click"); }}>{children}</Box>
