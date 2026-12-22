@@ -48,12 +48,12 @@ function StatusBar({save,location,derived}:{save:Save;location:typeof places[Pla
  const time=String(save.hour).padStart(2,"0")+":"+String(save.minute).padStart(2,"0");
  return <MuiBox component="section" aria-label="Character status" sx={{position:"sticky",top:0,zIndex:10,borderBottom:1,borderColor:"divider",bgcolor:"background.paper"}}>
   <Container maxWidth="lg" sx={{py:1.25}}>
-   <MuiStack direction="row" alignItems="center" gap={2} sx={{flexWrap:"wrap"}}>
-    <MuiStack direction="row" alignItems="baseline" gap={1} sx={{minWidth:145}}>
+   <MuiStack direction="row" sx={{flexWrap:"wrap",alignItems:"center",gap:2}}>
+    <MuiStack direction="row" sx={{minWidth:145,alignItems:"baseline",gap:1}}>
      <Typography fontWeight={750}>{save.name}</Typography><Typography variant="caption" color="text.secondary">Lv {save.level}</Typography>
     </MuiStack>
     {bars.map((bar)=><Box key={bar.label} sx={{width:{xs:"calc(33.33% - 12px)",sm:112},minWidth:76}}>
-     <MuiStack direction="row" justifyContent="space-between" gap={0.5}>
+     <MuiStack direction="row" sx={{justifyContent:"space-between",gap:0.5}}>
       <Typography variant="caption" color="text.secondary">{bar.label}</Typography>
       <Typography variant="caption" sx={{fontVariantNumeric:"tabular-nums"}}>{bar.value}/{bar.max}</Typography>
      </MuiStack>
@@ -72,13 +72,13 @@ function MessageLog({save}:{save:Save}) {
  const entries=save.journal.slice(-12);
  useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length]);
  return <Paper component="section" aria-label="Recent events" variant="outlined" sx={{mb:2.5,p:{xs:1.5,md:2},borderColor:"divider"}}>
-  <MuiStack direction="row" justifyContent="space-between" alignItems="baseline" sx={{mb:1}}>
+  <MuiStack direction="row" sx={{justifyContent:"space-between",alignItems:"baseline",mb:1}}>
    <Typography variant="overline" color="text.secondary">Recent events</Typography>
    <Typography variant="caption" color="text.secondary">Last {entries.length} entries</Typography>
   </MuiStack>
   <MuiBox ref={scrollRef} role="log" aria-live="polite" sx={{maxHeight:190,overflowY:"auto",pr:1,overscrollBehavior:"contain"}}>
    {entries.length===0?<Typography variant="body2" color="text.secondary">Your journey&apos;s events will appear here.</Typography>:entries.map((entry,index)=>
-    <MuiStack key={entry.id+"-"+index} direction="row" gap={1.25} sx={{py:.5,alignItems:"baseline"}}>
+    <MuiStack key={entry.id+"-"+index} direction="row" sx={{py:.5,alignItems:"baseline",gap:1.25}}>
      <Typography variant="caption" color="text.secondary" sx={{minWidth:46,flexShrink:0}}>Day {entry.day}</Typography>
      <Typography variant="body2" sx={{fontWeight:600,minWidth:0}}>{entry.title}</Typography>
      <Typography variant="body2" color="text.secondary" sx={{minWidth:0,flex:1}}>{entry.text}</Typography>
