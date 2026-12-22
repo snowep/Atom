@@ -237,9 +237,12 @@ function WorldAftermathPanel({save,onMap,onStories}:{save:Save;onMap:()=>void;on
       <MuiTypography variant="overline" color="error.main">CAMPAIGN BRANCH · VILLAGE ATTACKED</MuiTypography>
       <MuiTypography component="h2" variant="h5" sx={{mt:.5}}>The rescue story is no longer available.</MuiTypography>
       <MuiTypography variant="body1" color="text.secondary" sx={{mt:1,lineHeight:1.8}}>
-        Lin Zhaoyu died during the attack. Mei Qinglan left Willowbank to search for him and is no longer available at her herb stall. These changes are permanent world facts; dependent quests must now use survivors, witnesses, or alternate outcomes.
+        The Iron-Tusk Boar King reached Willowbank, but the consequences were not predetermined. Each resident's location, preparedness, exposure and the village's defenses affected what happened. The Chronicle records the actual losses, injuries and departures in this save.
       </MuiTypography>
-      {save.livingWorld.npcStatus.herbalist==="missing"&&<Alert severity="warning" variant="outlined" sx={{mt:1.5}}>Mei Qinglan is currently missing. Find her in the bamboo forest to decide whether she returns to Willowbank.</Alert>}
+      {save.livingWorld.npcStatus.lin==="dead"&&<Alert severity="error" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu died. His relationships and unfinished obligations may now change the lives and quests of people connected to him.</Alert>}
+      {save.livingWorld.npcStatus.lin==="alive"&&<Alert severity="success" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu survived this event. His own route and choices remain part of the world's next decisions.</Alert>}
+      {save.livingWorld.npcStatus.herbalist==="missing"&&<Alert severity="warning" variant="outlined" sx={{mt:1.5}}>Mei Qinglan is missing. Her departure followed the events recorded in the Chronicle; search the surrounding region for new information.</Alert>}
+      {save.livingWorld.npcStatus.herbalist==="alive"&&<Alert severity="info" variant="outlined" sx={{mt:1.5}}>Mei Qinglan survived and remains part of Willowbank's living community.</Alert>}
       <MuiStack direction={{xs:"column",sm:"row"}} sx={{gap:1,mt:2}}>
         <Button variant="contained" onClick={onStories}>Open Ashes at Willowbank</Button>
         <Button variant="outlined" onClick={onMap}>Open world map</Button>

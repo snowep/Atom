@@ -9,6 +9,7 @@ import {
   recordLivingPlayerAction,
   releaseLivingThreat,
   returnMissingNpc,
+  restoreLivingWorldState,
   type LivingActorSeed,
   type LivingWorldState,
 } from "./living-world";
@@ -219,6 +220,6 @@ test("legacy world records restore with the seeded entity population", () => {
   const restored = createInitialLivingWorldState(0, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]);
   const raw = JSON.parse(JSON.stringify(restored)) as Record<string, unknown>;
   delete raw.actors;
-  const migrated = (awaitRestore(raw, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]));
+  const migrated = restoreLivingWorldState(raw, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]);
   assert.ok(migrated.actors["village-person"]);
 });
