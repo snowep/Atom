@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Alert, Box, Button, Chip, Divider, Grid, LinearProgress, Paper, Stack, TextField, Typography } from "@mui/material";
+import { useMemo, useState, type ComponentProps } from "react";
+import { Alert, Box, Button, Chip, Divider, Grid, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import { ExploreRounded, MapRounded } from "@mui/icons-material";
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
 import JianghuArtwork from "@/components/JianghuArtwork";
@@ -13,6 +13,37 @@ import {
 } from "@/jianghu/engine";
 import { buildDungeonMasterScene, type DungeonMasterNpc } from "@/jianghu/dungeon-master";
 import { parseDungeonMasterCommand, type DungeonMasterIntent } from "@/jianghu/dungeon-master-command";
+
+type ResponsiveValue = string | Record<string, string>;
+
+function Stack({
+  justifyContent,
+  alignItems,
+  flexWrap,
+  gap,
+  mt,
+  sx,
+  ...props
+}: ComponentProps<typeof MuiStack> & {
+  justifyContent?: ResponsiveValue;
+  alignItems?: ResponsiveValue;
+  flexWrap?: ResponsiveValue;
+  gap?: number | string;
+  mt?: number | string;
+}) {
+  return <MuiStack {...props} sx={{
+    ...(sx as object),
+    ...(justifyContent ? { justifyContent } : {}),
+    ...(alignItems ? { alignItems } : {}),
+    ...(flexWrap ? { flexWrap } : {}),
+    ...(gap !== undefined ? { gap } : {}),
+    ...(mt !== undefined ? { mt } : {}),
+  }} />;
+}
+
+function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}) }} />;
+}
 
 type DialogueTarget = { npcId: NpcId; name: string; occupation: string; initialMessage?: string };
 type Result = { save: Save; message: string; ok?: boolean };
@@ -84,8 +115,6 @@ export default function DungeonMasterPanel({
   const scene = useMemo(() => buildDungeonMasterScene(save), [save]);
   const currentStory = stories.find((story) => story.id === "herbalist");
   const currentNode = currentStory?.nodes.find((node) => node.id === save.progress.herbalist);
-  const availableRoutes = new Set(scene.connectedPlaces.map((place) => place.id));
-
   const applyResult = (result: Result) => {
     onSaveChange(result.save);
     setFeedback(result.message);
@@ -100,7 +129,7 @@ export default function DungeonMasterPanel({
     total?: number;
     difficulty?: number;
     success?: boolean;
-    critical?: boolean;
+    critical?: "none" | "natural-20" | "natural-1";
   }, label?: string) => {
     if (result.roll === undefined || !result.dice || result.modifier === undefined
       || result.total === undefined || result.difficulty === undefined || result.success === undefined) return;
