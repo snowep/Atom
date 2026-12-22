@@ -88,28 +88,28 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
   await page.getByRole("button", { name: /Local services and trade/ }).click();
 
   const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
-  while (await buyButtons.count()) {
+  for (let attempt = 0; attempt < 30 && await buyButtons.count(); attempt += 1) {
     const first = buyButtons.first();
     if (!(await first.isEnabled())) break;
     await first.click();
   }
 
   const equipButtons = page.getByRole("button", { name: /^Equip$/ });
-  while (await equipButtons.count()) {
+  for (let attempt = 0; attempt < 30 && await equipButtons.count(); attempt += 1) {
     const first = equipButtons.first();
     if (!(await first.isEnabled())) break;
     await first.click();
   }
 
   const learnButtons = page.getByRole("button", { name: /^Learn$/ });
-  while (await learnButtons.count()) {
+  for (let attempt = 0; attempt < 30 && await learnButtons.count(); attempt += 1) {
     const first = learnButtons.first();
     if (!(await first.isEnabled())) break;
     await first.click();
   }
 
   const repairButtons = page.getByRole("button", { name: /^Repair ·/ });
-  while (await repairButtons.count()) {
+  for (let attempt = 0; attempt < 30 && await repairButtons.count(); attempt += 1) {
     const first = repairButtons.first();
     if (!(await first.isEnabled())) break;
     await first.click();
@@ -121,7 +121,7 @@ test("market purchase, equip, repair, manual, crafting, and medicine controls wo
   await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBeGreaterThan(0);
 
   const useButtons = page.getByRole("button", { name: "Use", exact: true });
-  while (await useButtons.count()) {
+  for (let attempt = 0; attempt < 30 && await useButtons.count(); attempt += 1) {
     const first = useButtons.first();
     if (!(await first.isEnabled())) break;
     await first.click();
