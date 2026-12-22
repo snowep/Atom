@@ -444,7 +444,7 @@ test("Missing Herbalist lost-trail failure offers a deterministic red-thread rec
   assert.equal(retry.save.progress.herbalist, "start");
 });
 
-test("Missing Herbalist Medicine success consumes one herb and records a treated rescue", () => {
+test("Missing Herbalist Medicine success consumes one herb and prepares Lin for the boss encounter", () => {
   let save = begin(fresh(), "herbalist").save;
   save = decide(save, "herbalist", "search").save;
   save = action(save, { type: "travel", place: "forest" }).save;
@@ -464,7 +464,7 @@ test("Missing Herbalist Medicine success consumes one herb and records a treated
   assert.equal(treated.save.progress.herbalist, "ending-treated");
 });
 
-test("Missing Herbalist failed Medicine check still brings Lin home but records the unfinished treatment", () => {
+test("Missing Herbalist failed Medicine check records an unfinished treatment before the boss encounter", () => {
   let save = begin(fresh(), "herbalist").save;
   save = decide(save, "herbalist", "search").save;
   save = action(save, { type: "travel", place: "forest" }).save;
