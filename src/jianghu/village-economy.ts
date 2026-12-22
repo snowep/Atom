@@ -230,12 +230,11 @@ export function simulateVillageEconomy(
       shop.inventory.rice -= bought;
       shop.cash += cost;
       consumed += bought;
+      available += bought;
       shortage -= bought;
       foodPurchased += bought;
     }
-    const interestAfterPurchase = debt > (household.debt ?? 0) + debtInterest;
     if (debt > creditLimit) householdsInDefault += 1;
-    if (interestAfterPurchase) debtInterestCharged += 0;
 
     foodConsumed += consumed;
     foodShortage += shortage;
@@ -243,7 +242,7 @@ export function simulateVillageEconomy(
     return {
       ...household,
       wealth: Math.max(0, wealth),
-      foodStores: Math.max(0, available - (consumed - relief - foodPurchased)),
+      foodStores: Math.max(0, available - consumed),
       debt,
     };
   });
