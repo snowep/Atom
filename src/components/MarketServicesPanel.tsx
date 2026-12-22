@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import {
   Accordion,
   AccordionDetails,
@@ -8,8 +9,8 @@ import {
   Button,
   Chip,
   Divider,
-  Stack,
-  Typography,
+  Stack as MuiStack,
+  Typography as MuiTypography,
 } from "@mui/material";
 import { ExpandMoreRounded } from "@mui/icons-material";
 import {
@@ -29,6 +30,37 @@ import {
 
 type MarketResult = { save: Save; message: string; ok: boolean };
 
+type ResponsiveValue = string | Record<string, string>;
+
+function Stack({
+  justifyContent,
+  alignItems,
+  flexWrap,
+  gap,
+  mt,
+  sx,
+  ...props
+}: ComponentProps<typeof MuiStack> & {
+  justifyContent?: ResponsiveValue;
+  alignItems?: ResponsiveValue;
+  flexWrap?: ResponsiveValue;
+  gap?: number | string;
+  mt?: number | string;
+}) {
+  return <MuiStack {...props} sx={{
+    ...(sx as object),
+    ...(justifyContent ? { justifyContent } : {}),
+    ...(alignItems ? { alignItems } : {}),
+    ...(flexWrap ? { flexWrap } : {}),
+    ...(gap !== undefined ? { gap } : {}),
+    ...(mt !== undefined ? { mt } : {}),
+  }} />;
+}
+
+function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypography> & { fontWeight?: number }) {
+  return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}) }} />;
+}
+
 export default function MarketServicesPanel({
   save,
   onResult,
@@ -45,14 +77,14 @@ export default function MarketServicesPanel({
     <Accordion disableGutters elevation={0} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}>
       <AccordionSummary expandIcon={<ExpandMoreRounded />}>
         <Box>
-          <Typography component="h2" variant="h6">Local services and trade</Typography>
+          <MuiTypography component="h2" variant="h6">Local services and trade</MuiTypography>
           <Typography variant="caption" color="text.secondary">Equipment, martial manuals and medicine crafting · South Gate Market</Typography>
         </Box>
       </AccordionSummary>
       <AccordionDetails>
         <Stack spacing={2}>
           <Box>
-            <Typography component="h3" variant="subtitle1" fontWeight={750}>South Gate Armorer</Typography>
+            <MuiTypography component="h3" variant="subtitle1" sx={{ fontWeight: 750 }}>South Gate Armorer</MuiTypography>
             <Typography variant="body2" color="text.secondary">Purchase, equip and repair weapons and armor. Equipment wears down during combat.</Typography>
             <Stack spacing={1.25} sx={{ mt: 1.5 }}>
               {equipment.map(([id, item]) => {
@@ -84,7 +116,7 @@ export default function MarketServicesPanel({
           </Box>
           <Divider />
           <Box>
-            <Typography component="h3" variant="subtitle1" fontWeight={750}>Martial Manual Trader</Typography>
+            <MuiTypography component="h3" variant="subtitle1" sx={{ fontWeight: 750 }}>Martial Manual Trader</MuiTypography>
             <Typography variant="body2" color="text.secondary">Manuals unlock techniques after the required skill mastery is reached.</Typography>
             <Stack spacing={1.25} sx={{ mt: 1.5 }}>
               {manuals.map(([id, manual]) => {
@@ -110,7 +142,7 @@ export default function MarketServicesPanel({
           </Box>
           <Divider />
           <Box>
-            <Typography component="h3" variant="subtitle1" fontWeight={750}>Herbalist Workshop</Typography>
+            <MuiTypography component="h3" variant="subtitle1" sx={{ fontWeight: 750 }}>Herbalist Workshop</MuiTypography>
             <Typography variant="body2" color="text.secondary">Turn gathered ingredients into medicine.</Typography>
             <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={1} mt={1.5}>
               <Button variant="outlined" disabled={disabled} onClick={() => onResult(craftItem(save, "healingPill"))}>Craft Healing Pill · 2 herbs</Button>
