@@ -18,6 +18,12 @@ test("prepared replies can be searched by category or message words", () => {
   assert.ok(suggestions.every((item) => item.message.toLowerCase().includes("who leads") || item.category.toLowerCase().includes("who leads")));
 });
 
+test("follow-up suggestions adapt to the NPC response rather than showing only generic topics", () => {
+  const save = fresh();
+  const suggestions = getNpcReplySuggestions(save, "herbalist", "", "rumour", "I heard a stranger was seen on the forest trail near the old shrine.");
+  assert.ok(suggestions.some((item) => item.message === "Can you show me the place on the map?"));
+  assert.ok(suggestions.some((item) => item.message === "Can you describe that person?"));
+});
 test("typed natural-language replies map to authored dialogue topics", () => {
   const save = fresh();
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Do you have any paid work for me?"), {
