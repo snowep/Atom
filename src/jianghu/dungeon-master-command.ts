@@ -62,7 +62,6 @@ const NPC_ALIASES: Record<NpcId, string[]> = {
   "grove-hermit": ["mo cangshan", "grove hermit", "hermit"],
   "shen-yue": ["shen wenyue", "shen yue", "physician"],
   "mu-qing": ["mu qing", "sword saint", "recluse"],
-  "qiao-forgemaster": ["qiao forgemaster", "forgemaster", "smith"],
   "abbess-lian": ["abbess lian", "abbess"],
   "black-veil-envoy": ["black veil envoy", "envoy"],
 };
