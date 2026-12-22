@@ -253,3 +253,40 @@ test("recovered progress remains stable after a write and database restart", () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("snapshot retention uses the same deterministic tie-breaker as recovery", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-retention-tie-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const initial = fresh("Retention Tie Wanderer");
+    for (let index = 0; index < 22; index += 1) {
+      persistLocalSave({ ...initial, coins: initial.coins + index });
+    }
+
+    sqlite.prepare("UPDATE character_saves SET created_at = ? WHERE character_id = ?")
+      .run(123456789, "local-player");
+    const before = sqlite.prepare(
+      "SELECT id FROM character_saves WHERE character_id = ? ORDER BY id DESC",
+    ).all("local-player") as Array<{ id: string }>;
+    assert.equal(before.length, 20);
+
+    persistLocalSave({ ...initial, coins: initial.coins + 100 });
+    const after = sqlite.prepare(
+      "SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC",
+    ).all("local-player") as Array<{ id: string }>;
+    assert.equal(after.length, 20);
+    assert.equal(after[0]?.id, sqlite.prepare(
+      "SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+    ).get("local-player")?.id);
+    assert.ok(after.some((snapshot) => snapshot.id === before[0]?.id));
+    assert.ok(!after.some((snapshot) => snapshot.id === before[19]?.id));
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
