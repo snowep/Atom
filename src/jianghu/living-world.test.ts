@@ -159,8 +159,13 @@ test("wildlife and hostile entities have autonomous needs and decision records",
     needs: { hunger: 100, fatigue: 0, fear: 0 }, decisionIntervalMinutes: 30,
   }]);
   world.actors["hungry-hare"].nextDecisionMinute = 510;
-  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 });
-  assert.ok(advanced.events.some((event) => event.actorId === "hungry-hare" && event.kind === "actor.foraged"));
+  const forageResults = Array.from({ length: 128 }, (_, index) => {
+    const candidate = structuredClone(world);
+    candidate.worldSeed = index + 1;
+    return advanceLivingWorld(candidate, 30_000, { gameMinutesPerRealMinute: 60 });
+  });
+  assert.ok(forageResults.some((advanced) => advanced.events.some((event) => event.actorId === "hungry-hare" && event.kind === "actor.foraged")));
+  assert.ok(forageResults.some((advanced) => !advanced.events.some((event) => event.actorId === "hungry-hare" && event.kind === "actor.foraged")));
 });
 
 test("fractional game minutes carry across short updates", () => {
@@ -203,7 +208,10 @@ test("long offline absences are fully processed in bounded catch-up batches", ()
 });
 
 test("a missing NPC can return through a later story branch but a dead NPC cannot", () => {
-  const initial = state();
+  const initial = createInitialLivingWorldState(0, [{
+    id: "herbalist", name: "Mei Qinglan", kind: "npc", homeLocationId: "village", locationId: "forest",
+    present: false, behavior: { aggression: 4, caution: 70, curiosity: 55, sociability: 72, territoriality: 18, fearfulness: 38, hungerDrive: 56, wanderlust: 18 },
+  }]);
   initial.actors.herbalist.status = "missing";
   initial.actors.herbalist.present = false;
   initial.npcStatus.herbalist = "missing";
@@ -212,7 +220,10 @@ test("a missing NPC can return through a later story branch but a dead NPC canno
   assert.equal(returned.actors.herbalist.status, "alive");
   assert.equal(returned.questBranches["disciple-training"], "mentor-returned");
   assert.ok(returned.events.some((entry) => entry.kind === "npc.returned"));
-  const dead = returnMissingNpc({ ...initial, npcStatus: { ...initial.npcStatus, herbalist: "dead" }, actors: { ...initial.actors, herbalist: { ...initial.actors.herbalist, status: "dead" } } }, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
+  const deadState = structuredClone(initial);
+  deadState.npcStatus.herbalist = "dead";
+  deadState.actors.herbalist.status = "dead";
+  const dead = returnMissingNpc(deadState, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
   assert.equal(dead.npcStatus.herbalist, "dead");
 });
 
@@ -235,6 +246,7 @@ test("legacy NPC deaths and missing states survive actor seeding during v16-to-v
 
 test("legacy threat progress migrates into its autonomous actor rather than resetting its route",()=>{
   const raw=state();
+  delete (raw as Partial<LivingWorldState>).actors;
   raw.worldMinute=720;
   raw.threats["iron-tusk-boar-king"].locationId="valley";
   raw.threats["iron-tusk-boar-king"].nextAdvanceMinute=780;

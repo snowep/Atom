@@ -3,7 +3,7 @@ import { CULTIVATION_REALMS, FACTIONS, HERB_CODEX, PLAYER_CLASSES, PROFESSIONS, 
 import { combineRollModes, proficiencyBonus, resolveDeathSavingThrow, resolveSavingThrow, resolveSkillCheck, type Skill as TabletopSkill, type RollMode } from "./tabletop-rules";
 import { createInitialLivingWorldState, restoreLivingWorldState, type LivingActorSeed, type LivingWorldState } from "./living-world";
 import { calculateCombatArmorClass, resolveInitiative, resolveWeaponStrike, WEAPON_PROFILES } from "./combat-system";
-import { regionOnePeople } from "./npc-society";
+import { regionOneFamilyLinks, regionOnePeople } from "./npc-society";
 import { applyNpcExperience, createNpcLearningState, restoreNpcLearningState, transmitNpcKnowledge, type NpcExperience, type NpcKnowledge, type NpcLearningState } from "./npc-learning";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
@@ -281,7 +281,22 @@ function npcSchedule(s:Save,id:NpcId):Record<WorldPhase,Place|null>{
   const npc=npcCatalog[id];
   return npc.afterFlag&&s.flags.includes(npc.afterFlag.flag)?npc.afterFlag.schedule:npc.schedule;
 }
-export function npcsAtLocation(s:Save,place:Place=s.place){const phase=worldPhase(s.hour);return (Object.entries(npcCatalog) as [NpcId,NpcDefinition][]).filter(([id])=>{const actor=s.livingWorld?.actors?.[id];if(actor)return actor.status==="alive"&&actor.present&&actor.locationId===place;return s.livingWorld?.npcStatus[id]!=="dead"&&s.livingWorld?.npcStatus[id]!=="missing"&&npcSchedule(s,id)[phase]===place;}).map(([id,npc])=>({id,...npc,state:s.npcStates[id]}));}
+export function npcsAtLocation(s:Save,place:Place=s.place){
+  const phase=worldPhase(s.hour);
+  return (Object.entries(npcCatalog) as [NpcId,NpcDefinition][]).filter(([id])=>{
+    const actor=s.livingWorld?.actors?.[id];
+    const savedStatus=s.livingWorld?.npcStatus[id];
+    if(savedStatus==="dead"||savedStatus==="missing")return false;
+    if(actor&&actor.status!=="alive")return false;
+    const scheduledLocation=npcSchedule(s,id)[phase];
+    if(!actor)return scheduledLocation===place;
+    const afterFlag=npcCatalog[id].afterFlag;
+    const overrideNeedsSync=!!afterFlag&&s.flags.includes(afterFlag.flag)&&scheduledLocation!==null&&actor.locationId!==scheduledLocation;
+    const scheduleNeedsSync=actor.decisionIndex===0||overrideNeedsSync;
+    if(scheduleNeedsSync)return scheduledLocation===place;
+    return actor.present&&actor.locationId===place;
+  }).map(([id,npc])=>({id,...npc,state:s.npcStates[id]}));
+}
 export type NpcIdentityField="name"|"occupation";
 export function npcIdentityKnown(s:Save,id:NpcId,field:NpcIdentityField){return s.flags.includes(`npc-${field}-known:${id}`);}
 function updateNpcNeeds(s:Save,minutes:number){const hungerGain=Math.floor(minutes/240),fatigueGain=Math.floor(minutes/180),recovery=Math.floor(minutes/240),phase=worldPhase(s.hour);for(const id of Object.keys(npcCatalog) as NpcId[]){const state=s.npcStates[id],working=npcSchedule(s,id)[phase]!==null;state.hunger=Math.min(100,state.hunger+hungerGain);state.fatigue=working?Math.min(100,state.fatigue+fatigueGain):Math.max(0,state.fatigue-recovery);state.mood=Math.max(0,Math.min(100,state.mood-hungerGain*2-(working?fatigueGain:0)+(working?0:recovery)));}}
@@ -435,11 +450,35 @@ export const enemyCatalog:Record<string,{health:number;attack:number;defense:num
 
 
 function initialLivingActorSeeds(): LivingActorSeed[] {
-  const npcActors: LivingActorSeed[] = (Object.entries(npcCatalog) as [NpcId, NpcDefinition][]).map(([id, npc]) => {
+  const peopleById = new Map(regionOnePeople.map((person) => [person.personId, person]));
+  const peopleByNpcId = new Map(regionOnePeople.filter((person) => person.npcId).map((person) => [person.npcId!, person]));
+  const relationshipsFor = (npcId: NpcId): Record<string, number> => {
+    const person = peopleByNpcId.get(npcId);
+    if (!person) return {};
     const relationships: Record<string, number> = {};
-    if (id === "herbalist") relationships.lin = 88;
-    if (id === "lin") { relationships.herbalist = 88; relationships.grandmother = 94; }
-    if (id === "grandmother") relationships.lin = 94;
+    for (const link of regionOneFamilyLinks) {
+      let endpoints: [string, string];
+      let score: number;
+      if (link.kind === "spouse") {
+        endpoints = [link.personAId, link.personBId];
+        score = 94;
+      } else if (link.kind === "parent-child") {
+        endpoints = [link.parentId, link.childId];
+        score = 92;
+      } else {
+        endpoints = [link.guardianId, link.dependentId];
+        score = 86;
+      }
+      if (!endpoints.includes(person.personId)) continue;
+      const relatedPersonId = endpoints[0] === person.personId ? endpoints[1] : endpoints[0];
+      const relatedPerson = peopleById.get(relatedPersonId);
+      if (relatedPerson) relationships[relatedPerson.npcId ?? relatedPerson.personId] = score;
+    }
+    return relationships;
+  };
+  const npcActors: LivingActorSeed[] = (Object.entries(npcCatalog) as [NpcId, NpcDefinition][]).map(([id, npc]) => {
+    const relationships = relationshipsFor(id);
+    const identity = peopleByNpcId.get(id);
     const behaviorByNpc: Partial<Record<NpcId, LivingActorSeed["behavior"]>> = {
       herbalist: { aggression: 4, caution: 66, curiosity: 62, sociability: 72, territoriality: 18, fearfulness: 34, hungerDrive: 56, wanderlust: 18 },
       grandmother: { aggression: 2, caution: 82, curiosity: 32, sociability: 68, territoriality: 38, fearfulness: 48, hungerDrive: 52, wanderlust: 8 },
@@ -453,6 +492,11 @@ function initialLivingActorSeeds(): LivingActorSeed[] {
       id, name: npc.name, kind: "npc", homeLocationId: npc.home, locationId: location,
       present: npc.schedule.morning !== null, schedule: npc.schedule,
       scheduleOverrides: npc.afterFlag ? [{ flag: npc.afterFlag.flag, schedule: npc.afterFlag.schedule }] : [],
+      occupation: identity?.occupation ?? npc.role,
+      factionId: identity?.faction ?? npc.faction,
+      householdId: identity?.householdId,
+      background: identity?.background,
+      ageAtWorldStart: identity?.ageAtWorldStart,
       relationships,
       behavior: behaviorByNpc[id] ?? { aggression: 8, caution: 58, curiosity: 42, sociability: 55, territoriality: 12, fearfulness: 38, hungerDrive: 48, wanderlust: 22 },
       exposure: id === "lin" ? 82 : id === "grandmother" ? 72 : 44,
@@ -467,7 +511,8 @@ function initialLivingActorSeeds(): LivingActorSeed[] {
   };
   const factionAgents = new Set(["Bamboo Bandit", "Outer Disciple", "River Thug", "Mine Raider"]);
   const entities: LivingActorSeed[] = Object.entries(enemyCatalog).filter(([name]) => name !== "Iron-Tusk Boar King").map(([name, profile]) => {
-    const id = name === "Wild Boar" ? "wild-boar-encounter" : name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const entitySlug = name === "Wild Boar" ? "wild-boar-encounter" : name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = "entity:" + entitySlug;
     const kind: LivingActorSeed["kind"] = factionAgents.has(name) ? "faction-agent" : name === "Wild Boar" || name === "Mountain Wolf" ? "wildlife" : "monster";
     return {
       id, name, kind, homeLocationId: locations[name], locationId: locations[name], present: true,
@@ -497,7 +542,7 @@ function initialLivingActorSeeds(): LivingActorSeed[] {
         homeLocationId,
         locationId: homeLocationId,
         present: !deceased && person.status !== "offstage",
-        schedule: deceased
+        schedule: deceased || person.status === "offstage"
           ? { morning: null, afternoon: null, evening: null, night: null }
           : { morning: homeLocationId, afternoon: homeLocationId, evening: homeLocationId, night: null },
         occupation: person.occupation,

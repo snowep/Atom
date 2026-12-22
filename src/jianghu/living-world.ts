@@ -734,6 +734,10 @@ export function returnMissingNpc(current: LivingWorldState, npcId: string, displ
   if (next.npcStatus[npcId] !== "missing") return next;
   next.npcStatus[npcId] = "alive";
   const actor = next.actors[npcId];
+  if (actor?.status === "dead") {
+    next.npcStatus[npcId] = "dead";
+    return next;
+  }
   if (actor) {
     actor.status = "alive";
     actor.present = true;

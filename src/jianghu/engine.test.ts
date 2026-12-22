@@ -3,15 +3,19 @@ import { defaultCharacterParts, restoreCharacterParts } from "./character-assets
 import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat,selectCombatTarget} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
-test("fresh world seeds every canonical NPC, enemy archetype and wildlife group as persistent actors",()=>{
+test("fresh world seeds canonical NPC identities separately from enemy archetypes and wildlife",()=>{
   const save=fresh();
-  for(const id of Object.keys(npcCatalog)) assert.equal(save.livingWorld.actors[id]?.kind,"npc",id+" must have an autonomous actor record");
-  for(const id of ["bamboo-bandit","outer-disciple","wild-boar-encounter","shrine-wraith","river-thug","mountain-wolf","mine-raider","grove-warden"]) assert.ok(save.livingWorld.actors[id],"missing living entity actor: "+id);
+  for(const id of Object.keys(npcCatalog)) assert.equal(save.livingWorld.actors[id]?.kind,"npc",id+" must retain its runtime NPC identity");
+  for(const id of ["entity:bamboo-bandit","entity:outer-disciple","entity:wild-boar-encounter","entity:shrine-wraith","entity:river-thug","entity:mountain-wolf","entity:mine-raider","entity:grove-warden"]) assert.ok(save.livingWorld.actors[id],"missing namespaced living entity actor: "+id);
+  assert.equal(save.livingWorld.actors["outer-disciple"]?.kind,"npc");
+  assert.equal(save.livingWorld.actors["entity:outer-disciple"]?.kind,"faction-agent");
   for(const id of ["wildlife:mountain-deer","wildlife:wild-hare","wildlife:mountain-pheasant","wildlife:river-carp","wildlife:wild-boar"]) assert.equal(save.livingWorld.actors[id]?.kind,"wildlife");
   assert.ok(save.livingWorld.actors["iron-tusk-boar-king"]);
   assert.equal(save.livingWorld.actors["lin-shun"]?.status,"dead");
   assert.ok(save.livingWorld.actors["lin-wei"]);
   assert.ok(save.livingWorld.actors["chen-xia"]);
+  assert.equal(save.livingWorld.actors.herbalist?.relationships.lin,92);
+  assert.equal(save.livingWorld.actors.lin?.relationships.grandmother,92);
   assert.equal(save.version,17);
 });
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
