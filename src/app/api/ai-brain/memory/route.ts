@@ -1,0 +1,89 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
+import { buildNpcMemoryContext, detectPlayerPromise } from "@/jianghu/npc-memory";
+import { appendNpcMemoryEvent, loadNpcMemoryEvents } from "@/lib/db/npc-memory-repository";
+import type { NpcId, Place } from "@/jianghu/engine";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const validPlaces = new Set<Place>(["village","forest","valley","sect","shrine","market","river-town","mountain-pass","abandoned-mine","hidden-grove"]);
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return NextResponse.json({ error: "Invalid memory event." }, { status: 400 }); }
+
+  const npcId = body.npcId;
+  const playerMessage = body.playerMessage;
+  const npcReply = body.npcReply;
+  const place = body.place;
+  const day = body.day;
+  const trustDelta = body.trustDelta;
+  const affinityDelta = body.affinityDelta;
+
+  if (typeof npcId !== "string" || !Object.hasOwn(npcNarrativeRegistry, npcId)
+    || typeof playerMessage !== "string" || playerMessage.length < 1 || playerMessage.length > 240
+    || typeof npcReply !== "string" || npcReply.length < 1 || npcReply.length > 1200
+    || typeof place !== "string" || !validPlaces.has(place as Place)
+    || !Number.isSafeInteger(day) || (day as number) < 1
+    || !Number.isSafeInteger(trustDelta) || Math.abs(trustDelta as number) > 20
+    || !Number.isSafeInteger(affinityDelta) || Math.abs(affinityDelta as number) > 20) {
+    return NextResponse.json({ error: "Invalid NPC memory fields." }, { status: 400 });
+  }
+
+  const sourceEventId = randomUUID();
+  const common = {
+    npcId: npcId as NpcId,
+    scope: "personally-witnessed" as const,
+    day: day as number,
+    place,
+    playerText: playerMessage.trim(),
+    npcText: npcReply.trim(),
+    trustDelta: trustDelta as number,
+    affinityDelta: affinityDelta as number,
+    sourceEventId,
+  };
+  appendNpcMemoryEvent({
+    ...common,
+    kind: "conversation",
+    summary: `Heard the player say: "${playerMessage.trim()}". Replied: "${npcReply.trim()}".`.slice(0, 1500),
+  });
+
+  const promise = detectPlayerPromise(playerMessage);
+  if (promise) {
+    appendNpcMemoryEvent({
+      ...common,
+      kind: "promise-made",
+      summary: `The player made a commitment: "${promise}".`,
+      trustDelta: 0,
+      affinityDelta: 0,
+      promiseStatus: "open",
+    });
+  }
+
+  if (trustDelta !== 0 || affinityDelta !== 0) {
+    appendNpcMemoryEvent({
+      ...common,
+      kind: "relationship-change",
+      summary: `This interaction changed trust by ${trustDelta} and affinity by ${affinityDelta}.`,
+      trustDelta: 0,
+      affinityDelta: 0,
+    });
+  }
+
+  const context = buildNpcMemoryContext(loadNpcMemoryEvents(npcId as string));
+  return NextResponse.json({ stored: true, memoryCount: context.witnessedEvents.length, openPromises: context.promises.filter((item) => item.status === "open").length }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const npcId = searchParams.get("npcId");
+  if (!npcId || !Object.hasOwn(npcNarrativeRegistry, npcId)) {
+    return NextResponse.json({ error: "Unknown NPC." }, { status: 400 });
+  }
+  return NextResponse.json(buildNpcMemoryContext(loadNpcMemoryEvents(npcId)), {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
