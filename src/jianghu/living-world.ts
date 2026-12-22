@@ -210,7 +210,9 @@ function phaseAt(minute: number): LivingPhase {
   return hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "afternoon" : hour >= 17 && hour < 21 ? "evening" : "night";
 }
 
-function eventId(event: Omit<LivingWorldEvent, "id">): string {
+type LivingWorldEventIdentity = Pick<LivingWorldEvent, "kind" | "actorId" | "targetId" | "minute">;
+
+function eventId(event: LivingWorldEventIdentity): string {
   return event.kind + ":" + event.actorId + ":" + event.targetId + ":" + event.minute;
 }
 
@@ -223,7 +225,7 @@ function eventIdsFor(state: LivingWorldState): Set<string> {
   return ids;
 }
 
-function hasEvent(state: LivingWorldState, event: Omit<LivingWorldEvent, "id">): boolean {
+function hasEvent(state: LivingWorldState, event: LivingWorldEventIdentity): boolean {
   return eventIdsFor(state).has(eventId(event));
 }
 
