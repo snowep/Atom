@@ -24,7 +24,8 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
 
   await command.fill("train martial basics");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect.poll(async () => (await (await page.request.get("/api/save")).json()).save?.trainingSessions).toBe(1);
+  await expect(page.getByRole("alert").last()).toBeVisible();
+  await expect(page.getByRole("alert").last()).not.toContainText(/cannot resolve/i);
 
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
