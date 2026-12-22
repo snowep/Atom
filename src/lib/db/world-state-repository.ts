@@ -6,6 +6,7 @@ import {
 import { places } from "@/jianghu/engine";
 import type { ResourceNode } from "@/jianghu/world-simulation";
 import { loadWorldEventsAfter } from "./repository";
+import { getLocalDatabase } from "./database";
 
 export type RebuiltWorldState = {
   state: WorldState;
@@ -31,16 +32,39 @@ for (const [placeId, place] of Object.entries(places)) {
   }
 }
 
+type WorldStateCache = {
+  database: ReturnType<typeof getLocalDatabase>["sqlite"];
+  state: WorldState;
+};
+
+let defaultWorldStateCache: WorldStateCache | undefined;
+
+/**
+ * Replays only events newer than the in-process projection cursor.
+ * Custom seeds intentionally bypass the cache because their identity cannot
+ * be safely inferred from object contents. A process restart naturally causes
+ * a full replay from the durable event log.
+ */
 export function rebuildPersistedWorldState(
   seed?: Parameters<typeof createWorldState>[0],
 ): RebuiltWorldState {
-  const events = loadWorldEventsAfter(0);
-  const state = applyWorldEvents(createWorldState({
-    ...(seed ?? {}),
-    resources: { ...authoredResourceSeed, ...(seed?.resources ?? {}) },
+  const database = getLocalDatabase().sqlite;
+  const useCache = seed === undefined;
+  const cached = useCache && defaultWorldStateCache?.database === database
+    ? defaultWorldStateCache
+    : undefined;
+  const previousState = cached?.state;
+  const events = loadWorldEventsAfter(previousState?.lastSequence ?? 0);
+  const state = applyWorldEvents(previousState ?? createWorldState({
+    resources: authoredResourceSeed,
   }), events);
+
+  if (useCache) {
+    defaultWorldStateCache = { database, state };
+  }
+
   return {
-    state,
+    state: structuredClone(state),
     replayedEventCount: events.length,
     lastSequence: state.lastSequence,
   };
