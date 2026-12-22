@@ -8,7 +8,7 @@ import JianghuArtwork from "@/components/JianghuArtwork";
 import MarketServicesPanel from "@/components/MarketServicesPanel";
 import { NpcConversation } from "@/components/MilestonePanels";
 import {
-  action, attemptSkillCheck, begin, combatTurn, decide, moveInCombat, npcCatalog, npcIdentityKnown,
+  action, attemptSkillCheck, begin, combatTurn, decide, moveInCombat, npcCatalog,
   places, stories, startCombat, type NpcId, type Place, type Save,
 } from "@/jianghu/engine";
 import { buildDungeonMasterScene, type DungeonMasterNpc } from "@/jianghu/dungeon-master";
@@ -146,15 +146,11 @@ export default function DungeonMasterPanel({
   };
 
   const openDialogue = (person: DungeonMasterNpc, initialMessage?: string) => {
-    const knownName = !["caravan-scout", "grove-hermit", "mu-qing", "black-veil-envoy"].includes(person.id)
-      || npcIdentityKnown(save, person.id, "name");
-    const knownOccupation = !["shen-yue", "abbess-lian", "black-veil-envoy"].includes(person.id)
-      || npcIdentityKnown(save, person.id, "occupation");
     const canonical = npcCatalog[person.id];
     setDialogue({
       npcId: person.id,
-      name: knownName ? canonical.name : "Unknown traveler",
-      occupation: knownOccupation ? canonical.role : "Occupation unknown",
+      name: person.knownName ? canonical.name : "Unknown traveler",
+      occupation: person.knownOccupation ? canonical.role : "Occupation unknown",
       initialMessage,
     });
   };
