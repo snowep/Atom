@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { action, combatTurn, fresh, restore, startCombat } from "./engine";
+import { action, combatTurn, fresh, npcCatalog, npcsAtLocation, restore, startCombat } from "./engine";
 import {
   acceptDynamicQuest,
   claimDynamicQuest,
@@ -10,6 +10,7 @@ import {
   getTerritoryGovernance,
   getUnlockableContent,
   performCombatFeint,
+  presentNpcDialogueResult,
   resolveNpcConversationChoice,
   unlockPlayerPath,
 } from "./milestone-systems";
@@ -61,6 +62,36 @@ test("successful Insight reveals only the NPC registry's authored motivation", (
     }
   }
   assert.fail("Could not find a deterministic successful Insight seed.");
+});
+
+
+test("NPC conversation choices do not reveal a concealed name or occupation", () => {
+  const base = fresh();
+  let save: typeof base | null = null;
+  for (let hour = 0; hour < 24; hour += 1) {
+    const candidate = {
+      ...base,
+      place: "mountain-pass" as const,
+      hour,
+      flags: [...base.flags, "heavenly-demon-recognition-40"],
+    };
+    if (npcsAtLocation(candidate).some((person) => person.id === "black-veil-envoy")) {
+      save = candidate;
+      break;
+    }
+  }
+  assert.ok(save);
+  const npc = npcCatalog["black-veil-envoy"];
+  const choices = getNpcConversationChoices(save, "black-veil-envoy");
+  assert.ok(choices.length > 0);
+  for (const choice of choices) {
+    const resolution = resolveNpcConversationChoice(save, "black-veil-envoy", choice.id);
+    const visible = presentNpcDialogueResult(save, "black-veil-envoy", resolution.result);
+    assert.equal(visible.text.includes(npc.name), false);
+    assert.equal(visible.text.includes(npc.role), false);
+  }
+  assert.equal(save.flags.includes("npc-name-known:black-veil-envoy"), false);
+  assert.equal(save.flags.includes("npc-occupation-known:black-veil-envoy"), false);
 });
 
 test("dynamic NPC trust requests persist through save restoration and require the objective", () => {
