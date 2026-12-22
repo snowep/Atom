@@ -216,6 +216,36 @@ test("a missing NPC can return through a later story branch but a dead NPC canno
   assert.equal(dead.npcStatus.herbalist, "dead");
 });
 
+test("legacy NPC deaths and missing states survive actor seeding during v16-to-v17 migration",()=>{
+  const raw=state();
+  raw.npcStatus.lin="dead";
+  raw.npcStatus.herbalist="missing";
+  delete (raw as Partial<LivingWorldState>).actors;
+  const restored=restoreLivingWorldState(raw,[
+    { id:"lin",name:"Lin Zhaoyu",kind:"npc",homeLocationId:"village",locationId:"forest",present:true,behavior:{aggression:10,caution:50,curiosity:50,sociability:50,territoriality:10,fearfulness:50,hungerDrive:50,wanderlust:50} },
+    { id:"herbalist",name:"Mei Qinglan",kind:"npc",homeLocationId:"village",locationId:"village",present:true,behavior:{aggression:5,caution:60,curiosity:50,sociability:60,territoriality:10,fearfulness:30,hungerDrive:50,wanderlust:20} },
+  ]);
+  assert.equal(restored.npcStatus.lin,"dead");
+  assert.equal(restored.actors.lin.status,"dead");
+  assert.equal(restored.actors.lin.present,false);
+  assert.equal(restored.npcStatus.herbalist,"missing");
+  assert.equal(restored.actors.herbalist.status,"missing");
+  assert.equal(restored.actors.herbalist.present,false);
+});
+
+test("legacy threat progress migrates into its autonomous actor rather than resetting its route",()=>{
+  const raw=state();
+  raw.worldMinute=720;
+  raw.threats["iron-tusk-boar-king"].locationId="valley";
+  raw.threats["iron-tusk-boar-king"].nextAdvanceMinute=780;
+  raw.threats["iron-tusk-boar-king"].pressure=75;
+  const restored=restoreLivingWorldState(raw);
+  const actor=restored.actors["iron-tusk-boar-king"];
+  assert.equal(actor.locationId,"valley");
+  assert.equal(actor.nextDecisionMinute,780);
+  assert.equal(actor.targetLocationId,"village");
+});
+
 test("legacy world records restore with the seeded entity population", () => {
   const restored = createInitialLivingWorldState(0, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]);
   const raw = JSON.parse(JSON.stringify(restored)) as Record<string, unknown>;
