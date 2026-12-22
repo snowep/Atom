@@ -101,3 +101,26 @@ export function createInitialLivingWorldState(nowMs = 0): LivingWorldState {
     questBranches: {}, attackedSettlements: [], events: [],
   };
 }
+
+export function restoreLivingWorldState(raw: unknown): LivingWorldState {
+  const fallback = createInitialLivingWorldState();
+  if (!raw || typeof raw !== "object") return fallback;
+  const value = raw as Partial<LivingWorldState>;
+  if (!Number.isSafeInteger(value.lastRealTimeMs) || !Number.isSafeInteger(value.worldMinute)
+    || !Number.isSafeInteger(value.playerHealth) || typeof value.playerDead !== "boolean"
+    || !value.npcStatus || typeof value.npcStatus !== "object"
+    || !value.threats || typeof value.threats !== "object"
+    || !value.questBranches || typeof value.questBranches !== "object"
+    || !Array.isArray(value.attackedSettlements) || !Array.isArray(value.events)) return fallback;
+  return {
+    ...fallback,
+    ...value,
+    combat: value.combat && typeof value.combat === "object" ? value.combat : null,
+    threats: { ...fallback.threats, ...value.threats },
+    npcStatus: { ...fallback.npcStatus, ...value.npcStatus },
+    questBranches: { ...value.questBranches },
+    attackedSettlements: [...new Set(value.attackedSettlements.filter((id): id is string => typeof id === "string"))],
+    events: value.events.filter((event): event is LivingWorldEvent => !!event && typeof event === "object"
+      && typeof event.id === "string" && typeof event.kind === "string" && Number.isSafeInteger(event.minute)).slice(-1000),
+  };
+}
