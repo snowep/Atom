@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh, action } from "./engine";
+import { isFaithfulNpcDialogueRewrite } from "./npc-dialogue-guard";
 import {
   composeNpcFreeReply,
   getNpcReplySuggestions,
@@ -64,6 +65,37 @@ test("unclassified free text receives an in-world response without mutating game
   const reply = composeNpcFreeReply(save, "herbalist", message);
   assert.match(reply.text, /listens without interrupting|I see/i);
   assert.equal(JSON.stringify(save), before);
+});
+
+test("named-person questions use the speaking NPC's established knowledge", () => {
+  const save = fresh("D");
+  const grandmotherReply = composeNpcFreeReply(save, "grandmother", "do you know someone name lin zhaoyu?");
+  assert.match(grandmotherReply.text, /Lin Zhaoyu/i);
+  assert.match(grandmotherReply.text, /my grandson/i);
+  assert.match(grandmotherReply.text, /Why do you ask/i);
+
+  const herbalistReply = composeNpcFreeReply(save, "herbalist", "Do you know Lin Zhaoyu?");
+  assert.match(herbalistReply.text, /Lin Zhaoyu/i);
+  assert.match(herbalistReply.text, /my apprentice/i);
+});
+
+test("AI dialogue rewrites cannot switch narration into first person or drop named facts", () => {
+  assert.equal(
+    isFaithfulNpcDialogueRewrite("I listen, then nod. “I see.”", "The person listens. “Lin Zhaoyu is my grandson.”"),
+    false,
+  );
+  assert.equal(
+    isFaithfulNpcDialogueRewrite("He listens, then nods. “I know him.”", "The person listens. “Lin Zhaoyu is my grandson.”"),
+    false,
+  );
+  assert.equal(
+    isFaithfulNpcDialogueRewrite("“Lin Zhaoyu? He is my grandson.”", "“Lin Zhaoyu? Of course. He is my grandson.”"),
+    true,
+  );
+  assert.equal(
+    isFaithfulNpcDialogueRewrite("“Of course. He is my grandson.”", "“Lin Zhaoyu? Of course. He is my grandson.”"),
+    false,
+  );
 });
 
 test("ordinary questions can be answered from public place and local-resource knowledge", () => {
