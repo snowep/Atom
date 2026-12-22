@@ -15,6 +15,8 @@ type DialogueRequest = {
   temperature?: number;
   maxTokens?: number;
   npcId?: string;
+  npcName?: string;
+  npcRole?: string;
   playerMessage?: string;
   canonicalReply?: string;
   recentTurns?: RecentTurn[];
@@ -81,15 +83,17 @@ export async function POST(request: Request) {
       text: typeof turn.text === "string" ? turn.text.slice(0, 500) : "",
     }))
     : [];
+  const memory = buildNpcMemoryContext(loadNpcMemoryEvents(body.npcId));
   const context = {
-    npcName: profile.canonicalName,
-    publicIdentity: profile.publicIdentity,
+    npcName: typeof body.npcName === "string" ? body.npcName.slice(0, 80) : "the person you are speaking with",
+    npcRole: typeof body.npcRole === "string" ? body.npcRole.slice(0, 100),
     voice: profile.voice,
     values: profile.values,
     boundaries: profile.boundaries,
     playerMessage: body.playerMessage.trim(),
     canonicalReply: body.canonicalReply.trim(),
     recentTurns,
+    npcMemory: memory,
   };
 
   const controller = new AbortController();
