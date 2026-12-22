@@ -82,7 +82,7 @@ export function FactionGovernancePanel({ save }: { save: Save }) {
         <Box sx={{ mt: 1.5 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" fontWeight={700}>Faction standing</Typography>
+              <Typography variant="subtitle1" fontWeight={700}>Selected affiliation</Typography>
               <Typography variant="body2" color="text.secondary">{rank.name} · {rank.rank} · {rank.reputation} reputation</Typography>
             </Box>
             {rank.nextRank && <Chip size="small" label={rank.nextRank} variant="outlined" />}
