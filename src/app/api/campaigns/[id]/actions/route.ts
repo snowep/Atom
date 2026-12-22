@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
@@ -8,23 +8,12 @@ import { getCloudDatabase } from "@/lib/cloud-db";
 import { campaignActions, campaignMembers, campaigns, cloudCharacters } from "@/lib/cloud-db/schema";
 import { mergeCampaignSave, nextTurnUserId, parseCampaignAction, pickCampaignWorld, runCampaignAction } from "@/lib/campaigns/engine";
 
+import { checksum } from "@/lib/checksum";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function checksum(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
-}
 
 export async function GET(_request: Request, { params }: RouteContext) {
   if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud service is not configured." }, { status: 503 });
