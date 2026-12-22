@@ -397,7 +397,7 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
     return;
   }
 
-  if (actor.kind === "monster" || actor.kind === "faction-agent") {
+  if (!actor.targetLocationId && (actor.kind === "monster" || actor.kind === "faction-agent")) {
     const localVictims = Object.values(state.actors)
       .filter((other) => other.id !== actor.id && other.status === "alive" && other.present && other.locationId === actor.locationId
         && (other.kind === "npc" || other.kind === "wildlife"))
