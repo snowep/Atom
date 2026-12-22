@@ -31,6 +31,7 @@ test("talking to Lin Yueqin reveals the campaign route and updates the saved chr
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
 
   await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
