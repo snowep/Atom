@@ -35,7 +35,7 @@ The v0.2.0 release was squash-merged into [main in PR #210](https://github.com/s
 - [ ] Resolve final PR #210 review findings: single scheduler cursor advancement, bounded/indexed living-world event ledger, reduced-motion preference in all environments, and explicit Codex tab-panel relationships.
 - [ ] Complete final Impeccable audit-and-critique and Ponytail review on the exact green PR head before package version/tag finalization.
 
-## ML policy workstream — ML-01 implementation in validation
+## ML policy workstream — ML-01 completed and merged
 
 The deterministic simulation remains authoritative. ML policies may rank legal NPC actions from actor-local observations; they cannot author effects, mutate world state or replace authored NPC dialogue.
 
@@ -45,7 +45,7 @@ The deterministic simulation remains authoritative. ML policies may rank legal N
 - [x] Persist bounded decision traces with policy version, observation fingerprint, actor-known facts, goals, legal candidates, scores and selection.
 - [x] Preserve save compatibility when traces are absent; discard malformed trace entries on restoration.
 - [x] Test deterministic fingerprints, actor-specific preferences, legal-action constraints, fallback behavior, private-knowledge boundaries and quest-independent NPC schedules.
-- [ ] Pass the full CI gate on the mainline ML implementation PR.
+- [x] Pass the full CI gate on the mainline ML implementation PR; merged in [PR #212](https://github.com/snowep/Atom/pull/212) at commit `dfd74ed`.
 
 Tracking: [ML-01 issue #211](https://github.com/snowep/Atom/issues/211) · [implementation PR #212](https://github.com/snowep/Atom/pull/212).
 
