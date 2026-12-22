@@ -18,7 +18,8 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   await expect(dialogue).toContainText("Local rumour");
   await expect(dialogue).toContainText("Mei Qinglan");
   await page.getByRole("button",{name:/Whispering Bamboo Forest/}).click();
-  await expect(page.getByText("Lin Zhaoyu",{exact:true})).toBeVisible();
+  await expect(page.getByText("Lin Zhaoyu",{exact:true})).toHaveCount(0);
+  await expect(page.getByText("Lin Yueqin",{exact:true})).toBeVisible();
   await expect(page.getByText("Mei Qinglan",{exact:true})).toHaveCount(0);
 });
 
