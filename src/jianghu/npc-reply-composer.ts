@@ -206,6 +206,15 @@ export function getNpcReplySuggestions(
 }
 
 export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string): NpcReplyInterpretation {
+  const campaignClueQuestion = String(rawMessage).toLocaleLowerCase().replace(/[’']/g, "'").trim();
+  if (
+    npcId === "grandmother"
+    && /\\blin\\b/.test(campaignClueQuestion)
+    && /\\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\\b/.test(campaignClueQuestion)
+  ) {
+    return { status: "matched", choiceId: "rumour" };
+  }
+
   const message = rawMessage.trim();
   if (!message) return { status: "invalid", message: "Write a reply before sending it." };
   if (message.length > NPC_REPLY_MAX_LENGTH) {
