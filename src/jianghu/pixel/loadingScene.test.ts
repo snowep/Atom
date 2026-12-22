@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { paintLoadingScene } from "./loadingScene";
+
+type DrawCall = { color: string; x: number; y: number; width: number; height: number };
+
+class RecordingContext {
+  fillStyle = "#000";
+  globalAlpha = 1;
+  imageSmoothingEnabled = true;
+  readonly rects: DrawCall[] = [];
+  readonly clears: Array<[number, number, number, number]> = [];
+  saves = 0;
+  restores = 0;
+
+  save(): void { this.saves += 1; }
+  restore(): void { this.restores += 1; }
+  clearRect(x: number, y: number, width: number, height: number): void {
+    this.clears.push([x, y, width, height]);
+  }
+  fillRect(x: number, y: number, width: number, height: number): void {
+    this.rects.push({ color: String(this.fillStyle), x, y, width, height });
+  }
+}
+
+function context(): RecordingContext {
+  return new RecordingContext();
+}
+
+test("loading artwork paints a layered pixel landscape with hard edges", () => {
+  const canvas = context();
+  paintLoadingScene(canvas as unknown as CanvasRenderingContext2D, 0);
+
+  assert.ok(canvas.rects.length > 1_000, "the scene should contain detailed pixel layers");
+  assert.ok(new Set(canvas.rects.map((rect) => rect.color)).size >= 10, "the scene should use a layered palette");
+  assert.equal(canvas.imageSmoothingEnabled, false);
+  assert.deepEqual(canvas.clears, [[0, 0, 320, 120]]);
+  assert.equal(canvas.saves, 1);
+  assert.equal(canvas.restores, 1);
+});
+
+test("loading artwork is deterministic for a fixed animation phase", () => {
+  const first = context();
+  const second = context();
+  paintLoadingScene(first as unknown as CanvasRenderingContext2D, 2.5);
+  paintLoadingScene(second as unknown as CanvasRenderingContext2D, 2.5);
+  assert.deepEqual(first.rects, second.rects);
+});
+
+test("mist and lantern details change with animation phase", () => {
+  const still = context();
+  const moving = context();
+  paintLoadingScene(still as unknown as CanvasRenderingContext2D, 0);
+  paintLoadingScene(moving as unknown as CanvasRenderingContext2D, 1.25);
+  assert.notDeepEqual(still.rects, moving.rects);
+});
