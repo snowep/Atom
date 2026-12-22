@@ -45,7 +45,7 @@ export function getNpcReplySuggestions(save: Save, npcId: NpcId, _search = "", _
   const profile = npcNarrativeRegistry[npcId];
   const nearbyPlaces = [save.place, ...places[save.place].links];
   const usefulPlantsNearby = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
-  const knowsPlants = profile.knowledge.some((item) => /\b(herb|plant|medicine|remed|forag)\b/i.test(item));
+  const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
   const suggestions: NpcReplySuggestion[] = [];
   if (knowsPlants && usefulPlantsNearby) suggestions.push({ id: "nearby-plants", message: "Ask what grows along the nearby paths" });
   if (/\b(path|route|road|trail|travel|forest|mountain|river)\b/i.test(profile.knowledge.join(" "))) {
@@ -93,6 +93,15 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
+  if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
+    text: "The person gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
+  };
+  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
+    text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
+  };
+  if (/\b(how is your day|how are you|how is your day going|day going)\b/.test(message)) return {
+    text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
+  };
   if (/\b(my name is|i am |i'm |call me )\b/.test(message)) return {
     text: "The person listens, then gives a courteous nod. “A pleasure to meet you. What brings you through " + currentPlace.name + "?”", tone,
   };
@@ -111,7 +120,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(where are we|what is this place|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
   const nearbyPlaces = [save.place, ...currentPlace.links];
   const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
-  const knowsPlants = profile.knowledge.some((item) => /\b(herb|plant|medicine|remed|forag)\b/i.test(item));
+  const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
   if (/\b(herb|herbs|plant|plants|grow|grows|forage|gather)\b/.test(message) && knowsPlants) return {
     text: hasUsefulPlants ? "“There are useful plants beyond the settled paths. The ground and season matter; do not take anything you cannot identify.”"
       : "“A few useful plants grow in these parts, but this is not the easiest ground for finding them.”", tone,
