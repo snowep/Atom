@@ -223,6 +223,20 @@ export default function DungeonMasterPanel({
         sequence: (diceResult?.sequence ?? 0) + 1,
       });
     }
+    if ("conditionSave" in result && result.conditionSave) {
+      const savingThrow = result.conditionSave;
+      setDiceResult({
+        roll: savingThrow.roll,
+        dice: [savingThrow.roll],
+        mode: "normal",
+        label: savingThrow.ability.toUpperCase() + " SAVING THROW",
+        modifier: savingThrow.modifier,
+        total: savingThrow.total,
+        difficulty: savingThrow.difficulty,
+        success: savingThrow.success,
+        sequence: (diceResult?.sequence ?? 0) + 1,
+      });
+    }
   };
 
   const runCombatMove = (direction: "toward" | "away") => {
