@@ -157,7 +157,6 @@ export function getNpcReplySuggestions(
   lastChoiceId?: ConversationChoiceId,
 ): NpcReplySuggestion[] {
   const available = getNpcConversationChoices(save, npcId);
-  const allowed = new Set(available.map((choice) => choice.id));
   const suggestions: NpcReplySuggestion[] = [];
 
   for (const choice of available) {
