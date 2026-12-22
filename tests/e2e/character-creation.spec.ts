@@ -14,7 +14,7 @@ test("first visit creates a character and persists it across reloads",async({pag
   await page.getByLabel("Character name").fill("E2E Wanderer");
   await completeDefaultCreation(page);
   await expect(page.getByText("E2E Wanderer",{exact:true}).first()).toBeVisible();
-  await expect(page.getByText("Explore the Jianghu")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
   await page.reload();
   await expect(page.getByText("E2E Wanderer",{exact:true}).first()).toBeVisible();
   await expect(page.getByRole("heading",{name:"A life before the Jianghu"})).toHaveCount(0);
