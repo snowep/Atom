@@ -23,6 +23,7 @@ import { type PlayerClassId, type ProfessionId } from "@/jianghu/player-content"
 import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
+import { advanceLivingWorld, recordLivingPlayerAction } from "@/jianghu/living-world";
 import ChronicleView from "@/components/ChronicleView";
 import { CombatManeuverControls, CharacterProgressionPanel, FactionGovernancePanel, NpcConversation } from "@/components/MilestonePanels";
 
