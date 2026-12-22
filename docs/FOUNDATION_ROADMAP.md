@@ -370,3 +370,26 @@ Acceptance: all required CI jobs are green; the full first-region solo campaign 
 6. Rebase or recreate stale branches when main advances; never merge a PR whose validation predates its latest commit.
 7. Bump the semantic version and changelog only when the complete release scope is accepted, not for intermediate PRs.
 8. Do not mark a release complete solely because its package version string has changed.
+
+## Deferred feature — Deterministic free-text NPC conversation
+
+Priority: **deferred / non-blocking**. This is a planned capability, not part of the immediate P0–P4 execution order. Do not delay save safety, character progression/lifecycle integration, the complete first campaign, world-event write-through, or local release acceptance to implement it.
+
+Goal: allow players to write their own conversational messages to NPCs and receive contextually appropriate replies without a generative AI model, external AI service, AI Game Master, or AI action quota.
+
+Planned implementation slices:
+
+- [ ] Expand the existing deterministic dialogue resolver into a structured language-understanding pipeline: normalize text, identify intents/entities/topics, resolve references against recent conversation and known world context, and map varied phrasings to shared semantic intents.
+- [ ] Build a curated vocabulary, synonym/phrase-pattern registry and composable grammar rules. Keep the system data-driven and extensible for wuxia/murim terminology, names, places, factions, occupations, items and social actions.
+- [ ] Add ambiguity handling and clarification prompts. Unsupported or ambiguous input must not silently produce fabricated facts, rewards, checks or world mutations.
+- [ ] Resolve NPC replies from explicit knowledge boundaries, beliefs, secrets, occupation, personality, mood, relationship, memories, faction, schedule and current world state. NPCs must not answer with facts they could not know.
+- [ ] Compose contextual replies from authored dialogue fragments, response templates and deterministic response-selection rules; preserve character voice without runtime text generation.
+- [ ] Connect recognized conversational intent to existing validated game actions and D20 checks (e.g. ask, investigate, persuade, deceive, intimidate, trade, request help, refuse and negotiate). Free text must never bypass action costs, skill checks, inventory checks, quest prerequisites or authorization.
+- [ ] Persist conversation context, relevant NPC/player memories and resulting relationship/world events through the canonical save and event-log paths; replay must reproduce the same outcomes.
+- [ ] Keep searchable prepared replies as optional suggestions and accessibility shortcuts, never as the only way to communicate.
+- [ ] Add tests for paraphrases, typos/tolerant matching, multi-turn references, conflicting facts, hidden identities, knowledge boundaries, ambiguous input, unsupported input, D20 outcomes, save/restart and deterministic replay.
+- [ ] Integrate the composer into the player-facing MUI v9 conversation UI and verify the complete interaction on the supported local runtime.
+
+Acceptance: a player can express common supported conversational intents in their own words; NPC responses are grounded in that NPC's authored knowledge and current deterministic state; consequential actions resolve through existing game rules; unclear requests receive clarification; unsupported requests do not invent outcomes; and the full conversation remains deterministic across save, restart and replay.
+
+Scope boundary: this is rule-based natural-language interpretation and authored response composition, not unrestricted human-level language understanding. No LLM, generative AI, remote inference service or AI Game Master is permitted for this feature.
