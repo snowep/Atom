@@ -38,7 +38,7 @@ export function advanceLivingWorld(current: LivingWorldState, nowMs: number, rul
       appendEvent(next, { minute: previousWorldMinute + Math.floor(((at - current.lastRealTimeMs) / 60_000) * config.gameMinutesPerRealMinute), kind: "combat.idle-damage", actorId: combat.enemyId, targetId: "player", summary: combat.enemyName + " struck while you were inactive. You took " + damage + " damage." });
     }
     combat.nextIdleDamageAtMs += ticks * config.realMillisecondsPerCombatTurn;
-    if (next.playerHealth <= 0) { next.playerDead = true; combat.active = false; }
+    if (next.playerHealth <= 0) next.playerDead = true;
   }
   for (const threat of Object.values(next.threats).sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.status !== "active") continue;
@@ -89,12 +89,12 @@ export function defeatLivingThreat(current: LivingWorldState, threatId: string, 
 }
 export function createInitialLivingWorldState(nowMs = 0): LivingWorldState {
   return {
-    lastRealTimeMs: nowMs, worldMinute: 0, playerHealth: 100, playerDead: false, combat: null,
+    lastRealTimeMs: nowMs, worldMinute: 480, playerHealth: 100, playerDead: false, combat: null,
     threats: { "iron-tusk-boar-king": {
       id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active",
       locationId: "whispering-bamboo-forest", destinationId: "willowbank-village",
-      pressure: 0, attackPower: 50, nextAdvanceMinute: 180, intervalMinutes: 180,
-      protectedNpcIds: ["herbalist", "grandmother", "lin"], casualtyCount: 1,
+      pressure: 0, attackPower: 50, nextAdvanceMinute: 660, intervalMinutes: 180,
+      protectedNpcIds: ["lin", "herbalist", "grandmother"], casualtyCount: 1,
       questId: "herbalist", successBranch: "boar-king-defeated", failureBranch: "willowbank-attacked",
     } },
     npcStatus: { herbalist: "alive", grandmother: "alive", lin: "alive" },
