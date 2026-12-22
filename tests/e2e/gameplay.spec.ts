@@ -33,7 +33,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await openNavigation(page);
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "The Missing Herbalist" }).first()).toBeVisible();
-  await expect(page.getByText(/One rescue\. One dangerous path\. One Iron-Tusk Boar King\./)).toBeVisible();
+  await expect(page.getByText(/One rescue\. One dangerous path\. Your decisions, checks, and consequences persist in the same world\./)).toBeVisible();
   await openNavigation(page);
   await page.getByRole("button", { name: "Chronicle", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
