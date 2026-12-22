@@ -271,14 +271,15 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     let finalText = displayText;
     try {
       const rawConfig = window.localStorage.getItem("atom.ai-brain.config.v1");
-      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; apiKey?: string; model?: string; temperature?: number; maxTokens?: number } : null;
-      if (config?.enabled && config.baseUrl?.trim() && config.apiKey?.trim() && config.model?.trim()) {
+      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; model?: string; temperature?: number; maxTokens?: number } : null;
+      const apiKey = window.sessionStorage.getItem("atom.ai-brain.session-key") ?? "";
+      if (config?.enabled && config.baseUrl?.trim() && apiKey.trim() && config.model?.trim()) {
         setAiPending(true);
         const response = await fetch("/api/ai-brain/dialogue", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            baseUrl: config.baseUrl, apiKey: config.apiKey, model: config.model,
+            baseUrl: config.baseUrl, apiKey, model: config.model,
             temperature: config.temperature, maxTokens: config.maxTokens,
             npcId, npcName, npcRole: role, playerMessage: message, canonicalReply: displayText,
             recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })),
