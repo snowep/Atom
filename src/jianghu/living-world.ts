@@ -461,8 +461,8 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
       const attackChance = basisPoints(baseChance + actor.behavior.aggression * 20 + actor.behavior.hungerDrive * 10
         + actor.needs.hunger * 8 - actor.behavior.caution * 24 - actor.behavior.fearfulness * 9
         - actor.needs.fear * 12 - target.defense * 24);
-      if (roll("settlement-attack") < attackChance && !state.attackedSettlements.includes(destination)) {
-        state.attackedSettlements.push(destination);
+      if (roll("settlement-attack") < attackChance) {
+        if (!state.attackedSettlements.includes(destination)) state.attackedSettlements.push(destination);
         appendEvent(state, { minute, kind: "settlement.attacked", actorId: actor.id, targetId: destination,
           summary: actor.name + " attacked " + destination + ". The outcome for each resident depends on their exposure and the settlement's defenses." });
         resolveSettlementAttack(state, actor, destination, minute, roll);
