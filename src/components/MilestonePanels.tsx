@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
+import { getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import {
   acceptDynamicQuest,
@@ -202,30 +203,82 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
   onAction: ActionHandler;
   onClose: () => void;
 }) {
-  const [messages, setMessages] = useState<Array<{ id: number; topic: string; text: string; tone: string; check?: string }>>([]);
+  type ConversationMessage = {
+    id: number;
+    speaker: string;
+    text: string;
+    topic?: string;
+    tone?: string;
+    check?: string;
+  };
+
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [replyError, setReplyError] = useState("");
+  const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const choices = getNpcConversationChoices(save, npcId);
-  const choose = (choiceId: ConversationChoiceId) => {
+  const suggestions = getNpcReplySuggestions(save, npcId, replyDraft, lastChoiceId);
+
+  const topicLabels: Record<ConversationChoiceId, string> = {
+    work: "Work and requests",
+    rumour: "Local rumour",
+    faction: "Faction ties",
+    history: "Local history",
+    personal: "Personal story",
+    persuade: "Persuasion",
+    insight: "Insight",
+    intimidate: "Intimidation",
+  };
+
+  const sendReply = (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
+    const message = rawMessage.trim();
+    if (!message) {
+      setReplyError("Write a reply before sending it.");
+      return;
+    }
+
+    let choiceId = preparedChoiceId;
+    if (!choiceId) {
+      const interpretation = interpretNpcReply(save, npcId, message);
+      if (interpretation.status !== "matched") {
+        setReplyError(
+          interpretation.status === "ambiguous"
+            ? "That reply covers more than one subject. Narrow it down or choose a prepared response."
+            : interpretation.message,
+        );
+        return;
+      }
+      choiceId = interpretation.choiceId;
+    }
+
+    if (!choices.some((choice) => choice.id === choiceId)) {
+      setReplyError("That subject is not available in this conversation yet.");
+      return;
+    }
+
     const resolution = resolveNpcConversationChoice(save, npcId, choiceId);
     const check = resolution.check
       ? `${resolution.check.skill} check: d20 ${resolution.check.roll} ${resolution.check.modifier >= 0 ? "+" : ""}${resolution.check.modifier} = ${resolution.check.total} vs DC ${resolution.check.difficulty} — ${resolution.check.success ? "success" : "failure"}.`
       : undefined;
-    const topicLabels: Record<ConversationChoiceId, string> = {
-      work: "Work and requests",
-      rumour: "Local rumour",
-      faction: "Faction ties",
-      history: "Local history",
-      personal: "Personal story",
-      persuade: "Persuasion",
-      insight: "Insight",
-      intimidate: "Intimidation",
-    };
     const profile = npcNarrativeRegistry[npcId];
     let displayText = resolution.result.text;
     if (npcName === "Unknown traveler") displayText = displayText.replaceAll(profile.canonicalName, npcName);
     if (role === "Occupation unknown") displayText = displayText.replaceAll(profile.publicIdentity, "the traveler");
-    setMessages((current) => [...current, { id: (current.at(-1)?.id ?? -1) + 1, topic: topicLabels[choiceId], text: displayText, tone: resolution.result.tone, check }].slice(-8));
+
+    setMessages((current) => {
+      const nextId = (current.at(-1)?.id ?? -1) + 1;
+      return [
+        ...current,
+        { id: nextId, speaker: "You", text: message, topic: topicLabels[choiceId] },
+        { id: nextId + 1, speaker: npcName, text: displayText, topic: topicLabels[choiceId], tone: resolution.result.tone, check },
+      ].slice(-16);
+    });
+    setLastChoiceId(choiceId);
+    setReplyDraft("");
+    setReplyError("");
     onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
   };
+
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "primary.main" }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
@@ -236,26 +289,88 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
         </Box>
         <Button size="small" color="inherit" onClick={onClose}>Close</Button>
       </Stack>
+
       {messages.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Choose how to approach the conversation.</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          Start the conversation with a prepared reply or write your own.
+        </Typography>
       ) : (
-        <Stack spacing={1} sx={{ mt: 1.5 }}>
+        <Stack spacing={1.25} sx={{ mt: 1.5, maxHeight: 320, overflowY: "auto", pr: 0.5 }}>
           {messages.map((message) => (
-            <Box key={message.id}>
-              <Typography variant="overline" color="primary.main">{message.topic}</Typography>
-              <Typography variant="body1" sx={{ lineHeight: 1.75 }}>{message.text}</Typography>
-              {message.check && <Typography variant="caption" color="text.secondary">{message.check}</Typography>}
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "capitalize" }}>{message.tone}</Typography>
+            <Box key={message.id} sx={{ alignSelf: message.speaker === "You" ? "flex-end" : "stretch", maxWidth: message.speaker === "You" ? "92%" : "100%" }}>
+              <Typography variant="overline" color={message.speaker === "You" ? "text.secondary" : "primary.main"}>
+                {message.speaker === "You" ? "Your reply" : message.speaker}
+              </Typography>
+              <Paper variant="outlined" sx={{ p: 1.35, borderColor: message.speaker === "You" ? "divider" : "rgba(196,160,106,.35)", backgroundColor: message.speaker === "You" ? "action.hover" : "rgba(196,160,106,.045)" }}>
+                <Typography variant="body1" sx={{ lineHeight: 1.75 }}>{message.text}</Typography>
+                {message.check && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>{message.check}</Typography>}
+                {message.tone && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, textTransform: "capitalize" }}>{message.tone}</Typography>}
+              </Paper>
             </Box>
           ))}
         </Stack>
       )}
+
       <Divider sx={{ my: 1.5 }} />
-      <Stack direction="row" flexWrap="wrap" gap={0.75}>
-        {choices.map((choice) => (
-          <Button key={choice.id} size="small" variant="outlined" onClick={() => choose(choice.id)}>{choice.label}</Button>
-        ))}
+      <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
+      <TextField
+        fullWidth
+        size="small"
+        multiline
+        maxRows={3}
+        value={replyDraft}
+        onChange={(event) => {
+          setReplyDraft(event.target.value.slice(0, 240));
+          setReplyError("");
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            sendReply(replyDraft);
+          }
+        }}
+        placeholder="Ask about work, rumours, factions, history, or write a social response…"
+        inputProps={{ maxLength: 240, "aria-label": "Search prepared replies or write a custom NPC reply" }}
+        helperText={`${replyDraft.length}/240 characters · Suggestions filter as you type · Enter to send · Shift+Enter for a new line`}
+        sx={{ mt: 1 }}
+      />
+      {replyError && <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>{replyError}</Alert>}
+
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
+        <Typography variant="caption" color="text.secondary">
+          {suggestions.length} prepared {suggestions.length === 1 ? "reply" : "replies"}
+        </Typography>
+        <Button variant="contained" size="small" disabled={!replyDraft.trim()} onClick={() => sendReply(replyDraft)}>
+          Send reply
+        </Button>
       </Stack>
+
+      <Stack spacing={0.75} sx={{ mt: 1, maxHeight: 230, overflowY: "auto", pr: 0.5 }}>
+        {suggestions.length > 0 ? suggestions.map((suggestion) => (
+          <Button
+            key={suggestion.id}
+            fullWidth
+            size="small"
+            variant="outlined"
+            color="inherit"
+            aria-label={`Send prepared reply: ${suggestion.message}`}
+            onClick={() => sendReply(suggestion.message, suggestion.choiceId)}
+            sx={{ justifyContent: "flex-start", textAlign: "left", textTransform: "none", py: 0.9, px: 1.25 }}
+          >
+            <Box sx={{ width: "100%" }}>
+              <Typography variant="caption" color="primary.main">{suggestion.category}</Typography>
+              <Typography variant="body2">{suggestion.message}</Typography>
+            </Box>
+          </Button>
+        )) : (
+          <Typography variant="caption" color="text.secondary" sx={{ py: 1 }}>
+            No prepared replies match this search. Send your wording if it clearly identifies a supported topic.
+          </Typography>
+        )}
+      </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
+        Custom replies use deterministic topic recognition and authored NPC dialogue. Unsupported or ambiguous wording never triggers a guessed response or skill check.
+      </Typography>
     </Paper>
   );
 }
