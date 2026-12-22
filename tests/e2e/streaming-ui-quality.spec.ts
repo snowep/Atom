@@ -65,7 +65,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
 
   await command.fill("look around");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("alert").last()).toContainText("medicine pouch");
+  await expect(page.getByText(/A medicine pouch lies torn in the mud/i)).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
