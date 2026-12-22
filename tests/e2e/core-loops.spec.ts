@@ -53,8 +53,8 @@ test("the Iron-Tusk Boar King telegraphs its intent and resolves a D20 saving th
   await expect(page.getByText(/Intent · Iron-Tusk Charge/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Combat · Round 1" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Guard" }).click();
-  await page.getByRole("button", { name: "Guard" }).click();
+  await page.getByRole("button", { name: "Guard" }).first().click();
+  await page.getByRole("button", { name: "Guard" }).first().click();
   await expect(page.getByRole("alert").last()).toContainText(/dexterity save .* against DC 13: failure/i);
   await expect(page.getByText(/exposed/i).first()).toBeVisible();
 });
@@ -69,7 +69,7 @@ test("desktop navigation stays visible and switches the campaign, journal, and c
   await expect(page.getByRole("heading", { name: "Rescue Lin Zhaoyu and bring him home" })).toBeVisible();
 
   await page.getByRole("button", { name: "Stories" }).click();
-  await expect(page.getByRole("heading", { name: "The Missing Herbalist" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Missing Herbalist", level: 1 })).toBeVisible();
 
   await page.getByRole("button", { name: "Chronicle" }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
