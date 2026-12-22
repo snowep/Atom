@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import GamePageHeader from "./GamePageHeader";
 import { npcIdentityKnown, type NpcId, type Save } from "@/jianghu/engine";
 import { Alert, Box, Chip, Divider, Grid, Link, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
@@ -58,6 +59,7 @@ function Entry({ title, subtitle, description, chips = [], detail }: {
 
 export default function JianghuCodex({ save }: { save: Save }) {
   const [tab, setTab] = useState<TabId>("classes");
+  const compact = useMediaQuery("(max-width:899px)");
   const tabs: { id: TabId; label: string }[] = [
     { id: "classes", label: "Classes & Jobs" },
     { id: "sects", label: "Sects & Factions" },
@@ -71,11 +73,24 @@ export default function JianghuCodex({ save }: { save: Save }) {
   return (
     <Stack spacing={2.5}>
       <GamePageHeader eyebrow="JIANGHU ARCHIVES" title="World Codex" description="Classes, occupations, affiliations, cultivation, people, medicine and hidden paths."/>
-      <Paper variant="outlined" sx={{ px: 1, pt: 0.5 }}>
-        <Tabs value={tab} onChange={(_, value: TabId) => setTab(value)} variant="scrollable" allowScrollButtonsMobile>
-          {tabs.map((item) => <Tab key={item.id} value={item.id} label={item.label} />)}
-        </Tabs>
-      </Paper>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "188px minmax(0, 1fr)" }, gap: 2.5, alignItems: "start" }}>
+        <Paper variant="outlined" sx={{ p: 0.5, minWidth: 0, position: { md: "sticky" }, top: 88 }}>
+          <Tabs
+            value={tab}
+            onChange={(_, value: TabId) => setTab(value)}
+            orientation={compact ? "horizontal" : "vertical"}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            sx={{
+              maxHeight: compact ? "none" : "calc(100dvh - 112px)",
+              "& .MuiTab-root": { minWidth: 0, minHeight: 44, alignItems: "flex-start", textAlign: "left", whiteSpace: "normal", px: 1.5 },
+            }}
+          >
+            {tabs.map((item) => <Tab key={item.id} value={item.id} label={item.label} />)}
+          </Tabs>
+        </Paper>
+        <Box sx={{ minWidth: 0 }}>
 
       {tab === "classes" && <Stack spacing={2}>
         <Box><Typography variant="h6">Martial and specialist classes</Typography><Typography variant="body2" color="text.secondary">Combat identity and signature techniques.</Typography></Box>
@@ -176,6 +191,8 @@ export default function JianghuCodex({ save }: { save: Save }) {
           The SRD is a rules reference, not a setting or art source. Additional character-creation, combat and condition rules are being integrated release by release.
         </Alert>
       </Stack>}
+        </Box>
+      </Box>
     </Stack>
   );
 }
