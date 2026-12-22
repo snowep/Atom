@@ -268,8 +268,8 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Restore stability in ${places[place].name}`,
         giver: factionCatalog[territory.controller].name,
         description: "Reduce local pressure or change control of the territory through the world systems.",
-        progress: Math.max(0, territory.pressure - 5),
-        target: territory.pressure,
+        progress: 0,
+        target: 5,
         status: "available",
       });
     } else if (record) {
@@ -278,8 +278,10 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Restore stability in ${places[place].name}`,
         giver: factionCatalog[record.controller ?? territory.controller].name,
         description: "Reduce local pressure or change control of the territory through the world systems.",
-        progress: territory.pressure,
-        target: Math.max(0, record.baseline - 5),
+        progress: territory.controller !== record.controller
+          ? 5
+          : Math.max(0, Math.min(5, record.baseline - territory.pressure)),
+        target: 5,
         status: record.status === "claimed" ? "claimed" : territoryQuestIsReady(save, place, record) ? "ready" : "accepted",
       });
     }
