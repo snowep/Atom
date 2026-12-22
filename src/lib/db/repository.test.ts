@@ -280,9 +280,10 @@ test("snapshot retention uses the same deterministic tie-breaker as recovery", (
       "SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC",
     ).all("local-player") as Array<{ id: string }>;
     assert.equal(after.length, 20);
-    assert.equal(after[0]?.id, sqlite.prepare(
+    const newest = sqlite.prepare(
       "SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-    ).get("local-player")?.id);
+    ).get("local-player") as { id: string } | undefined;
+    assert.equal(after[0]?.id, newest?.id);
     assert.ok(after.some((snapshot) => snapshot.id === before[0]?.id));
     assert.ok(!after.some((snapshot) => snapshot.id === before[19]?.id));
   } finally {
