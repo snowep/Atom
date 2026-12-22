@@ -80,6 +80,15 @@ export function CharacterProgressionPanel({ save, onAction, disabled = false }: 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {currentClass?.name ?? save.classId} · {activeProfessions.join(", ") || "No profession"} · {save.cultivationRealmId.replaceAll("-", " ")} · Stage {save.cultivationStage}
       </Typography>
+      {(content.nextRealm || content.cultivationXpToNextStage > 0) && (
+        <Box sx={{ mt: 1.5 }}>
+          <Stack direction="row" justifyContent="space-between" gap={1}>
+            <Typography variant="caption" color="text.secondary">Cultivation stage progress</Typography>
+            <Typography variant="caption" color="text.secondary">{content.cultivationProgress}/100 XP</Typography>
+          </Stack>
+          <LinearProgress aria-label="Cultivation stage progress" variant="determinate" value={content.cultivationProgress} />
+        </Box>
+      )}
       {content.nextRealm && (
         <Alert severity="info" icon={false} sx={{ mt: 1.5 }}>
           <Typography variant="subtitle2" fontWeight={700}>Next realm: {content.nextRealm.name}</Typography>
