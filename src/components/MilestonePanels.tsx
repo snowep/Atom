@@ -330,7 +330,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
           }
         }}
         placeholder="Ask about work, rumours, factions, history, or write a social response…"
-        inputProps={{ maxLength: 240, "aria-label": "Search prepared replies or write a custom NPC reply" }}
+        slotProps={{ htmlInput: { maxLength: 240, "aria-label": "Search prepared replies or write a custom NPC reply" } }}
         helperText={`${replyDraft.length}/240 characters · Suggestions filter as you type · Enter to send · Shift+Enter for a new line`}
         sx={{ mt: 1 }}
       />
