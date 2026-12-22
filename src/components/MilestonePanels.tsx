@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from "@mui/material";
+import { useState, type ComponentProps } from "react";
+import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import {
   acceptDynamicQuest,
@@ -18,6 +18,56 @@ import {
   type ConversationChoiceId,
   type DynamicQuestId,
 } from "@/jianghu/milestone-systems";
+
+type ResponsiveValue = string | Record<string, string>;
+
+function Stack({
+  justifyContent,
+  alignItems,
+  gap,
+  flexWrap,
+  sx,
+  ...props
+}: ComponentProps<typeof MuiStack> & {
+  justifyContent?: ResponsiveValue;
+  alignItems?: ResponsiveValue;
+  gap?: number | string;
+  flexWrap?: string;
+}) {
+  return (
+    <MuiStack
+      {...props}
+      sx={{
+        ...(sx as object),
+        ...(justifyContent ? { justifyContent } : {}),
+        ...(alignItems ? { alignItems } : {}),
+        ...(gap !== undefined ? { gap } : {}),
+        ...(flexWrap ? { flexWrap } : {}),
+      }}
+    />
+  );
+}
+
+function Typography({
+  fontWeight,
+  textAlign,
+  sx,
+  ...props
+}: ComponentProps<typeof MuiTypography> & {
+  fontWeight?: number;
+  textAlign?: string;
+}) {
+  return (
+    <MuiTypography
+      {...props}
+      sx={{
+        ...(sx as object),
+        ...(fontWeight !== undefined ? { fontWeight } : {}),
+        ...(textAlign ? { textAlign } : {}),
+      }}
+    />
+  );
+}
 
 type ActionResult = { save: Save; ok: boolean; message: string };
 type ActionHandler = (result: ActionResult) => void;
