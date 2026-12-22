@@ -8,13 +8,11 @@ import {
   Button,
   Chip,
   Divider,
-  Paper,
   Stack,
   Typography,
 } from "@mui/material";
 import { ExpandMoreRounded } from "@mui/icons-material";
 import {
-  consumeMedicine,
   craftItem,
   equipmentCatalog,
   equipmentRepairCost,
