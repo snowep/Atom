@@ -13,6 +13,7 @@ import {
   getUnlockableContent,
   performCombatFeint,
   resolveNpcConversationChoice,
+  presentNpcDialogueResult,
   unlockPlayerPath,
   type ConversationChoiceId,
   type DynamicQuestId,
@@ -177,6 +178,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
   const choices = getNpcConversationChoices(save, npcId);
   const choose = (choiceId: ConversationChoiceId) => {
     const resolution = resolveNpcConversationChoice(save, npcId, choiceId);
+    const visibleResult = presentNpcDialogueResult(save, npcId, resolution.result);
     const check = resolution.check
       ? `${resolution.check.skill} check: d20 ${resolution.check.roll} + modifiers = ${resolution.check.total} vs DC ${resolution.check.difficulty} — ${resolution.check.success ? "success" : "failure"}.`
       : undefined;
@@ -190,8 +192,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
       insight: "Insight",
       intimidate: "Intimidation",
     };
-    setMessages((current) => [...current, { id: current.length, topic: topicLabels[choiceId], text: resolution.result.text, tone: resolution.result.tone, check }].slice(-8));
-    onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
+    setMessages((current) => [...current, { id: current.length, topic: topicLabels[choiceId], text: visibleResult.text, tone: visibleResult.tone, check }].slice(-8));
+    onAction({ save: resolution.save, ok: visibleResult.ok, message: visibleResult.text });
   };
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "primary.main" }}>
