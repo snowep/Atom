@@ -394,6 +394,15 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   if (context.intent === "deceive" && !knownFact) {
     return { ok: false, text: `${profile.canonicalName} studies your explanation. “Your story has a gap.”`, tone: "guarded", trustDelta: -1, reason: "No authored supporting fact is available for this deception." };
   }
+  if (npcId === "grandmother" && context.topic === "rumour" && save.progress.herbalist === "start" && !save.flags.includes("heard-grandmother")) {
+    return {
+      ok: true,
+      text: "Lin Yueqin folds her hands around the tea bowl. “Lin took the lower bamboo path toward the Ruined Moon Shrine. He was searching for moon-herb bulbs. He ties red thread around low branches to mark a turn. Follow those knots; do not take the animal trail.”",
+      tone: "warm",
+      trustDelta: 2,
+      reason: "The active Missing Herbalist campaign gives Lin Yueqin a specific, remembered route to share.",
+    };
+  }
   if (context.topic === "personal") {
     if (affinity + trust < 10) {
       return { ok: false, text: `${profile.canonicalName} gives you a guarded look. “That is not a story I share with strangers.”`, tone: "guarded", trustDelta: 0, reason: "Personal disclosure requires an established relationship." };
