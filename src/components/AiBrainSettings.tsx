@@ -34,12 +34,15 @@ export default function AiBrainSettings() {
 
   useEffect(() => {
     queueMicrotask(() => {
+      let stored: Partial<BrainConfig> = {};
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(raw) as Partial<BrainConfig> });
+        if (raw) stored = JSON.parse(raw) as Partial<BrainConfig>;
       } catch {
         // Keep safe defaults when stored settings are malformed.
       }
+      const sessionKey = window.sessionStorage.getItem("atom.ai-brain.session-key") ?? "";
+      setConfig({ ...DEFAULT_CONFIG, ...stored, apiKey: sessionKey });
       setReady(true);
     });
   }, []);
