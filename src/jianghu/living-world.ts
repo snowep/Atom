@@ -48,6 +48,7 @@ export type LivingActorSeed = {
   id: string;
   name: string;
   kind: LivingActorKind;
+  initialStatus?: LivingActorStatus;
   homeLocationId: string;
   locationId: string;
   present?: boolean;
@@ -252,12 +253,12 @@ function createActor(seed: LivingActorSeed, startMinute: number): LivingActor {
   const interval = Math.max(30, Math.floor(seed.decisionIntervalMinutes ?? (seed.kind === "npc" ? 60 : 180)));
   return {
     ...structuredClone(seed),
-    status: "alive",
-    present: seed.present ?? true,
+    status: seed.initialStatus ?? "alive",
+    present: seed.initialStatus === "dead" || seed.initialStatus === "missing" ? false : seed.present ?? true,
     needs: { hunger: 18, fatigue: 8, fear: 0, ...seed.needs },
     relationships: { ...(seed.relationships ?? {}) },
     memories: [],
-    health: Math.max(1, seed.health ?? 100),
+    health: seed.initialStatus === "dead" ? 0 : Math.max(1, seed.health ?? 100),
     maxHealth: Math.max(1, seed.maxHealth ?? seed.health ?? 100),
     exposure: clamp(seed.exposure ?? (seed.kind === "npc" ? 45 : 55)),
     defense: clamp(seed.defense ?? (seed.kind === "npc" ? 42 : 25)),
@@ -310,7 +311,7 @@ export function createInitialLivingWorldState(nowMs = 0, actorSeeds: readonly Li
   const startMinute = 480;
   const seeded = [BOAR_ACTOR, ...actorSeeds];
   const actors = Object.fromEntries(seeded.map((seed) => [seed.id, createActor(seed, startMinute)]));
-  const npcStatus = Object.fromEntries(seeded.filter((seed) => seed.kind === "npc").map((seed) => [seed.id, "alive" as const]));
+  const npcStatus = Object.fromEntries(seeded.filter((seed) => seed.kind === "npc").map((seed) => [seed.id, seed.initialStatus === "dead" ? "dead" as const : seed.initialStatus === "missing" ? "missing" as const : "alive" as const]));
   return {
     lastRealTimeMs: nowMs,
     worldMinute: startMinute,

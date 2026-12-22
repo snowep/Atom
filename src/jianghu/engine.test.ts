@@ -7,8 +7,11 @@ test("fresh world seeds every canonical NPC, enemy archetype and wildlife group 
   const save=fresh();
   for(const id of Object.keys(npcCatalog)) assert.equal(save.livingWorld.actors[id]?.kind,"npc",id+" must have an autonomous actor record");
   for(const id of ["bamboo-bandit","outer-disciple","wild-boar-encounter","shrine-wraith","river-thug","mountain-wolf","mine-raider","grove-warden"]) assert.ok(save.livingWorld.actors[id],"missing living entity actor: "+id);
-  for(const id of ["wildlife:mountain-deer","wildlife:wild-hare","wildlife:mountain-pheasant","wildlife:river-carp"]) assert.equal(save.livingWorld.actors[id]?.kind,"wildlife");
+  for(const id of ["wildlife:mountain-deer","wildlife:wild-hare","wildlife:mountain-pheasant","wildlife:river-carp","wildlife:wild-boar"]) assert.equal(save.livingWorld.actors[id]?.kind,"wildlife");
   assert.ok(save.livingWorld.actors["iron-tusk-boar-king"]);
+  assert.equal(save.livingWorld.actors["lin-shun"]?.status,"dead");
+  assert.ok(save.livingWorld.actors["lin-wei"]);
+  assert.ok(save.livingWorld.actors["chen-xia"]);
   assert.equal(save.version,17);
 });
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});

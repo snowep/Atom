@@ -3,6 +3,7 @@ import { CULTIVATION_REALMS, FACTIONS, HERB_CODEX, PLAYER_CLASSES, PROFESSIONS, 
 import { combineRollModes, proficiencyBonus, resolveDeathSavingThrow, resolveSavingThrow, resolveSkillCheck, type Skill as TabletopSkill, type RollMode } from "./tabletop-rules";
 import { createInitialLivingWorldState, restoreLivingWorldState, type LivingActorSeed, type LivingWorldState } from "./living-world";
 import { calculateCombatArmorClass, resolveInitiative, resolveWeaponStrike, WEAPON_PROFILES } from "./combat-system";
+import { regionOnePeople } from "./npc-society";
 import { applyNpcExperience, createNpcLearningState, restoreNpcLearningState, transmitNpcKnowledge, type NpcExperience, type NpcKnowledge, type NpcLearningState } from "./npc-learning";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
@@ -483,13 +484,48 @@ function initialLivingActorSeeds(): LivingActorSeed[] {
       decisionIntervalMinutes: 180,
     };
   });
+  const familyActors: LivingActorSeed[] = regionOnePeople
+    .filter((person) => !person.npcId)
+    .map((person) => {
+      const homeLocationId = person.home === "river-road" ? "river-town" : places[person.home as Place] ? person.home : "village";
+      const deceased = person.status === "deceased";
+      return {
+        id: person.personId,
+        name: person.givenName + " " + person.familyName,
+        kind: "npc" as const,
+        initialStatus: deceased ? "dead" as const : "alive" as const,
+        homeLocationId,
+        locationId: homeLocationId,
+        present: !deceased && person.status !== "offstage",
+        schedule: deceased
+          ? { morning: null, afternoon: null, evening: null, night: null }
+          : { morning: homeLocationId, afternoon: homeLocationId, evening: homeLocationId, night: null },
+        occupation: person.occupation,
+        factionId: person.faction,
+        householdId: person.householdId,
+        background: person.background,
+        ageAtWorldStart: person.ageAtWorldStart,
+        behavior: {
+          aggression: 2,
+          caution: person.status === "offstage" ? 72 : 55,
+          curiosity: 45,
+          sociability: 58,
+          territoriality: 14,
+          fearfulness: 42,
+          hungerDrive: 50,
+          wanderlust: person.status === "travelling" || person.status === "offstage" ? 56 : 16,
+        },
+        decisionIntervalMinutes: 60,
+      };
+    });
   const wildlifePopulations: LivingActorSeed[] = [
     { id: "wildlife:mountain-deer", name: "Mountain deer herd", kind: "wildlife", homeLocationId: "valley", locationId: "valley", behavior: { aggression: 4, caution: 84, curiosity: 48, sociability: 68, territoriality: 8, fearfulness: 88, hungerDrive: 70, wanderlust: 68 }, exposure: 28, defense: 10, health: 160, maxHealth: 160, decisionIntervalMinutes: 120 },
     { id: "wildlife:wild-hare", name: "Wild hare colony", kind: "wildlife", homeLocationId: "forest", locationId: "forest", behavior: { aggression: 2, caution: 78, curiosity: 46, sociability: 52, territoriality: 4, fearfulness: 86, hungerDrive: 74, wanderlust: 62 }, exposure: 22, defense: 4, health: 90, maxHealth: 90, decisionIntervalMinutes: 90 },
     { id: "wildlife:mountain-pheasant", name: "Mountain pheasants", kind: "wildlife", homeLocationId: "forest", locationId: "forest", behavior: { aggression: 3, caution: 70, curiosity: 58, sociability: 44, territoriality: 3, fearfulness: 80, hungerDrive: 64, wanderlust: 50 }, exposure: 24, defense: 8, health: 100, maxHealth: 100, decisionIntervalMinutes: 120 },
     { id: "wildlife:river-carp", name: "River carp shoal", kind: "wildlife", homeLocationId: "river-town", locationId: "river-town", behavior: { aggression: 0, caution: 24, curiosity: 32, sociability: 78, territoriality: 0, fearfulness: 38, hungerDrive: 62, wanderlust: 18 }, exposure: 12, defense: 4, health: 120, maxHealth: 120, decisionIntervalMinutes: 180 },
+    { id: "wildlife:wild-boar", name: "Forest wild boar herd", kind: "wildlife", homeLocationId: "forest", locationId: "forest", behavior: { aggression: 38, caution: 62, curiosity: 42, sociability: 36, territoriality: 58, fearfulness: 66, hungerDrive: 82, wanderlust: 42 }, exposure: 58, defense: 28, health: 150, maxHealth: 150, decisionIntervalMinutes: 120 },
   ];
-  return [...npcActors, ...entities, ...wildlifePopulations];
+  return [...npcActors, ...familyActors, ...entities, ...wildlifePopulations];
 }
 
 
