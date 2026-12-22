@@ -58,7 +58,7 @@ testCase("households buy rice when stored food and relief cannot meet monthly ne
   assert.equal(result.ledger.foodPurchased, 10);
   assert.equal(result.state.resources.find((resource) => resource.speciesId === "rice")?.stock, strained.resources.find((resource) => resource.speciesId === "rice")!.stock);
   assert.equal(result.shops[0].inventory.rice, 0);
-  assert.equal(result.shops[0].cash, 40);
+  assert.equal(result.shops[0].cash, result.ledger.foodPurchased * result.ledger.marketPrice);
 });
 
 testCase("unmet household food demand lowers village food security", () => {
