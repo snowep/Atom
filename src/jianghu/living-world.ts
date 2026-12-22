@@ -1,4 +1,4 @@
-export type LivingWorldEventKind = "combat.idle-damage" | "threat.advanced" | "settlement.attacked" | "npc.killed" | "quest.branch-changed";
+export type LivingWorldEventKind = "combat.idle-damage" | "threat.advanced" | "settlement.attacked" | "npc.killed" | "npc.missing" | "quest.branch-changed";
 export type LivingWorldEvent = { id: string; minute: number; kind: LivingWorldEventKind; actorId: string; targetId: string; summary: string };
 export type LivingThreat = {
   id: string; name: string; status: "active" | "defeated" | "escaped"; locationId: string; destinationId?: string;
@@ -6,9 +6,10 @@ export type LivingThreat = {
   protectedNpcIds: string[]; casualtyCount?: number; questId?: string; successBranch?: string; failureBranch?: string;
 };
 export type LivingCombat = { active: boolean; enemyId: string; enemyName: string; enemyDamage: number; lastPlayerActionAtMs: number; nextIdleDamageAtMs: number };
+export type LivingNpcDeathConsequence = { npcId: string; status: "dead" | "missing"; summary: string; questBranches?: Record<string, string> };
 export type LivingWorldState = {
   lastRealTimeMs: number; worldMinute: number; elapsedRemainderMs: number; playerHealth: number; playerDead: boolean; combat: LivingCombat | null;
-  threats: Record<string, LivingThreat>; npcStatus: Record<string, "alive" | "dead">;
+  threats: Record<string, LivingThreat>; npcStatus: Record<string, "alive" | "dead" | "missing">; npcDeathConsequences: Record<string, LivingNpcDeathConsequence[]>;
   questBranches: Record<string, string>; attackedSettlements: string[]; events: LivingWorldEvent[];
 };
 export type LivingWorldRules = { realMillisecondsPerCombatTurn: number; gameMinutesPerRealMinute: number; maxCatchUpRealMilliseconds: number };
@@ -53,10 +54,28 @@ export function advanceLivingWorld(current: LivingWorldState, nowMs: number, rul
         if (!next.attackedSettlements.includes(settlementId)) {
           next.attackedSettlements.push(settlementId);
           appendEvent(next, { minute, kind: "settlement.attacked", actorId: threat.id, targetId: settlementId, summary: threat.name + " reached " + settlementId + " and began its attack." });
-          for (const npcId of [...threat.protectedNpcIds].sort().slice(0, Math.max(0, threat.casualtyCount ?? threat.protectedNpcIds.length))) {
+          for (const npcId of [...threat.protectedNpcIds].slice(0, Math.max(0, threat.casualtyCount ?? threat.protectedNpcIds.length))) {
             if (next.npcStatus[npcId] === "dead") continue;
             next.npcStatus[npcId] = "dead";
             appendEvent(next, { minute, kind: "npc.killed", actorId: threat.id, targetId: npcId, summary: npcId + " died during the attack on " + settlementId + "." });
+            const pendingDeaths = [npcId];
+            const processedDeaths = new Set<string>();
+            while (pendingDeaths.length) {
+              const deceasedId = pendingDeaths.shift()!;
+              if (processedDeaths.has(deceasedId)) continue;
+              processedDeaths.add(deceasedId);
+              for (const consequence of next.npcDeathConsequences[deceasedId] ?? []) {
+                const previousStatus = next.npcStatus[consequence.npcId];
+                if (previousStatus === "dead" || previousStatus === "missing") continue;
+                next.npcStatus[consequence.npcId] = consequence.status;
+                appendEvent(next, { minute, kind: consequence.status === "dead" ? "npc.killed" : "npc.missing", actorId: deceasedId, targetId: consequence.npcId, summary: consequence.summary });
+                if (consequence.status === "dead") pendingDeaths.push(consequence.npcId);
+                for (const [questId, branch] of Object.entries(consequence.questBranches ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+                  next.questBranches[questId] = branch;
+                  appendEvent(next, { minute, kind: "quest.branch-changed", actorId: deceasedId, targetId: questId, summary: "Quest " + questId + " changed to branch " + branch + " after " + deceasedId + " died." });
+                }
+              }
+            }
           }
           if (threat.questId && threat.failureBranch) {
             next.questBranches[threat.questId] = threat.failureBranch;
@@ -100,6 +119,7 @@ export function createInitialLivingWorldState(nowMs = 0): LivingWorldState {
       questId: "herbalist", successBranch: "boar-king-defeated", failureBranch: "willowbank-attacked",
     } },
     npcStatus: { herbalist: "alive", grandmother: "alive", lin: "alive" },
+    npcDeathConsequences: { lin: [{ npcId: "herbalist", status: "missing", summary: "Mei Qinglan left Willowbank to search for Lin Zhaoyu.", questBranches: { "disciple-training": "mentor-absent" } }] },
     questBranches: {}, attackedSettlements: [], events: [],
   };
 }
@@ -121,6 +141,7 @@ export function restoreLivingWorldState(raw: unknown): LivingWorldState {
     combat: value.combat && typeof value.combat === "object" ? value.combat : null,
     threats: { ...fallback.threats, ...value.threats },
     npcStatus: { ...fallback.npcStatus, ...value.npcStatus },
+    npcDeathConsequences: value.npcDeathConsequences && typeof value.npcDeathConsequences === "object" ? value.npcDeathConsequences : fallback.npcDeathConsequences,
     questBranches: { ...value.questBranches },
     attackedSettlements: [...new Set(value.attackedSettlements.filter((id): id is string => typeof id === "string"))],
     events: value.events.filter((event): event is LivingWorldEvent => !!event && typeof event === "object"

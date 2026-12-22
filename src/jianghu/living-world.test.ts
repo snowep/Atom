@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { advanceLivingWorld, createInitialLivingWorldState, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
 function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
-  return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
+  return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, npcDeathConsequences: {}, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
 }
 function boarThreat(nextAdvanceMinute: number) {
   return { id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active" as const, locationId: "whispering-bamboo-forest", destinationId: "willowbank-village", pressure: 0, attackPower: 50, nextAdvanceMinute, intervalMinutes: 30, protectedNpcIds: ["village-healer", "village-elder"], questId: "missing-herbalist", successBranch: "king-defeated", failureBranch: "village-attack" };
@@ -45,4 +45,17 @@ test("fractional game minutes carry across short updates", () => {
   assert.equal(first.elapsedRemainderMs, 30_000);
   assert.equal(second.worldMinute, 3);
   assert.equal(second.elapsedRemainderMs, 0);
+});
+
+test("an NPC death can cascade into another NPC becoming missing and a second quest branching", () => {
+  const initial = state({
+    npcStatus: { lin: "alive", herbalist: "alive" },
+    npcDeathConsequences: { lin: [{ npcId: "herbalist", status: "missing", summary: "The healer leaves to search for Lin.", questBranches: { "disciple-training": "mentor-absent" } }] },
+    threats: { "iron-tusk-boar-king": { ...boarThreat(30), protectedNpcIds: ["lin"], casualtyCount: 1 } },
+  });
+  const advanced = advanceLivingWorld(initial, 1_200_000);
+  assert.equal(advanced.npcStatus.lin, "dead");
+  assert.equal(advanced.npcStatus.herbalist, "missing");
+  assert.equal(advanced.questBranches["disciple-training"], "mentor-absent");
+  assert.ok(advanced.events.some((entry) => entry.kind === "npc.missing" && entry.targetId === "herbalist"));
 });

@@ -249,7 +249,7 @@ function npcSchedule(s:Save,id:NpcId):Record<WorldPhase,Place|null>{
   const npc=npcCatalog[id];
   return npc.afterFlag&&s.flags.includes(npc.afterFlag.flag)?npc.afterFlag.schedule:npc.schedule;
 }
-export function npcsAtLocation(s:Save,place:Place=s.place){const phase=worldPhase(s.hour);return (Object.entries(npcCatalog) as [NpcId,NpcDefinition][]).filter(([id])=>s.livingWorld?.npcStatus[id]!=="dead"&&npcSchedule(s,id)[phase]===place).map(([id,npc])=>({id,...npc,state:s.npcStates[id]}));}
+export function npcsAtLocation(s:Save,place:Place=s.place){const phase=worldPhase(s.hour);return (Object.entries(npcCatalog) as [NpcId,NpcDefinition][]).filter(([id])=>s.livingWorld?.npcStatus[id]!=="dead"&&s.livingWorld?.npcStatus[id]!=="missing"&&npcSchedule(s,id)[phase]===place).map(([id,npc])=>({id,...npc,state:s.npcStates[id]}));}
 export type NpcIdentityField="name"|"occupation";
 export function npcIdentityKnown(s:Save,id:NpcId,field:NpcIdentityField){return s.flags.includes(`npc-${field}-known:${id}`);}
 function updateNpcNeeds(s:Save,minutes:number){const hungerGain=Math.floor(minutes/240),fatigueGain=Math.floor(minutes/180),recovery=Math.floor(minutes/240),phase=worldPhase(s.hour);for(const id of Object.keys(npcCatalog) as NpcId[]){const state=s.npcStates[id],working=npcSchedule(s,id)[phase]!==null;state.hunger=Math.min(100,state.hunger+hungerGain);state.fatigue=working?Math.min(100,state.fatigue+fatigueGain):Math.max(0,state.fatigue-recovery);state.mood=Math.max(0,Math.min(100,state.mood-hungerGain*2-(working?fatigueGain:0)+(working?0:recovery)));}}
