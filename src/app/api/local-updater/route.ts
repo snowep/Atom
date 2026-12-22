@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { createEmptyUpdateStatus } from "@/lib/update-status";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,13 +15,10 @@ function isLoopbackRequest(request: NextRequest) {
   const allowed = (value: string) => value === "localhost" || value.startsWith("localhost:") || value === "127.0.0.1" || value.startsWith("127.0.0.1:") || value === "[::1]" || value.startsWith("[::1]:");
   return allowed(host) && (!forwardedHost || allowed(forwardedHost));
 }
-function emptyStatus() {
-  return { available: false, currentVersion: "unknown", targetVersion: "unknown", targetCommit: "", changelog: [], checkedAt: "", applying: false };
-}
 export async function GET(request: NextRequest) {
   if (!isLoopbackRequest(request)) return NextResponse.json({ error: "The local updater is only available from this computer." }, { status: 403 });
   try { return NextResponse.json(JSON.parse(await readFile(statusPath, "utf8")), { headers: { "Cache-Control": "no-store" } }); }
-  catch { return NextResponse.json(emptyStatus(), { headers: { "Cache-Control": "no-store" } }); }
+  catch { return NextResponse.json(createEmptyUpdateStatus(), { headers: { "Cache-Control": "no-store" } }); }
 }
 export async function POST(request: NextRequest) {
   if (!isLoopbackRequest(request)) return NextResponse.json({ error: "The local updater is only available from this computer." }, { status: 403 });

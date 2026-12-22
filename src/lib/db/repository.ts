@@ -316,7 +316,7 @@ export function persistLocalSave(save: Save): void {
       .select({ id: characterSaves.id })
       .from(characterSaves)
       .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
-      .orderBy(desc(characterSaves.createdAt))
+      .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
       .all();
 
     const obsolete = snapshots.slice(MAX_SAVE_SNAPSHOTS).map((snapshot) => snapshot.id);
