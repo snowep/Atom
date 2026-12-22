@@ -480,7 +480,6 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
       } else if (roll("retreat") < basisPoints(actor.behavior.caution * 18 + actor.behavior.fearfulness * 22 + target.defense * 10)) {
         const step = nextStep(state, actor.locationId, actor.homeLocationId);
         if (step) {
-          const previous = actor.locationId;
           actor.locationId = step;
           appendEvent(state, { minute, kind: "actor.fled", actorId: actor.id, targetId: step, summary: actor.name + " withdrew from " + destination + " without attacking." });
         }
