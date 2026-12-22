@@ -1,5 +1,23 @@
 # Jianghu Player Changelog
 
+## [0.1.20] - 2026-12-22
+
+### A narrative Dungeon Master
+- The World view now opens with a second-person scene: who you are, where you have arrived, what the place looks and feels like, and what is happening around you.
+- The scene, visible NPC roster, local route map, campaign objective and Chronicle memories are derived from the same saved world state. NPC names and occupations remain hidden until the existing discovery checks reveal them.
+- A natural-language action composer understands common instructions for looking around, opening the map, travelling along connected routes, speaking to named or present NPCs, following story choices, gathering, training, cultivating, resting and acting in combat.
+- Unsupported or ambiguous instructions are rejected instead of changing the world or inventing a response. NPC free-text replies still use authored dialogue, deterministic intent recognition and the existing Persuasion, Insight and Intimidation checks.
+
+### The Missing Herbalist campaign
+- The playable story scope is focused on one campaign: rescue Lin Zhaoyu and bring him home.
+- Lin Yueqin now gives the apprentice's last known route through an actual NPC conversation. Her answer updates the campaign stage, her relationship memory and the Chronicle together.
+- The Ruined Moon Shrine now has one campaign boss, the Iron-Tusk Boar King. Its encounter uses D20 initiative, attacks, guard, dodge, movement, martial techniques, saving throws and conditions.
+- Defeating the Boar King records the victory, marks Lin as rescued, updates Lin's memory and unlocks the escort-home objective. The apprentice remains absent from public NPC schedules until the rescue flag is recorded.
+- Stories and Quest Journal are scoped to this single campaign and objective for the vertical slice. Existing character stats, character creation, equipment, cultivation, market services and save compatibility remain intact.
+
+### Save compatibility
+- No new save fields or database migration. Campaign progress, NPC memories, relationships, Chronicle entries and combat state use the existing persisted save structure.
+
 ## [0.1.19] - 2026-12-22
 
 ### Factions and the living world
