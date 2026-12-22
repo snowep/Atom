@@ -1,3 +1,10 @@
+## [0.1.23] - 2026-12-22
+
+### NPC dialogue grounding
+- Free-text questions about named people now resolve against the speaking NPC’s authored knowledge. Lin Yueqin correctly identifies Lin Zhaoyu as her grandson; Mei Qinglan recognizes him as her apprentice.
+- The optional AI Brain is now constrained to reword Atom’s deterministic response. Rewrites that switch narration into first-person or pronoun-led action beats, or remove a named person from the factual reply, are rejected and fall back to Atom’s original wording.
+- No character-state, campaign-state or save-format changes. No database migration.
+
 ## [0.1.22] - 2026-12-22
 
 ### Accessibility and usability

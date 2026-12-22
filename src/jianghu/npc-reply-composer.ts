@@ -25,6 +25,51 @@ const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
 function normalize(value: string): string {
   return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
 }
+/**
+ * Resolve a question about a named person only when the speaking NPC's authored
+ * knowledge explicitly includes that person. This keeps free-text dialogue grounded.
+ */
+function resolveKnownPersonInquiry(
+  npcId: NpcId,
+  message: string,
+  tone: NpcFreeReply["tone"],
+): NpcFreeReply | undefined {
+  if (!/\\b(?:do you know|have you heard of|have you met|who is|tell me about|what do you know about|someone named|someone name|person named|person called)\\b/.test(message)) {
+    return undefined;
+  }
+
+  const person = Object.values(npcNarrativeRegistry).find((candidate) =>
+    message.includes(normalize(candidate.canonicalName)),
+  );
+  if (!person) return undefined;
+
+  const speakerProfile = npcNarrativeRegistry[npcId];
+  const knowsPerson = speakerProfile.knowledge.some((fact) =>
+    normalize(fact).includes(normalize(person.canonicalName)),
+  );
+  if (!knowsPerson) {
+    return { text: `“${person.canonicalName}? I do not know that name.”`, tone };
+  }
+
+  if (npcId === "grandmother" && person.id === "lin") {
+    return {
+      text: "“Lin Zhaoyu? Of course. He is my grandson. He has been restless lately, though his heart is in the right place. Why do you ask?”",
+      tone,
+    };
+  }
+  if (npcId === "herbalist" && person.id === "lin") {
+    return {
+      text: "“Lin Zhaoyu? He has been my apprentice in the village’s herb craft. He is bright, though sometimes too eager to prove himself.”",
+      tone,
+    };
+  }
+
+  return {
+    text: `“${person.canonicalName}? I know of ${person.canonicalName}, though I can only speak to what I have personally seen.”`,
+    tone,
+  };
+}
+
 function isNpcFamiliar(save: Save, npcId: NpcId, conversationTurns: number): boolean {
   const state = save.npcStates[npcId];
   const conversations = state.memories.filter((entry) => entry.startsWith("dialogue:")).length;
@@ -90,6 +135,9 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const nameKnown = npcIdentityKnown(save, npcId, "name");
   const occupationKnown = npcIdentityKnown(save, npcId, "occupation");
   const currentPlace = places[save.place];
+  const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
+  const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
+  if (personInquiry) return personInquiry;
   if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
@@ -103,15 +151,15 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
   };
   if (/\b(my name is|i am |i'm |call me )\b/.test(message)) return {
-    text: "The person listens, then gives a courteous nod. “A pleasure to meet you. What brings you through " + currentPlace.name + "?”", tone,
+    text: npcSpeaker + " listens, then gives a courteous nod. “A pleasure to meet you. What brings you through " + currentPlace.name + "?”", tone,
   };
   if (/\b(thank you|thanks|much obliged|i appreciate)\b/.test(message)) return {
     text: tone === "warm" ? "“You need not thank me for a simple kindness. We all depend on one another.”" : "“There is no need. I have done no more than answer you.”", tone,
   };
-  if (/\b(sorry|apologize|apologies|my mistake)\b/.test(message)) return { text: "The person considers your apology. “An honest word is a reasonable place to begin.”", tone };
+  if (/\b(sorry|apologize|apologies|my mistake)\b/.test(message)) return { text: npcSpeaker + " considers your apology. “An honest word is a reasonable place to begin.”", tone };
   if (/\b(what is your name|your name|who are you)\b/.test(message)) return {
     text: nameKnown ? "“I am " + profile.canonicalName + ". You have earned the courtesy of knowing that much.”"
-      : "The person regards you for a moment. “Names carry weight. Let us learn a little about one another first.”", tone,
+      : npcSpeaker + " regards you for a moment. “Names carry weight. Let us learn a little about one another first.”", tone,
   };
   if (/\b(what do you do|your occupation|your profession|what is your work)\b/.test(message)) return {
     text: occupationKnown ? "“My work is " + npc.role.toLocaleLowerCase() + ". It keeps me close to this part of the Jianghu.”"
@@ -129,10 +177,10 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     text: "“The safest way depends on where you mean to go. Tell me the place or landmark, and I will tell you what I know.”", tone,
   };
   if (/\b(yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/.test(message)) return {
-    text: "The person acknowledges your answer. “Then we understand one another, at least for now.”", tone,
+    text: npcSpeaker + " acknowledges your answer. “Then we understand one another, at least for now.”", tone,
   };
   if (message.includes("?")) return {
-    text: "The person considers the question before answering. “I may know something of that, but I need you to narrow it down. Are you asking about this place, its people, or something you have noticed?”", tone,
+    text: npcSpeaker + " considers the question before answering. “I may know something of that, but I need you to narrow it down. Are you asking about this place, its people, or something you have noticed?”", tone,
   };
-  return { text: "The person listens without interrupting. “I see. What led you to think of it that way?”", tone };
+  return { text: npcSpeaker + " listens without interrupting. “I see. What led you to think of it that way?”", tone };
 }
