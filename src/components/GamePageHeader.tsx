@@ -29,7 +29,7 @@ export default function GamePageHeader({ eyebrow, title, description, action }: 
       >
         <Box sx={{ minWidth: 0 }}>
           {eyebrow && (
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
+            <Stack direction="row" spacing={1} sx={{ mb: 0.75, alignItems: "center" }}>
               <Box sx={{ width: 20, height: 2, borderRadius: 1, bgcolor: "primary.main" }} />
               <Typography variant="overline" color="primary.light">
                 {eyebrow}
