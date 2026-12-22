@@ -448,6 +448,13 @@ export default function DungeonMasterPanel({
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {save.combat.enemy} · {save.combat.enemyHealth}/{save.combat.enemyMaxHealth} vitality · {save.combat.distanceFt ?? 5} ft away · {save.combat.movementRemaining ?? 30} ft movement left
           </Typography>
+          {save.combat.playerEffects.length > 0 && (
+            <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={0.75} mt={1}>
+              {save.combat.playerEffects.map((effect) => (
+                <Chip key={effect.id} size="small" color="warning" variant="outlined" label={effect.id.replaceAll("-", " ") + " · " + effect.remaining + " turns"} />
+              ))}
+            </Stack>
+          )}
           <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={1} mt={1.5}>
             {save.health <= 0 ? (
               <Button color="error" variant="contained" onClick={() => runCombat("death-save")}>Roll death save</Button>
