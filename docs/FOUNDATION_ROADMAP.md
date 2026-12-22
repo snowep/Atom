@@ -32,6 +32,8 @@ The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/21
 - [x] Add Markdown memorial export to Chronicle and a narrow desktop topic rail / responsive tab index to Codex.
 - [x] Keep combat status visible in the global status bar and prevent navigation into unrelated views while a turn-based encounter is active.
 - [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
+- [ ] Resolve final PR #210 review findings: single scheduler cursor advancement, bounded/indexed living-world event ledger, reduced-motion preference in all environments, and explicit Codex tab-panel relationships.
+- [ ] Complete final Impeccable audit-and-critique and Ponytail review on the exact green PR head before package version/tag finalization.
 
 ## Future gameplay systems backlog
 

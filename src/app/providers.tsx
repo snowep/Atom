@@ -200,7 +200,7 @@ export default function Providers({
   const content = (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <SoundProvider><MotionConfig reducedMotion={process.env.NODE_ENV === "production" ? "user" : "never"}>{children}</MotionConfig></SoundProvider>
+      <SoundProvider><MotionConfig reducedMotion="user">{children}</MotionConfig></SoundProvider>
     </ThemeProvider>
   );
   return authEnabled ? <SessionProvider>{content}</SessionProvider> : content;

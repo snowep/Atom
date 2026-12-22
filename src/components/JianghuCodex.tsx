@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import GamePageHeader from "./GamePageHeader";
 import { npcIdentityKnown, type NpcId, type Save } from "@/jianghu/engine";
@@ -60,6 +60,9 @@ function Entry({ title, subtitle, description, chips = [], detail }: {
 export default function JianghuCodex({ save }: { save: Save }) {
   const [tab, setTab] = useState<TabId>("classes");
   const compact = useMediaQuery("(max-width:899px)");
+  const tabPrefix = useId().replace(/:/g, "");
+  const tabId = (id: TabId) => `${tabPrefix}-tab-${id}`;
+  const panelId = (id: TabId) => `${tabPrefix}-panel-${id}`;
   const tabs: { id: TabId; label: string }[] = [
     { id: "classes", label: "Classes & Jobs" },
     { id: "sects", label: "Sects & Factions" },
@@ -78,6 +81,7 @@ export default function JianghuCodex({ save }: { save: Save }) {
           <Tabs
             value={tab}
             onChange={(_, value: TabId) => setTab(value)}
+            aria-label="World Codex topics"
             orientation={compact ? "horizontal" : "vertical"}
             variant="scrollable"
             scrollButtons="auto"
@@ -87,10 +91,33 @@ export default function JianghuCodex({ save }: { save: Save }) {
               "& .MuiTab-root": { minWidth: 0, minHeight: 44, alignItems: "flex-start", textAlign: "left", whiteSpace: "normal", px: 1.5 },
             }}
           >
-            {tabs.map((item) => <Tab key={item.id} value={item.id} label={item.label} />)}
+            {tabs.map((item) => (
+              <Tab
+                key={item.id}
+                id={tabId(item.id)}
+                aria-controls={panelId(item.id)}
+                value={item.id}
+                label={item.label}
+              />
+            ))}
           </Tabs>
         </Paper>
         <Box sx={{ minWidth: 0 }}>
+          {tabs.filter((item) => item.id !== tab).map((item) => (
+            <Box
+              key={item.id}
+              role="tabpanel"
+              id={panelId(item.id)}
+              aria-labelledby={tabId(item.id)}
+              hidden
+            />
+          ))}
+          <Box
+            role="tabpanel"
+            id={panelId(tab)}
+            aria-labelledby={tabId(tab)}
+            tabIndex={0}
+          >
 
       {tab === "classes" && <Stack spacing={2}>
         <Box><Typography variant="h6">Martial and specialist classes</Typography><Typography variant="body2" color="text.secondary">Combat identity and signature techniques.</Typography></Box>
@@ -191,6 +218,7 @@ export default function JianghuCodex({ save }: { save: Save }) {
           The SRD is a rules reference, not a setting or art source. Additional character-creation, combat and condition rules are being integrated release by release.
         </Alert>
       </Stack>}
+          </Box>
         </Box>
       </Box>
     </Stack>

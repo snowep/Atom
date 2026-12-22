@@ -64,7 +64,7 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || typeof window === "undefined" || !window.matchMedia) return;
+    if (typeof window === "undefined" || !window.matchMedia) return;
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setPrefersReducedMotion(query.matches);
     update();

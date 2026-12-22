@@ -170,6 +170,9 @@ const DEFAULT_RULES: LivingWorldRules = {
   maxCatchUpRealMilliseconds: 30 * 24 * 60 * 60 * 1000,
 };
 
+const MAX_LIVING_WORLD_EVENTS = 2_000;
+const eventIdsByState = new WeakMap<LivingWorldState, Set<string>>();
+
 const LOCATION_SEEDS: LivingLocation[] = [
   { id: "village", links: ["forest", "market", "valley"], foodAvailability: 55, safety: 72, defense: 68, population: 45, disturbance: 12 },
   { id: "forest", links: ["village", "valley", "shrine"], foodAvailability: 88, safety: 42, defense: 12, population: 8, disturbance: 18 },
@@ -211,9 +214,29 @@ function eventId(event: Omit<LivingWorldEvent, "id">): string {
   return event.kind + ":" + event.actorId + ":" + event.targetId + ":" + event.minute;
 }
 
+function eventIdsFor(state: LivingWorldState): Set<string> {
+  let ids = eventIdsByState.get(state);
+  if (!ids) {
+    ids = new Set(state.events.map((entry) => entry.id));
+    eventIdsByState.set(state, ids);
+  }
+  return ids;
+}
+
+function hasEvent(state: LivingWorldState, event: Omit<LivingWorldEvent, "id">): boolean {
+  return eventIdsFor(state).has(eventId(event));
+}
+
 function appendEvent(state: LivingWorldState, event: Omit<LivingWorldEvent, "id">): void {
   const id = eventId(event);
-  if (!state.events.some((entry) => entry.id === id)) state.events.push({ ...event, id });
+  const ids = eventIdsFor(state);
+  if (ids.has(id)) return;
+  state.events.push({ ...event, id });
+  ids.add(id);
+  while (state.events.length > MAX_LIVING_WORLD_EVENTS) {
+    const removed = state.events.shift();
+    if (removed) ids.delete(removed.id);
+  }
 }
 
 function addMemory(actor: LivingActor, minute: number, kind: string, summary: string, relatedActorId?: string): void {
@@ -377,7 +400,6 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
     const scheduled = (override?.schedule ?? actor.schedule)?.[phase];
     if (scheduled === null || scheduled === undefined) {
       actor.present = false;
-      actor.nextDecisionMinute += actor.decisionIntervalMinutes;
       return;
     }
     actor.present = true;
@@ -602,8 +624,9 @@ function processActorInteractions(state: LivingWorldState, minute: number): void
     const other = others.sort((a, b) => a.id.localeCompare(b.id))[0];
     if (!other) continue;
     const interactionChance = basisPoints(actor.behavior.sociability * 30 + (actor.relationships[other.id] ?? 0) * 18 - actor.needs.fatigue * 10);
-    const existing = state.events.some((event) => event.kind === "actor.interacted" && event.actorId === actor.id && event.targetId === other.id && event.minute === minute);
-    if (existing || decisionRoll(state.worldSeed, actor.id, actor.decisionIndex, minute, "social:" + other.id) >= interactionChance) continue;
+    const interactionEvent = { minute, kind: "actor.interacted" as const, actorId: actor.id, targetId: other.id };
+    if (hasEvent(state, interactionEvent)
+      || decisionRoll(state.worldSeed, actor.id, actor.decisionIndex, minute, "social:" + other.id) >= interactionChance) continue;
     actor.relationships[other.id] = clamp((actor.relationships[other.id] ?? 0) + 1);
     other.relationships[actor.id] = clamp((other.relationships[actor.id] ?? 0) + 1);
     const summary = actor.name + " spent time with " + other.name + ".";
@@ -877,6 +900,6 @@ export function restoreLivingWorldState(raw: unknown, actorSeeds: readonly Livin
     questBranches: { ...value.questBranches },
     attackedSettlements: [...new Set(value.attackedSettlements.filter((id): id is string => typeof id === "string"))],
     events: value.events.filter((event): event is LivingWorldEvent => !!event && typeof event === "object"
-      && typeof event.id === "string" && typeof event.kind === "string" && Number.isSafeInteger(event.minute)).slice(-2_000),
+      && typeof event.id === "string" && typeof event.kind === "string" && Number.isSafeInteger(event.minute)).slice(-MAX_LIVING_WORLD_EVENTS),
   };
 }

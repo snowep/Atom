@@ -73,3 +73,36 @@ test("mobile controls meet touch targets and respect reduced motion", async ({ p
   const transitionDuration = await worldMapButton.evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(transitionDuration).toBe("0s");
 });
+
+
+test("Codex tabs expose valid tab-to-panel relationships", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Codex Accessibility Tester");
+  await beginJourney(page);
+  await openNavigation(page);
+  await page.getByRole("button", { name: "Jianghu Codex", exact: true }).click();
+
+  const tabList = page.getByRole("tablist", { name: "World Codex topics" });
+  await expect(tabList).toBeVisible();
+  const tabs = tabList.getByRole("tab");
+  await expect(tabs).toHaveCount(7);
+
+  for (let index = 0; index < await tabs.count(); index += 1) {
+    const tab = tabs.nth(index);
+    const tabId = await tab.getAttribute("id");
+    const panelId = await tab.getAttribute("aria-controls");
+    expect(tabId).toBeTruthy();
+    expect(panelId).toBeTruthy();
+    const panel = page.locator("#" + panelId);
+    await expect(panel).toHaveAttribute("role", "tabpanel");
+    await expect(panel).toHaveAttribute("aria-labelledby", tabId!);
+  }
+
+  const npcTab = tabList.getByRole("tab", { name: "NPCs", exact: true });
+  await npcTab.click();
+  await expect(npcTab).toHaveAttribute("aria-selected", "true");
+  const npcPanelId = await npcTab.getAttribute("aria-controls");
+  await expect(page.locator("#" + npcPanelId)).toBeVisible();
+  await expect(page.locator("#" + npcPanelId).getByText(/NPC names and occupations/)).toBeVisible();
+});

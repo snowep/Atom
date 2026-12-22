@@ -265,3 +265,56 @@ test("legacy world records restore with the seeded entity population", () => {
   const migrated = restoreLivingWorldState(raw, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]);
   assert.ok(migrated.actors["village-person"]);
 });
+
+
+test("an off-schedule NPC checks a newly unlocked evening schedule at the next interval", () => {
+  const neverScheduled = { morning: null, afternoon: null, evening: null, night: null } as const;
+  const eveningSchedule = { morning: null, afternoon: null, evening: "shrine", night: null } as const;
+  const initial = createInitialLivingWorldState(0, [{
+    id: "flagged-sage",
+    name: "Flagged Sage",
+    kind: "npc",
+    homeLocationId: "shrine",
+    locationId: "shrine",
+    present: false,
+    schedule: neverScheduled,
+    scheduleOverrides: [{ flag: "sage-unlocked", schedule: eveningSchedule }],
+    behavior: { aggression: 0, caution: 80, curiosity: 20, sociability: 20, territoriality: 0, fearfulness: 20, hungerDrive: 20, wanderlust: 0 },
+  }]);
+
+  const beforeUnlock = advanceLivingWorld(initial, 660_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(beforeUnlock.worldMinute, 1_140);
+  assert.equal(beforeUnlock.actors["flagged-sage"].nextDecisionMinute, 1_200);
+  assert.equal(beforeUnlock.actors["flagged-sage"].present, false);
+
+  const afterUnlock = advanceLivingWorld(beforeUnlock, 720_000, { gameMinutesPerRealMinute: 60 }, { flags: ["sage-unlocked"] });
+  assert.equal(afterUnlock.worldMinute, 1_200);
+  assert.equal(afterUnlock.actors["flagged-sage"].present, true);
+  assert.equal(afterUnlock.actors["flagged-sage"].locationId, "shrine");
+  assert.equal(afterUnlock.actors["flagged-sage"].nextDecisionMinute, 1_260);
+});
+
+test("the living-world event ledger remains bounded while new events are appended", () => {
+  const initial = state();
+  initial.events = Array.from({ length: 2_000 }, (_, index) => ({
+    id: "fixture:" + index,
+    minute: index,
+    kind: "actor.moved",
+    actorId: "fixture",
+    targetId: "village",
+    summary: "Retained fixture event.",
+  })) as LivingWorldState["events"];
+  initial.combat = {
+    active: true,
+    enemyId: "iron-tusk-boar-king",
+    enemyName: "Iron-Tusk Boar King",
+    enemyDamage: 1,
+    lastPlayerActionAtMs: 0,
+    nextIdleDamageAtMs: 600_000,
+  };
+
+  const advanced = advanceLivingWorld(initial, 600_000);
+  assert.equal(advanced.events.length, 2_000);
+  assert.equal(advanced.events[0]?.id, "fixture:1");
+  assert.equal(advanced.events.at(-1)?.id, "combat.idle-damage:iron-tusk-boar-king:player:510");
+});
