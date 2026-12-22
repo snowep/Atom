@@ -587,6 +587,7 @@ export default function DungeonMasterPanel({
         {feedback && <Alert severity={feedbackError ? "warning" : "info"} variant="outlined" sx={{ mt: 1.5 }}>{feedback}</Alert>}
       </Paper>
 
+      {!save.combat && (
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
@@ -721,6 +722,7 @@ export default function DungeonMasterPanel({
           </Paper>
         </Grid>
       </Grid>
+      )}
 
       {save.place === "market" && <MarketServicesPanel save={save} onResult={(result) => applyResult(result)} disabled={disabled} />}
 

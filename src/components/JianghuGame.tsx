@@ -70,7 +70,7 @@ function StatusBar({save,location,derived}:{save:Save;location:typeof places[Pla
 function MessageLog({save}:{save:Save}) {
  const scrollRef=useRef<HTMLDivElement>(null);
  const entries=save.journal.slice(-12);
- useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length]);
+ useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length,entries[entries.length-1]?.id]);
  return <Paper component="section" aria-label="Recent events" variant="outlined" sx={{mb:2.5,p:{xs:1.5,md:2},borderColor:"divider"}}>
   <MuiStack direction="row" sx={{justifyContent:"space-between",alignItems:"baseline",mb:1}}>
    <Typography variant="overline" color="text.secondary">Recent events</Typography>

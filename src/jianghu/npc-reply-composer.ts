@@ -99,7 +99,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
     text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
   };
-  if (/\b(how is your day|how are you|how is your day going|day going)\b/.test(message)) return {
+  if (/\b(how is your day|how is their day going|how are you|how is your day going|day going)\b/.test(message)) return {
     text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
   };
   if (/\b(my name is|i am |i'm |call me )\b/.test(message)) return {
