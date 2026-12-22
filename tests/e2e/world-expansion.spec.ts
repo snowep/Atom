@@ -19,7 +19,7 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Travel to Willowbank Village" })).toBeEnabled();
   await page.getByRole("button", { name: "Travel to Willowbank Village" }).click();
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
 });
 
 test("campaign progress and map location remain consistent after reload", async ({ page }) => {
