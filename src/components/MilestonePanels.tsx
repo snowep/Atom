@@ -226,8 +226,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   };
 
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const initialChoiceApplied = useRef(false);
-  const [replyDraft, setReplyDraft] = useState("");
+  const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? "");
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const choices = useMemo(() => getNpcConversationChoices(save, npcId), [save, npcId]);
@@ -285,27 +284,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     onActionRef.current({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
   }, [save, npcId, npcName, role, choices]);
 
-  useEffect(() => {
-    if ((!initialChoiceId && !initialMessage) || initialChoiceApplied.current) return;
-    initialChoiceApplied.current = true;
-    const starterMessages: Record<ConversationChoiceId, string> = {
-      work: "Do you have any work that needs doing?",
-      rumour: "Ask for a rumour",
-      faction: "Which sect or faction do you serve?",
-      history: "Tell me the history of this place.",
-      personal: "Would you tell me about your past?",
-      persuade: "Hear me out before you decide.",
-      insight: "You seem troubled. What is bothering you?",
-      intimidate: "You should reconsider your position.",
-    };
-    const message = initialMessage ?? starterMessages[initialChoiceId!];
-    const choiceId = initialMessage ? undefined : initialChoiceId;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) sendReply(message, choiceId);
-    });
-    return () => { cancelled = true; };
-  }, [initialChoiceId, initialMessage, sendReply]);
+
 
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
