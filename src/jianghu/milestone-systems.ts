@@ -12,6 +12,7 @@ import {
   factionCatalog,
   npcCatalog,
   npcsAtLocation,
+  npcIdentityKnown,
   places,
   type FactionId,
   type NpcId,
@@ -69,6 +70,18 @@ export function getTerritoryGovernance(save: Save) {
     stability: state.stability,
     contested: state.contested,
   }));
+}
+
+export function presentNpcDialogueResult(save: Save, npcId: NpcId, result: DialogueResult): DialogueResult {
+  let text = result.text;
+  const npc = npcNarrativeRegistry[npcId];
+  if (!npcIdentityKnown(save, npcId, "name")) {
+    text = text.replaceAll(npc.canonicalName, "the traveler");
+  }
+  if (!npcIdentityKnown(save, npcId, "occupation")) {
+    text = text.replaceAll(npcCatalog[npcId].role, "their work");
+  }
+  return { ...result, text };
 }
 
 export type ConversationChoiceId =
