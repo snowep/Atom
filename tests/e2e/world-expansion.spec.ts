@@ -17,9 +17,9 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
 
   await page.getByRole("button", { name: "World map", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Travel to Herb Valley" })).toBeEnabled();
-  await page.getByRole("button", { name: "Travel to Herb Valley" }).click();
-  await expect(page.getByRole("heading", { name: "Misty Herb Valley", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Travel to Willowbank Village" })).toBeEnabled();
+  await page.getByRole("button", { name: "Travel to Willowbank Village" }).click();
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
 });
 
 test("campaign progress and map location remain consistent after reload", async ({ page }) => {
