@@ -32,6 +32,83 @@ The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/21
 - [x] Keep combat status visible in the global status bar and prevent navigation into unrelated views while a turn-based encounter is active.
 - [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
 
+## Future gameplay systems backlog
+
+These are recorded future improvements, not part of the current v0.2.0 release scope. Implement them as separate, testable slices after the current living-world release gates are stable. The order below is the default implementation priority; it can be adjusted when playtest evidence justifies a change.
+
+### F1 — Circadian rhythm
+Priority: first / low implementation overhead.
+
+Reuse the existing `save.hour` and `worldPhase()` model to make time of day affect the world consistently:
+- Gate NPC availability, dialogue, services and shop opening hours by authored daily schedules.
+- Apply authored dawn/dusk cultivation and Qi-gain modifiers.
+- Vary encounter eligibility and weights by time of day.
+- Keep schedules and bonuses data-driven rather than adding one-off hour checks to UI components.
+
+Acceptance: the same action can produce a different valid availability or modifier at different hours; schedule boundaries and midnight transitions are covered by tests.
+
+### F2 — Variable-ratio rewards
+Priority: high engagement payoff after the clock and gathering paths are stable.
+
+Add seeded weighted drop tables to gathering, combat and eligible quest rewards:
+- Common materials such as ordinary herbs have high weights.
+- Rare items such as pills have lower weights and remain occasional outcomes.
+- Keep reward eligibility, quantity and weight definitions in authored data.
+- Use the persisted deterministic world/game seed so a saved action sequence replays consistently. Record awarded drops in the event/Chronicle history.
+
+Acceptance: distribution tests verify relative weights over a large deterministic sample; gameplay tests verify inventory limits, reward source eligibility and replay consistency. No pity timer is required for the initial implementation.
+
+### F3 — Normal-distribution skill checks
+Priority: medium; treat as a combat-feel experiment before replacing the current D20 model.
+
+Prototype a bell-curve check using three smaller dice (3d6) in place of a flat 1d20 for the selected check types:
+- Keep modifiers, difficulty classes, advantage/disadvantage and displayed roll details explicit.
+- Compare success-rate curves against the current D20 system before adopting the change.
+- Decide separately whether the change applies to skill checks only or also to attacks, saves and other D&D-derived rolls.
+- Do not silently mix 3d6 and D20 rules within the same check category.
+
+Acceptance: probability tables and balance tests cover representative modifiers/DCs, natural extremes, advantage/disadvantage and migration of any persisted roll assumptions. Adoption requires a documented rules decision.
+
+### F4 — Homeostasis and diminishing recovery
+Priority: medium.
+
+Make recovery taper as HP, Stamina and Qi approach their respective maximums:
+- Recovery is strongest when the resource is low and diminishes as it approaches its cap.
+- Use a bounded diminishing-returns curve, for example scaling recovery by the proportion of the resource still missing.
+- Tune HP, Stamina and Qi independently; do not assume one recovery rate fits all three.
+- Preserve explicit healing items, techniques and other authored recovery effects as separate sources.
+
+Acceptance: tests prove recovery is greater when more depleted, approaches zero near the cap, never exceeds the maximum, and cannot create a free full-heal loop.
+
+### F5 — Token-bucket action limits
+Priority: low; revisit only if stock depletion and action costs do not adequately prevent spam.
+
+Use a token bucket for repeated gathering and study actions:
+- Refill one token per in-game hour.
+- Consume one token per eligible action.
+- Reject or defer the action when the bucket is empty, with a clear explanation.
+- Persist bucket capacity, current tokens and refill remainder/time.
+- Integrate with existing gathering-stock depletion, stamina costs and study progression rather than duplicating their restrictions.
+
+Acceptance: refill timing, partial refills, save/resume behavior, action consumption and empty-bucket handling are deterministic and tested.
+
+### F6 — Half-life decay
+Priority: last; tune only after core recovery and progression balance are established.
+
+Use exponential decay for effects that should fade gradually over in-game time:
+- Poison and temporary buffs may decay by authored half-life values instead of only flat-duration expiration.
+- NPC affinity or other relationship measures may drift toward a defined baseline over days when there is no reinforcing interaction.
+- Store the relevant last-updated time and half-life so offline catch-up applies the same result as continuous play.
+- Use per-effect/per-relationship tuning and sensible clamps; permanent memories, major relationship events and irreversible world facts must not decay.
+
+Acceptance: continuous and offline updates yield equivalent results; tests cover half-life intervals, long elapsed periods, lower bounds and protected permanent state.
+
+### Cross-cutting implementation rules
+- These systems remain rule-driven; AI must not decide rolls, rewards, recovery, decay or world mutations.
+- Randomized results use persisted seeds and stable action/event IDs, preserving deterministic replay.
+- Add each system as an isolated feature slice with unit, migration and browser coverage where relevant.
+- Do not bundle all six into one release. Prioritize F1 first, then F2, evaluate F3, and proceed through the remaining items after balance evidence supports them.
+
 ## v0.1.15–v0.1.19 delivery track
 
 This consolidated release completes the five agreed gameplay slices without publishing intermediate versions. The release process remains a single v0.1.19 bump after the full quality gate.
