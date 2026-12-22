@@ -61,6 +61,17 @@ const topicLabels: Record<ConversationChoiceId, string> = {
   insight: "Insight",
   intimidate: "Intimidation",
 };
+const starterMessages: Record<ConversationChoiceId, string> = {
+  work: "Do you have any work that needs doing?",
+  rumour: "Ask for a rumour",
+  faction: "Which sect or faction do you serve?",
+  history: "Tell me the history of this place.",
+  personal: "Would you tell me about your past?",
+  persuade: "Hear me out before you decide.",
+  insight: "You seem troubled. What is bothering you?",
+  intimidate: "You should reconsider your position.",
+};
+
 
 export function FactionGovernancePanel({ save }: { save: Save }) {
   const rank = getFactionRankSnapshot(save);
@@ -226,7 +237,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   };
 
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? "");
+  const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? (initialChoiceId ? starterMessages[initialChoiceId] : ""));
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const choices = useMemo(() => getNpcConversationChoices(save, npcId), [save, npcId]);
