@@ -346,7 +346,13 @@ export default function DungeonMasterPanel({
               : save.progress.herbalist === "boss" || save.progress.herbalist === "ending-treated" || save.progress.herbalist === "ending-wounded"
                 ? ["Fight the Iron-Tusk Boar King", "Guard", "Use a healing pill"]
                 : save.progress.herbalist === "ending-safe"
-                  ? ["Travel to Willowbank Village", "Let Lin tell them what happened"]
+                  ? save.place === "shrine"
+                    ? ["Travel to the bamboo forest", "Look around"]
+                    : save.place === "forest"
+                      ? ["Travel to Willowbank Village", "Let Lin tell them what happened"]
+                      : save.place === "village"
+                        ? ["Let Lin tell them what happened"]
+                        : ["Show map", "Look around"]
                   : ["Look around", "Show map", "Check my status"];
 
   const currentProgressPercent = Math.round(scene.objectiveProgress / Math.max(1, scene.objectiveSteps.length) * 100);
@@ -524,7 +530,7 @@ export default function DungeonMasterPanel({
                       top: position.y + "%",
                       transform: "translate(-50%,-50%)",
                       minWidth: 0,
-                      minHeight: 36,
+                      minHeight: 44,
                       px: { xs: 0.45, sm: 0.75 },
                       py: 0.3,
                       borderRadius: 1.25,
