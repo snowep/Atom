@@ -18,6 +18,10 @@ test("the DM shows the healer and clue-giver who are present in Willowbank", asy
   await expect(page.getByText("Lin Zhaoyu", { exact: true })).toHaveCount(0);
 
   const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("begin the campaign");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByRole("heading", { name: "An Empty Herbal Stall" })).toBeVisible();
+
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
   await expect(page.getByText("Lin Yueqin", { exact: true }).last()).toBeVisible();
