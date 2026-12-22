@@ -118,6 +118,11 @@ function applyLivingWorldState(save: Save, world: LivingWorldState, previous: Li
     text: event.summary,
   }));
   const flags = [...save.flags];
+  const progress = { ...save.progress };
+  if (world.npcStatus.lin === "dead" && !flags.includes("lin-rescued") && progress.herbalist) {
+    progress.herbalist = "loss";
+    flags.push("lin-died-before-rescue");
+  }
   for (const event of newEvents) {
     if (event.kind === "npc.killed") flags.push("npc-dead:" + event.targetId);
     if (event.kind === "npc.missing") flags.push("npc-missing:" + event.targetId);
@@ -126,6 +131,7 @@ function applyLivingWorldState(save: Save, world: LivingWorldState, previous: Li
   }
   return {
     ...save,
+    progress,
     livingWorld: world,
     health: world.playerHealth,
     day: Math.floor(world.worldMinute / 1440) + 1,
@@ -291,14 +297,34 @@ useEffect(()=>{
 },[ready,creating,recovering]);
 const ambientScene=save.combat?"combat":save.place==="forest"||save.place==="hidden-grove"?"forest":"village";
 useEffect(()=>{setAmbience(ambientScene);},[ambientScene,setAmbience]);
-const derived=useMemo(()=>deriveStats(save),[save]),loc=places[save.place],presentNpcs=npcsAtLocation(save),lastWorldEvent=save.worldEvents[save.worldEvents.length-1],active=stories.filter(s=>(s.id==="herbalist"||s.id==="willowbank-aftermath")&&save.progress[s.id]),available=stories.filter(s=>(s.id==="herbalist"||s.id==="willowbank-aftermath")&&!save.completed.includes(s.id)&&!save.progress[s.id]&&(s.id!=="herbalist"||save.livingWorld.questBranches["herbalist"]!=="willowbank-attacked")&&(s.id!=="willowbank-aftermath"||save.flags.includes("world-quest-branch:herbalist:willowbank-attacked")));
+const derived=useMemo(()=>deriveStats(save),[save]),loc=places[save.place],presentNpcs=npcsAtLocation(save),lastWorldEvent=save.worldEvents[save.worldEvents.length-1],active=stories.filter(s=>Boolean(save.progress[s.id])&&!(s.id==="herbalist"&&save.livingWorld.questBranches["herbalist"]==="willowbank-attacked")),available=stories.filter(s=>!save.completed.includes(s.id)&&!save.progress[s.id]&&(s.id!=="herbalist"||save.livingWorld.questBranches["herbalist"]!=="willowbank-attacked")&&(s.id!=="willowbank-aftermath"||save.flags.includes("world-quest-branch:herbalist:willowbank-attacked")));
 const questKeys=Object.keys(questDefinitions) as QuestId[];
 const activeQuestId=questKeys.find(id=>save.quests[id].accepted&&!save.quests[id].claimed);
 const availableQuestId=!activeQuestId&&(save.place==="village"||save.place==="market")?questKeys.find(id=>!save.quests[id].accepted&&!save.quests[id].claimed&&(!questDefinitions[id].prerequisite||save.quests[questDefinitions[id].prerequisite!].claimed)):undefined;
 const trackedQuestId=activeQuestId??availableQuestId;
 const trackedQuestState=trackedQuestId?save.quests[trackedQuestId]:null;
 const trackedQuestDefinition=trackedQuestId?questDefinitions[trackedQuestId]:null;
-const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");const now=readWallClockMs();let world=catchUpLivingWorld(save.livingWorld,now,{}, {flags:save.flags});const idleDamage=Math.max(0,save.health-world.playerHealth);world.playerHealth=Math.max(0,r.save.health-idleDamage);world.worldMinute=Math.max(world.worldMinute,(r.save.day-1)*1440+r.save.hour*60+r.save.minute);if(r.save.combat?.enemy==="Iron-Tusk Boar King")world=engageLivingThreat(world,"iron-tusk-boar-king");if(save.combat?.enemy==="Iron-Tusk Boar King"&&!r.save.combat){const defeated=!save.flags.includes("boar-king-defeated")&&r.save.flags.includes("boar-king-defeated");world=defeated?defeatLivingThreat(world,"iron-tusk-boar-king",now):releaseLivingThreat(world,"iron-tusk-boar-king");}if(!save.flags.includes("mei-returned")&&r.save.flags.includes("mei-returned"))world=returnMissingNpc(world,"herbalist","Mei Qinglan","disciple-training","mentor-returned",now);if(r.save.combat){const enemy=r.save.combat.enemies?.find(item=>item.id===r.save.combat?.targetId&&item.health>0)??r.save.combat.enemies?.find(item=>item.health>0);if(!world.combat?.active)world={...world,combat:{active:true,enemyId:enemy?.id??r.save.combat.enemy,enemyName:enemy?.name??r.save.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??r.save.combat.enemyAttack)/2)),lastPlayerActionAtMs:now,nextIdleDamageAtMs:now+600000}};world=recordLivingPlayerAction(world,now);}else world={...world,combat:null};world.playerDead=world.playerHealth<=0&&!!r.save.combat;setSave(applyLivingWorldState(r.save,world,save.livingWorld));setNotice(r.message);};
+const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");const now=readWallClockMs();let world=catchUpLivingWorld(save.livingWorld,now,{}, {flags:r.save.flags});const idleDamage=Math.max(0,save.health-world.playerHealth);world.playerHealth=Math.max(0,r.save.health-idleDamage);const targetMinute=(r.save.day-1)*1440+r.save.hour*60+r.save.minute;
+  const missingMinutes=Math.max(0,targetMinute-world.worldMinute);
+  if(missingMinutes>0){
+    const simulated={...world,lastRealTimeMs:now,combat:null};
+    const syntheticMs=Math.ceil(missingMinutes*60000/3);
+    world=catchUpLivingWorld(simulated,now+syntheticMs,{}, {flags:r.save.flags});
+    world.lastRealTimeMs=now;
+  }
+  const previousBossCombat=save.combat?.enemy==="Iron-Tusk Boar King";
+  const bossActor=world.actors["iron-tusk-boar-king"];
+  if(r.save.combat?.enemy==="Iron-Tusk Boar King"&&bossActor?.status==="alive"){
+    bossActor.health=Math.min(bossActor.health,r.save.combat.enemyHealth);
+    world=engageLivingThreat(world,"iron-tusk-boar-king");
+  }
+  if(previousBossCombat&&!r.save.combat){
+    if(r.save.flags.includes("boar-king-defeated"))world=defeatLivingThreat(world,"iron-tusk-boar-king",now);
+    else{
+      if(bossActor?.status==="alive")bossActor.health=Math.min(bossActor.health,save.combat!.enemyHealth);
+      world=releaseLivingThreat(world,"iron-tusk-boar-king");
+    }
+  }if(!save.flags.includes("mei-returned")&&r.save.flags.includes("mei-returned"))world=returnMissingNpc(world,"herbalist","Mei Qinglan","disciple-training","mentor-returned",now);if(r.save.combat){const enemy=r.save.combat.enemies?.find(item=>item.id===r.save.combat?.targetId&&item.health>0)??r.save.combat.enemies?.find(item=>item.health>0);if(!world.combat?.active)world={...world,combat:{active:true,enemyId:enemy?.id??r.save.combat.enemy,enemyName:enemy?.name??r.save.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??r.save.combat.enemyAttack)/2)),lastPlayerActionAtMs:now,nextIdleDamageAtMs:now+600000}};world=recordLivingPlayerAction(world,now);}else world={...world,combat:null};world.playerDead=world.playerHealth<=0&&!!r.save.combat;setSave(applyLivingWorldState(r.save,world,save.livingWorld));setNotice(r.message);};
 const runFactionAction=(id:FactionActionId)=>{
   const result=resolveFactionAction(save,id);
   if(!result.ok){setNotice(result.message);return;}
