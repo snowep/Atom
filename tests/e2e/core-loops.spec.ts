@@ -46,7 +46,8 @@ test("the Iron-Tusk Boar King telegraphs its intent and resolves a D20 saving th
     flags: [...base.flags, "boar-king-opening"],
     seed,
   }, "Iron-Tusk Boar King");
-  await page.addInitScript((raw) => localStorage.setItem("jianghu-local-save-v1", raw), JSON.stringify(started.save));
+  await page.request.put("/api/save", { data: started.save });
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "The Iron-Tusk Boar King" })).toBeVisible();
@@ -65,7 +66,8 @@ test("the Iron-Tusk Boar King telegraphs its intent and resolves a D20 saving th
 
 test("desktop navigation stays visible and switches the campaign, journal, and codex sections", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.addInitScript((raw) => localStorage.setItem("jianghu-local-save-v1", raw), JSON.stringify(fresh("Navigation Tester")));
+  await page.request.put("/api/save", { data: fresh("Navigation Tester") });
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await expect(page.getByRole("button", { name: "World map" })).toBeVisible();
 
@@ -81,7 +83,8 @@ test("desktop navigation stays visible and switches the campaign, journal, and c
 
 test("mobile navigation opens as a drawer and closes after section selection", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((raw) => localStorage.setItem("jianghu-local-save-v1", raw), JSON.stringify(fresh("Mobile Navigation Tester")));
+  await page.request.put("/api/save", { data: fresh("Mobile Navigation Tester") });
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("button", { name: "Quest journal" })).toBeVisible();
