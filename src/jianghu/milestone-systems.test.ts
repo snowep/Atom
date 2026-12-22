@@ -69,12 +69,18 @@ test("dynamic NPC trust requests persist through save restoration and require th
   assert.ok(getDynamicQuestOffers(save).some((offer) => offer.id === id && offer.status === "available"));
   const accepted = acceptDynamicQuest(save, id);
   assert.equal(accepted.ok, true);
+  const initialOffer = getDynamicQuestOffers(accepted.save).find((offer) => offer.id === id);
+  assert.equal(initialOffer?.progress, 0);
+  assert.equal(initialOffer?.target, 5);
   assert.equal(claimDynamicQuest(accepted.save, id).ok, false);
   const traveled = action(accepted.save, { type: "travel", place: "forest" });
   assert.ok(getDynamicQuestOffers(traveled.save).some((offer) => offer.id === id && offer.status === "accepted"));
   const restored = restore(JSON.stringify(traveled.save));
   assert.ok(restored);
   restored.npcStates.herbalist.trust = 10;
+  const updatedOffer = getDynamicQuestOffers(restored).find((offer) => offer.id === id);
+  assert.equal(updatedOffer?.progress, 5);
+  assert.equal(updatedOffer?.target, 5);
   const claimed = claimDynamicQuest(restored, id);
   assert.equal(claimed.ok, true);
   assert.equal(claimed.save.coins, restored.coins + 20);
@@ -89,6 +95,9 @@ test("dynamic territory requests complete only after measurable stability improv
   assert.equal(accepted.ok, true);
   assert.equal(claimDynamicQuest(accepted.save, id).ok, false);
   accepted.save.territories.forest.pressure = 60;
+  const progress = getDynamicQuestOffers(accepted.save).find((offer) => offer.id === id);
+  assert.equal(progress?.progress, 5);
+  assert.equal(progress?.target, 5);
   const claimed = claimDynamicQuest(accepted.save, id);
   assert.equal(claimed.ok, true);
   assert.equal(claimed.save.coins, accepted.save.coins + 30);

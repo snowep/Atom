@@ -244,8 +244,8 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Earn the trust of ${npcName}`,
         giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
-        progress: trust,
-        target: Math.max(10, trust + 5),
+        progress: 0,
+        target: 5,
         status: "available",
       });
     } else if (record) {
@@ -254,8 +254,8 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Earn the trust of ${npcName}`,
         giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
-        progress: trust,
-        target: Math.max(10, record.baseline + 5),
+        progress: Math.max(0, trust - record.baseline),
+        target: 5,
         status: record.status === "claimed" ? "claimed" : npcQuestIsReady(save, npcId, record) ? "ready" : "accepted",
       });
     }
@@ -270,8 +270,8 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Restore stability in ${places[place].name}`,
         giver: factionCatalog[territory.controller].name,
         description: "Reduce local pressure or change control of the territory through the world systems.",
-        progress: Math.max(0, territory.pressure - 5),
-        target: territory.pressure,
+        progress: 0,
+        target: 5,
         status: "available",
       });
     } else if (record) {
@@ -280,8 +280,8 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
         title: `Restore stability in ${places[place].name}`,
         giver: factionCatalog[record.controller ?? territory.controller].name,
         description: "Reduce local pressure or change control of the territory through the world systems.",
-        progress: territory.pressure,
-        target: Math.max(0, record.baseline - 5),
+        progress: territory.controller !== record.controller ? 5 : Math.max(0, record.baseline - territory.pressure),
+        target: 5,
         status: record.status === "claimed" ? "claimed" : territoryQuestIsReady(save, place, record) ? "ready" : "accepted",
       });
     }
@@ -417,8 +417,8 @@ export function performCombatFeint(save: Save): { save: Save; ok: boolean; messa
   if (check.success) next.flags = [...new Set([...next.flags, `combat-advantage-next-attack:${round}`])];
   const checkSummary: ConversationCheck = { skill: "deception", roll: check.roll, modifier: check.modifier, total: check.total, difficulty: check.difficulty, success: check.success };
   const message = check.success
-    ? `Feint succeeds: Deception ${check.roll} + modifier = ${check.total} vs DC ${check.difficulty}. Your next attack this round has advantage.`
-    : `Feint fails: Deception ${check.roll} + modifier = ${check.total} vs DC ${check.difficulty}. Your bonus action is spent.`;
+    ? `Feint succeeds: Deception ${check.roll} ${check.modifier >= 0 ? "+" : ""}${check.modifier} = ${check.total} vs DC ${check.difficulty}. Your next attack this round has advantage.`
+    : `Feint fails: Deception ${check.roll} ${check.modifier >= 0 ? "+" : ""}${check.modifier} = ${check.total} vs DC ${check.difficulty}. Your bonus action is spent.`;
   next.journal = [...next.journal, { id: `combat-feint-${round}-${next.journal.length}`, day: next.day, title: "Combat feint", text: message }].slice(-200);
   return { save: next, ok: true, message, check: checkSummary };
 }

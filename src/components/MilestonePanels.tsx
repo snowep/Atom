@@ -152,7 +152,7 @@ export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: 
               <Typography variant="body2" sx={{ mt: 0.5 }}>{offer.description}</Typography>
               {offer.status === "accepted" || offer.status === "ready" ? (
                 <Box sx={{ mt: 0.75 }}>
-                  <LinearProgress aria-label={`${offer.title} progress`} variant="determinate" value={Math.max(0, Math.min(100, offer.id.startsWith("npc-trust:") ? (offer.progress / Math.max(1, offer.target)) * 100 : ((offer.target - offer.progress) / Math.max(1, offer.target)) * 100))} />
+                  <LinearProgress aria-label={`${offer.title} progress`} variant="determinate" value={Math.max(0, Math.min(100, (offer.progress / Math.max(1, offer.target)) * 100))} />
                   <Button size="small" sx={{ mt: 0.5 }} disabled={disabled || offer.status !== "ready"} onClick={() => onAction(claimDynamicQuest(save, offer.id as DynamicQuestId))}>Claim reward</Button>
                 </Box>
               ) : (
