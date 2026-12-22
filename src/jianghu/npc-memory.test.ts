@@ -19,14 +19,14 @@ test("detects explicit player commitments but not ordinary intent", () => {
 test("builds memory from personally witnessed and directly disclosed events only", () => {
   const context = buildNpcMemoryContext([
     event(),
-    event({ id: "m2", kind: "promise-made", playerText: "I swear I will return.", promiseStatus: "open", sourceEventId: "s2", createdAt: 200 }),
-    event({ id: "m3", scope: "public-rumour", summary: "A rumour about the mine.", sourceEventId: "s3", createdAt: 300 }),
+    event({ id: "m2", kind: "promise-made", playerText: "I swear I will return.", promiseStatus: "open", trustDelta: 0, affinityDelta: 0, sourceEventId: "s2", createdAt: 200 }),
+    event({ id: "m3", kind: "witnessed-event", scope: "public-rumour", trustDelta: 0, affinityDelta: 0, summary: "A rumour about the mine.", sourceEventId: "s3", createdAt: 300 }),
   ]);
   assert.equal(context.witnessedEvents.length, 2);
   assert.equal(context.promises.length, 1);
   assert.equal(context.promises[0].status, "open");
-  assert.equal(context.relationship.trustDelta, 6);
-  assert.equal(context.relationship.interactionCount, 2);
+  assert.equal(context.relationship.trustDelta, 2);
+  assert.equal(context.relationship.interactionCount, 1);
   assert.ok(context.knowledgeBoundaries.some((rule) => rule.includes("outside your presence")));
 });
 
