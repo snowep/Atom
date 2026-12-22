@@ -549,7 +549,7 @@ export default function DungeonMasterPanel({
                   <Button
                     key={id}
                     size="small"
-                    aria-label={active ? "Current location: " + places[id].name : "Travel to " + places[id].name}
+                    aria-label={active ? "Current location: " + position.short : "Travel to " + places[id].name + " (" + position.short + ")"}
                     disabled={disabled || active || !reachable || !!save.combat}
                     onClick={() => dispatch({ type: "travel", place: id })}
                     variant={active ? "contained" : "outlined"}
@@ -580,7 +580,7 @@ export default function DungeonMasterPanel({
             <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={0.75} mt={1}>
               <Chip size="small" color="primary" label="You are here" />
               <Chip size="small" variant="outlined" label="Connected route" />
-              <Chip size="small" variant="outlined" disabled label="Not reachable yet" />
+              <Chip size="small" variant="outlined" label="Not reachable yet" sx={{ color: "text.secondary" }} />
             </Stack>
             {scene.connectedPlaces.length > 0 && (
               <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={1} mt={1.5}>
