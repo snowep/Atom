@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { action, begin, fresh, startCombat } from "./engine";
+import { action, begin, decide, fresh, startCombat } from "./engine";
 import { parseDungeonMasterCommand } from "./dungeon-master-command";
 
 test("look, map and begin-campaign phrases resolve to explicit DM intents", () => {
@@ -62,6 +62,7 @@ test("story instructions are interpreted using the current campaign stage", () =
     status: "matched",
     intent: { type: "story-choice", choiceId: "search" },
   });
+  save = decide(save, "herbalist", "search").save;
   save = action(save, { type: "travel", place: "forest" }).save;
   assert.deepEqual(parseDungeonMasterCommand(save, "read the tracks carefully"), {
     status: "matched",
