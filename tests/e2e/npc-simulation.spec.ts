@@ -50,8 +50,8 @@ test("NPC chat accepts free text and first-meeting suggestions do not reveal loc
   await message.press("Shift+Enter");
   await expect(message).toHaveValue("I travelled a long way to see how people live in this village.\n");
   await message.press("Enter");
-  await expect(page.getByText("I travelled a long way to see how people live in this village.", { exact: true })).toBeVisible();
-  await expect(page.getByText(/listens without interrupting|I see/i)).toBeVisible();
+  await expect(page.getByText("I travelled a long way to see how people live in this village.", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/listens without interrupting|I see/i).first()).toBeVisible();
 });
 
 test("NPC identity concealment remains in the Codex until discovered", async ({ page }) => {
