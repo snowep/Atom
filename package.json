@@ -1,6 +1,6 @@
 {
   "name": "jianghu-wuxia-rpg",
-  "version": "0.1.24",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "tsx scripts/dev-with-updates.ts",
@@ -47,5 +47,5 @@
     "@axe-core/playwright": "4.14.1"
   },
   "packageManager": "pnpm@10.0.0",
-  "atomVersion": "0.1.24"
+  "atomVersion": "0.2.0"
 }
