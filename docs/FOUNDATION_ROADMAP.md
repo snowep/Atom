@@ -26,7 +26,10 @@ The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/21
 - [x] Connect NPC death/missing state to the visible nearby-NPC list and Chronicle.
 - [x] Add native Web Audio preferences, mute/volume controls, UI/dice cues, and procedural location/combat ambience.
 - [x] Add persistent desktop navigation, seven mobile tabs, a contextual right rail, collapsible mobile details, and a narrative-width constraint.
-- [ ] Complete the remaining narrative/action coupling and responsive polish across World, Map, Stories, Quests, Combat, Chronicle, Codex and Character.
+- [x] Replace the single quest-summary view with a quest board showing prerequisites, acceptance, objective progress and reward claiming.
+- [x] Render the authored Willowbank aftermath as the World dashboard when the Boar King attack branch is active; link directly to the consequence story.
+- [x] Add Markdown memorial export to Chronicle and a narrow desktop topic rail / responsive tab index to Codex.
+- [x] Keep combat status visible in the global status bar and prevent navigation into unrelated views while a turn-based encounter is active.
 - [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
 
 ## v0.1.15–v0.1.19 delivery track
