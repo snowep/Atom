@@ -15,6 +15,13 @@
       "when": 1797771600000,
       "tag": "0001_world_event_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797958800000,
+      "tag": "0002_npc_memory_events",
+      "breakpoints": true
     }
   ]
 }
