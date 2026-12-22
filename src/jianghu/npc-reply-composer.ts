@@ -34,7 +34,7 @@ function resolveKnownPersonInquiry(
   message: string,
   tone: NpcFreeReply["tone"],
 ): NpcFreeReply | undefined {
-  if (!/\\b(?:do you know|have you heard of|have you met|who is|tell me about|what do you know about|someone named|someone name|person named|person called)\\b/.test(message)) {
+  if (!/\b(?:do you know|have you heard of|have you met|who is|tell me about|what do you know about|someone named|someone name|person named|person called)\b/.test(message)) {
     return undefined;
   }
 
@@ -142,7 +142,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
   if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
-    text: "The person gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
+    text: npcSpeaker + " gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
   };
   if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
     text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
