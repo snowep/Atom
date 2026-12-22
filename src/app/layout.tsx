@@ -25,7 +25,10 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AppRouterCacheProvider>
-          <Providers authEnabled={authEnabled}>{children}</Providers>
+          <Providers authEnabled={authEnabled}>
+            <a className="skip-link" href="#main-content">Skip to main content</a>
+            {children}
+          </Providers>
         </AppRouterCacheProvider>
       </body>
     </html>
