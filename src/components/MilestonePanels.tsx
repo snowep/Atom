@@ -280,7 +280,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
           body: JSON.stringify({
             baseUrl: config.baseUrl, apiKey: config.apiKey, model: config.model,
             temperature: config.temperature, maxTokens: config.maxTokens,
-            npcId, playerMessage: message, canonicalReply: displayText,
+            npcId, npcName, npcRole: role, playerMessage: message, canonicalReply: displayText,
             recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })),
           }),
         });
