@@ -55,7 +55,7 @@ export function FactionGovernancePanel({ save }: { save: Save }) {
   const rank = getFactionRankSnapshot(save);
   const territories = getTerritoryGovernance(save);
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, height: "100%" }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
       <Typography variant="h6" fontWeight={750}>Faction and territory</Typography>
       {rank ? (
         <Box sx={{ mt: 1.5 }}>
@@ -105,7 +105,7 @@ export function CharacterProgressionPanel({ save, onAction, disabled = false }: 
   const availableProfessions = content.professions.filter((item) => item.unlocked && !save.professionIds.includes(item.id));
   const activeProfessions = save.professionIds.map((id) => content.professions.find((item) => item.id === id)?.name ?? id);
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, height: "100%" }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
       <Typography variant="h6" fontWeight={750}>Character progression</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {currentClass?.name ?? save.classId} · {activeProfessions.join(", ") || "No profession"} · {save.cultivationRealmId.replaceAll("-", " ")} · Stage {save.cultivationStage}
@@ -162,7 +162,7 @@ export function CharacterProgressionPanel({ save, onAction, disabled = false }: 
 export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: Save; onAction: ActionHandler; disabled?: boolean }) {
   const offers = getDynamicQuestOffers(save);
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, height: "100%" }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
       <Typography variant="h6" fontWeight={750}>Living-world requests</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         Requests are generated from current NPC relationships and territorial pressure. Their objectives are checked against the saved world state.
@@ -334,9 +334,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Typography variant="subtitle2" fontWeight={700}>Quick topics</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
         <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
       </Stack>
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
