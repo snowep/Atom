@@ -76,7 +76,7 @@ function buildRoll(
     success: boolean;
     damage?: number;
     damageDice?: number[];
-    critical?: "none" | "natural-20" | "natural-1";
+    critical?: boolean;
     sequence: number;
   },
   label: string,
@@ -141,7 +141,6 @@ export default function DungeonMasterPanel({
       total: result.total,
       difficulty: result.difficulty,
       success: result.success,
-      critical: result.critical,
       sequence: (diceResult?.sequence ?? 0) + 1,
     }, label ?? "D20 SKILL CHECK"));
   };
