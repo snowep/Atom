@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -11,6 +11,7 @@ test("Codex exposes SRD 5.2.1 attribution and no unpopulated art tab", async ({ 
   await page.getByLabel("Character name").fill("Rules Reference Tester");
   await beginJourney(page);
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Jianghu Codex", exact: true }).click();
   const rulesTab = page.getByRole("tab", { name: "Rules & credits" });
   await expect(rulesTab).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -17,9 +17,7 @@ test("primary game views do not introduce horizontal page overflow", async ({ pa
   for (const width of viewports) {
     await page.setViewportSize({ width, height: 900 });
     for (const destination of destinations) {
-      if (width < 900) {
-        await page.getByRole("button", { name: "Open navigation" }).click();
-      }
+      await openNavigation(page);
       await page.getByRole("button", { name: destination, exact: true }).click();
       await expect.poll(
         () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ComponentProps } from "react";
-import { Box, Chip, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
+import { Box, Chip, Pagination, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
 import GamePageHeader from "./GamePageHeader";
 
@@ -14,10 +14,15 @@ function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypog
 
 export default function ChronicleView({ save }: { save: Save }) {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
+  
   const entries = useMemo(
     () => save.journal.slice().reverse().filter((entry) => !query.trim() || (entry.title + " " + entry.text).toLowerCase().includes(query.trim().toLowerCase())),
     [save.journal, query],
   );
+  const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));
+  const visibleEntries = entries.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <Stack spacing={2.5}>
@@ -27,16 +32,16 @@ export default function ChronicleView({ save }: { save: Save }) {
         fullWidth
         label="Search the chronicle"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => { setQuery(event.target.value); setPage(1); }}
         slotProps={{ htmlInput: { "aria-label": "Search chronicle entries" } }}
       />
       {entries.length > 0 ? (
         <Stack spacing={0}>
-          {entries.map((entry, index) => (
+          {visibleEntries.map((entry, index) => (
             <Stack key={entry.id + index} direction="row" spacing={1.5} sx={{ minHeight: 92 }}>
               <Stack alignItems="center" sx={{ width: 20, flex: "0 0 auto" }}>
                 <Box sx={{ width: 10, height: 10, mt: 0.8, borderRadius: "50%", bgcolor: "primary.main", boxShadow: "0 0 0 4px rgba(196,160,106,.12)" }} />
-                {index < entries.length - 1 && <Box sx={{ width: 1, flex: 1, minHeight: 56, bgcolor: "divider" }} />}
+                {index < visibleEntries.length - 1 && <Box sx={{ width: 1, flex: 1, minHeight: 56, bgcolor: "divider" }} />}
               </Stack>
               <Paper
                 component="article"
@@ -68,6 +73,7 @@ export default function ChronicleView({ save }: { save: Save }) {
           </Typography>
         </Paper>
       )}
+      {pageCount > 1 && <Pagination count={pageCount} page={page} onChange={(_, nextPage) => setPage(nextPage)} color="primary" size="small" aria-label="Chronicle pages" sx={{ alignSelf: "center", mt: 1 }} />}
     </Stack>
   );
 }

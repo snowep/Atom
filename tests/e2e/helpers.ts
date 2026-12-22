@@ -7,3 +7,8 @@ export async function beginJourney(page: Page): Promise<void> {
   }
   await page.getByRole("button", { name: "Begin your journey" }).click();
 }
+
+/** Open the slide-out navigation drawer on desktop and mobile. */
+export async function openNavigation(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Open navigation" }).click();
+}

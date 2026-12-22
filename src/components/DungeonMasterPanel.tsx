@@ -304,6 +304,15 @@ export default function DungeonMasterPanel({
     }
     switch (intent.type) {
       case "look":
+        onSaveChange({
+          ...save,
+          journal: [...save.journal, {
+            id: "look-" + save.day + "-" + save.hour + "-" + save.minute + "-" + save.journal.length,
+            day: save.day,
+            title: "Looked around",
+            text: scene.sceneText,
+          }].slice(-200),
+        });
         setFeedback(scene.sceneText);
         setFeedbackError(false);
         return;
@@ -411,7 +420,7 @@ export default function DungeonMasterPanel({
           </Stack>
           <Divider sx={{ my: 2 }} />
           <Typography variant="overline" color="text.secondary">THE DUNGEON MASTER</Typography>
-          <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.9, fontSize: { xs: 15, md: 16.5 } }}>
+          <Typography variant="body1" sx={{ whiteSpace: "pre-line", lineHeight: 1.9, fontSize: { xs: 17, md: 19 }, maxWidth: "65ch", mx: "auto" }}>
             {scene.sceneText}
           </Typography>
           {scene.combatNarrative && <Alert severity="warning" variant="outlined" sx={{ mt: 2 }}>{scene.combatNarrative}</Alert>}
@@ -520,8 +529,76 @@ export default function DungeonMasterPanel({
       )}
       {diceResult && <DiceRoll result={diceResult} />}
 
+<Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.35)" }}>
+        <Typography variant="overline" color="primary.main">ACTIONS</Typography>
+        <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</MuiTypography>
+        <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mb: 1.5 }}>
+          <Button size="small" variant="outlined" disabled={disabled || !!save.combat} onClick={onOpenMap}>Travel</Button>
+          {scene.visibleNpcs.map((person) => (
+            <Button
+              key={person.id}
+              size="small"
+              variant="outlined"
+              disabled={disabled || !!save.combat}
+              onClick={() => openDialogue(person)}
+            >
+              Talk · {person.knownName ? person.name : "Unknown traveler"}
+            </Button>
+          ))}
+          {!save.combat && places[save.place].resources.slice(0, 2).map((item) => (
+            <Button key={item} size="small" variant="outlined" disabled={disabled} onClick={() => applyResult(action(save, { type: "gather", item }))}>
+              Gather · {item === "herb" ? "herbs" : item === "spiritGrass" ? "spirit grass" : item}
+            </Button>
+          ))}
+          <Button size="small" variant="outlined" disabled={disabled || !!save.combat} onClick={() => dispatch({ type: "rest" })}>Rest</Button>
+        </Stack>
+
+        <TextField
+          fullWidth
+          multiline
+          minRows={2}
+          maxRows={4}
+          label="Describe your action"
+          placeholder="e.g. Ask Lin Yueqin where Lin went, follow the red thread, or draw the boar away."
+          value={command}
+          onChange={(event) => setCommand(event.target.value.slice(0, 240))}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              submitCommand();
+            }
+          }}
+          helperText={command.length + "/240 characters · Enter to act · Shift+Enter for a new line"}
+        />
+        <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
+          <Button variant="contained" disabled={!command.trim() || disabled} onClick={submitCommand}>Submit action</Button>
+        </Stack>
+        <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={0.75} mt={1.5}>
+          {suggestions.slice(0, 5).map((suggestion) => (
+            <Chip
+              key={suggestion}
+              clickable
+              variant="outlined"
+              label={suggestion}
+              onClick={() => {
+                setCommand(suggestion);
+                const parsed = parseDungeonMasterCommand(save, suggestion);
+                if (parsed.status === "matched") dispatch(parsed.intent);
+                else if ("message" in parsed) {
+                  setFeedback(parsed.message);
+                  setFeedbackError(true);
+                }
+                setCommand("");
+              }}
+            />
+          ))}
+        </Stack>
+        {feedback && <Alert severity={feedbackError ? "warning" : "info"} variant="outlined" sx={{ mt: 1.5 }}>{feedback}</Alert>}
+      </Paper>
+
+      {!save.combat && (
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>
+        <Grid size={{ xs: 12 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
               <MuiTypography component="h2" variant="h6">Jianghu route map</MuiTypography>
@@ -602,7 +679,7 @@ export default function DungeonMasterPanel({
             )}
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, lg: 5 }}>
+        <Grid size={{ xs: 12 }}>
           <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2 } }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <MuiTypography component="h2" variant="h6">People here</MuiTypography>
@@ -654,6 +731,7 @@ export default function DungeonMasterPanel({
           </Paper>
         </Grid>
       </Grid>
+      )}
 
       {save.place === "market" && <MarketServicesPanel save={save} onResult={(result) => applyResult(result)} disabled={disabled} />}
 
@@ -679,51 +757,7 @@ export default function DungeonMasterPanel({
         )}
       </Paper>
 
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.35)" }}>
-        <Typography variant="overline" color="primary.main">YOUR TURN</Typography>
-        <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</MuiTypography>
-        <TextField
-          fullWidth
-          multiline
-          minRows={2}
-          maxRows={4}
-          label="Describe your action"
-          placeholder="e.g. Ask Lin Yueqin where Lin went, follow the red thread, or draw the boar away."
-          value={command}
-          onChange={(event) => setCommand(event.target.value.slice(0, 240))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              submitCommand();
-            }
-          }}
-          helperText={command.length + "/240 characters · Enter to act · Shift+Enter for a new line"}
-        />
-        <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
-          <Button variant="contained" disabled={!command.trim() || disabled} onClick={submitCommand}>Submit action</Button>
-        </Stack>
-        <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={0.75} mt={1.5}>
-          {suggestions.slice(0, 5).map((suggestion) => (
-            <Chip
-              key={suggestion}
-              clickable
-              variant="outlined"
-              label={suggestion}
-              onClick={() => {
-                setCommand(suggestion);
-                const parsed = parseDungeonMasterCommand(save, suggestion);
-                if (parsed.status === "matched") dispatch(parsed.intent);
-                else if ("message" in parsed) {
-                  setFeedback(parsed.message);
-                  setFeedbackError(true);
-                }
-                setCommand("");
-              }}
-            />
-          ))}
-        </Stack>
-        {feedback && <Alert severity={feedbackError ? "warning" : "info"} variant="outlined" sx={{ mt: 1.5 }}>{feedback}</Alert>}
-      </Paper>
+      
 
       {dialogue && (
         <NpcConversation

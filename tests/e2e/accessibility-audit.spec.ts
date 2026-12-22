@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -49,6 +50,7 @@ test("character sheet is accessible after character creation", async ({ page }) 
   await page.goto("/");
   await page.getByLabel("Character name").fill("Axe Character Tester");
   await completeDefaultCreation(page);
+  await openNavigation(page);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Character/ }).first()).toBeVisible();
   await scanAccessibility(page, "Character sheet");

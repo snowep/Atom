@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import {
   Alert,
   Avatar,
@@ -111,6 +111,8 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   const [createdInvite, setCreatedInvite] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const saveRef = useRef(save);
+  useEffect(() => { saveRef.current = save; }, [save]);
 
   const refreshLists = useCallback(async () => {
     const [campaignResponse, characterResponse] = await Promise.all([
@@ -132,7 +134,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
     }
   }, [selectedCharacterId]);
 
-  const refreshDetail = useCallback(async (id: string) => {
+  const refreshDetail = useCallback(async (id: string, currentSave: Save) => {
     const response = await fetch(`/api/campaigns/${id}`, { cache: "no-store" });
     if (!response.ok) {
       const result = await response.json().catch(() => ({})) as { error?: string };
@@ -152,10 +154,10 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       if (characterResponse.ok) {
         const character = await characterResponse.json() as { save: Save };
         const synchronized = mergeCampaignWorld(character.save, result.campaign.world);
-        if (JSON.stringify(save) !== JSON.stringify(synchronized)) onSaveChange(synchronized);
+        if (JSON.stringify(currentSave) !== JSON.stringify(synchronized)) onSaveChange(synchronized);
       }
     }
-  }, [data?.user?.id, onSaveChange, save]);
+  }, [data?.user?.id, onSaveChange]);
 
   useEffect(() => {
     if (!data?.user?.id) return;
@@ -181,7 +183,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
     if (!open || !activeId || !data?.user?.id) return;
     const heartbeat = () => {
       void fetch(`/api/campaigns/${activeId}/presence`, { method: "POST" });
-      void refreshDetail(activeId);
+      void refreshDetail(activeId, saveRef.current);
     };
     heartbeat();
     const interval = setInterval(heartbeat, 15_000);
@@ -284,7 +286,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
     });
     const result = await response.json() as { error?: string };
     if (!response.ok) setMessage(result.error ?? "Turn assignment failed.");
-    else await refreshDetail(activeId);
+    else await refreshDetail(activeId, save);
   };
 
   const leaveCampaign = async () => {
@@ -332,12 +334,12 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       const result = await response.json() as { save?: Save; message?: string; error?: string; currentVersion?: number };
       if (!response.ok || !result.save) {
         setMessage(result.error ?? "Campaign action was rejected.");
-        await refreshDetail(activeId);
+        await refreshDetail(activeId, save);
         return;
       }
       onSaveChange(result.save);
       setMessage(result.message ?? "Action committed.");
-      await refreshDetail(activeId);
+      await refreshDetail(activeId, save);
       await refreshLists();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Campaign action failed.");
@@ -365,9 +367,9 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
       <Button size="small" variant="outlined" onClick={() => { setOpen(true); void refreshLists(); }}>Party</Button>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md">
         <DialogTitle sx={{ fontFamily: "Georgia, serif" }}>Shared campaign</DialogTitle>
-        <DialogContent dividers>
+        <DialogContent dividers aria-busy={busy}>
           <Stack spacing={2}>
-            {message && <Alert severity={message.toLowerCase().includes("failed") || message.toLowerCase().includes("could not") || message.toLowerCase().includes("rejected") ? "warning" : "info"}>{message}</Alert>}
+            {message && <Alert role="status" aria-live="polite" severity={message.toLowerCase().includes("failed") || message.toLowerCase().includes("could not") || message.toLowerCase().includes("rejected") ? "warning" : "info"}>{message}</Alert>}
             {!activeId ? (
               <>
                 <Paper variant="outlined" sx={{ p: 2 }}>
@@ -500,7 +502,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                 )}
                 {!isMyTurn && <Alert severity="info">Waiting for the current turn owner. Shared actions are validated by the server.</Alert>}
                 <Stack direction="row" spacing={1} flexWrap="wrap">
-                  <Button color="inherit" onClick={() => void refreshDetail(activeId)}>Refresh</Button>
+                  <Button color="inherit" onClick={() => void refreshDetail(activeId, save)}>Refresh</Button>
                   {detail.myRole !== "owner" && <Button color="inherit" onClick={() => void leaveCampaign()}>Leave party</Button>}
                   {detail.myRole === "owner" && <Button color="error" onClick={() => void deleteCampaign()}>Delete campaign</Button>}
                 </Stack>

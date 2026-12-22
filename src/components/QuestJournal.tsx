@@ -51,7 +51,7 @@ export default function QuestJournal({ save, onResult, disabled = false }: { sav
                   <Typography variant="caption" color="text.secondary">Objective progress</Typography>
                   <Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>{state.progress} / {definition.target}</Typography>
                 </Stack>
-                <LinearProgress aria-label={`${definition.title} objective progress`} variant="determinate" value={progress} />
+                <LinearProgress aria-label={`${definition.title} objective progress`} aria-valuetext={`${state.progress} of ${definition.target} objectives`} variant="determinate" value={progress} />
               </Box>
               <Stack
                 direction={{ xs: "column", sm: "row" }}

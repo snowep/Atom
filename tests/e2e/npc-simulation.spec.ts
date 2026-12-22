@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -30,7 +30,28 @@ test("the DM shows the healer and clue-giver who are present in Willowbank", asy
 
   await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/i).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
-  await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
+});
+
+test("NPC chat accepts free text and first-meeting suggestions do not reveal local opportunities", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Free Chat Tester");
+  await beginJourney(page);
+  await page.getByRole("heading", { name: "People here" }).waitFor();
+  await page.getByRole("button", { name: "Talk", exact: true }).first().click();
+
+  const message = page.getByRole("textbox", { name: "Search prepared replies or write a custom NPC reply" });
+  await expect(message).toBeVisible();
+  await expect(page.getByRole("button", { name: "Introduce yourself" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask about life around here" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask how their day is going" })).toBeVisible();
+
+  await message.fill("I travelled a long way to see how people live in this village.");
+  await message.press("Shift+Enter");
+  await expect(message).toHaveValue("I travelled a long way to see how people live in this village.\n");
+  await message.press("Enter");
+  await expect(page.getByText("I travelled a long way to see how people live in this village.", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/listens without interrupting|I see/i).first()).toBeVisible();
 });
 
 test("NPC identity concealment remains in the Codex until discovered", async ({ page }) => {
@@ -38,6 +59,7 @@ test("NPC identity concealment remains in the Codex until discovered", async ({ 
   await page.getByLabel("Character name").fill("NPC Identity Tester");
   await beginJourney(page);
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Jianghu Codex" }).click();
   await page.getByRole("tab", { name: "NPCs" }).click();
 

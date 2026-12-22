@@ -1,258 +1,138 @@
+import { npcCatalog, npcIdentityKnown, npcsAtLocation, places, type NpcId, type Save } from "./engine";
+import { npcDialogueLines, npcNarrativeRegistry } from "./narrative-registry";
 import { getNpcConversationChoices, type ConversationChoiceId } from "./milestone-systems";
-import type { NpcId, Save } from "./engine";
 
 export const NPC_REPLY_MAX_LENGTH = 240;
-
-export type NpcReplySuggestion = {
-  id: string;
-  choiceId: ConversationChoiceId;
-  category: string;
-  message: string;
-};
-
-const REPLY_LIBRARY: Record<ConversationChoiceId, { category: string; messages: readonly string[] }> = {
-  work: {
-    category: "Work and requests",
-    messages: [
-      "Do you have any work that needs doing?",
-      "What trouble are you trying to solve?",
-      "Is there a task I can take on?",
-      "Who else is involved in this request?",
-    ],
-  },
-  rumour: {
-    category: "Local rumours",
-    messages: [
-      "Have you heard any recent rumours?",
-      "What are people whispering about?",
-      "Has anything unusual happened nearby?",
-      "Who have you heard this from?",
-    ],
-  },
-  faction: {
-    category: "Faction ties",
-    messages: [
-      "Which sect or faction do you serve?",
-      "Who leads your faction?",
-      "What does your faction want in this region?",
-      "How are the local factions getting along?",
-    ],
-  },
-  history: {
-    category: "Local history",
-    messages: [
-      "Tell me the history of this place.",
-      "What happened here long ago?",
-      "Are there any old legends about this region?",
-      "Has this place endured a great conflict?",
-    ],
-  },
-  personal: {
-    category: "Personal story",
-    messages: [
-      "Would you tell me about your past?",
-      "Where did you come from?",
-      "What brought you to this life?",
-      "Is there something you have never told anyone?",
-    ],
-  },
-  persuade: {
-    category: "Persuasion",
-    messages: [
-      "Hear me out before you decide.",
-      "Could you reconsider my request?",
-      "I believe we can reach an agreement.",
-      "Give me a chance to prove my intentions.",
-    ],
-  },
-  insight: {
-    category: "Read the situation",
-    messages: [
-      "You seem troubled. What is bothering you?",
-      "I sense you are holding something back.",
-      "What do your words leave unsaid?",
-      "Is there something here that you fear?",
-    ],
-  },
-  intimidate: {
-    category: "Intimidation",
-    messages: [
-      "You should reconsider your position.",
-      "Do not mistake my patience for weakness.",
-      "Step aside, or there will be consequences.",
-      "I will not ask a third time.",
-    ],
-  },
-};
-
-const FOLLOW_UP_LIBRARY: Partial<Record<ConversationChoiceId, readonly string[]>> = {
-  work: [
-    "What would the first step be?",
-    "Who benefits if I complete this?",
-    "What dangers should I expect?",
-  ],
-  rumour: [
-    "Where did this happen?",
-    "When was this last seen?",
-    "How reliable is that account?",
-  ],
-  faction: [
-    "Who are your faction's rivals?",
-    "What does your faction demand of its members?",
-    "How much influence do they hold here?",
-  ],
-  history: [
-    "Who witnessed those events?",
-    "What remains from that era?",
-    "Does that history still affect the village?",
-  ],
-  personal: [
-    "Do you miss the place you came from?",
-    "What changed your path?",
-    "Is that why you are here now?",
-  ],
-  persuade: [
-    "What would convince you?",
-    "Which concern should I address first?",
-    "What terms would you accept?",
-  ],
-  insight: [
-    "What are you afraid will happen?",
-    "Is that the whole truth?",
-    "What are you not saying?",
-  ],
-  intimidate: [
-    "Will you stand down?",
-    "Do you understand the consequences?",
-    "Are you willing to test me?",
-  ],
-};
-
-const CONTEXTUAL_FOLLOW_UPS: Array<{
-  topic: ConversationChoiceId;
-  pattern: RegExp;
-  messages: readonly string[];
-}> = [
-  { topic: "work", pattern: /\b(reward|coin|payment|pay|danger|bandit|raider|ambush|attack)\b/i, messages: ["What reward can you offer for this work?", "How dangerous is the situation?", "Where were the troublemakers last seen?"] },
-  { topic: "rumour", pattern: /\b(forest|bamboo|grove|mountain|river|mine|shrine|trail|road)\b/i, messages: ["Can you show me the place on the map?", "Which route leads there?", "How far is it from here?"] },
-  { topic: "rumour", pattern: /\b(stranger|traveller|traveler|merchant|scout|witness|person)\b/i, messages: ["Can you describe that person?", "Who else has seen them?", "Do you know where they went?"] },
-  { topic: "faction", pattern: /\b(leader|master|abbess|elder|lord|chief|commander)\b/i, messages: ["Who answers to that leader?", "How is authority passed down?", "Who holds the real influence?"] },
-  { topic: "history", pattern: /\b(ruin|temple|shrine|battle|war|ancient|founding|dynasty|tomb)\b/i, messages: ["Are there records I can examine?", "What remains of that place today?", "Who still remembers those events?"] },
-  { topic: "personal", pattern: /\b(family|father|mother|sister|brother|home|childhood|teacher)\b/i, messages: ["Are they still alive?", "Do you still keep in contact?", "What happened to them?"] },
-];
+export type NpcReplySuggestion = { id: string; message: string; choiceId?: ConversationChoiceId };
 export type NpcReplyInterpretation =
   | { status: "matched"; choiceId: ConversationChoiceId }
   | { status: "ambiguous"; choiceIds: ConversationChoiceId[] }
   | { status: "locked"; choiceId: ConversationChoiceId; message: string }
   | { status: "unmatched"; message: string }
   | { status: "invalid"; message: string };
+export type NpcFreeReply = { text: string; tone: "warm" | "neutral" | "guarded" };
 
-// Free text is routed only to authored topics; no model-generated NPC dialogue or world actions are used.
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
-  ["work", /\b(work|job|task|request|errand|hire|employment|paid work|need help|help you|what needs doing)\b/i],
-  ["rumour", /\b(rumou?r|gossip|heard|whisper|news|happenings|unusual happened|strange sight|where|missing|vanished|disappeared|last seen|last route|whereabouts|footprints|trail|red thread)\b/i],
+  ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with)\b/i],
+  ["rumour", /\b(rumou?r|gossip|news|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread)\b/i],
   ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals)\b/i],
-  ["history", /\b(history|historical|past of|origin|founding|ancient|long ago|old story|legend|great conflict|war|battle)\b/i],
-  ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|what brought you|personal story|your secret)\b/i],
-  ["persuade", /\b(please|persuade|convince|agree|accept my|let me|make an exception|trust me|hear me out|reconsider|give me a chance)\b/i],
-  ["insight", /\b(lying|hide|hiding|conceal|read your|expression|afraid|fear|nervous|troubled|holding back|unsaid|not saying|whole truth)\b/i],
-  ["intimidate", /\b(threat|intimidat|force|obey|or else|regret|scare|back down|consequences|stand down|test me)\b/i],
+  ["history", /\b(history|historical|origin|founding|ancient|long ago|old story|legend|great conflict|war|battle)\b/i],
+  ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|what brought you here|personal story|your secret)\b/i],
+  ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|give me a chance)\b/i],
+  ["insight", /\b(are you hiding|what are you afraid of|you seem troubled|you look troubled|what is troubling you|read your expression|is something wrong|not telling me|whole truth)\b/i],
+  ["intimidate", /\b(threat|intimidat|force you|obey me|or else|you will regret|scare you|back down|consequences|stand down|test me)\b/i],
 ];
-
 function normalize(value: string): string {
-  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+function isNpcFamiliar(save: Save, npcId: NpcId, conversationTurns: number): boolean {
+  const state = save.npcStates[npcId];
+  const conversations = state.memories.filter((entry) => entry.startsWith("dialogue:")).length;
+  const nameKnown = npcIdentityKnown(save, npcId, "name");
+  const occupationKnown = npcIdentityKnown(save, npcId, "occupation");
+  return (nameKnown && occupationKnown) || ((nameKnown || occupationKnown) && conversations >= 1) || (conversations >= 3 && state.trust >= 4) || conversationTurns >= 3;
 }
 
-export function getNpcReplySuggestions(
-  save: Save,
-  npcId: NpcId,
-  search = "",
-  lastChoiceId?: ConversationChoiceId,
-  lastNpcText = "",
-): NpcReplySuggestion[] {
-  const available = getNpcConversationChoices(save, npcId);
+/** First meetings stay broad; local opportunities become discoverable through familiarity. */
+export function getNpcReplySuggestions(save: Save, npcId: NpcId, _search = "", _lastChoiceId?: ConversationChoiceId, lastNpcText = "", conversationTurns = 0): NpcReplySuggestion[] {
+  void _search;
+  if (getNpcConversationChoices(save, npcId).length === 0) return [];
+  if (!isNpcFamiliar(save, npcId, conversationTurns)) return [
+    { id: "introduce", message: "Introduce yourself" },
+    { id: "local-life", message: "Ask about life around here" },
+    { id: "day", message: "Ask how their day is going" },
+  ];
+  const profile = npcNarrativeRegistry[npcId];
+  const nearbyPlaces = [save.place, ...places[save.place].links];
+  const usefulPlantsNearby = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
+  const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
   const suggestions: NpcReplySuggestion[] = [];
-
-  for (const choice of available) {
-    const library = REPLY_LIBRARY[choice.id];
-    const followUps = choice.id === lastChoiceId ? FOLLOW_UP_LIBRARY[choice.id] ?? [] : [];
-    const messages = [...followUps, ...library.messages];
-    messages.forEach((message, index) => suggestions.push({
-      id: `${choice.id}-${index}-${message}`,
-      choiceId: choice.id,
-      category: library.category,
-      message,
-    }));
+  if (knowsPlants && usefulPlantsNearby) suggestions.push({ id: "nearby-plants", message: "Ask what grows along the nearby paths" });
+  if (/\b(path|route|road|trail|travel|forest|mountain|river)\b/i.test(profile.knowledge.join(" "))) {
+    suggestions.push({ id: "nearby-paths", message: "Ask about the paths people use" });
   }
-
-  if (lastNpcText && lastChoiceId) {
-    for (const entry of CONTEXTUAL_FOLLOW_UPS) {
-      if (entry.topic !== lastChoiceId || !entry.pattern.test(lastNpcText)) continue;
-      entry.messages.forEach((message, index) => suggestions.unshift({
-        id: `context-${entry.topic}-${index}-${message}`,
-        choiceId: entry.topic,
-        category: `Follow up · ${REPLY_LIBRARY[entry.topic].category}`,
-        message,
-      }));
-    }
+  suggestions.push({ id: "local-changes", message: "Ask what has changed around here" });
+  if (lastNpcText) {
+    if (knowsPlants && /\b(plant|herb|root|leaf|medicine|bamboo)\b/i.test(lastNpcText)) suggestions.unshift({ id: "plant-follow-up", message: "Ask where those plants are usually found" });
+    else if (/\b(path|route|road|trail)\b/i.test(lastNpcText)) suggestions.unshift({ id: "route-follow-up", message: "Ask them to explain the route" });
+    else if (/\b(work|task|trouble|help)\b/i.test(lastNpcText)) suggestions.unshift({ id: "work-follow-up", message: "Ask what needs attention first" });
   }
-
-  const query = normalize(search);
-  if (!query) return suggestions;
-  return suggestions.filter((suggestion) => {
-    const haystack = normalize(`${suggestion.category} ${suggestion.message}`);
-    return query.split(" ").every((part) => haystack.includes(part));
-  });
+  return suggestions.slice(0, 3);
 }
-
 export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string): NpcReplyInterpretation {
-  const campaignClueQuestion = String(rawMessage).toLocaleLowerCase().replace(/[’']/g, "'").trim();
-  if (
-    npcId === "grandmother"
-    && /\\blin\\b/.test(campaignClueQuestion)
-    && /\\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\\b/.test(campaignClueQuestion)
-  ) {
+  const message = rawMessage.trim();
+  if (!message) return { status: "invalid", message: "Write a message before sending it." };
+  if (message.length > NPC_REPLY_MAX_LENGTH) return { status: "invalid", message: "Keep the message to " + NPC_REPLY_MAX_LENGTH + " characters or fewer." };
+  if (!npcsAtLocation(save).some((person) => person.id === npcId)) return { status: "invalid", message: "This person is not available for conversation here." };
+  const normalized = normalize(message);
+  if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
   }
-
-  const message = rawMessage.trim();
-  if (!message) return { status: "invalid", message: "Write a reply before sending it." };
-  if (message.length > NPC_REPLY_MAX_LENGTH) {
-    return { status: "invalid", message: `Keep the reply to ${NPC_REPLY_MAX_LENGTH} characters or fewer.` };
+  const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
+  if (matches.length === 0) return { status: "unmatched", message: "Open conversation." };
+  if (matches.length > 1) return { status: "ambiguous", choiceIds: matches };
+  const choiceId = matches[0];
+  if (!getNpcConversationChoices(save, npcId).some((choice) => choice.id === choiceId)) {
+    return { status: "locked", choiceId, message: choiceId === "personal"
+      ? "“That is not a story I share with someone I have only just met.”"
+      : "“I would rather not discuss that with you.”" };
   }
-
-  const availableChoices = getNpcConversationChoices(save, npcId);
-  if (availableChoices.length === 0) {
-    return { status: "invalid", message: "This person is not available for conversation here." };
-  }
-
-  const normalized = normalize(message);
-  const matches = INTENT_PATTERNS
-    .filter(([, pattern]) => pattern.test(normalized))
-    .map(([choiceId]) => choiceId);
-  const uniqueMatches = [...new Set(matches)];
-
-  if (uniqueMatches.length === 0) {
-    return {
-      status: "unmatched",
-      message: "I cannot identify the subject of that reply. Try a clearer phrase or choose a prepared response.",
-    };
-  }
-
-  if (uniqueMatches.length > 1) {
-    return { status: "ambiguous", choiceIds: uniqueMatches };
-  }
-
-  const choiceId = uniqueMatches[0];
-  if (!availableChoices.some((choice) => choice.id === choiceId)) {
-    return {
-      status: "locked",
-      choiceId,
-      message: choiceId === "personal"
-        ? "This person has not trusted you enough to discuss their past."
-        : "That subject is not available in this conversation yet.",
-    };
-  }
-
   return { status: "matched", choiceId };
+}
+
+/** Ordinary conversation has no authoritative gameplay side effects. */
+export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string): NpcFreeReply {
+  const message = normalize(rawMessage);
+  const profile = npcNarrativeRegistry[npcId];
+  const npc = npcCatalog[npcId];
+  const relationship = save.npcStates[npcId].trust + save.npcStates[npcId].affinity;
+  const tone: NpcFreeReply["tone"] = relationship >= 20 ? "warm" : relationship < -5 ? "guarded" : "neutral";
+  const nameKnown = npcIdentityKnown(save, npcId, "name");
+  const occupationKnown = npcIdentityKnown(save, npcId, "occupation");
+  const currentPlace = places[save.place];
+  if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
+    return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
+  }
+  if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
+    text: "The person gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
+  };
+  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
+    text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
+  };
+  if (/\b(how is your day|how their day is going|how are you|how is your day going|day going)\b/.test(message)) return {
+    text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
+  };
+  if (/\b(my name is|i am |i'm |call me )\b/.test(message)) return {
+    text: "The person listens, then gives a courteous nod. “A pleasure to meet you. What brings you through " + currentPlace.name + "?”", tone,
+  };
+  if (/\b(thank you|thanks|much obliged|i appreciate)\b/.test(message)) return {
+    text: tone === "warm" ? "“You need not thank me for a simple kindness. We all depend on one another.”" : "“There is no need. I have done no more than answer you.”", tone,
+  };
+  if (/\b(sorry|apologize|apologies|my mistake)\b/.test(message)) return { text: "The person considers your apology. “An honest word is a reasonable place to begin.”", tone };
+  if (/\b(what is your name|your name|who are you)\b/.test(message)) return {
+    text: nameKnown ? "“I am " + profile.canonicalName + ". You have earned the courtesy of knowing that much.”"
+      : "The person regards you for a moment. “Names carry weight. Let us learn a little about one another first.”", tone,
+  };
+  if (/\b(what do you do|your occupation|your profession|what is your work)\b/.test(message)) return {
+    text: occupationKnown ? "“My work is " + npc.role.toLocaleLowerCase() + ". It keeps me close to this part of the Jianghu.”"
+      : "“I have responsibilities here, as most people do. What matters is whether they are done well.”", tone,
+  };
+  if (/\b(where are we|what is this place|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
+  const nearbyPlaces = [save.place, ...currentPlace.links];
+  const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
+  const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
+  if (/\b(herb|herbs|plant|plants|grow|grows|forage|gather)\b/.test(message) && knowsPlants) return {
+    text: hasUsefulPlants ? "“There are useful plants beyond the settled paths. The ground and season matter; do not take anything you cannot identify.”"
+      : "“A few useful plants grow in these parts, but this is not the easiest ground for finding them.”", tone,
+  };
+  if (/\b(path|paths|road|route|trail|direction|nearby)\b/.test(message)) return {
+    text: "“The safest way depends on where you mean to go. Tell me the place or landmark, and I will tell you what I know.”", tone,
+  };
+  if (/\b(yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/.test(message)) return {
+    text: "The person acknowledges your answer. “Then we understand one another, at least for now.”", tone,
+  };
+  if (message.includes("?")) return {
+    text: "The person considers the question before answering. “I may know something of that, but I need you to narrow it down. Are you asking about this place, its people, or something you have noticed?”", tone,
+  };
+  return { text: "The person listens without interrupting. “I see. What led you to think of it that way?”", tone };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
@@ -25,6 +25,7 @@ test("all primary navigation controls switch to their destination without runtim
   ] as const;
 
   for (const [control, heading] of destinations) {
+    await openNavigation(page);
     await page.getByRole("button", { name: control, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
   }
@@ -56,7 +57,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
-  await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
 
   await command.fill("travel to the bamboo forest");
   await page.getByRole("button", { name: "Submit action" }).click();
@@ -101,12 +102,14 @@ test("character rename and save export/import controls work", async ({ page }) =
   await page.getByLabel("Character name").fill("Save Button Audit");
   await beginJourney(page);
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await page.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Character name" }).fill("Renamed Audit");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Renamed Audit", { exact: true }).first()).toBeVisible();
 
+  await openNavigation(page);
   await page.getByRole("button", { name: /Tools & account/i }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export save" }).click();
@@ -128,6 +131,7 @@ test("reset button respects confirmation and returns to character creation", asy
   await page.goto("/");
   await page.getByLabel("Character name").fill("Reset Button Audit");
   await beginJourney(page);
+  await openNavigation(page);
   await page.getByRole("button", { name: /Tools & account/i }).click();
 
   page.once("dialog", (dialog) => dialog.dismiss());
@@ -151,7 +155,8 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
   await page.getByLabel("Character name").fill("Responsive Audit");
   await beginJourney(page);
   await expect(page.getByRole("img", { name: /Stylized ink-wash landscape of/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Jianghu half-body portrait of/ }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Character status" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recent events" })).toBeVisible();
   await expect(page.locator('img[src$=".svg"]')).toHaveCount(0);
 
   for (const viewport of [
@@ -210,17 +215,19 @@ test("default MUI surface styling is consistent across gameplay views", async ({
   ] as const;
 
   for (const [control, heading] of destinations) {
-    await page.getByRole("button", { name: control, exact: true }).click();
+    await openNavigation(page);
+    const button = page.getByRole("button", { name: control, exact: true });
+    await expect(button).toBeVisible();
+    const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
+    expect(buttonHeight).toBeGreaterThanOrEqual(44);
+
+    await button.click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
 
     const surface = page.locator(".MuiPaper-outlined:visible").first();
     await expect(surface).toBeVisible();
     const radius = await surface.evaluate((element) => getComputedStyle(element).borderRadius);
     expect(radius, `surface radius on ${control}`).toBe("12px");
-
-    const button = page.getByRole("button", { name: control, exact: true });
-    const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
-    expect(buttonHeight).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -230,6 +237,7 @@ test("primary navigation uses consistent MUI iconography without emoji glyphs", 
   await page.getByLabel("Character name").fill("Navigation Icon Audit");
   await beginJourney(page);
 
+  await openNavigation(page);
   for (const label of ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character"]) {
     const control = page.getByRole("button", { name: label, exact: true });
     await expect(control).toBeVisible();

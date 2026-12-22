@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
@@ -27,11 +27,14 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await expect(page.getByRole("alert").last()).toBeVisible();
   await expect(page.getByRole("alert").last()).not.toContainText(/cannot resolve/i);
 
+  await openNavigation(page);
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
+  await openNavigation(page);
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "The Missing Herbalist" }).first()).toBeVisible();
   await expect(page.getByText(/One rescue\. One dangerous path\. One Iron-Tusk Boar King\./)).toBeVisible();
+  await openNavigation(page);
   await page.getByRole("button", { name: "Chronicle", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
 
@@ -51,7 +54,9 @@ test("initial render and primary tabs do not emit hydration errors", async ({ pa
   await page.goto("/");
   await page.getByLabel("Character name").fill("Hydration Tester");
   await beginJourney(page);
+  await openNavigation(page);
   await page.getByRole("button", { name: "Stories" }).click();
+  await openNavigation(page);
   await page.getByRole("button", { name: "Chronicle" }).click();
   expect(errors).toEqual([]);
 });
