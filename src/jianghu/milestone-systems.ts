@@ -33,6 +33,7 @@ export type FactionRankSnapshot = {
   rank: string;
   nextRank: string | null;
   progressToNext: number | null;
+  progressPercent: number;
 };
 
 export function getFactionRankSnapshot(save: Save, factionId = save.factionId): FactionRankSnapshot | null {
@@ -44,7 +45,9 @@ export function getFactionRankSnapshot(save: Save, factionId = save.factionId): 
     if (reputation >= faction.rankThresholds[index]) rankIndex = index;
     else break;
   }
+  const currentThreshold = faction.rankThresholds[rankIndex];
   const nextThreshold = faction.rankThresholds[rankIndex + 1];
+  const progressPercent = nextThreshold === undefined ? 100 : Math.max(0, Math.min(100, ((reputation - currentThreshold) / Math.max(1, nextThreshold - currentThreshold)) * 100));
   return {
     id: faction.id,
     name: faction.name,
@@ -52,6 +55,7 @@ export function getFactionRankSnapshot(save: Save, factionId = save.factionId): 
     rank: faction.ranks[rankIndex],
     nextRank: faction.ranks[rankIndex + 1] ?? null,
     progressToNext: nextThreshold === undefined ? null : Math.max(0, nextThreshold - reputation),
+    progressPercent,
   };
 }
 
@@ -226,16 +230,17 @@ function npcQuestIsReady(save: Save, npcId: NpcId, record: DynamicQuestRecord): 
 /** Offers are derived from current world state; accepted contracts are retained in Save.progress. */
 export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
   const offers: DynamicQuestOffer[] = [];
-  const present = npcsAtLocation(save);
-  for (const person of present) {
-    const id: DynamicQuestId = `npc-trust:${person.id}`;
+  const presentNpcIds = new Set(npcsAtLocation(save).map((person) => person.id));
+  for (const npcId of Object.keys(npcCatalog) as NpcId[]) {
+    const id: DynamicQuestId = `npc-trust:${npcId}`;
     const record = readDynamicQuestRecord(save, id);
-    const trust = person.state.trust;
-    if (!record && trust < 15) {
+    const trust = save.npcStates[npcId].trust;
+    const npcName = npcCatalog[npcId].name;
+    if (!record && presentNpcIds.has(npcId) && trust < 15) {
       offers.push({
         id,
-        title: `Earn the trust of ${person.name}`,
-        giver: person.name,
+        title: `Earn the trust of ${npcName}`,
+        giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
         progress: trust,
         target: Math.max(10, trust + 5),
@@ -244,12 +249,12 @@ export function getDynamicQuestOffers(save: Save): DynamicQuestOffer[] {
     } else if (record) {
       offers.push({
         id,
-        title: `Earn the trust of ${person.name}`,
-        giver: person.name,
+        title: `Earn the trust of ${npcName}`,
+        giver: npcName,
         description: "Build a genuine relationship through conversation and successful social checks.",
         progress: trust,
         target: Math.max(10, record.baseline + 5),
-        status: record.status === "claimed" ? "claimed" : npcQuestIsReady(save, person.id, record) ? "ready" : "accepted",
+        status: record.status === "claimed" ? "claimed" : npcQuestIsReady(save, npcId, record) ? "ready" : "accepted",
       });
     }
   }
@@ -318,6 +323,8 @@ export type UnlockableContent = {
   classes: Array<{ id: PlayerClassId; name: string; description: string; unlocked: boolean }>;
   professions: Array<{ id: ProfessionId; name: string; description: string; unlocked: boolean }>;
   nextRealm: { id: string; name: string; breakthrough: string } | null;
+  cultivationProgress: number;
+  cultivationXpToNextStage: number;
 };
 
 export function getUnlockableContent(save: Save): UnlockableContent {
@@ -363,6 +370,10 @@ export function getUnlockableContent(save: Save): UnlockableContent {
     classes: PLAYER_CLASSES.map((entry) => ({ id: entry.id, name: entry.name, description: entry.description, unlocked: availableClassIds.has(entry.id) })),
     professions: PROFESSIONS.map((entry) => ({ id: entry.id, name: entry.name, description: entry.description, unlocked: availableProfessionIds.has(entry.id) })),
     nextRealm: currentRealm && nextRealm ? { id: nextRealm.id, name: nextRealm.name, breakthrough: nextRealm.breakthrough } : null,
+    cultivationProgress: Math.max(0, Math.min(99, Number(save.progress["cultivation-profile-xp"] ?? 0) || 0)),
+    cultivationXpToNextStage: currentRealm && save.cultivationStage >= currentRealm.stages && !nextRealm
+      ? 0
+      : 100 - Math.max(0, Math.min(99, Number(save.progress["cultivation-profile-xp"] ?? 0) || 0)),
   };
 }
 
