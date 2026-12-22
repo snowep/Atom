@@ -16,7 +16,7 @@
 - Acceptances are saved. A relationship request becomes claimable after trust improves; a territory request becomes claimable after pressure falls or control changes. Rewards are granted only after the objective is verified against the saved world.
 
 ### Character progression
-- The Character view now shows class and profession paths whose authored requirements are met, and the next cultivation realm's breakthrough criteria.
+- The Character view now shows class and profession paths whose authored requirements are met, and the next cultivation realm's breakthrough criteria. Cultivation sessions advance persistent stage XP; each 100 XP advances a stage or realm, retaining excess progress.
 - Eligible classes can be adopted and eligible professions added. Unlocks and path changes are saved and recorded in the Chronicle.
 
 ### Tactical combat
