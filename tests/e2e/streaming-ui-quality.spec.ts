@@ -17,8 +17,8 @@ test("all primary navigation controls switch to their destination without runtim
 
   const destinations = [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
     ["World", "Willowbank Village"],
@@ -236,8 +236,8 @@ test("default MUI surface styling is consistent across gameplay views", async ({
 
   const destinations = [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
     ["World", "Willowbank Village"],
@@ -294,8 +294,8 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
 
   for (const [destination, heading] of [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
     ["World", "Willowbank Village"],
