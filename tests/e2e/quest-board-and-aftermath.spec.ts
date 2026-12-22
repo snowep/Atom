@@ -74,7 +74,7 @@ test("Willowbank attack opens the consequence story instead of the original resc
   await expect(page.getByRole("heading", { name: "Willowbank aftermath" })).toBeVisible();
   await expect(page.getByText("Lin Zhaoyu died.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Open Ashes at Willowbank" }).click();
-  await expect(page.getByRole("heading", { name: "Willowbank Aftermath" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Willowbank Aftermath" }).first()).toBeVisible();
   await expect(page.getByText(/The village is searching for residents who left or could not be accounted for/)).toBeVisible();
 });
 

@@ -475,7 +475,11 @@ function initialLivingActorSeeds(): LivingActorSeed[] {
       if (relatedPerson) relationships[relatedPerson.npcId ?? relatedPerson.personId] = score;
     }
     if (npcId === "herbalist") relationships.lin = 88;
-    if (npcId === "lin") relationships.herbalist = 88;
+    if (npcId === "lin") {
+      relationships.herbalist = 88;
+      relationships.grandmother = 94;
+    }
+    if (npcId === "grandmother") relationships.lin = 94;
     return relationships;
   };
   const npcActors: LivingActorSeed[] = (Object.entries(npcCatalog) as [NpcId, NpcDefinition][]).map(([id, npc]) => {

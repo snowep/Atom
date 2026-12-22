@@ -15,7 +15,7 @@ test("fresh world seeds canonical NPC identities separately from enemy archetype
   assert.ok(save.livingWorld.actors["lin-wei"]);
   assert.ok(save.livingWorld.actors["chen-xia"]);
   assert.equal(save.livingWorld.actors.herbalist?.relationships.lin,88);
-  assert.equal(save.livingWorld.actors.lin?.relationships.grandmother,92);
+  assert.equal(save.livingWorld.actors.lin?.relationships.grandmother,94);
   assert.equal(save.version,17);
 });
 test("save restores from serialized local data",()=>{const s=fresh();assert.equal(restore(JSON.stringify(s))?.name,s.name);assert.equal(restore("{bad"),null);});
