@@ -5,6 +5,7 @@ import {
   CULTIVATION_REALMS,
   type PlayerClassId,
   type ProfessionId,
+  type UnlockRequirement,
 } from "./player-content";
 import { playerContentProfileFromSave } from "./player-content-profile";
 import {
@@ -345,7 +346,7 @@ export type UnlockableContent = {
 export function getUnlockableContent(save: Save): UnlockableContent {
   const profile = playerContentProfileFromSave(save);
   const availableClassIds = new Set(PLAYER_CLASSES.filter((entry) =>
-    entry.unlock.every((requirement) => {
+    entry.unlock.every((requirement: UnlockRequirement) => {
       switch (requirement.kind) {
         case "flag": return profile.flags.includes(requirement.id);
         case "quest": return profile.completedQuests.includes(requirement.id);
@@ -362,7 +363,7 @@ export function getUnlockableContent(save: Save): UnlockableContent {
     }),
   ).map((entry) => entry.id));
   const availableProfessionIds = new Set(PROFESSIONS.filter((entry) =>
-    entry.unlock.every((requirement) => {
+    entry.unlock.every((requirement: UnlockRequirement) => {
       switch (requirement.kind) {
         case "flag": return profile.flags.includes(requirement.id);
         case "quest": return profile.completedQuests.includes(requirement.id);
