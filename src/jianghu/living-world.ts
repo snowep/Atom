@@ -1,0 +1,129 @@
+export type LivingWorldEventKind =
+  | "combat.idle-damage" | "threat.advanced" | "settlement.attacked" | "npc.killed" | "quest.branch-changed";
+export type LivingWorldEvent = { id: string; minute: number; kind: LivingWorldEventKind; actorId: string; targetId: string; summary: string };
+export type LivingThreat = {
+  id: string; name: string; status: "active" | "defeated" | "escaped"; locationId: string; destinationId?: string;
+  pressure: number; attackPower: number; nextAdvanceMinute: number; intervalMinutes: number; protectedNpcIds: string[];
+  questId?: string; successBranch?: string; failureBranch?: string;
+};
+export type LivingCombat = {
+  active: boolean; enemyId: string; enemyName: string; enemyDamage: number;
+  lastPlayerActionAtMs: number; nextIdleDamageAtMs: number;
+};
+export type LivingWorldState = {
+  lastRealTimeMs: number; worldMinute: number; playerHealth: number; playerDead: boolean; combat: LivingCombat | null;
+  threats: Record<string, LivingThreat>; npcStatus: Record<string, "alive" | "dead">;
+  questBranches: Record<string, string>; attackedSettlements: string[]; events: LivingWorldEvent[];
+};
+export type LivingWorldRules = {
+  realMillisecondsPerCombatTurn: number; gameMinutesPerRealMinute: number; maxCatchUpRealMilliseconds: number;
+};
+const DEFAULT_RULES: LivingWorldRules = {
+  realMillisecondsPerCombatTurn: 600_000, gameMinutesPerRealMinute: 3, maxCatchUpRealMilliseconds: 30 * 24 * 60 * 60 * 1000,
+};
+function eventId(kind: LivingWorldEventKind, targetId: string, minute: number): string {
+  return kind + ":" + targetId + ":" + minute;
+}
+function appendEvent(state: LivingWorldState, event: Omit<LivingWorldEvent, "id">): void {
+  const id = eventId(event.kind, event.targetId, event.minute);
+  if (!state.events.some((entry) => entry.id === id)) state.events.push({ ...event, id });
+}
+/** Deterministically catches a persisted world up to a wall-clock timestamp. */
+export function advanceLivingWorld(
+  current: LivingWorldState, nowMs: number, rules: Partial<LivingWorldRules> = {},
+): LivingWorldState {
+  const config = { ...DEFAULT_RULES, ...rules };
+  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("World timestamp must be non-negative.");
+  if (config.realMillisecondsPerCombatTurn <= 0 || config.gameMinutesPerRealMinute <= 0 || config.maxCatchUpRealMilliseconds <= 0) {
+    throw new Error("Living-world clock rules must be positive.");
+  }
+  const next = structuredClone(current);
+  const elapsed = Math.max(0, Math.min(nowMs - current.lastRealTimeMs, config.maxCatchUpRealMilliseconds));
+  const targetRealTime = current.lastRealTimeMs + elapsed;
+  const previousWorldMinute = next.worldMinute;
+  next.worldMinute += Math.floor((elapsed / 60_000) * config.gameMinutesPerRealMinute);
+
+  if (next.combat?.active && !next.playerDead) {
+    const combat = next.combat;
+    const ticks = targetRealTime < combat.nextIdleDamageAtMs
+      ? 0
+      : Math.floor((targetRealTime - combat.nextIdleDamageAtMs) / config.realMillisecondsPerCombatTurn) + 1;
+    for (let tick = 0; tick < ticks && next.playerHealth > 0; tick += 1) {
+      const at = combat.nextIdleDamageAtMs + tick * config.realMillisecondsPerCombatTurn;
+      const damage = Math.max(1, combat.enemyDamage);
+      next.playerHealth = Math.max(0, next.playerHealth - damage);
+      appendEvent(next, {
+        minute: previousWorldMinute + Math.floor(((at - current.lastRealTimeMs) / 60_000) * config.gameMinutesPerRealMinute),
+        kind: "combat.idle-damage", actorId: combat.enemyId, targetId: "player",
+        summary: combat.enemyName + " struck while you were inactive. You took " + damage + " damage.",
+      });
+    }
+    combat.nextIdleDamageAtMs += ticks * config.realMillisecondsPerCombatTurn;
+    if (next.playerHealth <= 0) { next.playerDead = true; combat.active = false; }
+  }
+
+  for (const threat of Object.values(next.threats).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (threat.status !== "active") continue;
+    while (threat.nextAdvanceMinute <= next.worldMinute && threat.status === "active") {
+      const minute = threat.nextAdvanceMinute;
+      threat.pressure += threat.attackPower;
+      appendEvent(next, {
+        minute, kind: "threat.advanced", actorId: threat.id, targetId: threat.destinationId ?? threat.locationId,
+        summary: threat.name + " advanced. Threat pressure is now " + threat.pressure + ".",
+      });
+      if (threat.destinationId && threat.pressure >= 100) {
+        const settlementId = threat.destinationId;
+        if (!next.attackedSettlements.includes(settlementId)) {
+          next.attackedSettlements.push(settlementId);
+          appendEvent(next, {
+            minute, kind: "settlement.attacked", actorId: threat.id, targetId: settlementId,
+            summary: threat.name + " reached " + settlementId + " and began its attack.",
+          });
+          for (const npcId of [...threat.protectedNpcIds].sort()) {
+            if (next.npcStatus[npcId] === "dead") continue;
+            next.npcStatus[npcId] = "dead";
+            appendEvent(next, {
+              minute, kind: "npc.killed", actorId: threat.id, targetId: npcId,
+              summary: npcId + " died during the attack on " + settlementId + ".",
+            });
+          }
+          if (threat.questId && threat.failureBranch) {
+            next.questBranches[threat.questId] = threat.failureBranch;
+            appendEvent(next, {
+              minute, kind: "quest.branch-changed", actorId: threat.id, targetId: threat.questId,
+              summary: "Quest " + threat.questId + " changed to branch " + threat.failureBranch + " after the settlement attack.",
+            });
+          }
+        }
+        threat.status = "escaped";
+      }
+      threat.nextAdvanceMinute += Math.max(1, threat.intervalMinutes);
+    }
+  }
+  next.lastRealTimeMs = targetRealTime;
+  return next;
+}
+export function recordLivingPlayerAction(current: LivingWorldState, nowMs: number): LivingWorldState {
+  if (!Number.isFinite(nowMs) || nowMs < current.lastRealTimeMs) throw new Error("Player action timestamp cannot precede the world timestamp.");
+  const next = structuredClone(current);
+  next.lastRealTimeMs = nowMs;
+  if (next.combat?.active) {
+    next.combat.lastPlayerActionAtMs = nowMs;
+    next.combat.nextIdleDamageAtMs = nowMs + DEFAULT_RULES.realMillisecondsPerCombatTurn;
+  }
+  return next;
+}
+export function defeatLivingThreat(current: LivingWorldState, threatId: string, nowMs: number): LivingWorldState {
+  const next = advanceLivingWorld(current, nowMs);
+  const threat = next.threats[threatId];
+  if (!threat || threat.status !== "active") return next;
+  threat.status = "defeated";
+  if (threat.questId && threat.successBranch) {
+    next.questBranches[threat.questId] = threat.successBranch;
+    appendEvent(next, {
+      minute: next.worldMinute, kind: "quest.branch-changed", actorId: threatId, targetId: threat.questId,
+      summary: "Quest " + threat.questId + " advanced to branch " + threat.successBranch + " because " + threat.name + " was defeated.",
+    });
+  }
+  return next;
+}

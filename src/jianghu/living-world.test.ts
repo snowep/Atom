@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { advanceLivingWorld, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
+function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
+  return {
+    lastRealTimeMs: 0, worldMinute: 0, playerHealth: 100, playerDead: false, combat: null, threats: {},
+    npcStatus: { "village-healer": "alive", "village-elder": "alive" },
+    questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides,
+  };
+}
+function boarThreat(nextAdvanceMinute: number) {
+  return {
+    id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active" as const,
+    locationId: "whispering-bamboo-forest", destinationId: "willowbank-village", pressure: 0, attackPower: 50,
+    nextAdvanceMinute, intervalMinutes: 30, protectedNpcIds: ["village-healer", "village-elder"],
+    questId: "missing-herbalist", successBranch: "king-defeated", failureBranch: "village-attack",
+  };
+}
+test("combat inactivity applies one hostile damage tick per ten real minutes", () => {
+  const initial = state({ combat: { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 } });
+  const advanced = advanceLivingWorld(initial, 1_800_000);
+  assert.equal(advanced.playerHealth, 64);
+  assert.equal(advanced.events.filter((entry) => entry.kind === "combat.idle-damage").length, 3);
+  assert.equal(advanceLivingWorld(advanced, 1_800_000).playerHealth, 64);
+});
+test("a valid action resets the combat inactivity deadline", () => {
+  const initial = state({ lastRealTimeMs: 300_000, combat: { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 } });
+  const advanced = advanceLivingWorld(recordLivingPlayerAction(initial, 300_000), 850_000);
+  assert.equal(advanced.playerHealth, 100);
+});
+test("an undefeated threat can attack a village, kill NPCs and redirect a quest", () => {
+  const advanced = advanceLivingWorld(state({ threats: { "iron-tusk-boar-king": boarThreat(30) } }), 1_200_000);
+  assert.deepEqual(advanced.attackedSettlements, ["willowbank-village"]);
+  assert.equal(advanced.npcStatus["village-healer"], "dead");
+  assert.equal(advanced.npcStatus["village-elder"], "dead");
+  assert.equal(advanced.questBranches["missing-herbalist"], "village-attack");
+  assert.ok(advanced.events.some((entry) => entry.kind === "quest.branch-changed"));
+});
+test("defeating a threat before its deadline protects the village and selects the success branch", () => {
+  const defeated = defeatLivingThreat(state({ threats: { "iron-tusk-boar-king": boarThreat(90) } }), "iron-tusk-boar-king", 600_000);
+  const advanced = advanceLivingWorld(defeated, 1_800_000);
+  assert.deepEqual(advanced.attackedSettlements, []);
+  assert.equal(advanced.npcStatus["village-healer"], "alive");
+  assert.equal(advanced.questBranches["missing-herbalist"], "king-defeated");
+});
+test("offline catch-up is bounded", () => {
+  const advanced = advanceLivingWorld(state(), 365 * 24 * 60 * 60 * 1000);
+  assert.equal(advanced.lastRealTimeMs, 30 * 24 * 60 * 60 * 1000);
+});
