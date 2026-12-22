@@ -15,7 +15,7 @@ test("quest board accepts a contract and persists its active state", async ({ pa
   await openNavigation(page);
   await page.getByRole("button", { name: "Quest journal", exact: true }).click();
 
-  const quest = page.getByRole("article").filter({ hasText: "Medicine for the Village" });
+  const quest = page.getByTestId("quest-herbalist-supply");
   await expect(quest.getByRole("button", { name: "Accept quest" })).toBeEnabled();
   await quest.getByRole("button", { name: "Accept quest" }).click();
   await expect(quest).toContainText("In progress");
@@ -38,7 +38,7 @@ test("quest board claims a completed contract and persists its reward", async ({
 
   await openNavigation(page);
   await page.getByRole("button", { name: "Quest journal", exact: true }).click();
-  const quest = page.getByRole("article").filter({ hasText: "Medicine for the Village" });
+  const quest = page.getByTestId("quest-herbalist-supply");
   await expect(quest.getByRole("button", { name: "Claim reward" })).toBeEnabled();
   await quest.getByRole("button", { name: "Claim reward" }).click();
 
@@ -56,7 +56,12 @@ test("Willowbank attack opens the consequence story instead of the original resc
   const save = fresh("Aftermath Route Tester");
   save.livingWorld.questBranches["herbalist"] = "willowbank-attacked";
   save.livingWorld.npcStatus.lin = "dead";
+  save.livingWorld.actors.lin.status = "dead";
+  save.livingWorld.actors.lin.health = 0;
+  save.livingWorld.actors.lin.present = false;
   save.livingWorld.npcStatus.herbalist = "missing";
+  save.livingWorld.actors.herbalist.status = "missing";
+  save.livingWorld.actors.herbalist.present = false;
   save.flags = [...new Set([
     ...save.flags,
     "world-quest-branch:herbalist:willowbank-attacked",
@@ -67,10 +72,10 @@ test("Willowbank attack opens the consequence story instead of the original resc
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Willowbank aftermath" })).toBeVisible();
-  await expect(page.getByText("Lin Zhaoyu died during the attack.")).toBeVisible();
+  await expect(page.getByText("Lin Zhaoyu died.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Open Ashes at Willowbank" }).click();
   await expect(page.getByRole("heading", { name: "Willowbank Aftermath" })).toBeVisible();
-  await expect(page.getByText(/The village survived the first attack/)).toBeVisible();
+  await expect(page.getByText(/The village is searching for residents who left or could not be accounted for/)).toBeVisible();
 });
 
 test("Chronicle exports a downloadable memorial", async ({ page }) => {

@@ -55,7 +55,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     {showPrompt && <Box sx={{ position: "fixed", zIndex: 1400, right: 16, bottom: { xs: 76, sm: 12 }, display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 4 }}>
       <Typography variant="caption" color="text.secondary">Enable game sound</Typography><Button size="small" variant="contained" onClick={() => { unlock(); setEnabled(true); }}>Enable</Button>
     </Box>}
-    {!showPrompt && <Box sx={{ position: "fixed", zIndex: { xs: 10, sm: 1300 }, right: 12, bottom: { xs: 76, sm: 12 }, display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
+    {!showPrompt && <Box sx={{ position: "fixed", zIndex: { xs: 0, sm: 1300 }, right: 12, bottom: { xs: 124, sm: 12 }, display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
       <Button size="small" color="inherit" startIcon={enabled ? <VolumeUpRounded /> : <VolumeOffRounded />} onClick={() => setEnabled(!enabled)} aria-label={enabled ? "Sound on" : "Muted"} aria-pressed={enabled}>{enabled ? "Sound on" : "Muted"}</Button>
       <Slider aria-label="Sound volume" size="small" min={0} max={1} step={0.05} value={volume} onChange={(_, next) => setVolume(next as number)} sx={{ width: 88 }} />
     </Box>}

@@ -197,7 +197,7 @@ function QuestBoard({save,onAccept,onClaim,disabled}:{save:Save;onAccept:(id:Que
       const status=completed?"Reward claimed":state.accepted?(readyToClaim?"Ready to claim":"In progress"):prerequisiteMet?"Available":"Locked";
       const statusColor=completed?"success":readyToClaim?"success":state.accepted?"primary":prerequisiteMet?"default":"warning";
       const rewardItems=Object.entries(reward.items??{}).map(([item,amount])=>String(amount)+" "+item.replaceAll("-"," "));
-      return <Paper key={id} component="article" variant="outlined" sx={{p:{xs:2,sm:2.5},minWidth:0}}>
+      return <Paper key={id} data-testid={`quest-${id}`} component="article" variant="outlined" sx={{p:{xs:2,sm:2.5},minWidth:0}}>
         <MuiStack direction={{xs:"column",sm:"row"}} sx={{justifyContent:"space-between",alignItems:{sm:"flex-start"},gap:1}}>
           <MuiBox sx={{minWidth:0}}>
             <MuiTypography component="h2" variant="h6" sx={{fontWeight:750}}>{definition.title}</MuiTypography>
@@ -232,12 +232,12 @@ function QuestBoard({save,onAccept,onClaim,disabled}:{save:Save;onAccept:(id:Que
 function WorldAftermathPanel({save,onMap,onStories}:{save:Save;onMap:()=>void;onStories:()=>void}) {
   const latest=save.journal.filter(entry=>entry.id.startsWith("living-world:")).slice(-8).reverse();
   return <MuiStack spacing={2.5}>
-    <GamePageHeader eyebrow="LIVING-WORLD CONSEQUENCE" title="Willowbank aftermath" description="A world event changed the village. The Boar King's attack permanently changed the village, its people, and the stories connected to them."/>
+    <GamePageHeader eyebrow="LIVING-WORLD CONSEQUENCE" title="Willowbank aftermath" description="A hostile event reached the settlement. The people and stories changed according to what each living actor actually experienced."/>
     <Paper variant="outlined" sx={{p:{xs:2,md:3},borderColor:"error.main"}}>
       <MuiTypography variant="overline" color="error.main">CAMPAIGN BRANCH · VILLAGE ATTACKED</MuiTypography>
       <MuiTypography component="h2" variant="h5" sx={{mt:.5}}>The village has changed.</MuiTypography>
       <MuiTypography variant="body1" color="text.secondary" sx={{mt:1,lineHeight:1.8}}>
-        The Iron-Tusk Boar King reached Willowbank, but the consequences were not predetermined. Each resident&apos;s location, preparedness, exposure and the village&apos;s defenses affected what happened. The Chronicle records the actual losses, injuries and departures in this save.
+        A hostile actor reached Willowbank. Each resident&apos;s location, preparedness, exposure and the village&apos;s defenses shaped an independent outcome. The Chronicle records the actual losses, injuries, escapes and departures in this save.
       </MuiTypography>
       {save.livingWorld.npcStatus.lin==="dead"&&<Alert severity="error" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu died. His relationships and unfinished obligations may now change the lives and quests of people connected to him.</Alert>}
       {save.livingWorld.npcStatus.lin==="alive"&&<Alert severity="success" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu survived this event. His own route and choices remain part of the world&apos;s next decisions.</Alert>}
