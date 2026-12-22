@@ -233,32 +233,29 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     intimidate: "Intimidation",
   };
 
-  const sendReply = (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
+  const [aiPending, setAiPending] = useState(false);
+  const sendReply = async (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
     const message = rawMessage.trim();
     if (!message) {
       setReplyError("Write a reply before sending it.");
       return;
     }
-
+    if (aiPending) return;
     let choiceId = preparedChoiceId;
     if (!choiceId) {
       const interpretation = interpretNpcReply(save, npcId, message);
       if (interpretation.status !== "matched") {
-        setReplyError(
-          interpretation.status === "ambiguous"
-            ? "That reply covers more than one subject. Narrow it down or choose a prepared response."
-            : interpretation.message,
-        );
+        setReplyError(interpretation.status === "ambiguous"
+          ? "That reply covers more than one subject. Narrow it down or choose a prepared response."
+          : interpretation.message);
         return;
       }
       choiceId = interpretation.choiceId;
     }
-
     if (!choices.some((choice) => choice.id === choiceId)) {
       setReplyError("That subject is not available in this conversation yet.");
       return;
     }
-
     const resolution = resolveNpcConversationChoice(save, npcId, choiceId);
     const check = resolution.check
       ? `${resolution.check.skill} check: d20 ${resolution.check.roll} ${resolution.check.modifier >= 0 ? "+" : ""}${resolution.check.modifier} = ${resolution.check.total} vs DC ${resolution.check.difficulty} — ${resolution.check.success ? "success" : "failure"}.`
@@ -267,19 +264,45 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     let displayText = resolution.result.text;
     if (npcName === "Unknown traveler") displayText = displayText.replaceAll(profile.canonicalName, npcName);
     if (role === "Occupation unknown") displayText = displayText.replaceAll(profile.publicIdentity, "the traveler");
-
+    // Resolve all game effects locally before requesting optional prose. The model cannot change this result.
+    onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
+    setReplyDraft("");
+    setReplyError("");
+    let finalText = displayText;
+    try {
+      const rawConfig = window.localStorage.getItem("atom.ai-brain.config.v1");
+      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; apiKey?: string; model?: string; temperature?: number; maxTokens?: number } : null;
+      if (config?.enabled && config.baseUrl?.trim() && config.apiKey?.trim() && config.model?.trim()) {
+        setAiPending(true);
+        const response = await fetch("/api/ai-brain/dialogue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            baseUrl: config.baseUrl, apiKey: config.apiKey, model: config.model,
+            temperature: config.temperature, maxTokens: config.maxTokens,
+            npcId, playerMessage: message, canonicalReply: displayText,
+            recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })),
+          }),
+        });
+        if (response.ok) {
+          const payload = await response.json() as { dialogue?: unknown };
+          if (typeof payload.dialogue === "string" && payload.dialogue.trim()) finalText = payload.dialogue.trim();
+        }
+      }
+    } catch {
+      // Provider failures are intentionally silent; the authored deterministic reply remains available.
+    } finally {
+      setAiPending(false);
+    }
     setMessages((current) => {
       const nextId = (current.at(-1)?.id ?? -1) + 1;
       return [
         ...current,
         { id: nextId, speaker: "You", text: message, topic: topicLabels[choiceId] },
-        { id: nextId + 1, speaker: npcName, text: displayText, topic: topicLabels[choiceId], tone: resolution.result.tone, check },
+        { id: nextId + 1, speaker: npcName, text: finalText, topic: topicLabels[choiceId], tone: resolution.result.tone, check },
       ].slice(-16);
     });
     setLastChoiceId(choiceId);
-    setReplyDraft("");
-    setReplyError("");
-    onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
   };
 
   useEffect(() => {
@@ -339,7 +362,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
       </Stack>
       <Divider sx={{ my: 1.5 }} />
-      <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
+      <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>\n      {aiPending && <Alert severity="info" sx={{ mt: 1 }}>The optional AI Brain is composing an NPC response. Atom has already resolved the game action.</Alert>}
       <TextField
         fullWidth
         size="small"
@@ -367,7 +390,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         <Typography variant="caption" color="text.secondary">
           {suggestions.length} prepared {suggestions.length === 1 ? "reply" : "replies"}
         </Typography>
-        <Button variant="contained" size="small" disabled={!replyDraft.trim()} onClick={() => sendReply(replyDraft)}>
+        <Button variant="contained" size="small" disabled={!replyDraft.trim() || aiPending} onClick={() => sendReply(replyDraft)}>
           Send reply
         </Button>
       </Stack>
@@ -396,7 +419,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         )}
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
-        Custom replies use deterministic topic recognition and authored NPC dialogue. Unsupported or ambiguous wording never triggers a guessed response or skill check.
+        Atom resolves the topic, skill checks and world effects. When enabled, the optional Brain can rephrase the authored NPC response; if it fails, the deterministic response is used.
       </Typography>
     </Paper>
   );
