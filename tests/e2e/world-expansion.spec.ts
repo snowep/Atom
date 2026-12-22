@@ -22,15 +22,17 @@ test("the expanded world map connects the river town to the mountain pass", asyn
   await expect(page.getByText("Cloudbreak Pass", { exact: true }).first()).toBeVisible();
 });
 
-test("asking the caravan scout for a rumor unlocks the river story", async ({ page }) => {
-  await openWithSave(page, { ...fresh("Story Unlock Tester"), place: "river-town" as const });
-  await expect(page.getByText("Unknown traveler", { exact: true })).toBeVisible();
-  await expect(page.getByText("River-road guide", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Learn name · Persuasion" })).toBeVisible();
-  await page.getByRole("button", { name: "Ask for a rumour" }).click();
-  await expect(page.getByRole("status")).toContainText("Local rumour");
-  await page.getByRole("button", { name: "Stories" }).click();
-  await expect(page.getByRole("button", { name: "Begin story" })).toBeEnabled();
-  await page.getByRole("button", { name: "Begin story" }).click();
-  await expect(page.getByText("A Ledger Without a Seal", { exact: true })).toBeVisible();
+test("talking to Lin Yueqin reveals the campaign route and updates the saved chronicle", async ({ page }) => {
+  await openWithSave(page, fresh("Story Unlock Tester"));
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByText("Lin Yueqin", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Begin the Missing Herbalist" }).click();
+
+  const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("Where did Lin go?");
+  await page.getByRole("button", { name: "Submit action" }).click();
+
+  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
+  await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
 });
