@@ -52,10 +52,10 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ enabled, volume, setEnabled, setVolume, play, setAmbience }), [enabled, volume, play]);
   return <SoundContext.Provider value={value}>
     <Box onPointerDownCapture={onPointerDownCapture} onClickCapture={(event) => { const target = event.target; if (target instanceof Element && target.closest("button,[role=button]")) play("click"); }}>{children}</Box>
-    {showPrompt && <Box sx={{ position: "fixed", zIndex: 1400, right: 16, bottom: 16, display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 4 }}>
+    {showPrompt && <Box sx={{ position: "fixed", zIndex: 1400, right: 16, bottom: { xs: 76, sm: 12 }, display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: 4 }}>
       <Typography variant="caption" color="text.secondary">Enable game sound</Typography><Button size="small" variant="contained" onClick={() => { unlock(); setEnabled(true); }}>Enable</Button>
     </Box>}
-    {!showPrompt && <Box sx={{ position: "fixed", zIndex: 1300, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
+    {!showPrompt && <Box sx={{ position: "fixed", zIndex: 1300, right: 12, bottom: { xs: 76, sm: 12 }, display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
       <Button size="small" color="inherit" startIcon={enabled ? <VolumeUpRounded /> : <VolumeOffRounded />} onClick={() => setEnabled(!enabled)} aria-label={enabled ? "Mute sound" : "Enable sound"}>{enabled ? "Sound on" : "Muted"}</Button>
       <Slider aria-label="Sound volume" size="small" min={0} max={1} step={0.05} value={volume} onChange={(_, next) => setVolume(next as number)} sx={{ width: 88 }} />
     </Box>}
