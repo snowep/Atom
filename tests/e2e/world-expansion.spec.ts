@@ -1,36 +1,37 @@
 import { expect, test } from "@playwright/test";
-import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
+import { beginJourney } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
-async function openWithSave(page: import("@playwright/test").Page, save: ReturnType<typeof fresh>) {
-  await page.addInitScript(
-    ({ key, raw }) => localStorage.setItem(key, raw),
-    { key: SAVE_KEY, raw: JSON.stringify(save) },
-  );
+test("the DM mini-map and full map preserve connected route travel", async ({ page }) => {
   await page.goto("/");
-}
+  await page.getByLabel("Character name").fill("Map Route Tester");
+  await beginJourney(page);
 
-test("the expanded world map connects the river town to the mountain pass", async ({ page }) => {
-  await openWithSave(page, { ...fresh("Map Tester"), place: "market" as const });
-  await page.getByRole("button", { name: /Lantern River Town/ }).click();
-  await expect(page.getByText("Lantern River Town", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: /Cloudbreak Pass/ }).click();
-  await expect(page.getByText("Cloudbreak Pass", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Whispering Bamboo Forest", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+
+  await page.getByRole("button", { name: "World map", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Travel to Willowbank Village" })).toBeEnabled();
+  await page.getByRole("button", { name: "Travel to Willowbank Village" }).click();
+  await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
 });
 
-test("asking the caravan scout for a rumor unlocks the river story", async ({ page }) => {
-  await openWithSave(page, { ...fresh("Story Unlock Tester"), place: "river-town" as const });
-  await expect(page.getByText("Unknown traveler", { exact: true })).toBeVisible();
-  await expect(page.getByText("River-road guide", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Learn name · Persuasion" })).toBeVisible();
-  await page.getByRole("button", { name: "Ask for a rumour" }).click();
-  await expect(page.getByRole("status")).toContainText("Local rumour");
-  await page.getByRole("button", { name: "Stories" }).click();
-  await expect(page.getByRole("button", { name: "Begin story" })).toBeEnabled();
-  await page.getByRole("button", { name: "Begin story" }).click();
-  await expect(page.getByText("A Ledger Without a Seal", { exact: true })).toBeVisible();
+test("campaign progress and map location remain consistent after reload", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Persistent Jianghu Tester");
+  await beginJourney(page);
+
+  await page.getByRole("button", { name: "Submit action" }).isVisible();
+  await page.getByRole("button", { name: "Quest journal", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rescue Lin Zhaoyu and bring him home" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rescue Lin Zhaoyu and bring him home" })).toBeVisible();
 });

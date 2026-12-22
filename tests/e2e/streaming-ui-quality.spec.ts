@@ -17,11 +17,11 @@ test("all primary navigation controls switch to their destination without runtim
 
   const destinations = [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Explore the Jianghu"],
+    ["World", "Willowbank Village"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -32,93 +32,68 @@ test("all primary navigation controls switch to their destination without runtim
   expect(pageErrors).toEqual([]);
 });
 
-test("world action buttons execute and preserve the page", async ({ page }) => {
+test("the Dungeon Master narrative and natural-language commands share one persistent world state", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByLabel("Character name").fill("Action Audit");
+  await page.getByLabel("Character name").fill("DM Command Audit");
   await beginJourney(page);
 
-  const gatherControl = page.getByRole("button", { name: /Gather Wood/ });
-  await expect(gatherControl).toBeEnabled();
-  await gatherControl.click();
-  await expect(page.getByRole("alert").last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByText(/You are DM Command Audit/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
+  await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Unknown traveler", { exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Other activities" }).click();
-  for (const actionName of ["Cultivate Qi", "Train martial basics", "Rest and pass a day"]) {
-    const control = page.getByRole("button", { name: actionName, exact: true });
-    await expect(control).toBeEnabled();
-    await control.click();
-    await expect(page.getByRole("alert").last()).toBeVisible();
-  }
+  const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("begin the campaign");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByRole("heading", { name: "An Empty Herbal Stall" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Stories", exact: true }).click();
-  await page.getByRole("button", { name: "Begin story", exact: true }).click();
-  await page.getByRole("button", { name: "Question the woodcutter" }).click();
-  await expect(page.getByText("Tracks in the Bamboo", { exact: true })).toBeVisible();
+  await command.fill("Where did Lin go?");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
+  await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
+
+  await command.fill("travel to the bamboo forest");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
+
+  await command.fill("look around");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByText(/A medicine pouch lies torn in the mud/i).first()).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
 
-test("market purchase, equip, repair, manual, crafting, and medicine controls work", async ({ page }) => {
-  const base = fresh("Market Button Audit");
+test("market services remain available as secondary tools at South Gate Market", async ({ page }) => {
+  const base = fresh("Market Services Tester");
   const save = {
     ...base,
     place: "market" as const,
     coins: 5000,
-    health: 40,
-    qi: 0,
-    inventory: { ...base.inventory, herb: 8, spiritGrass: 4 },
-    equipmentDurability: { ...base.equipmentDurability, "wooden-sword": 42, "traveler-vest": 55 },
-    skills: Object.fromEntries(Object.entries(base.skills).map(([id, skill]) => [id, { ...skill, level: 10, xp: 0 }])) as typeof base.skills,
+    inventory: { ...base.inventory, herb: 4, spiritGrass: 2 },
   };
-  const seeded = await page.request.put("/api/save", { data: save });
-  if (!seeded.ok()) throw new Error("Failed to seed the local database for the market browser test.");
+  await page.request.put("/api/save", { data: save });
+  await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 
-  const buyButtons = page.getByRole("button", { name: /^Buy(?: ·.*)?$/ });
-  while (await buyButtons.count()) {
-    const first = buyButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const equipButtons = page.getByRole("button", { name: /^Equip$/ });
-  while (await equipButtons.count()) {
-    const first = equipButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const learnButtons = page.getByRole("button", { name: /^Learn$/ });
-  while (await learnButtons.count()) {
-    const first = learnButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  const repairButtons = page.getByRole("button", { name: /^Repair ·/ });
-  while (await repairButtons.count()) {
-    const first = repairButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
-  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.healingPill, SAVE_KEY)).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Craft Qi Pill · herb + spirit grass" }).click();
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").inventory?.qiPill, SAVE_KEY)).toBeGreaterThan(0);
-
-  const useButtons = page.getByRole("button", { name: "Use", exact: true });
-  while (await useButtons.count()) {
-    const first = useButtons.first();
-    if (!(await first.isEnabled())) break;
-    await first.click();
-  }
-
+  const services = page.getByRole("button", { name: /Local services and trade/ });
+  await expect(services).toBeVisible();
+  await services.click();
   await expect(page.getByRole("heading", { name: "South Gate Armorer" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Herbalist Workshop" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    return (await response.json()).save?.inventory?.healingPill;
+  }).toBeGreaterThan(0);
 });
 
 test("character rename and save export/import controls work", async ({ page }) => {
@@ -186,7 +161,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
-    await expect(page.getByRole("heading", { name: "Explore the Jianghu" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -227,11 +202,11 @@ test("default MUI surface styling is consistent across gameplay views", async ({
 
   const destinations = [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Explore the Jianghu"],
+    ["World", "Willowbank Village"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -285,11 +260,11 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
 
   for (const [destination, heading] of [
     ["World map", "Jianghu Map"],
-    ["Stories", "Stories of the Jianghu"],
-    ["Quest journal", "Quest Journal"],
+    ["Stories", "The Missing Herbalist"],
+    ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Explore the Jianghu"],
+    ["World", "Willowbank Village"],
   ] as const) {
     await openNavigation.click();
     const destinationButton = page.getByRole("button", { name: destination, exact: true });

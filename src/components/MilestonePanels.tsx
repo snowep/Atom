@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import { getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
@@ -50,6 +50,28 @@ function Typography({ fontWeight, textAlign, sx, ...props }: ComponentProps<type
 
 type ActionResult = { save: Save; ok: boolean; message: string };
 type ActionHandler = (result: ActionResult) => void;
+
+const topicLabels: Record<ConversationChoiceId, string> = {
+  work: "Work and requests",
+  rumour: "Local rumour",
+  faction: "Faction ties",
+  history: "Local history",
+  personal: "Personal story",
+  persuade: "Persuasion",
+  insight: "Insight",
+  intimidate: "Intimidation",
+};
+const starterMessages: Record<ConversationChoiceId, string> = {
+  work: "Do you have any work that needs doing?",
+  rumour: "Ask for a rumour",
+  faction: "Which sect or faction do you serve?",
+  history: "Tell me the history of this place.",
+  personal: "Would you tell me about your past?",
+  persuade: "Hear me out before you decide.",
+  insight: "You seem troubled. What is bothering you?",
+  intimidate: "You should reconsider your position.",
+};
+
 
 export function FactionGovernancePanel({ save }: { save: Save }) {
   const rank = getFactionRankSnapshot(save);
@@ -195,7 +217,7 @@ export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: 
   );
 }
 
-export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId }: {
+export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId, initialMessage }: {
   save: Save;
   npcId: NpcId;
   npcName: string;
@@ -203,6 +225,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   onAction: ActionHandler;
   onClose: () => void;
   initialChoiceId?: ConversationChoiceId;
+  initialMessage?: string;
 }) {
   type ConversationMessage = {
     id: number;
@@ -214,31 +237,23 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   };
 
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const initialChoiceApplied = useRef(false);
-  const [replyDraft, setReplyDraft] = useState("");
+  const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? (initialChoiceId ? starterMessages[initialChoiceId] : ""));
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
-  const choices = getNpcConversationChoices(save, npcId);
+  const [aiPending, setAiPending] = useState(false);
+  const choices = useMemo(() => getNpcConversationChoices(save, npcId), [save, npcId]);
+  const onActionRef = useRef(onAction);
+  useEffect(() => { onActionRef.current = onAction; }, [onAction]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
   const suggestions = getNpcReplySuggestions(save, npcId, replyDraft, lastChoiceId, lastNpcResponse);
 
-  const topicLabels: Record<ConversationChoiceId, string> = {
-    work: "Work and requests",
-    rumour: "Local rumour",
-    faction: "Faction ties",
-    history: "Local history",
-    personal: "Personal story",
-    persuade: "Persuasion",
-    insight: "Insight",
-    intimidate: "Intimidation",
-  };
-
-  const sendReply = (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
+  const sendReply = useCallback(async (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
     const message = rawMessage.trim();
     if (!message) {
       setReplyError("Write a reply before sending it.");
       return;
     }
+    if (aiPending) return;
 
     let choiceId = preparedChoiceId;
     if (!choiceId) {
@@ -268,35 +283,78 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (npcName === "Unknown traveler") displayText = displayText.replaceAll(profile.canonicalName, npcName);
     if (role === "Occupation unknown") displayText = displayText.replaceAll(profile.publicIdentity, "the traveler");
 
+    // Atom commits the deterministic game result before optional provider prose.
+    onActionRef.current({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
+    const trustDelta = (resolution.save.npcStates[npcId]?.trust ?? 0) - (save.npcStates[npcId]?.trust ?? 0);
+    const affinityDelta = (resolution.save.npcStates[npcId]?.affinity ?? 0) - (save.npcStates[npcId]?.affinity ?? 0);
+    void fetch("/api/ai-brain/memory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        npcId, playerMessage: message, npcReply: displayText,
+        place: save.place, day: save.day, trustDelta, affinityDelta,
+      }),
+    }).catch(() => undefined);
+
+    setReplyDraft("");
+    setReplyError("");
+    let finalText = displayText;
+    try {
+      const rawConfig = window.localStorage.getItem("atom.ai-brain.config.v1");
+      const config = rawConfig
+        ? JSON.parse(rawConfig) as {
+            enabled?: boolean;
+            baseUrl?: string;
+            model?: string;
+            temperature?: number;
+            maxTokens?: number;
+            memoryContext?: "focused" | "balanced" | "deep";
+          }
+        : null;
+      const apiKey = window.sessionStorage.getItem("atom.ai-brain.session-key") ?? "";
+      if (config?.enabled && config.baseUrl?.trim() && apiKey.trim() && config.model?.trim()) {
+        setAiPending(true);
+        const response = await fetch("/api/ai-brain/dialogue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            baseUrl: config.baseUrl,
+            apiKey,
+            model: config.model,
+            temperature: config.temperature,
+            maxTokens: config.maxTokens,
+            memoryContext: config.memoryContext,
+            npcId,
+            npcName,
+            npcRole: role,
+            playerMessage: message,
+            canonicalReply: displayText,
+            recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })),
+          }),
+        });
+        if (response.ok) {
+          const payload = await response.json() as { dialogue?: unknown };
+          if (typeof payload.dialogue === "string" && payload.dialogue.trim()) {
+            finalText = payload.dialogue.trim();
+          }
+        }
+      }
+    } catch {
+      // Provider failure leaves the deterministic response intact.
+    } finally {
+      setAiPending(false);
+    }
+
     setMessages((current) => {
       const nextId = (current.at(-1)?.id ?? -1) + 1;
       return [
         ...current,
-        { id: nextId, speaker: "You", text: message, topic: topicLabels[choiceId] },
-        { id: nextId + 1, speaker: npcName, text: displayText, topic: topicLabels[choiceId], tone: resolution.result.tone, check },
+        { id: nextId, speaker: "You", text: message, topic: topicLabels[choiceId], },
+        { id: nextId + 1, speaker: npcName, text: finalText, topic: topicLabels[choiceId], tone: resolution.result.tone, check },
       ].slice(-16);
     });
     setLastChoiceId(choiceId);
-    setReplyDraft("");
-    setReplyError("");
-    onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
-  };
-
-  useEffect(() => {
-    if (!initialChoiceId || initialChoiceApplied.current) return;
-    initialChoiceApplied.current = true;
-    const starterMessages: Record<ConversationChoiceId, string> = {
-      work: "Do you have any work that needs doing?",
-      rumour: "Ask for a rumour",
-      faction: "Which sect or faction do you serve?",
-      history: "Tell me the history of this place.",
-      personal: "Would you tell me about your past?",
-      persuade: "Hear me out before you decide.",
-      insight: "You seem troubled. What is bothering you?",
-      intimidate: "You should reconsider your position.",
-    };
-    sendReply(starterMessages[initialChoiceId], initialChoiceId);
-  }, [initialChoiceId, npcId, sendReply]);
+  }, [save, npcId, npcName, role, choices, messages, aiPending]);
 
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
@@ -333,18 +391,20 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Quick topics</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
-        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
-        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
-        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
-        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
+        <Button size="small" variant="outlined" color="inherit" disabled={aiPending} onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
+        <Button size="small" variant="outlined" color="inherit" disabled={aiPending} onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
+        <Button size="small" variant="outlined" color="inherit" disabled={aiPending} onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
+        <Button size="small" variant="outlined" color="inherit" disabled={aiPending} onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
       </Stack>
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
+      {aiPending && <Alert severity="info" sx={{ mt: 1 }}>The optional AI Brain is composing an NPC response. Atom has already resolved the game action.</Alert>}
       <TextField
         fullWidth
         size="small"
         multiline
         maxRows={3}
+        disabled={aiPending}
         value={replyDraft}
         onChange={(event) => {
           setReplyDraft(event.target.value.slice(0, 240));
@@ -353,7 +413,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
-            sendReply(replyDraft);
+            void sendReply(replyDraft);
           }
         }}
         placeholder="Write what you want to say. Suggestions update as you type."
@@ -367,7 +427,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         <Typography variant="caption" color="text.secondary">
           {suggestions.length} prepared {suggestions.length === 1 ? "reply" : "replies"}
         </Typography>
-        <Button variant="contained" size="small" disabled={!replyDraft.trim()} onClick={() => sendReply(replyDraft)}>
+        <Button variant="contained" size="small" disabled={!replyDraft.trim() || aiPending} onClick={() => void sendReply(replyDraft)}>
           Send reply
         </Button>
       </Stack>
@@ -380,8 +440,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
             size="small"
             variant="outlined"
             color="inherit"
+            disabled={aiPending}
             aria-label={`Send prepared reply: ${suggestion.message}`}
-            onClick={() => sendReply(suggestion.message, suggestion.choiceId)}
+            onClick={() => void sendReply(suggestion.message, suggestion.choiceId)}
             sx={{ justifyContent: "flex-start", alignItems: "flex-start", textAlign: "left", textTransform: "none", whiteSpace: "normal", py: 1, px: 1.5 }}
           >
             <Box sx={{ width: "100%" }}>
@@ -396,7 +457,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         )}
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
-        Custom replies use deterministic topic recognition and authored NPC dialogue. Unsupported or ambiguous wording never triggers a guessed response or skill check.
+        Atom resolves the topic, skill checks and world effects. When enabled, the optional Brain can rephrase the authored NPC response; if it fails, the deterministic response is used.
       </Typography>
     </Paper>
   );

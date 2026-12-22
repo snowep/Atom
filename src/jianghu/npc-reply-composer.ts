@@ -150,7 +150,7 @@ export type NpcReplyInterpretation =
 // Free text is routed only to authored topics; no model-generated NPC dialogue or world actions are used.
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
   ["work", /\b(work|job|task|request|errand|hire|employment|paid work|need help|help you|what needs doing)\b/i],
-  ["rumour", /\b(rumou?r|gossip|heard|whisper|news|happenings|unusual happened|strange sight)\b/i],
+  ["rumour", /\b(rumou?r|gossip|heard|whisper|news|happenings|unusual happened|strange sight|where|missing|vanished|disappeared|last seen|last route|whereabouts|footprints|trail|red thread)\b/i],
   ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals)\b/i],
   ["history", /\b(history|historical|past of|origin|founding|ancient|long ago|old story|legend|great conflict|war|battle)\b/i],
   ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|what brought you|personal story|your secret)\b/i],
@@ -206,6 +206,15 @@ export function getNpcReplySuggestions(
 }
 
 export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string): NpcReplyInterpretation {
+  const campaignClueQuestion = String(rawMessage).toLocaleLowerCase().replace(/[’']/g, "'").trim();
+  if (
+    npcId === "grandmother"
+    && /\\blin\\b/.test(campaignClueQuestion)
+    && /\\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\\b/.test(campaignClueQuestion)
+  ) {
+    return { status: "matched", choiceId: "rumour" };
+  }
+
   const message = rawMessage.trim();
   if (!message) return { status: "invalid", message: "Write a reply before sending it." };
   if (message.length > NPC_REPLY_MAX_LENGTH) {

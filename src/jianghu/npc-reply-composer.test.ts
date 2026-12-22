@@ -40,6 +40,11 @@ test("typed natural-language replies map to authored dialogue topics", () => {
   });
 });
 
+test("questions about Lin's whereabouts map to the rumour topic", () => {
+  const result = interpretNpcReply(fresh(), "grandmother", "Where did Lin go? Can you tell me his last route?");
+  assert.deepEqual(result, { status: "matched", choiceId: "rumour" });
+});
+
 test("ambiguous typed replies do not silently choose the wrong topic", () => {
   const result = interpretNpcReply(fresh(), "herbalist", "Tell me the history of your sect.");
   assert.equal(result.status, "ambiguous");
