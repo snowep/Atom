@@ -150,7 +150,7 @@ testCase("updater accepts, validates and reports a four-part hotfix release", ()
     "",
     "### Hotfix",
     "- **Updater patch:** This four-part release can be installed independently of 0.1.22.",
-  ].join("\\n");
+  ].join("\n");
 
   assert.equal(currentVersion, "0.1.21");
   assert.equal(targetVersion, "0.1.21.1");
@@ -163,7 +163,7 @@ testCase("updater accepts, validates and reports a four-part hotfix release", ()
 
   // Atom's package manager version stays three-part for compatibility;
   // the updater reports the installed application version from atomVersion.
-  assert.match(hotfixPackage.version, /^\\d+\\.\\d+\\.\\d+$/);
+  assert.match(hotfixPackage.version, /^\d+\.\d+\.\d+$/);
   assert.equal(resolveReleaseVersion(hotfixPackage), "0.1.21.1");
 });
 
