@@ -82,3 +82,19 @@ test("pixel entity painters honor caller scaling", () => {
   assert.deepEqual(creatureContext.scales, [[1.5, 1.5]]);
   assert.deepEqual(propContext.scales, [[0.75, 0.75]]);
 });
+
+
+test("repainting the same pixel entity is deterministic", () => {
+  const firstCreature = recordingContext();
+  const secondCreature = recordingContext();
+  const firstProp = recordingContext();
+  const secondProp = recordingContext();
+
+  paintPixelCreature(firstCreature as unknown as CanvasRenderingContext2D, "iron-tusk-boar", 24, 80);
+  paintPixelCreature(secondCreature as unknown as CanvasRenderingContext2D, "iron-tusk-boar", 24, 80);
+  paintPixelProp(firstProp as unknown as CanvasRenderingContext2D, "medicine-basket", 60, 90);
+  paintPixelProp(secondProp as unknown as CanvasRenderingContext2D, "medicine-basket", 60, 90);
+
+  assert.deepEqual(firstCreature.rects, secondCreature.rects);
+  assert.deepEqual(firstProp.rects, secondProp.rects);
+});
