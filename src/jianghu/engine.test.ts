@@ -296,7 +296,7 @@ test("world clock rolls over midnight and preserves deterministic event history"
 test("world event selection is deterministic for identical starting states",()=>{const a=action(fresh(),{type:"travel",place:"forest"}).save,b=action(fresh(),{type:"travel",place:"forest"}).save;assert.deepEqual(a.worldEvents,b.worldEvents);assert.equal(a.seed,b.seed);});
 test("v9 saves migrate to v15 with default world clock and event history",()=>{const old={...fresh(),version:9};delete (old as Partial<typeof old>).hour;delete (old as Partial<typeof old>).minute;delete (old as Partial<typeof old>).worldEvents;delete (old as Partial<typeof old>).eventKeys;const restored=restore(JSON.stringify(old));assert.equal(restored?.version,15);assert.equal(restored?.hour,8);assert.equal(restored?.minute,0);assert.deepEqual(restored?.worldEvents,[]);assert.deepEqual(restored?.eventKeys,[]);});
 
-test("NPC schedules place named people according to location, phase, and story flags",()=>{const s=fresh();const village=npcsAtLocation(s);assert.ok(village.some(person=>person.id==="herbalist"));assert.ok(village.some(person=>person.id==="grandmother"));assert.ok(!village.some(person=>person.id==="lin"));const forest={...s,place:"forest" as const};assert.ok(npcsAtLocation(forest).some(person=>person.id==="lin"));const evening={...s,hour:18};assert.ok(npcsAtLocation(evening).some(person=>person.id==="grandmother"));assert.ok(!npcsAtLocation(evening).some(person=>person.id==="herbalist"));const rescued={...evening,flags:[...evening.flags,"lin-rescued"]};assert.ok(npcsAtLocation(rescued).some(person=>person.id==="lin"));});
+test("missing Lin stays off the public roster until rescued, then returns to Willowbank",()=>{const s=fresh();const village=npcsAtLocation(s);assert.ok(village.some(person=>person.id==="herbalist"));assert.ok(village.some(person=>person.id==="grandmother"));assert.ok(!village.some(person=>person.id==="lin"));const forest={...s,place:"forest" as const};assert.ok(!npcsAtLocation(forest).some(person=>person.id==="lin"));const evening={...s,hour:18};assert.ok(npcsAtLocation(evening).some(person=>person.id==="grandmother"));assert.ok(!npcsAtLocation(evening).some(person=>person.id==="herbalist"));const rescued={...evening,flags:[...evening.flags,"lin-rescued"]};assert.ok(npcsAtLocation(rescued).some(person=>person.id==="lin"));assert.ok(!npcsAtLocation({...rescued,place:"forest"}).some(person=>person.id==="lin"));});
 test("NPC conversations update affinity, trust, memory, and faction standing once per day",()=>{const first=interactWithNpc(fresh(),"herbalist","talk");assert.equal(first.ok,true);assert.equal(first.save.npcStates.herbalist.affinity,2);assert.equal(first.save.npcStates.herbalist.trust,1);assert.equal(first.save.npcStates.herbalist.mood,77);assert.equal(first.save.factionStanding.willowbank,1);assert.ok(first.save.npcStates.herbalist.memories.includes("talk:1"));assert.equal(interactWithNpc(first.save,"herbalist","talk").ok,false);const rumor=interactWithNpc(first.save,"herbalist","rumor");assert.equal(rumor.ok,true);assert.ok(rumor.save.flags.includes("heard-rumor:herbalist"));assert.equal(interactWithNpc(rumor.save,"herbalist","rumor").ok,false);});
 test("NPC needs change deterministically as the world clock advances",()=>{const s=fresh();advanceWorldTime(s,240);assert.equal(s.hour,12);assert.equal(s.npcStates.herbalist.hunger,21);assert.equal(s.npcStates.herbalist.fatigue,11);assert.equal(s.npcStates.herbalist.mood,72);});
 test("story relationship choices update the corresponding NPC state",()=>{const started=begin(fresh(),"herbalist").save;const result=decide(started,"herbalist","ask").save;assert.equal(result.npcStates.grandmother.affinity,5);assert.equal(result.npcStates.grandmother.trust,2);assert.equal(result.factionStanding.willowbank,1);assert.ok(result.npcStates.grandmother.memories.includes("story:herbalist:ask"));});
@@ -379,13 +379,32 @@ test("Missing Herbalist quest uses Survival and Athletics checks, preserves trav
 
   save = action(save, { type: "travel", place: "shrine" }).save;
   const rescueSeed = seedForSkillCheck(save, "athletics", 12, true);
-  const rescued = decide({ ...save, seed: rescueSeed }, "herbalist", "rescue");
-  assert.equal(rescued.ok, true);
-  assert.equal(rescued.success, true);
-  save = rescued.save;
+  const opening = decide({ ...save, seed: rescueSeed }, "herbalist", "rescue");
+  assert.equal(opening.ok, true);
+  assert.equal(opening.success, true);
+  save = opening.save;
+  assert.equal(save.progress.herbalist, "boss");
+  assert.ok(save.flags.includes("boar-king-opening"));
+  assert.equal(save.flags.includes("lin-rescued"), false);
+
+  const engage = decide(save, "herbalist", "engage");
+  assert.equal(engage.ok, true);
+  const encounter = startCombat(engage.save, "Iron-Tusk Boar King");
+  assert.equal(encounter.ok, true);
+  const bossReady = {
+    ...encounter.save,
+    strength: 100,
+    health: 1000,
+    stamina: 100,
+    combat: { ...encounter.save.combat!, enemyHealth: 1 },
+  };
+  const victory = combatTurn(bossReady, "attack");
+  assert.equal(victory.ok, true);
+  save = victory.save;
   assert.equal(save.progress.herbalist, "ending-safe");
+  assert.ok(save.flags.includes("boar-king-defeated"));
   assert.ok(save.flags.includes("lin-rescued"));
-  assert.ok(save.flags.includes("lin-escaped-boar"));
+  assert.ok(save.npcStates.lin.memories.includes("rescued-from-iron-tusk-boar-king"));
   assert.equal(save.relations.lin, 20);
   assert.equal(decide(save, "herbalist", "close").ok, false);
 
@@ -441,7 +460,7 @@ test("Missing Herbalist Medicine success consumes one herb and records a treated
   assert.equal(treated.skill, "medicine");
   assert.equal(treated.save.inventory.herb, herbs - 1);
   assert.ok(treated.save.flags.includes("treated-lin"));
-  assert.ok(treated.save.flags.includes("lin-rescued"));
+  assert.equal(treated.save.flags.includes("lin-rescued"), false);
   assert.equal(treated.save.progress.herbalist, "ending-treated");
 });
 
@@ -460,7 +479,7 @@ test("Missing Herbalist failed Medicine check still brings Lin home but records 
   assert.equal(untreated.success, false);
   assert.equal(untreated.save.inventory.herb, herbs - 1);
   assert.ok(untreated.save.flags.includes("lin-treatment-failed"));
-  assert.ok(untreated.save.flags.includes("lin-rescued"));
+  assert.equal(untreated.save.flags.includes("lin-rescued"), false);
   assert.equal(untreated.save.progress.herbalist, "ending-wounded");
 });
 
