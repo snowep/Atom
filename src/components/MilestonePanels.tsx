@@ -377,7 +377,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         helperText={replyDraft.length + "/240 · Enter to send · Shift+Enter for a new line"} sx={{ mt: 1.5 }} />
       {replyError && <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>{replyError}</Alert>}
       <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
-        <Button variant="contained" size="small" disabled={!replyDraft.trim() || aiPending} onClick={() => void sendReply(replyDraft)}>Send</Button>
+        <Button variant="contained" size="small" disabled={!replyDraft.trim() || aiPending} onClick={() => void sendReply(replyDraft)}>Send reply</Button>
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
         Atom handles D20 checks and world effects. Ordinary conversation never changes character or world state by itself.
