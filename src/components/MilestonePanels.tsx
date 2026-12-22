@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import { getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
@@ -50,6 +50,17 @@ function Typography({ fontWeight, textAlign, sx, ...props }: ComponentProps<type
 
 type ActionResult = { save: Save; ok: boolean; message: string };
 type ActionHandler = (result: ActionResult) => void;
+
+const topicLabels: Record<ConversationChoiceId, string> = {
+  work: "Work and requests",
+  rumour: "Local rumour",
+  faction: "Faction ties",
+  history: "Local history",
+  personal: "Personal story",
+  persuade: "Persuasion",
+  insight: "Insight",
+  intimidate: "Intimidation",
+};
 
 export function FactionGovernancePanel({ save }: { save: Save }) {
   const rank = getFactionRankSnapshot(save);
@@ -219,22 +230,13 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [replyDraft, setReplyDraft] = useState("");
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
-  const choices = getNpcConversationChoices(save, npcId);
+  const choices = useMemo(() => getNpcConversationChoices(save, npcId), [save, npcId]);
+  const onActionRef = useRef(onAction);
+  useEffect(() => { onActionRef.current = onAction; }, [onAction]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
   const suggestions = getNpcReplySuggestions(save, npcId, replyDraft, lastChoiceId, lastNpcResponse);
 
-  const topicLabels: Record<ConversationChoiceId, string> = {
-    work: "Work and requests",
-    rumour: "Local rumour",
-    faction: "Faction ties",
-    history: "Local history",
-    personal: "Personal story",
-    persuade: "Persuasion",
-    insight: "Insight",
-    intimidate: "Intimidation",
-  };
-
-  const sendReply = (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
+  const sendReply = useCallback((rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
     const message = rawMessage.trim();
     if (!message) {
       setReplyError("Write a reply before sending it.");
@@ -280,16 +282,12 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     setLastChoiceId(choiceId);
     setReplyDraft("");
     setReplyError("");
-    onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
-  };
+    onActionRef.current({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
+  }, [save, npcId, npcName, role, choices]);
 
   useEffect(() => {
     if ((!initialChoiceId && !initialMessage) || initialChoiceApplied.current) return;
     initialChoiceApplied.current = true;
-    if (initialMessage) {
-      sendReply(initialMessage);
-      return;
-    }
     const starterMessages: Record<ConversationChoiceId, string> = {
       work: "Do you have any work that needs doing?",
       rumour: "Ask for a rumour",
@@ -300,8 +298,14 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       insight: "You seem troubled. What is bothering you?",
       intimidate: "You should reconsider your position.",
     };
-    sendReply(starterMessages[initialChoiceId!], initialChoiceId);
-  }, [initialChoiceId, initialMessage, npcId, sendReply]);
+    const message = initialMessage ?? starterMessages[initialChoiceId!];
+    const choiceId = initialMessage ? undefined : initialChoiceId;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) sendReply(message, choiceId);
+    });
+    return () => { cancelled = true; };
+  }, [initialChoiceId, initialMessage, sendReply]);
 
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
