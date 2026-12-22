@@ -7,7 +7,7 @@ export type LivingThreat = {
 };
 export type LivingCombat = { active: boolean; enemyId: string; enemyName: string; enemyDamage: number; lastPlayerActionAtMs: number; nextIdleDamageAtMs: number };
 export type LivingWorldState = {
-  lastRealTimeMs: number; worldMinute: number; playerHealth: number; playerDead: boolean; combat: LivingCombat | null;
+  lastRealTimeMs: number; worldMinute: number; elapsedRemainderMs: number; playerHealth: number; playerDead: boolean; combat: LivingCombat | null;
   threats: Record<string, LivingThreat>; npcStatus: Record<string, "alive" | "dead">;
   questBranches: Record<string, string>; attackedSettlements: string[]; events: LivingWorldEvent[];
 };
@@ -27,7 +27,9 @@ export function advanceLivingWorld(current: LivingWorldState, nowMs: number, rul
   const elapsed = Math.max(0, Math.min(nowMs - current.lastRealTimeMs, config.maxCatchUpRealMilliseconds));
   const targetRealTime = current.lastRealTimeMs + elapsed;
   const previousWorldMinute = next.worldMinute;
-  next.worldMinute += Math.floor((elapsed / 60_000) * config.gameMinutesPerRealMinute);
+  const gameMinuteNumerator = elapsed * config.gameMinutesPerRealMinute + (next.elapsedRemainderMs ?? 0);
+  next.worldMinute += Math.floor(gameMinuteNumerator / 60_000);
+  next.elapsedRemainderMs = gameMinuteNumerator % 60_000;
   if (next.combat?.active && !next.playerDead) {
     const combat = next.combat;
     const ticks = targetRealTime < combat.nextIdleDamageAtMs ? 0 : Math.floor((targetRealTime - combat.nextIdleDamageAtMs) / config.realMillisecondsPerCombatTurn) + 1;
@@ -89,7 +91,7 @@ export function defeatLivingThreat(current: LivingWorldState, threatId: string, 
 }
 export function createInitialLivingWorldState(nowMs = 0): LivingWorldState {
   return {
-    lastRealTimeMs: nowMs, worldMinute: 480, playerHealth: 100, playerDead: false, combat: null,
+    lastRealTimeMs: nowMs, worldMinute: 480, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null,
     threats: { "iron-tusk-boar-king": {
       id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active",
       locationId: "whispering-bamboo-forest", destinationId: "willowbank-village",
@@ -115,6 +117,7 @@ export function restoreLivingWorldState(raw: unknown): LivingWorldState {
   return {
     ...fallback,
     ...value,
+    elapsedRemainderMs: Number.isSafeInteger(value.elapsedRemainderMs) ? Math.max(0, Math.min(59_999, value.elapsedRemainderMs!)) : 0,
     combat: value.combat && typeof value.combat === "object" ? value.combat : null,
     threats: { ...fallback.threats, ...value.threats },
     npcStatus: { ...fallback.npcStatus, ...value.npcStatus },

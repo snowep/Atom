@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { advanceLivingWorld, createInitialLivingWorldState, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "./living-world";
 function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
-  return { lastRealTimeMs: 0, worldMinute: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
+  return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
 }
 function boarThreat(nextAdvanceMinute: number) {
   return { id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active" as const, locationId: "whispering-bamboo-forest", destinationId: "willowbank-village", pressure: 0, attackPower: 50, nextAdvanceMinute, intervalMinutes: 30, protectedNpcIds: ["village-healer", "village-elder"], questId: "missing-herbalist", successBranch: "king-defeated", failureBranch: "village-attack" };
@@ -36,4 +36,13 @@ test("offline catch-up is bounded and initial world has the authored boar threat
   const advanced = advanceLivingWorld(state(), 365 * 24 * 60 * 60 * 1000);
   assert.equal(advanced.lastRealTimeMs, 30 * 24 * 60 * 60 * 1000);
   assert.ok(createInitialLivingWorldState().threats["iron-tusk-boar-king"]);
+});
+
+test("fractional game minutes carry across short updates", () => {
+  const first = advanceLivingWorld(state(), 30_000);
+  const second = advanceLivingWorld(first, 60_000);
+  assert.equal(first.worldMinute, 1);
+  assert.equal(first.elapsedRemainderMs, 30_000);
+  assert.equal(second.worldMinute, 3);
+  assert.equal(second.elapsedRemainderMs, 0);
 });
