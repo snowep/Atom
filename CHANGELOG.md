@@ -1,5 +1,42 @@
 # Jianghu Player Changelog
 
+## [0.1.19] - 2026-12-22
+
+### Factions and the living world
+- The Character view now shows your faction rank and reputation alongside territorial controllers, pressure and stability, so changes in local control are visible without opening the Chronicle.
+- Positive conversations with members of your selected faction can improve standing when the NPC's faction identity exactly matches that affiliation; unrelated sect and local identities are not silently conflated.
+
+### NPC conversations
+- Talking to an NPC opens a conversation with several response choices: ask about work, rumours, faction ties or local history, or pursue a more personal discussion when trust allows.
+- Persuasion, Insight and Intimidation options now resolve through deterministic D20 checks. Their outcomes update NPC memories, trust and the Chronicle; Intimidation can damage a relationship even when successful.
+- Rumours remain discoverable through conversation, while concealed names and occupations still require their separate checks.
+
+### Living-world requests
+- The Quest Journal can generate optional requests from current NPC trust and territorial pressure.
+- Acceptances are saved. A relationship request becomes claimable after trust improves; a territory request becomes claimable after pressure falls or control changes. Rewards are granted only after the objective is verified against the saved world.
+
+### Character progression
+- The Character view now shows class and profession paths whose authored requirements are met, and the next cultivation realm's breakthrough criteria.
+- Eligible classes can be adopted and eligible professions added. Unlocks and path changes are saved and recorded in the Chronicle.
+
+### Tactical combat
+- Feint is available as a once-per-round bonus action. A Deception D20 check against the target's defence can grant advantage on the next attack that round.
+- The existing initiative order, tactical movement, opportunity attacks and multi-enemy encounters remain intact.
+
+### Save compatibility
+- No save reset or database migration. New request state uses the existing persisted progress map; existing single- and multi-enemy encounters retain their current save format.
+
+## [0.1.15] - 2026-12-22
+
+### Local factions and community decisions
+- Take practical local actions in Willowbank, the roads, the market, the river town and Azure Mountain Sect.
+- Organize relief, patrol dangerous routes, mediate disputes and submit a sect petition. Actions spend coins or stamina and use visible Persuasion or Survival checks where appropriate.
+- Successful actions change local territory pressure, stability and faction standing. Results are recorded in the journal and world-event history.
+- Each action is limited to once per in-game day at its location, so local influence cannot be increased by repeatedly tapping the same control.
+
+### Compatibility
+- Existing saves remain compatible. The release reuses the current territory, faction, journal and world-event fields; no database migration or reset is required.
+
 ## [0.1.15] - 2026-12-22
 
 ### Local factions and community decisions
