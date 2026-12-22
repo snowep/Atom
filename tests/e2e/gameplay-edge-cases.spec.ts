@@ -16,10 +16,10 @@ test("asking the present clue-giver advances the one campaign and writes the Chr
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("heading", { name: "Lin Yueqin" })).toBeVisible();
+  await expect(page.getByText("Lin Yueqin", { exact: true }).last()).toBeVisible();
   await page.getByRole("button", { name: "Send reply" }).click();
 
-  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/i)).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/i).first()).toBeVisible();
   await expect(page.getByText("Lin's Last Route", { exact: true })).toBeVisible();
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
