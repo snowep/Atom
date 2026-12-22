@@ -334,3 +334,55 @@ test("the default region-one population catches up within the event retention bo
   assert.ok(advanced.worldMinute > initial.worldMinute);
   assert.ok(advanced.events.length <= 2_000, "offline event history must remain bounded");
 });
+
+
+function rescueScenario(): LivingWorldState {
+  const world = createInitialLivingWorldState(0, [{
+    id: "lin", name: "Lin Zhaoyu", kind: "npc",
+    homeLocationId: "village", locationId: "forest", present: true, schedule: allDayForest,
+    behavior: { aggression: 0, caution: 60, curiosity: 40, sociability: 30, territoriality: 8, fearfulness: 18, hungerDrive: 0, wanderlust: 8 },
+    needs: { hunger: 0, fatigue: 0, fear: 0 }, exposure: 20, defense: 80, health: 100, maxHealth: 100,
+    decisionIntervalMinutes: 60,
+  }]);
+  const boar = world.actors["iron-tusk-boar-king"];
+  boar.behavior.aggression = 0;
+  boar.behavior.hungerDrive = 0;
+  boar.needs.hunger = 0;
+  boar.needs.fear = 100;
+  return world;
+}
+
+test("first contact locates Lin and the same Boar King at the ruined shrine", () => {
+  const advanced = advanceLivingWorld(rescueScenario(), 0, {}, { flags: ["boar-king-spotted", "lin-at-shrine"] });
+  assert.equal(advanced.actors.lin.locationId, "shrine");
+  assert.equal(advanced.actors["iron-tusk-boar-king"].locationId, "shrine");
+  assert.equal(advanced.actors["iron-tusk-boar-king"].status, "alive");
+});
+
+test("untreated Lin can die permanently from injuries while the player is away", () => {
+  const advanced = advanceLivingWorld(rescueScenario(), 25 * 60_000, { gameMinutesPerRealMinute: 60 }, {
+    flags: ["boar-king-spotted", "lin-at-shrine", "lin-injured"],
+  });
+  assert.equal(advanced.npcStatus.lin, "dead");
+  assert.equal(advanced.actors.lin.status, "dead");
+  assert.ok(advanced.events.some((event) => event.kind === "npc.killed" && event.targetId === "lin"));
+});
+
+test("treatment slows Lin's injury clock and does not kill or despawn the Boar King", () => {
+  const flags = ["boar-king-spotted", "lin-at-shrine", "lin-injured", "lin-treated"];
+  const advanced = advanceLivingWorld(rescueScenario(), 25 * 60_000, { gameMinutesPerRealMinute: 60 }, { flags });
+  assert.equal(advanced.npcStatus.lin, "alive");
+  assert.ok((advanced.actors.lin.injurySeverity ?? 100) < 100);
+  assert.equal(advanced.actors["iron-tusk-boar-king"].status, "alive");
+});
+
+test("mine choices alter forest food availability and Boar King pressure only once", () => {
+  const initial = state();
+  const exploited = advanceLivingWorld(initial, 0, {}, { flags: ["mine-exploited"] });
+  const stabilized = advanceLivingWorld(initial, 0, {}, { flags: ["mine-stabilized"] });
+  assert.ok(exploited.locations.forest.foodAvailability < initial.locations.forest.foodAvailability);
+  assert.ok(exploited.actors["iron-tusk-boar-king"].behavior.aggression > initial.actors["iron-tusk-boar-king"].behavior.aggression);
+  assert.ok(stabilized.locations.forest.foodAvailability > initial.locations.forest.foodAvailability);
+  assert.ok(stabilized.actors["iron-tusk-boar-king"].behavior.aggression < initial.actors["iron-tusk-boar-king"].behavior.aggression);
+  assert.deepEqual(advanceLivingWorld(exploited, 0, {}, { flags: ["mine-exploited"] }), exploited);
+});

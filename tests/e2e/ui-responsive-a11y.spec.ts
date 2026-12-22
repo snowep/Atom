@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
@@ -105,4 +106,21 @@ test("Codex tabs expose valid tab-to-panel relationships", async ({ page }) => {
   const npcPanelId = await npcTab.getAttribute("aria-controls");
   await expect(page.locator("#" + npcPanelId)).toBeVisible();
   await expect(page.locator("#" + npcPanelId).getByText(/NPC names and occupations/)).toBeVisible();
+});
+
+
+test("seven primary game views pass automated WCAG 2.2 AA axe scans", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Axe Accessibility Tester");
+  await beginJourney(page);
+  const destinations = ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character", "Jianghu Codex"];
+  for (const destination of destinations) {
+    await openNavigation(page);
+    await page.getByRole("button", { name: destination, exact: true }).click();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations, `Axe violations in ${destination}: ${JSON.stringify(results.violations.map((item) => ({ id: item.id, impact: item.impact, nodes: item.nodes.length }))) }`).toEqual([]);
+  }
 });

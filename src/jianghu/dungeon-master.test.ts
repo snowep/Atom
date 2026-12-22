@@ -64,3 +64,29 @@ test("completed campaign records all objective steps and uses the completed narr
   assert.ok(scene.objectiveSteps.every((step) => step.complete));
   assert.match(scene.sceneText, /Lin Zhaoyu is home/);
 });
+
+
+test("Lin's death creates a permanent loss scene instead of a retryable boss objective", () => {
+  const base = begin(fresh(), "herbalist").save;
+  const world = structuredClone(base.livingWorld);
+  world.npcStatus.lin = "dead";
+  world.actors.lin && (world.actors.lin.status = "dead");
+  const scene = buildDungeonMasterScene({
+    ...base,
+    progress: { ...base.progress, herbalist: "loss" },
+    livingWorld: world,
+  });
+  assert.equal(scene.sceneTitle, "The Red Thread Cut Short");
+  assert.match(scene.sceneText, /died before the rescue/i);
+});
+
+test("saving Lin through the drainage passage completes the safe-route objective without killing the Boar King", () => {
+  const base = fresh();
+  const scene = buildDungeonMasterScene({
+    ...base,
+    progress: { ...base.progress, herbalist: "ending-safe" },
+    flags: [...base.flags, "lin-rescued", "boar-evaded"],
+  });
+  assert.equal(scene.objectiveSteps[2].complete, true);
+  assert.match(scene.sceneText, /remains alive/i);
+});

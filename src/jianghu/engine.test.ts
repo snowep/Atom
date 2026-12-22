@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { defaultCharacterParts, restoreCharacterParts } from "./character-assets";
-import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,npcIdentityKnown,startCombat,moveInCombat,selectCombatTarget} from "./engine";
+import type { Place } from "./engine";import test from "node:test";import {action,advanceWorldTime,attemptSkillCheck,begin,decide,enemyCatalog,factionCatalog,fresh,freshTerritories,interactWithNpc,npcsAtLocation,restore,restoreTerritories,questDefinitions,questReward,worldPhase,places,purchaseCosmetic,equipCosmetic,deriveStats,cosmeticCatalog,gatherStockRemaining,npcCatalog,combatTurn,cultivationYieldForHour,npcIdentityKnown,startCombat,moveInCombat,selectCombatTarget} from "./engine";
 test("all NPCs have distinct authored personal names",()=>{const names=Object.values(npcCatalog).map(npc=>npc.name);assert.equal(names.length,15);assert.equal(new Set(names).size,15);assert.ok(names.every(name=>name.trim().split(/\s+/).length>=2));});
 test("fresh save starts in Willowbank",()=>{const s=fresh("Tester");assert.equal(s.name,"Tester");assert.equal(s.place,"village");});
 test("fresh world seeds canonical NPC identities separately from enemy archetypes and wildlife",()=>{
@@ -540,4 +540,53 @@ test("v15 saves migrate to v17 with a persisted living-world baseline",()=>{
   assert.equal(restored?.version,17);
   assert.equal(restored?.livingWorld.threats["iron-tusk-boar-king"]?.status,"active");
   assert.equal(restored?.livingWorld.lastRealTimeMs,0);
+});
+
+
+test("the Iron-Tusk Boar King retains its remaining vitality after a retreat", () => {
+  const base = fresh();
+  const world = structuredClone(base.livingWorld);
+  world.actors["iron-tusk-boar-king"].health = 29;
+  const prepared = {
+    ...base,
+    place: "shrine" as const,
+    progress: { ...base.progress, herbalist: "boss" },
+    flags: [...base.flags, "boar-king-spotted", "lin-at-shrine"],
+    livingWorld: world,
+  };
+  const encounter = startCombat(prepared, "Iron-Tusk Boar King");
+  assert.equal(encounter.ok, true);
+  assert.equal(encounter.save.combat?.enemyHealth, 29);
+  assert.equal(encounter.save.combat?.enemyMaxHealth, 68);
+});
+
+test("a defeated persistent Boar King cannot be respawned by starting another encounter", () => {
+  const base = fresh();
+  const world = structuredClone(base.livingWorld);
+  world.actors["iron-tusk-boar-king"].status = "dead";
+  world.actors["iron-tusk-boar-king"].health = 0;
+  const prepared = { ...base, place: "shrine" as const, progress: { ...base.progress, herbalist: "boss" }, livingWorld: world };
+  assert.equal(startCombat(prepared, "Iron-Tusk Boar King").ok, false);
+});
+
+test("the drainage passage is a real skill-gated rescue route that does not require killing the Boar King", () => {
+  const base = fresh();
+  const prepared = { ...base, place: "shrine" as const, progress: { ...base.progress, herbalist: "shrine" } };
+  let successful: ReturnType<typeof decide> | undefined;
+  for (let seed = 1; seed <= 5000 && !successful; seed += 1) {
+    const attempt = decide({ ...prepared, seed }, "herbalist", "passage");
+    if (attempt.ok && attempt.success) successful = attempt;
+  }
+  assert.ok(successful, "a deterministic D20 seed should permit a successful Survival check");
+  assert.equal(successful.save.progress.herbalist, "ending-safe");
+  assert.ok(successful.save.flags.includes("lin-rescued"));
+  assert.ok(successful.save.flags.includes("boar-evaded"));
+  assert.equal(successful.save.flags.includes("boar-king-defeated"), false);
+});
+
+test("cultivation yield is stronger at dawn and remains useful in the evening", () => {
+  assert.equal(cultivationYieldForHour(5), 15);
+  assert.equal(cultivationYieldForHour(12), 12);
+  assert.equal(cultivationYieldForHour(18), 13);
+  assert.equal(cultivationYieldForHour(25), 15);
 });
