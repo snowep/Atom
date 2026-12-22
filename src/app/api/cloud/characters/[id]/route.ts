@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/../auth";
@@ -6,21 +5,10 @@ import { restore } from "@/jianghu/engine";
 import { getCloudDatabase } from "@/lib/cloud-db";
 import { campaignMembers, cloudCharacters } from "@/lib/cloud-db/schema";
 
+import { checksum, stableStringify } from "@/lib/checksum";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function checksum(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
-}
 
 type RouteContext = { params: Promise<{ id: string }> };
 
