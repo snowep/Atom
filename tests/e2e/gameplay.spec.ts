@@ -30,7 +30,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByText(/Unarmed Combat/)).toBeVisible();
   await page.getByRole("button", { name: "Stories", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "The Missing Herbalist" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Missing Herbalist" }).first()).toBeVisible();
   await expect(page.getByText(/One rescue\. One dangerous path\. One Iron-Tusk Boar King\./)).toBeVisible();
   await page.getByRole("button", { name: "Chronicle", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
