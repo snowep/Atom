@@ -18,7 +18,7 @@ test("Character Studio keeps detailed stats and inventory off the World dashboar
   await page.getByRole("button", { name: "Character", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Character sheet" })).toHaveAttribute("aria-selected", "true");
   for (const section of ["Attributes", "Combat", "Equipment", "Martial techniques", "Skills", "Inventory", "Faction standing", "Known connections"]) {
-    await expect(page.getByText(section, { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
   }
 
   await page.getByRole("tab", { name: "Appearance" }).click();

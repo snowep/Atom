@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from "@mui/material";
+import { useState, type ComponentProps } from "react";
+import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import {
@@ -19,6 +19,32 @@ import {
   type DynamicQuestId,
 } from "@/jianghu/milestone-systems";
 
+type ResponsiveValue = string | Record<string, string>;
+
+function Stack({ justifyContent, alignItems, gap, sx, ...props }: ComponentProps<typeof MuiStack> & {
+  justifyContent?: ResponsiveValue;
+  alignItems?: ResponsiveValue;
+  gap?: number | string;
+}) {
+  return <MuiStack {...props} sx={{
+    ...(sx as object),
+    ...(justifyContent ? { justifyContent } : {}),
+    ...(alignItems ? { alignItems } : {}),
+    ...(gap !== undefined ? { gap } : {}),
+  }} />;
+}
+
+function Typography({ fontWeight, textAlign, sx, ...props }: ComponentProps<typeof MuiTypography> & {
+  fontWeight?: number;
+  textAlign?: ResponsiveValue;
+}) {
+  return <MuiTypography {...props} sx={{
+    ...(sx as object),
+    ...(fontWeight !== undefined ? { fontWeight } : {}),
+    ...(textAlign ? { textAlign } : {}),
+  }} />;
+}
+
 type ActionResult = { save: Save; ok: boolean; message: string };
 type ActionHandler = (result: ActionResult) => void;
 
@@ -32,7 +58,7 @@ export function FactionGovernancePanel({ save }: { save: Save }) {
         <Box sx={{ mt: 1.5 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" fontWeight={700}>Faction standing</Typography>
+              <Typography variant="subtitle1" fontWeight={700}>Rank and reputation</Typography>
               <Typography variant="body2" color="text.secondary">{rank.name} · {rank.rank} · {rank.reputation} reputation</Typography>
             </Box>
             {rank.nextRank && <Chip size="small" label={rank.nextRank} variant="outlined" />}
