@@ -285,7 +285,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     let finalText = displayText;
     try {
       const rawConfig = window.localStorage.getItem("atom.ai-brain.config.v1");
-      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; model?: string; temperature?: number; maxTokens?: number } : null;
+      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; model?: string; temperature?: number; maxTokens?: number; memoryContext?: "focused" | "balanced" | "deep" } : null;
       const apiKey = window.sessionStorage.getItem("atom.ai-brain.session-key") ?? "";
       if (config?.enabled && config.baseUrl?.trim() && apiKey.trim() && config.model?.trim()) {
         setAiPending(true);
@@ -294,7 +294,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             baseUrl: config.baseUrl, apiKey, model: config.model,
-            temperature: config.temperature, maxTokens: config.maxTokens,
+            temperature: config.temperature, maxTokens: config.maxTokens, memoryContext: config.memoryContext,
             npcId, npcName, npcRole: role, playerMessage: message, canonicalReply: displayText,
             recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })),
           }),
