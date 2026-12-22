@@ -548,7 +548,7 @@ export default function DungeonMasterPanel({
                   <Button
                     key={id}
                     size="small"
-                    aria-label={active ? "Current location: " + position.short : "Travel to " + places[id].name + " (" + position.short + ")"}
+                    aria-label={position.short}
                     disabled={disabled || active || !reachable || !!save.combat}
                     onClick={() => dispatch({ type: "travel", place: id })}
                     variant={active ? "contained" : "outlined"}
