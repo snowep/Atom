@@ -217,7 +217,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const choices = getNpcConversationChoices(save, npcId);
-  const suggestions = getNpcReplySuggestions(save, npcId, replyDraft, lastChoiceId);
+  const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
+  const suggestions = getNpcReplySuggestions(save, npcId, replyDraft, lastChoiceId, lastNpcResponse);
 
   const topicLabels: Record<ConversationChoiceId, string> = {
     work: "Work and requests",
