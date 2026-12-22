@@ -23,7 +23,7 @@ import { type PlayerClassId, type ProfessionId } from "@/jianghu/player-content"
 import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
-import { advanceLivingWorld, catchUpLivingWorld, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "@/jianghu/living-world";
+import { catchUpLivingWorld, defeatLivingThreat, recordLivingPlayerAction, type LivingWorldState } from "@/jianghu/living-world";
 import { useSound } from "@/components/SoundProvider";
 import ChronicleView from "@/components/ChronicleView";
 import { CombatManeuverControls, CharacterProgressionPanel, FactionGovernancePanel, NpcConversation } from "@/components/MilestonePanels";
@@ -100,6 +100,7 @@ function applyLivingWorldState(save: Save, world: LivingWorldState, previous: Li
     "threat.advanced": "World threat advanced",
     "settlement.attacked": "Settlement attacked",
     "npc.killed": "NPC death",
+    "npc.missing": "NPC missing",
     "quest.branch-changed": "Quest branch changed",
   };
   const journal = newEvents.map((event) => ({
@@ -191,7 +192,8 @@ useEffect(()=>{
   document.addEventListener("visibilitychange",tick);
   return()=>{window.clearInterval(interval);window.removeEventListener("focus",tick);document.removeEventListener("visibilitychange",tick);};
 },[ready,creating,recovering]);
-useEffect(()=>{setAmbience(save.combat?"combat":save.place==="forest"||save.place==="hidden-grove"?"forest":"village");},[save.combat,save.place,setAmbience]);
+const ambientScene=save.combat?"combat":save.place==="forest"||save.place==="hidden-grove"?"forest":"village";
+useEffect(()=>{setAmbience(ambientScene);},[ambientScene,setAmbience]);
 const derived=useMemo(()=>deriveStats(save),[save]),loc=places[save.place],presentNpcs=npcsAtLocation(save),lastWorldEvent=save.worldEvents[save.worldEvents.length-1],active=stories.filter(s=>s.id==="herbalist"&&save.progress[s.id]),available=stories.filter(s=>s.id==="herbalist"&&!save.completed.includes(s.id)&&!save.progress[s.id]);
 const questKeys=Object.keys(questDefinitions) as QuestId[];
 const activeQuestId=questKeys.find(id=>save.quests[id].accepted&&!save.quests[id].claimed);
