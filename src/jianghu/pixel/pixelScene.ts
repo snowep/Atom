@@ -1,10 +1,20 @@
 import type { Place } from "@/jianghu/engine";
+import { paintPixelCreature, paintPixelProp, type PixelCreatureKind, type PixelPropKind } from "./pixelEntityAssets";
 
 export const W = 320;
 export const H = 120;
 type Ctx = CanvasRenderingContext2D;
 type Feature = "house" | "pagoda" | "stall" | "pine" | "bamboo" | "blossom" | "water" | "rock" | "mine" | "gate";
-type Scene = { sky: [string, string]; hills: [string, string, string]; ground: [string, string, string]; night?: boolean; f: Feature[]; who: Who[] };
+type Scene = {
+  sky: [string, string];
+  hills: [string, string, string];
+  ground: [string, string, string];
+  night?: boolean;
+  f: Feature[];
+  who: Who[];
+  creatures?: Array<{ kind: PixelCreatureKind; x: number; scale?: number }>;
+  props?: Array<{ kind: PixelPropKind; x: number; scale?: number }>;
+};
 type Who = "hero" | "elder" | "merchant" | "guard" | "disciple";
 
 const dusk: [string, string] = ["#27405a", "#d99a6c"];
@@ -18,15 +28,15 @@ const stone: [string, string, string] = ["#6d7074", "#53565b", "#94979a"];
 
 const scenes: Record<Place, Scene> = {
   village: { sky: dusk, hills: green, ground: dirt, f: ["pine", "house", "blossom"], who: ["hero", "elder"] },
-  forest: { sky: day, hills: green, ground: grass, f: ["bamboo", "pine", "rock"], who: ["hero"] },
-  valley: { sky: day, hills: slate, ground: grass, f: ["water", "blossom", "rock"], who: ["hero"] },
-  sect: { sky: day, hills: slate, ground: stone, f: ["pagoda", "gate", "pine"], who: ["disciple", "elder", "hero"] },
-  shrine: { sky: night, hills: slate, ground: stone, night: true, f: ["gate", "pagoda", "pine"], who: ["elder"] },
-  market: { sky: dusk, hills: green, ground: dirt, f: ["house", "stall", "blossom"], who: ["merchant", "hero", "guard"] },
-  "river-town": { sky: dusk, hills: green, ground: dirt, f: ["water", "house", "stall"], who: ["merchant", "hero"] },
-  "mountain-pass": { sky: day, hills: slate, ground: stone, f: ["rock", "gate", "pine"], who: ["guard", "hero"] },
-  "abandoned-mine": { sky: night, hills: slate, ground: dirt, night: true, f: ["mine", "rock"], who: ["hero"] },
-  "hidden-grove": { sky: night, hills: green, ground: grass, night: true, f: ["water", "bamboo", "blossom"], who: ["elder"] },
+  forest: { sky: day, hills: green, ground: grass, f: ["bamboo", "pine", "rock"], who: ["hero"], creatures: [{ kind: "shadow-wolf", x: 224 }], props: [{ kind: "herb-patch", x: 270 }] },
+  valley: { sky: day, hills: slate, ground: grass, f: ["water", "blossom", "rock"], who: ["hero"], creatures: [{ kind: "jade-crane", x: 224 }], props: [{ kind: "spirit-lotus", x: 266 }] },
+  sect: { sky: day, hills: slate, ground: stone, f: ["pagoda", "gate", "pine"], who: ["disciple", "elder", "hero"], props: [{ kind: "training-dummy", x: 260 }] },
+  shrine: { sky: night, hills: slate, ground: stone, night: true, f: ["gate", "pagoda", "pine"], who: ["elder"], props: [{ kind: "stone-lantern", x: 260 }] },
+  market: { sky: dusk, hills: green, ground: dirt, f: ["house", "stall", "blossom"], who: ["merchant", "hero", "guard"], props: [{ kind: "market-crates", x: 260 }] },
+  "river-town": { sky: dusk, hills: green, ground: dirt, f: ["water", "house", "stall"], who: ["merchant", "hero"], props: [{ kind: "market-crates", x: 260 }] },
+  "mountain-pass": { sky: day, hills: slate, ground: stone, f: ["rock", "gate", "pine"], who: ["guard", "hero"], creatures: [{ kind: "iron-tusk-boar", x: 224 }], props: [{ kind: "ore-vein", x: 265 }] },
+  "abandoned-mine": { sky: night, hills: slate, ground: dirt, night: true, f: ["mine", "rock"], who: ["hero"], creatures: [{ kind: "cave-bat", x: 226 }], props: [{ kind: "ore-vein", x: 267 }, { kind: "stone-lantern", x: 36, scale: 0.8 }] },
+  "hidden-grove": { sky: night, hills: green, ground: grass, night: true, f: ["water", "bamboo", "blossom"], who: ["elder"], creatures: [{ kind: "jade-crane", x: 224 }], props: [{ kind: "spirit-lotus", x: 266 }] },
 };
 
 function seeded(text: string) {
@@ -237,6 +247,8 @@ export function paintScene(c: Ctx, place: Place) {
   // Features sit to the right so the place name stays readable
   const slots = [292, 225, 135];
   s.f.forEach((f, i) => painters[f](c, slots[i], 98, rnd, s));
+  s.props?.forEach((prop) => paintPixelProp(c, prop.kind, prop.x, 110, prop.scale ?? 1));
+  s.creatures?.forEach((creature) => paintPixelCreature(c, creature.kind, creature.x, 109, creature.scale ?? 1));
   s.who.forEach((who, i) => character(c, who, 176 + i * 19 - (i === 2 ? 92 : 0), 108 + (i % 2) * 3));
 
   for (let i = 0; i < 45; i++)
