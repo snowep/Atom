@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fresh } from "./engine";
 import {
   advanceLivingWorld,
   catchUpLivingWorld,
@@ -317,4 +318,19 @@ test("the living-world event ledger remains bounded while new events are appende
   assert.equal(advanced.events.length, 2_000);
   assert.equal(advanced.events[0]?.id, "fixture:1");
   assert.equal(advanced.events.at(-1)?.id, "combat.idle-damage:iron-tusk-boar-king:player:510");
+});
+
+
+test("the default region-one population catches up within the event retention bound", () => {
+  const initial = fresh("Offline Population Tester").livingWorld;
+  const initialActorCount = Object.keys(initial.actors).length;
+  assert.ok(initialActorCount > 20, "the fixture must include the full authored actor population");
+
+  const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+  const advanced = catchUpLivingWorld(initial, thirtyDays);
+
+  assert.equal(advanced.lastRealTimeMs, thirtyDays);
+  assert.ok(Object.keys(advanced.actors).length >= initialActorCount);
+  assert.ok(advanced.worldMinute > initial.worldMinute);
+  assert.ok(advanced.events.length <= 2_000, "offline event history must remain bounded");
 });
