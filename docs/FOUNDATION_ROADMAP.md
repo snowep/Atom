@@ -14,9 +14,9 @@ This is the canonical development plan. Update it whenever scope, implementation
 - All permanent progression, death, succession and world events must be deterministic, testable and auditable.
 - Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
 
-## v0.2.0 delivery track — in progress
+## v0.2.0 delivery track — merged to main
 
-The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/210). It moves Atom from isolated v0.1.x feature additions to a cohesive narrative-first game shell and an offline-capable living world.
+The v0.2.0 release was squash-merged into [main in PR #210](https://github.com/snowep/Atom/pull/210) at commit `016981f`. The exact release head passed lint, typecheck, unit tests, all four browser E2E shards and production build.
 
 - [x] Add a persisted living-world clock to save format v17, with persistent actor state, fractional carry and bounded catch-up batches.
 - [x] Process offline elapsed time before restoring player input; replay due events idempotently on resume.
@@ -31,9 +31,37 @@ The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/21
 - [x] Render the authored Willowbank aftermath as the World dashboard when the Boar King attack branch is active; link directly to the consequence story.
 - [x] Add Markdown memorial export to Chronicle and a narrow desktop topic rail / responsive tab index to Codex.
 - [x] Keep combat status visible in the global status bar and prevent navigation into unrelated views while a turn-based encounter is active.
-- [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
+- [x] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
 - [ ] Resolve final PR #210 review findings: single scheduler cursor advancement, bounded/indexed living-world event ledger, reduced-motion preference in all environments, and explicit Codex tab-panel relationships.
 - [ ] Complete final Impeccable audit-and-critique and Ponytail review on the exact green PR head before package version/tag finalization.
+
+## ML policy workstream — ML-01 implementation in validation
+
+The deterministic simulation remains authoritative. ML policies may rank legal NPC actions from actor-local observations; they cannot author effects, mutate world state or replace authored NPC dialogue.
+
+- [x] Define typed actor-local observations and legal candidate action contracts.
+- [x] Add a deterministic utility baseline with stable, explainable ranking and whole-decision fallback for invalid or unavailable inference.
+- [x] Integrate policy ranking into the autonomous local-predator attack/avoid decision path.
+- [x] Persist bounded decision traces with policy version, observation fingerprint, actor-known facts, goals, legal candidates, scores and selection.
+- [x] Preserve save compatibility when traces are absent; discard malformed trace entries on restoration.
+- [x] Test deterministic fingerprints, actor-specific preferences, legal-action constraints, fallback behavior, private-knowledge boundaries and quest-independent NPC schedules.
+- [ ] Pass the full CI gate on the mainline ML implementation PR.
+
+Tracking: [ML-01 issue #211](https://github.com/snowep/Atom/issues/211) · [implementation PR #212](https://github.com/snowep/Atom/pull/212).
+
+Follow-on milestones: ML-02 accelerated headless simulation and trace export; ML-03 imitation-trained shared policy and offline evaluation; ML-04 audited multi-agent RL; ML-05 versioned ONNX inference.
+
+## Procedural pixel-art asset workstream — in progress
+
+This workstream advances independently of simulation and UI implementation. All current assets are drawn with TypeScript Canvas primitives; no remote images or external image files are required.
+
+- [x] Add deterministic 320×120 location scenes for all ten Jianghu places.
+- [x] Add reusable pixel creature sprites: Iron-Tusk Boar, Shadow Wolf, Cave Bat and Jade Crane.
+- [x] Add reusable foreground props: herb patch, training dummy, ore vein, stone lantern, market crates and spirit lotus.
+- [x] Place the new creature and prop assets in nine location scenes.
+- [ ] Pass lint, typecheck, unit tests and production build on the mainline asset PR.
+
+Tracking: [asset PR #213](https://github.com/snowep/Atom/pull/213).
 
 ## Future gameplay systems backlog
 

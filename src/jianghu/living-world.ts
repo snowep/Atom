@@ -1,3 +1,5 @@
+import { fingerprintNpcPolicyObservation, rankNpcPolicyActions, type NpcPolicyCandidate, type NpcPolicyObservation, type NpcPolicyScorer, type NpcPolicyTrace } from "./npc-policy";
+
 export type LivingWorldEventKind =
   | "combat.idle-damage"
   | "threat.advanced"
@@ -154,6 +156,8 @@ export type LivingWorldState = {
   questBranches: Record<string, string>;
   attackedSettlements: string[];
   events: LivingWorldEvent[];
+  /** Recent policy provenance is persisted with the world; absent in legacy saves. */
+  npcDecisionTraces?: NpcPolicyTrace[];
 };
 
 export type LivingWorldRules = {
@@ -164,6 +168,7 @@ export type LivingWorldRules = {
 
 export type LivingWorldContext = {
   flags?: readonly string[];
+  npcPolicy?: NpcPolicyScorer;
 };
 
 const DEFAULT_RULES: LivingWorldRules = {
@@ -173,6 +178,28 @@ const DEFAULT_RULES: LivingWorldRules = {
 };
 
 const MAX_LIVING_WORLD_EVENTS = 2_000;
+const MAX_NPC_POLICY_TRACES = 512;
+
+function isNpcPolicyTrace(value: unknown): value is NpcPolicyTrace {
+  if (!value || typeof value !== "object") return false;
+  const trace = value as Partial<NpcPolicyTrace>;
+  return typeof trace.actorId === "string"
+    && Number.isSafeInteger(trace.decisionIndex) && Number(trace.decisionIndex) >= 0
+    && Number.isSafeInteger(trace.worldMinute) && Number(trace.worldMinute) >= 0
+    && typeof trace.policyVersion === "string"
+    && typeof trace.observationFingerprint === "string"
+    && Array.isArray(trace.knownFactIds) && trace.knownFactIds.every((id) => typeof id === "string")
+    && Array.isArray(trace.goalIds) && trace.goalIds.every((id) => typeof id === "string")
+    && Array.isArray(trace.candidateActionIds) && trace.candidateActionIds.length > 0
+    && trace.candidateActionIds.every((id) => typeof id === "string")
+    && Array.isArray(trace.ranking) && trace.ranking.every((entry) => !!entry
+      && typeof entry.actionId === "string" && Number.isFinite(entry.score)
+      && Array.isArray(entry.reasons) && entry.reasons.every((reason) => typeof reason === "string"))
+    && typeof trace.selectedActionId === "string"
+    && trace.candidateActionIds.includes(trace.selectedActionId)
+    && typeof trace.fallbackUsed === "boolean";
+}
+
 const eventIdsByState = new WeakMap<LivingWorldState, Set<string>>();
 
 const LOCATION_SEEDS: LivingLocation[] = [
@@ -387,6 +414,7 @@ export function createInitialLivingWorldState(nowMs = 0, actorSeeds: readonly Li
     questBranches: {},
     attackedSettlements: [],
     events: [],
+    npcDecisionTraces: [],
   };
 }
 
@@ -475,7 +503,56 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
       const nightModifier = phase === "night" ? 1_200 : phase === "evening" ? 400 : 0;
       const localAttackChance = basisPoints(actor.behavior.aggression * 25 + actor.behavior.hungerDrive * 14
         + actor.needs.hunger * 12 - actor.behavior.caution * 16 - actor.needs.fear * 12 + nightModifier);
-      if (roll("local-attack:" + victim.id) < localAttackChance) {
+      const observation: NpcPolicyObservation = {
+        actorId: actor.id,
+        decisionIndex: actor.decisionIndex,
+        worldMinute: minute,
+        role: actor.occupation ?? actor.kind,
+        traits: {
+          cautious: actor.behavior.caution,
+          brave: 100 - actor.behavior.fearfulness,
+          curious: actor.behavior.curiosity,
+          ambitious: actor.behavior.territoriality,
+        },
+        needs: actor.needs,
+        behavior: actor.behavior,
+        knownFactIds: actor.memories.map((memory) => memory.kind + ":" + memory.relatedActorId).filter(Boolean),
+        goalIds: [actor.targetQuestId, actor.targetLocationId].filter((goal): goal is string => !!goal),
+      };
+      const candidates: NpcPolicyCandidate[] = [
+        {
+          id: "attack:" + victim.id,
+          kind: "attack",
+          targetId: victim.id,
+          features: { danger: clamp(victim.behavior?.aggression ?? 0), goalProgress: actor.targetQuestId ? 15 : 0 },
+        },
+        {
+          id: "avoid:" + victim.id,
+          kind: "avoid",
+          targetId: victim.id,
+          features: { fearReduction: 45, danger: clamp(100 - locationOf(state, actor.locationId).safety) },
+        },
+      ];
+      const policyDecision = rankNpcPolicyActions(observation, candidates, context.npcPolicy);
+      const decisionTraces = state.npcDecisionTraces ?? (state.npcDecisionTraces = []);
+      decisionTraces.push({
+        actorId: actor.id,
+        decisionIndex: actor.decisionIndex,
+        worldMinute: minute,
+        policyVersion: policyDecision.policyVersion,
+        observationFingerprint: fingerprintNpcPolicyObservation(observation),
+        knownFactIds: [...observation.knownFactIds].sort(),
+        goalIds: [...observation.goalIds].sort(),
+        candidateActionIds: candidates.map((candidate) => candidate.id),
+        ranking: policyDecision.ranking.map((entry) => ({ ...entry, reasons: [...entry.reasons] })),
+        selectedActionId: policyDecision.selectedActionId,
+        fallbackUsed: policyDecision.fallbackUsed,
+      });
+      if (decisionTraces.length > MAX_NPC_POLICY_TRACES) {
+        decisionTraces.splice(0, decisionTraces.length - MAX_NPC_POLICY_TRACES);
+      }
+      if (policyDecision.selectedActionId === "attack:" + victim.id
+        && roll("local-attack:" + victim.id) < localAttackChance) {
         const damage = Math.max(1, Math.floor(actor.maxHealth / 14) + Math.floor(actor.behavior.aggression / 18));
         victim.health = Math.max(0, victim.health - damage);
         victim.needs.fear = clamp(victim.needs.fear + 38);
@@ -761,6 +838,7 @@ export function advanceLivingWorld(
   if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("World timestamp must be non-negative.");
   if (config.realMillisecondsPerCombatTurn <= 0 || config.gameMinutesPerRealMinute <= 0 || config.maxCatchUpRealMilliseconds <= 0) throw new Error("Living-world clock rules must be positive.");
   const next = structuredClone(current);
+  next.npcDecisionTraces ??= [];
   applyStoryWorldFlags(next, context.flags ?? []);
   const elapsed = Math.max(0, Math.min(nowMs - current.lastRealTimeMs, config.maxCatchUpRealMilliseconds));
   const targetRealTime = current.lastRealTimeMs + elapsed;
@@ -1016,5 +1094,8 @@ export function restoreLivingWorldState(raw: unknown, actorSeeds: readonly Livin
     attackedSettlements: [...new Set(value.attackedSettlements.filter((id): id is string => typeof id === "string"))],
     events: value.events.filter((event): event is LivingWorldEvent => !!event && typeof event === "object"
       && typeof event.id === "string" && typeof event.kind === "string" && Number.isSafeInteger(event.minute)).slice(-MAX_LIVING_WORLD_EVENTS),
+    npcDecisionTraces: Array.isArray(value.npcDecisionTraces)
+      ? value.npcDecisionTraces.filter(isNpcPolicyTrace).slice(-MAX_NPC_POLICY_TRACES)
+      : [],
   };
 }

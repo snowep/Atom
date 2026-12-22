@@ -149,6 +149,7 @@ test("NPC schedules move agents between connected locations instead of teleporti
   const advanced = advanceLivingWorld(world, 180_000, { gameMinutesPerRealMinute: 60 });
   assert.equal(advanced.actors.traveller.locationId, "village");
   assert.equal(advanced.actors.traveller.present, true);
+  assert.equal(advanced.actors.traveller.targetQuestId, undefined);
   assert.ok(advanced.events.some((event) => event.kind === "actor.moved" && event.actorId === "traveller"));
 });
 
@@ -385,4 +386,86 @@ test("mine choices alter forest food availability and Boar King pressure only on
   assert.ok(stabilized.locations.forest.foodAvailability > initial.locations.forest.foodAvailability);
   assert.ok(stabilized.actors["iron-tusk-boar-king"].behavior.aggression < initial.actors["iron-tusk-boar-king"].behavior.aggression);
   assert.deepEqual(advanceLivingWorld(exploited, 0, {}, { flags: ["mine-exploited"] }), exploited);
+});
+
+
+test("autonomous predator decisions accept a constrained policy scorer without delegating world effects", () => {
+  const world = predatorScenario(1234);
+  const predator = world.actors["forest-predator"];
+  predator.behavior = { aggression: 100, caution: 0, curiosity: 10, sociability: 0, territoriality: 20, fearfulness: 0, hungerDrive: 100, wanderlust: 15 };
+  const before = world.actors.lin.health;
+  world.actors.lin.memories = [{ minute: 480, kind: "lin-private-route", summary: "Only Lin knows this route.", relatedActorId: "shrine" }];
+  predator.memories = [{ minute: 480, kind: "predator-saw-footprints", summary: "The predator saw tracks.", relatedActorId: "lin" }];
+  const avoidPolicy = {
+    version: "test-avoid-policy",
+    scoreActions: (_observation: unknown, actions: readonly { id: string }[]) =>
+      Object.fromEntries(actions.map((action) => [action.id, action.id.startsWith("avoid:") ? 100 : 0])),
+  };
+  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 }, { npcPolicy: avoidPolicy });
+  assert.equal(advanced.actors.lin.health, before);
+  assert.equal(advanced.actors["forest-predator"].status, "alive");
+  const trace = advanced.npcDecisionTraces?.find((entry) => entry.actorId === "forest-predator");
+  assert.ok(trace);
+  assert.deepEqual(trace.knownFactIds, ["predator-saw-footprints:lin"]);
+  assert.equal(trace.knownFactIds.includes("lin-private-route:shrine"), false);
+  assert.ok(trace.observationFingerprint.startsWith("fnv1a32-"));
+  assert.deepEqual(trace.candidateActionIds, ["attack:lin", "avoid:lin"]);
+});
+
+
+test("NPC decision provenance survives save restoration and malformed traces are discarded", () => {
+  const world = predatorScenario(5678);
+  const predator = world.actors["forest-predator"];
+  predator.memories = [{ minute: 480, kind: "heard-river", summary: "Water nearby.", relatedActorId: "river" }];
+  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.npcDecisionTraces?.length, 1);
+
+  const raw = JSON.parse(JSON.stringify(advanced)) as Record<string, unknown>;
+  const validTraces = Array.isArray(raw.npcDecisionTraces) ? raw.npcDecisionTraces : [];
+  raw.npcDecisionTraces = [...validTraces, { actorId: "tampered", selectedActionId: "not-a-candidate" }];
+  const restored = restoreLivingWorldState(raw);
+
+  assert.deepEqual(restored.npcDecisionTraces, advanced.npcDecisionTraces);
+  assert.equal(restored.npcDecisionTraces?.[0].observationFingerprint, advanced.npcDecisionTraces?.[0].observationFingerprint);
+});
+
+test("ordinary NPC schedules continue without a quest target or quest flags", () => {
+  const world = createInitialLivingWorldState(0, [{
+    id: "unassigned-worker",
+    name: "Unassigned Worker",
+    kind: "npc",
+    homeLocationId: "village",
+    locationId: "forest",
+    present: true,
+    schedule: { morning: "forest", afternoon: "village", evening: "village", night: "village" },
+    behavior: { aggression: 0, caution: 60, curiosity: 45, sociability: 55, territoriality: 10, fearfulness: 20, hungerDrive: 40, wanderlust: 15 },
+    decisionIntervalMinutes: 60,
+  }]);
+  assert.equal(world.actors["unassigned-worker"].targetQuestId, undefined);
+
+  const advanced = advanceLivingWorld(world, 180_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.actors["unassigned-worker"].targetQuestId, undefined);
+  assert.ok(advanced.events.some((event) => event.kind === "actor.moved" && event.actorId === "unassigned-worker"));
+});
+
+
+test("persisted NPC decision traces remain bounded to the latest 512 entries", () => {
+  const world = predatorScenario(9012);
+  world.npcDecisionTraces = Array.from({ length: 512 }, (_, index) => ({
+    actorId: "prior-actor",
+    decisionIndex: index,
+    worldMinute: 480,
+    policyVersion: "utility-v1",
+    observationFingerprint: "fnv1a32-00000000",
+    knownFactIds: [],
+    goalIds: [],
+    candidateActionIds: ["rest"],
+    ranking: [{ actionId: "rest", score: 0, reasons: [] }],
+    selectedActionId: "rest",
+    fallbackUsed: true,
+  }));
+  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.npcDecisionTraces?.length, 512);
+  assert.equal(advanced.npcDecisionTraces?.[0].decisionIndex, 1);
+  assert.equal(advanced.npcDecisionTraces?.at(-1)?.actorId, "forest-predator");
 });
