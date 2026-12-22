@@ -1,3 +1,19 @@
+## [0.1.22] - 2026-12-22
+
+### Accessibility and usability
+- Added a keyboard-accessible skip link so players can move directly to the game content.
+- Improved character-choice semantics and accessible quest progress descriptions.
+- Added a loading skeleton while a saved journey is being restored.
+
+### Performance and presentation
+- Coalesced rapid save changes into one browser and database write after a short idle period.
+- Paginated Chronicle entries so long journals do not render every record at once.
+- Reused theme colors for dice and map controls.
+- Memoized derived character statistics and stabilized the shared-campaign refresh callback to avoid unnecessary recalculation and heartbeat restarts.
+
+### Compatibility
+- No save format changes or database migration. Existing journeys remain compatible.
+
 # Jianghu Player Changelog
 
 ## [0.1.21] - 2026-12-22
