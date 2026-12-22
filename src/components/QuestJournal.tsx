@@ -1,3 +1,5 @@
+"use client";
+
 import type { ComponentProps } from "react";
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { acceptQuest, claimQuest, questDefinitions, questReward, type QuestId, type Save } from "@/jianghu/engine";
