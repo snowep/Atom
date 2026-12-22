@@ -1,95 +1,224 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceLivingWorld, catchUpLivingWorld, createInitialLivingWorldState, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc, type LivingWorldState } from "./living-world";
-function state(overrides: Partial<LivingWorldState> = {}): LivingWorldState {
-  return { lastRealTimeMs: 0, worldMinute: 0, elapsedRemainderMs: 0, playerHealth: 100, playerDead: false, combat: null, threats: {}, npcStatus: { "village-healer": "alive", "village-elder": "alive" }, npcDeathConsequences: {}, questBranches: { "missing-herbalist": "rescue" }, attackedSettlements: [], events: [], ...overrides };
+import {
+  advanceLivingWorld,
+  catchUpLivingWorld,
+  createInitialLivingWorldState,
+  defeatLivingThreat,
+  engageLivingThreat,
+  recordLivingPlayerAction,
+  releaseLivingThreat,
+  returnMissingNpc,
+  type LivingActorSeed,
+  type LivingWorldState,
+} from "./living-world";
+
+const allDayVillage = { morning: "village", afternoon: "village", evening: "village", night: "village" } as const;
+const allDayForest = { morning: "forest", afternoon: "forest", evening: "forest", night: "forest" } as const;
+
+function state(): LivingWorldState {
+  return createInitialLivingWorldState(0);
 }
-function boarThreat(nextAdvanceMinute: number) {
-  return { id: "iron-tusk-boar-king", name: "Iron-Tusk Boar King", status: "active" as const, locationId: "whispering-bamboo-forest", destinationId: "willowbank-village", pressure: 0, attackPower: 50, nextAdvanceMinute, intervalMinutes: 30, protectedNpcIds: ["village-healer", "village-elder"], questId: "missing-herbalist", successBranch: "king-defeated", failureBranch: "village-attack" };
+
+function boarScenario(seed: number): LivingWorldState {
+  const actors: LivingActorSeed[] = [
+    {
+      id: "lin", name: "Lin Zhaoyu", kind: "npc", homeLocationId: "village", locationId: "forest",
+      present: true, schedule: allDayForest, relationships: { herbalist: 90, grandmother: 85 },
+      behavior: { aggression: 12, caution: 28, curiosity: 88, sociability: 76, territoriality: 18, fearfulness: 54, hungerDrive: 58, wanderlust: 72 },
+      exposure: 82, defense: 18, health: 100, maxHealth: 100, decisionIntervalMinutes: 60,
+    },
+    {
+      id: "herbalist", name: "Mei Qinglan", kind: "npc", homeLocationId: "village", locationId: "village",
+      present: true, schedule: allDayVillage, relationships: { lin: 90 },
+      behavior: { aggression: 4, caution: 70, curiosity: 55, sociability: 72, territoriality: 18, fearfulness: 38, hungerDrive: 56, wanderlust: 18 },
+      exposure: 50, defense: 42, health: 100, maxHealth: 100, decisionIntervalMinutes: 60,
+    },
+    {
+      id: "grandmother", name: "Lin Yueqin", kind: "npc", homeLocationId: "village", locationId: "village",
+      present: true, schedule: allDayVillage, relationships: { lin: 95 },
+      behavior: { aggression: 2, caution: 82, curiosity: 32, sociability: 68, territoriality: 38, fearfulness: 48, hungerDrive: 52, wanderlust: 8 },
+      exposure: 72, defense: 24, health: 100, maxHealth: 100, decisionIntervalMinutes: 60,
+    },
+  ];
+  const world = createInitialLivingWorldState(0, actors);
+  world.worldSeed = seed;
+  world.locations.village.defense = 22;
+  const boar = world.actors["iron-tusk-boar-king"];
+  boar.nextDecisionMinute = 510;
+  boar.decisionIntervalMinutes = 30;
+  boar.behavior = { aggression: 78, caution: 55, curiosity: 28, sociability: 0, territoriality: 76, fearfulness: 38, hungerDrive: 68, wanderlust: 18 };
+  boar.needs = { hunger: 74, fatigue: 10, fear: 0 };
+  boar.targetLocationId = "village";
+  world.threats["iron-tusk-boar-king"].attackChanceBasisPoints = 1_400;
+  return world;
 }
+
+function predatorScenario(seed: number): LivingWorldState {
+  const actors: LivingActorSeed[] = [
+    {
+      id: "lin", name: "Lin Zhaoyu", kind: "npc", homeLocationId: "village", locationId: "forest",
+      present: true, schedule: allDayForest, relationships: { herbalist: 90 },
+      behavior: { aggression: 4, caution: 24, curiosity: 80, sociability: 65, territoriality: 10, fearfulness: 60, hungerDrive: 50, wanderlust: 50 },
+      exposure: 96, defense: 2, health: 12, maxHealth: 100, decisionIntervalMinutes: 60,
+    },
+    {
+      id: "herbalist", name: "Mei Qinglan", kind: "npc", homeLocationId: "village", locationId: "forest",
+      present: true, schedule: allDayForest, relationships: { lin: 90 },
+      behavior: { aggression: 2, caution: 80, curiosity: 40, sociability: 80, territoriality: 12, fearfulness: 34, hungerDrive: 50, wanderlust: 10 },
+      exposure: 18, defense: 88, health: 100, maxHealth: 100, decisionIntervalMinutes: 60,
+    },
+    {
+      id: "forest-predator", name: "Forest Predator", kind: "monster", homeLocationId: "forest", locationId: "forest",
+      present: true,
+      behavior: { aggression: 100, caution: 0, curiosity: 10, sociability: 0, territoriality: 20, fearfulness: 0, hungerDrive: 100, wanderlust: 15 },
+      needs: { hunger: 100, fatigue: 0, fear: 0 },
+      exposure: 100, defense: 35, health: 100, maxHealth: 100, decisionIntervalMinutes: 30,
+    },
+  ];
+  const world = createInitialLivingWorldState(0, actors);
+  world.worldSeed = seed;
+  world.actors["forest-predator"].nextDecisionMinute = 510;
+  world.npcDeathConsequences = {
+    lin: [{
+      npcId: "herbalist",
+      status: "missing",
+      summary: "Mei Qinglan left to search for Lin Zhaoyu.",
+      questBranches: { "disciple-training": "mentor-absent" },
+      chanceBasisPoints: 7_000,
+      requiredRelationship: 50,
+    }],
+  };
+  return world;
+}
+
 test("combat inactivity applies one hostile damage tick per ten real minutes", () => {
-  const initial = state({ combat: { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 } });
+  const initial = state();
+  initial.combat = { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 };
   const advanced = advanceLivingWorld(initial, 1_800_000);
   assert.equal(advanced.playerHealth, 64);
   assert.equal(advanced.events.filter((entry) => entry.kind === "combat.idle-damage").length, 3);
   assert.equal(advanceLivingWorld(advanced, 1_800_000).playerHealth, 64);
 });
+
 test("a valid action resets the combat inactivity deadline", () => {
-  const initial = state({ lastRealTimeMs: 300_000, combat: { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 } });
+  const initial = state();
+  initial.lastRealTimeMs = 300_000;
+  initial.combat = { active: true, enemyId: "iron-tusk", enemyName: "Iron-Tusk Boar King", enemyDamage: 12, lastPlayerActionAtMs: 0, nextIdleDamageAtMs: 600_000 };
   assert.equal(advanceLivingWorld(recordLivingPlayerAction(initial, 300_000), 850_000).playerHealth, 100);
 });
-test("an undefeated threat can attack a village, kill NPCs and redirect a quest", () => {
-  const advanced = advanceLivingWorld(state({ threats: { "iron-tusk-boar-king": boarThreat(30) } }), 1_200_000);
-  assert.deepEqual(advanced.attackedSettlements, ["willowbank-village"]);
-  assert.equal(advanced.npcStatus["village-healer"], "dead");
-  assert.equal(advanced.npcStatus["village-elder"], "dead");
-  assert.equal(advanced.questBranches["missing-herbalist"], "village-attack");
+
+test("the same living-world seed replays identical entity choices and outcomes", () => {
+  const first = advanceLivingWorld(boarScenario(9127), 300_000, { gameMinutesPerRealMinute: 60 });
+  const second = advanceLivingWorld(boarScenario(9127), 300_000, { gameMinutesPerRealMinute: 60 });
+  assert.deepEqual(first, second);
 });
-test("defeating a threat before its deadline protects the village and selects the success branch", () => {
-  const defeated = defeatLivingThreat(state({ threats: { "iron-tusk-boar-king": boarThreat(90) } }), "iron-tusk-boar-king", 600_000);
-  const advanced = advanceLivingWorld(defeated, 1_800_000);
-  assert.deepEqual(advanced.attackedSettlements, []);
-  assert.equal(advanced.npcStatus["village-healer"], "alive");
-  assert.equal(advanced.questBranches["missing-herbalist"], "king-defeated");
+
+test("a settlement attack is a situational possibility, not a guaranteed story beat", () => {
+  const outcomes = Array.from({ length: 192 }, (_, index) =>
+    advanceLivingWorld(boarScenario(index + 1), 300_000, { gameMinutesPerRealMinute: 60 }),
+  );
+  const attacks = outcomes.filter((world) => world.attackedSettlements.includes("village"));
+  const peaceful = outcomes.filter((world) => !world.attackedSettlements.includes("village"));
+  assert.ok(attacks.length > 0, "some circumstances should allow the boar king to attack");
+  assert.ok(peaceful.length > 0, "other circumstances should leave Willowbank un-attacked");
+  assert.ok(attacks.some((world) => world.events.some((event) => event.kind === "npc.killed")));
+  assert.ok(attacks.some((world) => !world.events.some((event) => event.kind === "npc.killed")), "an attack need not kill a resident");
 });
-test("offline catch-up is bounded and initial world has the authored boar threat", () => {
-  const advanced = advanceLivingWorld(state(), 365 * 24 * 60 * 60 * 1000);
-  assert.equal(advanced.lastRealTimeMs, 30 * 24 * 60 * 60 * 1000);
-  assert.ok(createInitialLivingWorldState().threats["iron-tusk-boar-king"]);
+
+test("a nearby predator can kill a vulnerable NPC and may cause a relationship-based search consequence", () => {
+  const outcomes = Array.from({ length: 192 }, (_, index) =>
+    advanceLivingWorld(predatorScenario(index + 1), 30_000, { gameMinutesPerRealMinute: 60 }),
+  );
+  const linDeaths = outcomes.filter((world) => world.npcStatus.lin === "dead");
+  assert.ok(linDeaths.length > 0);
+  assert.ok(linDeaths.some((world) => world.npcStatus.herbalist === "missing"));
+  assert.ok(linDeaths.some((world) => world.npcStatus.herbalist === "alive"), "the dependent NPC's response is also conditional");
+});
+
+test("NPC schedules move agents between connected locations instead of teleporting", () => {
+  const schedule = { morning: "forest", afternoon: "village", evening: "village", night: null } as const;
+  const world = createInitialLivingWorldState(0, [{
+    id: "traveller", name: "Scheduled Traveller", kind: "npc",
+    homeLocationId: "village", locationId: "forest", present: true, schedule,
+    behavior: { aggression: 2, caution: 60, curiosity: 50, sociability: 50, territoriality: 8, fearfulness: 30, hungerDrive: 50, wanderlust: 20 },
+    decisionIntervalMinutes: 60,
+  }]);
+  const advanced = advanceLivingWorld(world, 180_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.actors.traveller.locationId, "village");
+  assert.equal(advanced.actors.traveller.present, true);
+  assert.ok(advanced.events.some((event) => event.kind === "actor.moved" && event.actorId === "traveller"));
+});
+
+test("wildlife and hostile entities have autonomous needs and decision records", () => {
+  const world = createInitialLivingWorldState(0, [{
+    id: "hungry-hare", name: "Hungry Hare", kind: "wildlife",
+    homeLocationId: "forest", locationId: "forest", present: true,
+    behavior: { aggression: 0, caution: 80, curiosity: 30, sociability: 30, territoriality: 0, fearfulness: 70, hungerDrive: 100, wanderlust: 40 },
+    needs: { hunger: 100, fatigue: 0, fear: 0 }, decisionIntervalMinutes: 30,
+  }]);
+  world.actors["hungry-hare"].nextDecisionMinute = 510;
+  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 });
+  assert.ok(advanced.events.some((event) => event.actorId === "hungry-hare" && event.kind === "actor.foraged"));
 });
 
 test("fractional game minutes carry across short updates", () => {
-  const first = advanceLivingWorld(state(), 30_000);
+  const initial = state();
+  const first = advanceLivingWorld(initial, 30_000);
   const second = advanceLivingWorld(first, 60_000);
-  assert.equal(first.worldMinute, 1);
+  assert.equal(first.worldMinute, 481);
   assert.equal(first.elapsedRemainderMs, 30_000);
-  assert.equal(second.worldMinute, 3);
+  assert.equal(second.worldMinute, 483);
   assert.equal(second.elapsedRemainderMs, 0);
 });
 
-test("an NPC death can cascade into another NPC becoming missing and a second quest branching", () => {
-  const initial = state({
-    npcStatus: { lin: "alive", herbalist: "alive" },
-    npcDeathConsequences: { lin: [{ npcId: "herbalist", status: "missing", summary: "The healer leaves to search for Lin.", questBranches: { "disciple-training": "mentor-absent" } }] },
-    threats: { "iron-tusk-boar-king": { ...boarThreat(30), protectedNpcIds: ["lin"], casualtyCount: 1 } },
-  });
-  const advanced = advanceLivingWorld(initial, 1_200_000);
-  assert.equal(advanced.npcStatus.lin, "dead");
-  assert.equal(advanced.npcStatus.herbalist, "missing");
-  assert.equal(advanced.questBranches["disciple-training"], "mentor-absent");
-  assert.ok(advanced.events.some((entry) => entry.kind === "npc.missing" && entry.targetId === "herbalist"));
+test("defeating the Iron-Tusk threat prevents its next actions and opens the success branch", () => {
+  const initial = boarScenario(1);
+  const defeated = defeatLivingThreat(initial, "iron-tusk-boar-king", 0);
+  const advanced = advanceLivingWorld(defeated, 300_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.threats["iron-tusk-boar-king"].status, "defeated");
+  assert.equal(advanced.actors["iron-tusk-boar-king"].status, "dead");
+  assert.equal(advanced.questBranches.herbalist, "boar-king-defeated");
+  assert.deepEqual(advanced.attackedSettlements, []);
+});
+
+test("an engaged threat pauses its autonomous decisions until combat ends", () => {
+  const initial = boarScenario(8);
+  const engaged = engageLivingThreat(initial, "iron-tusk-boar-king");
+  const waiting = advanceLivingWorld(engaged, 300_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(waiting.threats["iron-tusk-boar-king"].status, "engaged");
+  assert.equal(waiting.actors["iron-tusk-boar-king"].locationId, "forest");
+  assert.deepEqual(waiting.attackedSettlements, []);
+  const released = releaseLivingThreat(waiting, "iron-tusk-boar-king");
+  assert.equal(released.actors["iron-tusk-boar-king"].engaged, false);
+  assert.equal(released.actors["iron-tusk-boar-king"].nextDecisionMinute, released.worldMinute + released.actors["iron-tusk-boar-king"].decisionIntervalMinutes);
 });
 
 test("long offline absences are fully processed in bounded catch-up batches", () => {
   const year = 365 * 24 * 60 * 60 * 1000;
   const advanced = catchUpLivingWorld(state(), year);
   assert.equal(advanced.lastRealTimeMs, year);
-  assert.equal(advanced.worldMinute, 365 * 24 * 60 * 3);
+  assert.equal(advanced.worldMinute, 480 + 365 * 24 * 60 * 3);
 });
 
-test("an engaged Iron-Tusk Boar King pauses its settlement deadline until combat ends", () => {
-  const initial = state({ threats: { "iron-tusk-boar-king": boarThreat(30) } });
-  const engaged = engageLivingThreat(initial, "iron-tusk-boar-king");
-  const waiting = advanceLivingWorld(engaged, 1_200_000);
-  assert.equal(waiting.threats["iron-tusk-boar-king"].status, "engaged");
-  assert.deepEqual(waiting.attackedSettlements, []);
-  const defeated = defeatLivingThreat(waiting, "iron-tusk-boar-king", 1_200_000);
-  assert.equal(defeated.threats["iron-tusk-boar-king"].status, "defeated");
-  assert.equal(defeated.questBranches["missing-herbalist"], "king-defeated");
-  assert.deepEqual(defeated.attackedSettlements, []);
-});
-test("retreat releases an engaged threat and restarts its approach interval", () => {
-  const initial = state({ threats: { "iron-tusk-boar-king": boarThreat(30) } });
-  const released = releaseLivingThreat(engageLivingThreat(initial, "iron-tusk-boar-king"), "iron-tusk-boar-king");
-  assert.equal(released.threats["iron-tusk-boar-king"].status, "active");
-  assert.equal(released.threats["iron-tusk-boar-king"].nextAdvanceMinute, 30);
-});
 test("a missing NPC can return through a later story branch but a dead NPC cannot", () => {
-  const initial = state({ npcStatus: { herbalist: "missing", lin: "dead" }, npcDeathConsequences: {} });
+  const initial = state();
+  initial.actors.herbalist.status = "missing";
+  initial.actors.herbalist.present = false;
+  initial.npcStatus.herbalist = "missing";
   const returned = returnMissingNpc(initial, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
   assert.equal(returned.npcStatus.herbalist, "alive");
+  assert.equal(returned.actors.herbalist.status, "alive");
   assert.equal(returned.questBranches["disciple-training"], "mentor-returned");
   assert.ok(returned.events.some((entry) => entry.kind === "npc.returned"));
-  const dead = returnMissingNpc({ ...initial, npcStatus: { herbalist: "dead", lin: "dead" } }, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
+  const dead = returnMissingNpc({ ...initial, npcStatus: { ...initial.npcStatus, herbalist: "dead" }, actors: { ...initial.actors, herbalist: { ...initial.actors.herbalist, status: "dead" } } }, "herbalist", "Mei Qinglan", "disciple-training", "mentor-returned", 0);
   assert.equal(dead.npcStatus.herbalist, "dead");
+});
+
+test("legacy world records restore with the seeded entity population", () => {
+  const restored = createInitialLivingWorldState(0, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]);
+  const raw = JSON.parse(JSON.stringify(restored)) as Record<string, unknown>;
+  delete raw.actors;
+  const migrated = (awaitRestore(raw, [{ id: "village-person", name: "Village Person", kind: "npc", homeLocationId: "village", locationId: "village", present: true, schedule: allDayVillage, behavior: { aggression: 0, caution: 50, curiosity: 50, sociability: 50, territoriality: 0, fearfulness: 20, hungerDrive: 50, wanderlust: 10 } }]));
+  assert.ok(migrated.actors["village-person"]);
 });
