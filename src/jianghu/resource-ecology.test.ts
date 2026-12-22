@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HERB_CODEX } from "./player-content";
 import {
   HERB_SPECIES, REGION_ONE_HERB_SITES, validateRegionalHerbSites,
   advancePlantPopulation,

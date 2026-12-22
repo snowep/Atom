@@ -60,7 +60,6 @@ export const HERB_SPECIES: readonly PlantSpeciesDefinition[] = [
     sunlightRange: [65, 100],
     baseGrowthBasisPointsPerTick: 700,
   },
-,
   {
     id: "ghost-bamboo-shoot", suitableHabitats: ["forest", "cave"], seasonalGrowthBasisPoints: { spring: 10000, summer: 5000, autumn: 3500, winter: 1500 }, weatherGrowthBasisPoints: { clear: 8500, rain: 10000, fog: 10000, snow: 3500, drought: 1000 }, minimumSoilFertility: 62, moistureRange: [55, 90], sunlightRange: [5, 40], baseGrowthBasisPointsPerTick: 350,
   },
