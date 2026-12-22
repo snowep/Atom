@@ -35,6 +35,20 @@ test("persisted world event log deterministically rebuilds global and regional p
     assert.equal(rebuilt.state.partitions.global.discoveries["jade-cave"]?.discoveredBy, "player-1");
     assert.equal(rebuilt.state.partitions.global.pathHolders["class:sword-saint"]?.[0]?.characterId, "player-2");
     assert.equal(rebuilt.state.partitions["regional:north"]?.territories["white-ash-pass"]?.controllerFactionId, "heavenly-demon");
+    appendWorldEvents([{
+      id: "discover-4", sequence: 4, tick: 40, scope: "global", actorId: "player-4",
+      type: "location.discovered", data: { locationId: "jade-lake" },
+    }]);
+    const incremental = rebuildPersistedWorldState();
+    assert.equal(incremental.replayedEventCount, 1);
+    assert.equal(incremental.lastSequence, 4);
+    assert.equal(incremental.state.partitions.global.discoveries["jade-lake"]?.discoveredBy, "player-4");
+
+    incremental.state.partitions.global.discoveries["jade-lake"]!.discoveredBy = "tampered";
+    const unchanged = rebuildPersistedWorldState();
+    assert.equal(unchanged.replayedEventCount, 0);
+    assert.equal(unchanged.state.partitions.global.discoveries["jade-lake"]?.discoveredBy, "player-4");
+
   } finally {
     sqlite?.close();
     delete process.env.JIANGHU_DB_PATH;
