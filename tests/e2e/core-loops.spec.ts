@@ -6,13 +6,16 @@ test.beforeEach(async ({ request }) => {
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
-function seedForFailedBoarKingSave(): number {
-  for (let seed = 1; seed < 500; seed += 1) {
-    const base = fresh("Boar King Combat Tester");
+test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the rescue", async ({ page }) => {
+  const base = fresh("Boar King Combat Tester");
+  let seeded: ReturnType<typeof fresh> | null = null;
+
+  for (let seed = 1; seed < 2000 && !seeded; seed += 1) {
     const started = startCombat({
       ...base,
       place: "shrine",
-      agility: 1,
+      strength: 100,
+      agility: 100,
       constitution: 100,
       health: 1000,
       stamina: 100,
@@ -20,48 +23,38 @@ function seedForFailedBoarKingSave(): number {
       flags: [...base.flags, "boar-king-opening"],
       seed,
     }, "Iron-Tusk Boar King");
-    let save = started.save;
-    let result: ReturnType<typeof combatTurn> | null = null;
-    for (let round = 0; round < 2; round += 1) {
-      result = combatTurn(save, "guard");
-      save = result.save;
-    }
-    const check = result && "conditionSave" in result ? result.conditionSave : undefined;
-    if (check && !check.success) return seed;
-  }
-  throw new Error("Could not find a deterministic failed Boar King saving throw.");
-}
 
-test("the Iron-Tusk Boar King telegraphs its intent and resolves a D20 saving throw", async ({ page }) => {
-  const base = fresh("Boar King Combat Tester");
-  const seed = seedForFailedBoarKingSave();
-  const started = startCombat({
-    ...base,
-    place: "shrine",
-    agility: 1,
-    constitution: 100,
-    health: 1000,
-    stamina: 100,
-    progress: { ...base.progress, herbalist: "boss" },
-    flags: [...base.flags, "boar-king-opening"],
-    seed,
-  }, "Iron-Tusk Boar King");
-  await page.request.put("/api/save", { data: started.save });
-  await page.addInitScript(() => localStorage.clear());
+    if (!("initiative" in started) || started.initiative?.[0] !== "player" || !started.save.combat) continue;
+    const candidate = {
+      ...started.save,
+      combat: { ...started.save.combat, enemyHealth: 1, distanceFt: 5 },
+    };
+    const attack = combatTurn(candidate, "attack");
+    if (attack.ok && attack.save.combat === null && attack.save.flags.includes("boar-king-defeated")) {
+      seeded = candidate;
+    }
+  }
+  expect(seeded).not.toBeNull();
+
+  const saved = await page.request.put("/api/save", { data: seeded });
+  expect(saved.ok()).toBeTruthy();
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "The Iron-Tusk Boar King" })).toBeVisible();
   await expect(page.getByText(/Intent · Iron-Tusk Charge/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Combat · Round 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Combat · Round/ })).toBeVisible();
+  await page.getByRole("button", { name: /Attack ·/ }).click();
+  await expect(page.getByText(/ATTACK ROLL/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Guard" }).first().click();
-  await page.getByRole("button", { name: "Guard" }).first().click();
-  await expect(page.getByText("DEXTERITY SAVING THROW", { exact: true })).toBeVisible();
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
-    const saved = (await response.json()).save;
-    return saved.combat?.playerEffects?.some((effect: { id: string }) => effect.id === "exposed") ?? false;
+    const save = (await response.json()).save;
+    return save.flags.includes("boar-king-defeated") && save.flags.includes("lin-rescued");
   }).toBe(true);
+  const response = await page.request.get("/api/save");
+  const after = (await response.json()).save;
+  expect(after.progress.herbalist).toBe("ending-safe");
+  expect(after.npcStates.lin.memories).toContain("rescued-from-iron-tusk-boar-king");
 });
 
 test("desktop navigation stays visible and switches the campaign, journal, and codex sections", async ({ page }) => {
