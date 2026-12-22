@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Box, Chip, Paper, Typography } from "@mui/material";
 
 export type DiceRollResult = {
@@ -16,14 +18,93 @@ export type DiceRollResult = {
   damageDice?: number[];
 };
 
+type DiceAnimationPhase = "shake" | "spin" | "settle" | "result";
+
+const diceVariants = {
+  shake: {
+    x: [0, -4, 4, -3, 3, 0],
+    rotate: [0, -8, 8, -5, 5, 0],
+    scale: [1, 1.04, 0.98, 1],
+    transition: { duration: 0.21, ease: "easeInOut" },
+  },
+  spin: {
+    rotate: [0, 180, 360, 540, 720],
+    y: [0, -9, 2, -6, 0],
+    scale: [1, 1.06, 0.98, 1.04, 1],
+    transition: { duration: 0.65, ease: "easeInOut" },
+  },
+  settle: {
+    rotate: [0, -7, 3, 0],
+    y: [0, -3, 0],
+    scale: [1, 1.08, 0.98, 1],
+    transition: { duration: 0.16, ease: "easeOut" },
+  },
+  result: {
+    x: 0,
+    y: 0,
+    rotate: 0,
+    scale: 1,
+    transition: { duration: 0.1, ease: "easeOut" },
+  },
+};
+
+/**
+ * Dice presentation is decorative. The authoritative result text is rendered
+ * separately and remains visible even when motion is disabled or unavailable.
+ */
 export default function DiceRoll({ result }: { result: DiceRollResult }) {
-  const dice = result.dice?.length ? result.dice : [result.roll];
+  const dice = useMemo(
+    () => result.dice?.length ? result.dice : [result.roll],
+    [result.dice, result.roll],
+  );
+  const prefersReducedMotion = useReducedMotion();
+  const [displayedDice, setDisplayedDice] = useState<number[]>(dice);
+  const [phase, setPhase] = useState<DiceAnimationPhase>("shake");
   const modeLabel = result.mode === "advantage" ? "ADVANTAGE"
     : result.mode === "disadvantage" ? "DISADVANTAGE" : "NORMAL";
+  const visiblePhase = prefersReducedMotion ? "result" : phase;
+  const settled = visiblePhase === "result";
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setDisplayedDice(dice);
+      setPhase("result");
+      return;
+    }
+
+    let tick = 0;
+    setPhase("shake");
+    setDisplayedDice((current) => current.length === dice.length
+      ? current
+      : dice.map((_, index) => ((result.sequence + index * 7) % 20) + 1));
+
+    const rollInterval = window.setInterval(() => {
+      tick += 1;
+      setDisplayedDice(dice.map((_, index) => ((result.sequence * 3 + tick * (index + 1) * 5) % 20) + 1));
+    }, 60);
+
+    const spinTimer = window.setTimeout(() => setPhase("spin"), 210);
+    const settleTimer = window.setTimeout(() => setPhase("settle"), 860);
+    const finishTimer = window.setTimeout(() => {
+      window.clearInterval(rollInterval);
+      setDisplayedDice(dice);
+      setPhase("result");
+    }, 1020);
+
+    return () => {
+      window.clearInterval(rollInterval);
+      window.clearTimeout(spinTimer);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(finishTimer);
+    };
+  }, [dice, prefersReducedMotion, result.roll, result.sequence]);
+
   return (
     <Paper
       role="status"
       aria-live="polite"
+      aria-atomic="true"
+      data-animation-state={visiblePhase}
       variant="outlined"
       sx={{
         display: "flex",
@@ -31,38 +112,50 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
         gap: 2,
         p: 2,
         overflow: "hidden",
-        borderColor: result.success ? "success.main" : "divider",
-        "@keyframes diceTumble": {
-          "0%": { transform: "translateY(-18px) rotate(-150deg) scale(.7)", opacity: 0 },
-          "55%": { transform: "translateY(3px) rotate(18deg) scale(1.08)", opacity: 1 },
-          "78%": { transform: "translateY(-2px) rotate(-7deg) scale(.98)" },
-          "100%": { transform: "translateY(0) rotate(0) scale(1)", opacity: 1 },
-        },
+        borderColor: result.success ? "success.main" : "error.main",
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        {dice.map((value, index) => (
-          <Box
-            key={`${result.sequence}-${index}`}
-            sx={{
-              width: dice.length > 1 ? 52 : 64,
-              height: dice.length > 1 ? 52 : 64,
-              flex: "0 0 auto",
-              display: "grid",
-              placeItems: "center",
-              clipPath: "polygon(50% 0%, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%)",
-              backgroundColor: value === result.roll ? "primary.main" : "action.selected",
-              color: value === result.roll ? "primary.contrastText" : "text.primary",
-              fontWeight: 900,
-              fontSize: dice.length > 1 ? 21 : 25,
-              animation: "diceTumble 760ms cubic-bezier(.2,.8,.2,1) both",
-              animationDelay: `${index * 80}ms`,
-              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-            }}
-          >
-            {value}
-          </Box>
-        ))}
+      <Box aria-hidden="true" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+        {displayedDice.map((value, index) => {
+          const isPrimaryResult = settled && value === result.roll;
+          return (
+            <motion.div
+              key={`${result.sequence}-${index}`}
+              variants={diceVariants}
+              initial={prefersReducedMotion ? false : "shake"}
+              animate={visiblePhase}
+              style={{
+                width: dice.length > 1 ? 52 : 64,
+                height: dice.length > 1 ? 52 : 64,
+                flex: "0 0 auto",
+                display: "grid",
+                placeItems: "center",
+                transformOrigin: "50% 50%",
+              }}
+            >
+              <Box
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  display: "grid",
+                  placeItems: "center",
+                  clipPath: "polygon(50% 0%, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%)",
+                  backgroundColor: isPrimaryResult
+                    ? result.success ? "success.main" : "error.main"
+                    : "action.selected",
+                  color: isPrimaryResult
+                    ? result.success ? "success.contrastText" : "error.contrastText"
+                    : "text.primary",
+                  fontWeight: 900,
+                  fontSize: dice.length > 1 ? 21 : 25,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {value}
+              </Box>
+            </motion.div>
+          );
+        })}
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography variant="overline" color="text.secondary">{result.label ?? "D20 CHECK"} · {modeLabel}</Typography>
@@ -76,7 +169,7 @@ export default function DiceRoll({ result }: { result: DiceRollResult }) {
       </Box>
       <Chip
         size="small"
-        color={result.success ? "success" : "default"}
+        color={result.success ? "success" : "error"}
         label={result.success ? "Success" : "Failure"}
       />
     </Paper>

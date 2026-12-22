@@ -1,3 +1,10 @@
+## [0.1.24] - 2026-12-22
+
+### Dice presentation
+- D20 results now animate through a short shake, tumble and settle sequence before the final face is highlighted.
+- Roll totals, modifiers, difficulty and outcomes remain readable throughout the animation. Success and failure use distinct result colors.
+- The animation respects the device’s reduced-motion preference and safely cancels when a newer roll replaces it.
+
 ## [0.1.23] - 2026-12-22
 
 ### NPC dialogue grounding

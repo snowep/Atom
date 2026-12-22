@@ -1,6 +1,6 @@
 {
   "name": "jianghu-wuxia-rpg",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "private": true,
   "scripts": {
     "dev": "tsx scripts/dev-with-updates.ts",
@@ -28,6 +28,7 @@
     "react-dom": "^19.2.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
+    "framer-motion": "12.40.0",
     "next-auth": "5.0.0-beta.32",
     "@auth/drizzle-adapter": "^1.11.3",
     "postgres": "^4.3.0"
@@ -46,5 +47,5 @@
     "@axe-core/playwright": "4.14.1"
   },
   "packageManager": "pnpm@10.0.0",
-  "atomVersion": "0.1.23"
+  "atomVersion": "0.1.24"
 }
