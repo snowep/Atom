@@ -14,6 +14,7 @@ type DialogueRequest = {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  memoryContext?: "focused" | "balanced" | "deep";
   npcId?: string;
   npcName?: string;
   npcRole?: string;
@@ -83,7 +84,12 @@ export async function POST(request: Request) {
       text: typeof turn.text === "string" ? turn.text.slice(0, 500) : "",
     }))
     : [];
-  const memory = buildNpcMemoryContext(loadNpcMemoryEvents(body.npcId));
+  const memoryDepth = body.memoryContext === "focused"
+    ? { eventLimit: 30, visibleEvents: 6 }
+    : body.memoryContext === "deep"
+      ? { eventLimit: 200, visibleEvents: 24 }
+      : { eventLimit: 100, visibleEvents: 12 };
+  const memory = buildNpcMemoryContext(loadNpcMemoryEvents(body.npcId, memoryDepth.eventLimit), memoryDepth.visibleEvents);
   const context = {
     npcName: typeof body.npcName === "string" ? body.npcName.slice(0, 80) : "the person you are speaking with",
     npcRole: typeof body.npcRole === "string" ? body.npcRole.slice(0, 100) : "unknown occupation",
@@ -108,7 +114,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: body.model.trim(),
         temperature: typeof body.temperature === "number" ? Math.max(0, Math.min(1, body.temperature)) : 0.7,
-        max_tokens: typeof body.maxTokens === "number" ? Math.max(100, Math.min(1000, Math.floor(body.maxTokens))) : 500,
+        max_tokens: typeof body.maxTokens === "number" ? Math.max(100, Math.min(1400, Math.floor(body.maxTokens))) : 500,
         messages: [
           {
             role: "system",
