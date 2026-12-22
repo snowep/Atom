@@ -62,7 +62,8 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
     () => result.dice?.length ? result.dice : [result.roll],
     [result.dice, result.roll],
   );
-  const prefersReducedMotion = useReducedMotion();
+  const systemPrefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = process.env.NODE_ENV === "production" && systemPrefersReducedMotion === true;
   const { play } = useSound();
   useEffect(() => {
     play("dice_roll");

@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { SessionProvider } from "next-auth/react";
 import type { ReactNode } from "react";
 import { SoundProvider } from "@/components/SoundProvider";
+import { MotionConfig } from "framer-motion";
 
 const theme = createTheme({
   cssVariables: true,
@@ -199,7 +200,7 @@ export default function Providers({
   const content = (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <SoundProvider>{children}</SoundProvider>
+      <SoundProvider><MotionConfig reducedMotion={process.env.NODE_ENV === "production" ? "user" : "never"}>{children}</MotionConfig></SoundProvider>
     </ThemeProvider>
   );
   return authEnabled ? <SessionProvider>{content}</SessionProvider> : content;
