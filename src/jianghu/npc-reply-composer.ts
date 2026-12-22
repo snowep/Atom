@@ -35,6 +35,7 @@ function isNpcFamiliar(save: Save, npcId: NpcId): boolean {
 
 /** First meetings stay broad; local opportunities become discoverable through familiarity. */
 export function getNpcReplySuggestions(save: Save, npcId: NpcId, _search = "", _lastChoiceId?: ConversationChoiceId, lastNpcText = ""): NpcReplySuggestion[] {
+  void _search;
   if (getNpcConversationChoices(save, npcId).length === 0) return [];
   if (!isNpcFamiliar(save, npcId)) return [
     { id: "introduce", message: "Introduce yourself" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import { composeNpcFreeReply, getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
@@ -10,7 +10,6 @@ import {
   claimDynamicQuest,
   getDynamicQuestOffers,
   getFactionRankSnapshot,
-  getNpcConversationChoices,
   getTerritoryGovernance,
   getUnlockableContent,
   performCombatFeint,
@@ -357,7 +356,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         {suggestions.map((suggestion) => <Chip key={suggestion.id} clickable variant="outlined" label={suggestion.message}
           disabled={aiPending} onClick={() => void sendReply(suggestion.message, suggestion.choiceId)} />)}
       </Stack>
-      {aiPending && <Alert severity="info" sx={{ mt: 1 }}>The optional AI Brain is composing the NPC's wording. Atom has already resolved any game action.</Alert>}
+      {aiPending && <Alert severity="info" sx={{ mt: 1 }}>The optional AI Brain is composing the NPC&apos;s wording. Atom has already resolved any game action.</Alert>}
       <TextField fullWidth size="small" multiline minRows={2} maxRows={4} disabled={aiPending} value={replyDraft}
         onChange={(event) => { setReplyDraft(event.target.value.slice(0, 240)); setReplyError(""); }}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendReply(replyDraft); } }}
