@@ -17,7 +17,7 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
   return (
     <Box
       role="img"
-      aria-label={`Pixel art landscape of ${places[place].name}, ${places[place].region}`}
+      aria-label={`Stylized ink-wash landscape of ${places[place].name}, ${places[place].region}`}
       sx={{ position: "relative", height, minHeight: 132, overflow: "hidden", borderRadius: 2, backgroundColor: "#1c2a28" }}
     >
       <canvas
