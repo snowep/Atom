@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSound } from "@/components/SoundProvider";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Box, Chip, Paper, Typography } from "@mui/material";
 
@@ -62,6 +63,15 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
     [result.dice, result.roll],
   );
   const prefersReducedMotion = useReducedMotion();
+  const { play } = useSound();
+
+  useEffect(() => {
+    play("dice_roll");
+    const timer = window.setTimeout(() => play(result.success ? "hit" : "miss"), prefersReducedMotion ? 0 : 1020);
+    return () => window.clearTimeout(timer);
+    // Each keyed roll should play exactly once; preference changes must not replay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result.sequence]);
   const [displayedDice, setDisplayedDice] = useState<number[]>(dice);
   const [phase, setPhase] = useState<DiceAnimationPhase>("shake");
   const modeLabel = result.mode === "advantage" ? "ADVANTAGE"
