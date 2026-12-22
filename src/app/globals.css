@@ -9,7 +9,7 @@
   --atom-accent: #c4a06a;
   --atom-focus-ring: #e5c58f;
 }
-html, body { min-height: 100%; }
+html, body { min-height: 100%; max-width: 100%; overflow-x: clip; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;

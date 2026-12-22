@@ -17,8 +17,21 @@ test("primary game views do not introduce horizontal page overflow", async ({ pa
   for (const width of viewports) {
     await page.setViewportSize({ width, height: 900 });
     for (const destination of destinations) {
-      await openNavigation(page);
-      await page.getByRole("button", { name: destination, exact: true }).click();
+      if (width < 900) {
+        const mobileLabels: Record<string, string> = {
+          "World": "Bottom tab: World",
+          "World map": "Bottom tab: Map",
+          "Stories": "Bottom tab: Stories",
+          "Quest journal": "Bottom tab: Quests",
+          "Chronicle": "Bottom tab: Chronicle",
+          "Character": "Bottom tab: Character",
+          "Jianghu Codex": "Bottom tab: Codex",
+        };
+        await page.getByRole("button", { name: mobileLabels[destination], exact: true }).click();
+      } else {
+        await openNavigation(page);
+        await page.getByRole("button", { name: destination, exact: true }).click();
+      }
       await expect.poll(
         () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
         { message: `Horizontal overflow at ${width}px in ${destination}` },
