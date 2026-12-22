@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combatTurn, fresh, restore, startCombat } from "./engine";
+import { action, combatTurn, fresh, restore, startCombat } from "./engine";
 import {
   acceptDynamicQuest,
   claimDynamicQuest,
@@ -22,6 +22,9 @@ test("faction rank thresholds derive from persisted faction reputation", () => {
   assert.equal(rank?.rank, "Known Wanderer");
   assert.equal(rank?.nextRank, "Renowned Independent");
   assert.equal(rank?.progressToNext, 40);
+  assert.equal(rank?.progressPercent, 0);
+  save.factionReputation.independent = 50;
+  assert.equal(getFactionRankSnapshot(save)?.progressPercent, 50);
 });
 
 test("territorial governance view is derived from current territory controllers and pressure", () => {
@@ -67,7 +70,9 @@ test("dynamic NPC trust requests persist through save restoration and require th
   const accepted = acceptDynamicQuest(save, id);
   assert.equal(accepted.ok, true);
   assert.equal(claimDynamicQuest(accepted.save, id).ok, false);
-  const restored = restore(JSON.stringify(accepted.save));
+  const traveled = action(accepted.save, { type: "travel", place: "forest" });
+  assert.ok(getDynamicQuestOffers(traveled.save).some((offer) => offer.id === id && offer.status === "accepted"));
+  const restored = restore(JSON.stringify(traveled.save));
   assert.ok(restored);
   restored.npcStates.herbalist.trust = 10;
   const claimed = claimDynamicQuest(restored, id);
@@ -140,4 +145,21 @@ test("a failed Feint still spends the bonus action without granting advantage", 
   assert.equal(failed.ok, true);
   assert.equal(failed.save.flags.includes("combat-advantage-next-attack:1"), false);
   assert.equal(performCombatFeint(failed.save).ok, false);
+});
+
+test("cultivation advances persistent realm stages and survives save restoration", () => {
+  let save = fresh("Cultivator");
+  for (let index = 0; index < 9; index += 1) {
+    const result = action({ ...save, stamina: 100, qi: 20 }, { type: "cultivate" });
+    assert.equal(result.ok, true);
+    save = result.save;
+  }
+  assert.equal(save.cultivationRealmId, "third-rate-warrior");
+  assert.equal(save.cultivationStage, 2);
+  assert.equal(save.progress["cultivation-profile-xp"], "8");
+  const restored = restore(JSON.stringify(save));
+  assert.ok(restored);
+  assert.equal(restored.cultivationStage, 2);
+  assert.equal(getUnlockableContent(restored).cultivationProgress, 8);
+  assert.equal(getUnlockableContent(restored).cultivationXpToNextStage, 92);
 });
