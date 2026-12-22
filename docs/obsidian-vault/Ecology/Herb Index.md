@@ -1,20 +1,22 @@
 ---
 type: index
 id: "herbs"
+
 ---
+
 # Herb Index
 
-- [[Ecology/Herbs/Frost Lotus]] — rare spiritual; wetland, riverbank; winter.
-- [[Ecology/Herbs/Moon Herb]] — uncommon medicinal; mountain, forest; spring, autumn.
-- [[Ecology/Herbs/Ember Root]] — uncommon catalyst; mountain, grassland; summer.
-- [[Ecology/Herbs/Ghost Bamboo Shoot]] — rare medicinal; forest, cave; spring.
-- [[Ecology/Herbs/Blood Moss]] — uncommon toxic; cave, wetland; autumn, winter.
-- [[Ecology/Herbs/Thunder Reed]] — rare catalyst; riverbank, wetland; summer.
-- [[Ecology/Herbs/Jade-Heart Ginseng]] — epic spiritual; mountain, forest; autumn.
-- [[Ecology/Herbs/Nine-Leaf Soul Lotus]] — mythic spiritual; hidden-wetland, sealed-cave; winter.
-- [[Ecology/Herbs/Ashen Silk Fern]] — rare medicinal; mountain, cave; winter, spring.
-- [[Ecology/Herbs/Laughing Dew]] — epic toxic; grassland, wetland; summer, autumn.
-- [[Ecology/Herbs/Stone-Vein Lichen]] — uncommon catalyst; mountain, cave; all.
-- [[Ecology/Herbs/White Fox Orchid]] — legendary spiritual; hidden-grove, forest; spring.
+- [[Ecology/Herbs/Frost Lotus]] — rare spiritual; habitats wetland, riverbank; seasons winter.
+- [[Ecology/Herbs/Moon Herb]] — uncommon medicinal; habitats mountain, forest; seasons spring, autumn.
+- [[Ecology/Herbs/Ember Root]] — uncommon catalyst; habitats mountain, grassland; seasons summer.
+- [[Ecology/Herbs/Ghost Bamboo Shoot]] — rare medicinal; habitats forest, cave; seasons spring.
+- [[Ecology/Herbs/Blood Moss]] — uncommon toxic; habitats cave, wetland; seasons autumn, winter.
+- [[Ecology/Herbs/Thunder Reed]] — rare catalyst; habitats riverbank, wetland; seasons summer.
+- [[Ecology/Herbs/Jade-Heart Ginseng]] — epic spiritual; habitats mountain, forest; seasons autumn.
+- [[Ecology/Herbs/Nine-Leaf Soul Lotus]] — mythic spiritual; habitats hidden-wetland, sealed-cave; seasons winter.
+- [[Ecology/Herbs/Ashen Silk Fern]] — rare medicinal; habitats mountain, cave; seasons winter, spring.
+- [[Ecology/Herbs/Laughing Dew]] — epic toxic; habitats grassland, wetland; seasons summer, autumn.
+- [[Ecology/Herbs/Stone-Vein Lichen]] — uncommon catalyst; habitats mountain, cave; seasons all.
+- [[Ecology/Herbs/White Fox Orchid]] — legendary spiritual; habitats hidden-grove, forest; seasons spring.
 
-12 Herb Codex records align with 12 plant-growth species definitions. A species record and a spawned site are distinct records.
+12 Codex entries and 12 ecological growth definitions are linked. A Codex entry does not guarantee a plant population has spawned at a site.

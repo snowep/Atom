@@ -1,31 +1,28 @@
 ---
 type: herb
-id: "ashen-silk-fern"
+id: "null"
 rarity: "rare"
 category: "medicinal"
 ---
+
 # Ashen Silk Fern
 
-- **Rarity / category:** rare / medicinal
-- **Habitats:** mountain, cave
-- **Season of appearance:** winter, spring
+- **Rarity:** rare
+- **Category:** medicinal
+- **Habitats in Codex:** mountain, cave
+- **Seasons:** winter, spring
 - **Appearance:** Fine grey fronds that fold like silk when touched.
 - **Properties:** reduces inflammation; binds damaged tissue
 - **Uses:** wound salves; bandages
 - **Cautions:** Spoils rapidly in humid storage.
 - **Lore:** Used by northern escorts to treat frost-burn and rope injuries.
 
-## Growth specification
-- **Suitable habitats:** mountain, cave
-- **Minimum soil fertility:** 48/100
-- **Moisture range:** 35–72/100
-- **Sunlight range:** 5–38/100
-- **Base growth:** 550 basis points per simulation tick
-- **Season multiplier basis points:** spring 10000, summer 4500, autumn 6000, winter 8500
-- **Weather multiplier basis points:** clear 7000, rain 9500, fog 10000, snow 10000, drought 500
+## Ecological growth specification
+No growth definition is registered.
 
 ## Region One sites
-- [[Ecology/Sites/north-pass-ashen-fern]]
+No Region One sites are defined.
 
-- [[Ecology/Plant Growth Rules]]
+## Related
 - [[Ecology/Herb Index]]
+- [[Ecology/Plant Growth Rules]]

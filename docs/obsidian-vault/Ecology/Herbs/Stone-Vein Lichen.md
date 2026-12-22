@@ -1,31 +1,28 @@
 ---
 type: herb
-id: "stone-vein-lichen"
+id: "null"
 rarity: "uncommon"
 category: "catalyst"
 ---
+
 # Stone-Vein Lichen
 
-- **Rarity / category:** uncommon / catalyst
-- **Habitats:** mountain, cave
-- **Season of appearance:** all
+- **Rarity:** uncommon
+- **Category:** catalyst
+- **Habitats in Codex:** mountain, cave
+- **Seasons:** all
 - **Appearance:** Flat copper-green patches threaded through cracks in stone.
 - **Properties:** binds mineral powder; improves pill stability
 - **Uses:** pill refinement; ink and seal preparation
 - **Cautions:** Harvest only loose edges to avoid killing the colony.
 - **Lore:** Mine workers use it to mark stable rock seams.
 
-## Growth specification
-- **Suitable habitats:** mountain, cave
-- **Minimum soil fertility:** 5/100
-- **Moisture range:** 20–78/100
-- **Sunlight range:** 0–30/100
-- **Base growth:** 120 basis points per simulation tick
-- **Season multiplier basis points:** spring 6000, summer 6000, autumn 6000, winter 6000
-- **Weather multiplier basis points:** clear 6000, rain 8500, fog 10000, snow 8500, drought 3000
+## Ecological growth specification
+No growth definition is registered.
 
 ## Region One sites
-- [[Ecology/Sites/hollow-mine-stone-lichen]]
+No Region One sites are defined.
 
-- [[Ecology/Plant Growth Rules]]
+## Related
 - [[Ecology/Herb Index]]
+- [[Ecology/Plant Growth Rules]]
