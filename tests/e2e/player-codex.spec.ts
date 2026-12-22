@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, openNavigation } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -10,6 +10,7 @@ test("Jianghu Codex exposes classes, cultivation, NPCs, herbs and secret chains"
   await page.goto("/");
   await page.getByLabel("Character name").fill("Codex Test Wanderer");
   await beginJourney(page);
+  await openNavigation(page);
   await page.getByRole("button", { name: "Jianghu Codex" }).click();
   await expect(page.getByRole("heading", { name: "World Codex" })).toBeVisible();
   await expect(page.getByText("Heavenly Doctor", { exact: true }).first()).toBeVisible();
