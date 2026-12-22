@@ -447,3 +447,25 @@ test("ordinary NPC schedules continue without a quest target or quest flags", ()
   assert.equal(advanced.actors["unassigned-worker"].targetQuestId, undefined);
   assert.ok(advanced.events.some((event) => event.kind === "actor.moved" && event.actorId === "unassigned-worker"));
 });
+
+
+test("persisted NPC decision traces remain bounded to the latest 512 entries", () => {
+  const world = predatorScenario(9012);
+  world.npcDecisionTraces = Array.from({ length: 512 }, (_, index) => ({
+    actorId: "prior-actor",
+    decisionIndex: index,
+    worldMinute: 480,
+    policyVersion: "utility-v1",
+    observationFingerprint: "fnv1a32-00000000",
+    knownFactIds: [],
+    goalIds: [],
+    candidateActionIds: ["rest"],
+    ranking: [{ actionId: "rest", score: 0, reasons: [] }],
+    selectedActionId: "rest",
+    fallbackUsed: true,
+  }));
+  const advanced = advanceLivingWorld(world, 30_000, { gameMinutesPerRealMinute: 60 });
+  assert.equal(advanced.npcDecisionTraces?.length, 512);
+  assert.equal(advanced.npcDecisionTraces?.[0].decisionIndex, 1);
+  assert.equal(advanced.npcDecisionTraces?.at(-1)?.actorId, "forest-predator");
+});
