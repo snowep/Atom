@@ -645,9 +645,9 @@ export function advanceLivingWorld(
       .sort((a, b) => a.nextDecisionMinute - b.nextDecisionMinute || a.id.localeCompare(b.id))[0];
     if (!actor) break;
     if (interactionMinute !== null && actor.nextDecisionMinute !== interactionMinute) processActorInteractions(next, interactionMinute);
-    const minute = actor.nextDecisionMinute;
-    interactionMinute = minute;
-    actorDecision(next, actor, minute, context);
+    const decisionMinute: number = Number(actor.nextDecisionMinute);
+    interactionMinute = decisionMinute;
+    actorDecision(next, actor, decisionMinute, context);
     actor.nextDecisionMinute += actor.decisionIntervalMinutes;
   }
   if (interactionMinute !== null) processActorInteractions(next, interactionMinute);
@@ -794,7 +794,12 @@ export function restoreLivingWorldState(raw: unknown, actorSeeds: readonly Livin
         || !Number.isSafeInteger(merged.health) || !Number.isSafeInteger(merged.maxHealth)
         || !Number.isSafeInteger(merged.decisionIntervalMinutes)) continue;
       merged.behavior = { ...defaultBehavior(merged.kind), ...(rawActor as LivingActor).behavior };
-      merged.needs = { hunger: 18, fatigue: 8, fear: 0, ...(merged.needs ?? {}) };
+      const rawNeeds = (rawActor as Partial<LivingActor>).needs;
+      merged.needs = {
+        hunger: Number.isFinite(rawNeeds?.hunger) ? clamp(rawNeeds!.hunger) : 18,
+        fatigue: Number.isFinite(rawNeeds?.fatigue) ? clamp(rawNeeds!.fatigue) : 8,
+        fear: Number.isFinite(rawNeeds?.fear) ? clamp(rawNeeds!.fear) : 0,
+      };
       merged.relationships = { ...(merged.relationships ?? {}) };
       merged.memories = Array.isArray(merged.memories) ? merged.memories.slice(-20) : [];
       actors[id] = merged;
