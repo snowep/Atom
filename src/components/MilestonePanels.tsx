@@ -313,6 +313,14 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
       )}
 
       <Divider sx={{ my: 1.5 }} />
+      <Typography variant="subtitle2" fontWeight={700}>Quick topics</Typography>
+      <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
+        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
+        <Button size="small" variant="outlined" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
+        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
+        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
+      </Stack>
+      <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
       <TextField
         fullWidth
