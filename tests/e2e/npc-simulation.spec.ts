@@ -43,7 +43,8 @@ test("NPC chat accepts free text and first-meeting suggestions do not reveal loc
   const message = page.getByRole("textbox", { name: "Search prepared replies or write a custom NPC reply" });
   await expect(message).toBeVisible();
   await expect(page.getByRole("button", { name: "Introduce yourself" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /herb|gather/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ask about life around here" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask how their day is going" })).toBeVisible();
 
   await message.fill("I travelled a long way to see how people live in this village.");
   await message.press("Shift+Enter");

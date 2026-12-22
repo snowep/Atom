@@ -216,17 +216,18 @@ test("default MUI surface styling is consistent across gameplay views", async ({
 
   for (const [control, heading] of destinations) {
     await openNavigation(page);
-    await page.getByRole("button", { name: control, exact: true }).click();
+    const button = page.getByRole("button", { name: control, exact: true });
+    await expect(button).toBeVisible();
+    const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
+    expect(buttonHeight).toBeGreaterThanOrEqual(44);
+
+    await button.click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
 
     const surface = page.locator(".MuiPaper-outlined:visible").first();
     await expect(surface).toBeVisible();
     const radius = await surface.evaluate((element) => getComputedStyle(element).borderRadius);
     expect(radius, `surface radius on ${control}`).toBe("12px");
-
-    const button = page.getByRole("button", { name: control, exact: true });
-    const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));
-    expect(buttonHeight).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -236,8 +237,8 @@ test("primary navigation uses consistent MUI iconography without emoji glyphs", 
   await page.getByLabel("Character name").fill("Navigation Icon Audit");
   await beginJourney(page);
 
+  await openNavigation(page);
   for (const label of ["World", "World map", "Stories", "Quest journal", "Chronicle", "Character"]) {
-    await openNavigation(page);
     const control = page.getByRole("button", { name: label, exact: true });
     await expect(control).toBeVisible();
     await expect(control.locator("svg.MuiSvgIcon-root")).toHaveCount(1);
