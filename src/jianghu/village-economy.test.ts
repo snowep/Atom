@@ -41,7 +41,10 @@ testCase("households buy rice when stored food and relief cannot meet monthly ne
   const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-rice-test", "economy-seed");
   const strained = {
     ...village,
-    households: village.households.map((household, index) => index === 0 ? { ...household, foodStores: 0, wealth: 100 } : household),
+    households: village.households.map((household, index) => index === 0
+      ? { ...household, population: 5, workers: 0, foodStores: 0, wealth: 100 }
+      : { ...household, residentPersonIds: [], population: 0, workers: 0, foodStores: 0, wealth: 0 }),
+    resources: village.resources.map((resource) => resource.speciesId === "rice" ? { ...resource, stock: 0 } : resource),
   };
   const result = simulateVillageEconomy(strained, [
     { id: "rice-shop", ownerHouseholdId: strained.households[0].id, inventory: { rice: 10 }, cash: 0 },
@@ -62,7 +65,7 @@ testCase("unmet household food demand lowers village food security", () => {
   const village = instantiateVillage(WILLOWBANK_VILLAGE_TEMPLATE, "willowbank-shortage-test", "economy-seed");
   const starving = {
     ...village,
-    households: village.households.map((household, index) => index === 0 ? { ...household, foodStores: 0, wealth: 0 } : household),
+    households: village.households.map((household) => ({ ...household, foodStores: 0, wealth: 0 })),
     resources: village.resources.map((resource) => resource.speciesId === "rice" ? { ...resource, stock: 0 } : resource),
   };
   const result = simulateVillageEconomy(starving, [], {

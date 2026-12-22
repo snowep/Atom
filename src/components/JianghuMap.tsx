@@ -85,7 +85,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             return (
               <Button
                 key={id}
-                aria-label={active ? `Current location: ${places[id].name}` : `Travel to ${places[id].name}`}
+                aria-label={active ? `${labels[id]} — current location: ${places[id].name}` : `${labels[id]} — travel to ${places[id].name}`}
                 aria-pressed={active}
                 disabled={disabled || active || !reachable}
                 onClick={() => onTravel(id)}
@@ -121,7 +121,18 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap" }}>
           <Chip size="small" color="primary" label="Current location" />
           <Chip size="small" variant="outlined" label="Connected route" />
-          <Chip size="small" variant="outlined" disabled label="Unavailable route" />
+          <Chip
+            size="small"
+            variant="outlined"
+            disabled
+            label="Unavailable route"
+            sx={{
+              color: "#c1c6bd",
+              borderColor: "#777f73",
+              "&.Mui-disabled": { opacity: 1, color: "#c1c6bd", borderColor: "#777f73" },
+              "&.Mui-disabled .MuiChip-label": { color: "#c1c6bd" },
+            }}
+          />
         </Stack>
       </Paper>
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>

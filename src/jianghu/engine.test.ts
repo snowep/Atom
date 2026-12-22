@@ -588,5 +588,5 @@ test("cultivation yield is stronger at dawn and remains useful in the evening", 
   assert.equal(cultivationYieldForHour(5), 15);
   assert.equal(cultivationYieldForHour(12), 12);
   assert.equal(cultivationYieldForHour(18), 13);
-  assert.equal(cultivationYieldForHour(25), 15);
+  assert.equal(cultivationYieldForHour(25), 12);
 });

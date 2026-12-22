@@ -499,8 +499,12 @@ export function auditNarrativeStories(): string[] {
         }
       }
     };
-    visit(story.nodes[0].id);
-    for (const id of known) if (!visited.has(id)) errors.push(`Story ${story.id} scene ${id} is unreachable from entry ${story.nodes[0].id}`);
+    const entryNodes = [story.nodes[0].id, ...(story.externalEntryNodes ?? [])];
+    for (const entry of entryNodes) {
+      if (!known.has(entry)) errors.push(`Story ${story.id} declares missing external entry scene ${entry}`);
+      else visit(entry);
+    }
+    for (const id of known) if (!visited.has(id)) errors.push(`Story ${story.id} scene ${id} is unreachable from entry ${entryNodes.join(" or ")}`);
     if (!story.nodes.some((node) => node.choices.some((choice) => choice.next === null))) errors.push(`Story ${story.id} has no authored terminal choice`);
   }
   return errors;
