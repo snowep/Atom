@@ -232,13 +232,14 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
 export function CombatManeuverControls({ save, onAction, disabled = false }: { save: Save; onAction: ActionHandler; disabled?: boolean }) {
   if (!save.combat) return null;
   const round = save.combat.round;
-  const used = save.progress[`combat-bonus-used:${round}`] === "1";
+  const encounterId = save.progress["combat-encounter-id"] ?? `legacy:${save.day}:${save.seed}:${save.combat.enemy}`;
+  const used = save.progress[`combat-bonus-used:${encounterId}:${round}`] === "1";
   return (
     <Paper variant="outlined" sx={{ mt: 1.5, p: 1.5 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
         <Box>
           <Typography variant="subtitle2" fontWeight={750}>Bonus action</Typography>
-          <Typography variant="caption" color="text.secondary">Feint · Deception against the target's defence. Success grants advantage on your next attack this round.</Typography>
+          <Typography variant="caption" color="text.secondary">Feint · Deception against the target&apos;s defence. Success grants advantage on your next attack this round.</Typography>
         </Box>
         <Button size="small" variant="outlined" disabled={disabled || used || save.health <= 0} onClick={() => onAction(performCombatFeint(save))}>Feint</Button>
       </Stack>
