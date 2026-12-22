@@ -127,7 +127,7 @@ function campaignNarrative(save: Save): { title: string; text: string } {
 
 function campaignSteps(save: Save): DungeonMasterObjectiveStep[] {
   const started = Boolean(save.progress.herbalist) || save.completed.includes("herbalist");
-  const heardRoute = save.flags.includes("heard-grandmother") || save.flags.includes("heard-woodcutter") || save.flags.includes("found-pouch") || save.flags.includes("found-red-thread") || save.flags.includes("boar-king-defeated") || save.completed.includes("herbalist");
+  const heardRoute = save.progress.herbalist !== "start" || save.flags.includes("heard-grandmother") || save.flags.includes("heard-woodcutter") || save.flags.includes("searched-without-rumour") || save.flags.includes("found-pouch") || save.flags.includes("found-red-thread") || save.flags.includes("boar-king-defeated") || save.completed.includes("herbalist");
   const foundLin = ["shrine", "ending-treated", "ending-wounded", "boss", "ending-safe"].includes(save.progress.herbalist ?? "") || save.flags.includes("lin-rescued");
   const bossDefeated = save.flags.includes("boar-king-defeated");
   const home = save.completed.includes("herbalist");
