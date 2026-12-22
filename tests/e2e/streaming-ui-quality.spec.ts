@@ -241,7 +241,7 @@ test("default MUI surface styling is consistent across gameplay views", async ({
     const surface = page.locator(".MuiPaper-outlined:visible").first();
     await expect(surface).toBeVisible();
     const radius = await surface.evaluate((element) => getComputedStyle(element).borderRadius);
-    expect(radius, `surface radius on ${control}`).toBe("4px");
+    expect(radius, `surface radius on ${control}`).toBe("12px");
 
     const button = page.getByRole("button", { name: control, exact: true });
     const buttonHeight = await button.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight));

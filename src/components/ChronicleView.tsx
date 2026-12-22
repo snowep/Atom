@@ -14,30 +14,60 @@ function Typography({ fontWeight, sx, ...props }: ComponentProps<typeof MuiTypog
 
 export default function ChronicleView({ save }: { save: Save }) {
   const [query, setQuery] = useState("");
-  const entries = useMemo(() => save.journal.slice().reverse().filter((entry) => !query.trim() || (entry.title + " " + entry.text).toLowerCase().includes(query.trim().toLowerCase())), [save.journal, query]);
+  const entries = useMemo(
+    () => save.journal.slice().reverse().filter((entry) => !query.trim() || (entry.title + " " + entry.text).toLowerCase().includes(query.trim().toLowerCase())),
+    [save.journal, query],
+  );
+
   return (
     <Stack spacing={2.5}>
-      <GamePageHeader eyebrow="A RECORD OF YOUR JOURNEY" title="Chronicle" description="Decisions, discoveries, encounters, and changes that have shaped your Jianghu."/>
-      <TextField size="small" fullWidth label="Search the chronicle" value={query} onChange={(event) => setQuery(event.target.value)} />
-      <Stack spacing={0}>
-        {entries.map((entry, index) => (
-          <Stack key={entry.id + index} direction="row" spacing={1.5} sx={{ minHeight: 82 }}>
-            <Stack alignItems="center" sx={{ width: 22, flex: "0 0 auto" }}>
-              <Box sx={{ width: 12, height: 12, mt: .7, borderRadius: "50%", bgcolor: "primary.main", boxShadow: "0 0 0 4px rgba(194,161,107,.12)" }}/>
-              {index < entries.length - 1 && <Box sx={{ width: 1, flex: 1, minHeight: 46, bgcolor: "divider" }}/>}
-            </Stack>
-            <Paper variant="outlined" sx={{ p: 1.75, mb: 1.5, flex: 1 }}>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: .75, flexWrap: "wrap" }}>
-                <Chip size="small" variant="outlined" label={`DAY ${entry.day}`}/>
-                <Typography variant="overline" color="text.secondary">JOURNAL ENTRY</Typography>
+      <GamePageHeader eyebrow="A RECORD OF YOUR JOURNEY" title="Chronicle" description="Decisions, discoveries, encounters, and changes that have shaped your Jianghu." />
+      <TextField
+        size="small"
+        fullWidth
+        label="Search the chronicle"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        slotProps={{ htmlInput: { "aria-label": "Search chronicle entries" } }}
+      />
+      {entries.length > 0 ? (
+        <Stack spacing={0}>
+          {entries.map((entry, index) => (
+            <Stack key={entry.id + index} direction="row" spacing={1.5} sx={{ minHeight: 92 }}>
+              <Stack alignItems="center" sx={{ width: 20, flex: "0 0 auto" }}>
+                <Box sx={{ width: 10, height: 10, mt: 0.8, borderRadius: "50%", bgcolor: "primary.main", boxShadow: "0 0 0 4px rgba(196,160,106,.12)" }} />
+                {index < entries.length - 1 && <Box sx={{ width: 1, flex: 1, minHeight: 56, bgcolor: "divider" }} />}
               </Stack>
-              <Typography fontWeight={700}>{entry.title}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: .5, lineHeight: 1.7 }}>{entry.text}</Typography>
-            </Paper>
-          </Stack>
-        ))}
-        {entries.length === 0 && <Paper variant="outlined" sx={{ p: 3, textAlign: "center" }}><Typography color="text.secondary">No chronicle entries match this search.</Typography></Paper>}
-      </Stack>
+              <Paper
+                component="article"
+                variant="outlined"
+                sx={{
+                  p: { xs: 1.75, sm: 2.25 },
+                  mb: 1.5,
+                  flex: 1,
+                  minWidth: 0,
+                  transition: "border-color 160ms ease, background-color 160ms ease",
+                  "&:hover": { borderColor: "rgba(196,160,106,.34)", backgroundColor: "rgba(255,255,255,.012)" },
+                }}
+              >
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.9, flexWrap: "wrap" }}>
+                  <Chip size="small" variant="outlined" label={`Day ${entry.day}`} />
+                  <Typography variant="overline" color="text.secondary">Journal entry</Typography>
+                </Stack>
+                <MuiTypography component="h2" variant="h6" sx={{ fontWeight: 700 }}>{entry.title}</MuiTypography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.65, lineHeight: 1.75, maxWidth: 760 }}>{entry.text}</Typography>
+              </Paper>
+            </Stack>
+          ))}
+        </Stack>
+      ) : (
+        <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, textAlign: "center" }}>
+          <MuiTypography component="h2" variant="h6" sx={{ fontWeight: 700 }}>{query.trim() ? "No matching entries" : "Your chronicle is waiting"}</MuiTypography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 420, mx: "auto" }}>
+            {query.trim() ? "Try another name, place, or phrase." : "Important decisions, discoveries, and encounters will appear here as your journey unfolds."}
+          </Typography>
+        </Paper>
+      )}
     </Stack>
   );
 }

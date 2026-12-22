@@ -96,3 +96,9 @@ A screen passes without images when:
 - Core gameplay remains usable with images disabled or unavailable.
 - Contrast, visible focus, reduced motion and zoom behavior are checked.
 - MUI v9 remains the only component system.
+
+## UI/UX overhaul reference
+
+The current component-by-component overhaul specification and MUI v9 JSX examples are maintained in [UI_OVERHAUL_SPEC.md](./UI_OVERHAUL_SPEC.md). It records the treatment for the AppBar, navigation, page headers, surfaces, buttons, inputs, chips, alerts, progress, NPC conversations, stories, quests, map destinations, character/progression, Chronicle, dice/combat and campaign utilities.
+
+The AppBar and the ink-and-bronze visual identity are retained. Shared tokens are owned by `src/app/providers.tsx`; avoid reintroducing per-screen palette values, one-off radii or competing icon accents.

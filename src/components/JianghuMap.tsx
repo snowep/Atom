@@ -38,20 +38,29 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
       angle: Math.atan2(dy, dx),
     };
   });
+
   return (
     <Stack spacing={2.5}>
-      <GamePageHeader eyebrow="THE TEN REGIONS" title="Jianghu Map" description="Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly."/>
-      <Paper variant="outlined" sx={{ p: { xs: 1, sm: 2 }, overflow: "hidden" }}>
-        <Box sx={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "16 / 9",
-          minHeight: 300,
-          borderRadius: 1,
-          overflow: "hidden",
-          backgroundColor: "#344139",
-          backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, #48574a 0%, #303e37 48%, #26352e 100%)",
-        }}>
+      <GamePageHeader
+        eyebrow="THE TEN REGIONS"
+        title="Jianghu Map"
+        description="Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly."
+      />
+      <Paper variant="outlined" sx={{ p: { xs: 1, sm: 1.5 }, overflow: "hidden" }}>
+        <Box
+          role="group"
+          aria-label="Map destinations and connected travel routes"
+          sx={{
+            position: "relative",
+            width: "100%",
+            aspectRatio: "16 / 9",
+            minHeight: { xs: 300, sm: 360 },
+            borderRadius: 2,
+            overflow: "hidden",
+            backgroundColor: "#344139",
+            backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, #48574a 0%, #303e37 48%, #26352e 100%)",
+          }}
+        >
           <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
             {routeGeometry.map((route) => (
               <Box
@@ -74,20 +83,60 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             const reachable = places[save.place].links.includes(id);
             const position = positions[id];
             return (
-              <Button key={id} aria-label={`Travel to ${places[id].name}`} disabled={disabled || active || !reachable} onClick={() => onTravel(id)} variant={active ? "contained" : "outlined"} sx={{ position: "absolute", left: `${position.x}%`, top: `${position.y}%`, transform: "translate(-50%,-50%)", minWidth: 0, px: { xs: .8, sm: 1.25 }, py: .7, borderRadius: 1.5, whiteSpace: "nowrap", fontSize: { xs: 9, sm: 11 }, lineHeight: 1.2, bgcolor: active ? "primary.main" : "rgba(24,27,23,.88)", color: active ? "#21170d" : "#e8d8b7", borderColor: active ? "primary.main" : "rgba(224,205,164,.55)", "&.Mui-disabled": { color: active ? "#21170d" : "rgba(232,216,183,.38)", borderColor: "rgba(224,205,164,.18)" } }}>{labels[id]}</Button>
+              <Button
+                key={id}
+                aria-label={active ? `Current location: ${places[id].name}` : `Travel to ${places[id].name}`}
+                aria-pressed={active}
+                disabled={disabled || active || !reachable}
+                onClick={() => onTravel(id)}
+                variant={active ? "contained" : "outlined"}
+                sx={{
+                  position: "absolute",
+                  left: `${position.x}%`,
+                  top: `${position.y}%`,
+                  transform: "translate(-50%,-50%)",
+                  minWidth: 0,
+                  minHeight: 44,
+                  px: { xs: 0.75, sm: 1.25 },
+                  py: 0.65,
+                  borderRadius: 1.5,
+                  whiteSpace: "nowrap",
+                  fontSize: { xs: 9, sm: 11 },
+                  lineHeight: 1.2,
+                  bgcolor: active ? "primary.main" : "rgba(24,27,23,.9)",
+                  color: active ? "#21170d" : "#e8d8b7",
+                  borderColor: active ? "primary.main" : "rgba(224,205,164,.55)",
+                  "&.Mui-disabled": {
+                    color: active ? "#21170d" : "rgba(232,216,183,.42)",
+                    borderColor: active ? "primary.main" : "rgba(224,205,164,.22)",
+                    opacity: 1,
+                  },
+                }}
+              >
+                {labels[id]}
+              </Button>
             );
           })}
         </Box>
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap" }}>
-          <Chip size="small" color="primary" label="Current location"/>
-          <Chip size="small" variant="outlined" label="Connected route"/>
-          <Chip size="small" variant="outlined" label="Unavailable route"/>
+          <Chip size="small" color="primary" label="Current location" />
+          <Chip size="small" variant="outlined" label="Connected route" />
+          <Chip size="small" variant="outlined" disabled label="Unavailable route" />
         </Stack>
       </Paper>
-      <Paper variant="outlined" sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
-          <Box sx={{ width: { xs: "100%", sm: 220 }, flex: "0 0 auto" }}><JianghuArtwork place={save.place} height={116}/></Box>
-          <Box sx={{ flex: 1 }}><Typography variant="overline" color="primary.main">{current.region}</Typography><Typography variant="h6">{current.name}</Typography><Typography variant="body2" color="text.secondary">{current.description}</Typography><Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: .5 }}>Travel consumes 5 stamina and advances world time by two hours.</Typography></Box>
+          <Box sx={{ width: { xs: "100%", sm: 220 }, flex: "0 0 auto" }}>
+            <JianghuArtwork place={save.place} height={116} />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="overline" color="primary.main">{current.region}</Typography>
+            <Typography component="h2" variant="h6" sx={{ mt: 0.25 }}>{current.name}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{current.description}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
+              Travel consumes 5 stamina and advances world time by two hours.
+            </Typography>
+          </Box>
         </Stack>
       </Paper>
     </Stack>

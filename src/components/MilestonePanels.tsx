@@ -299,7 +299,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   }, [initialChoiceId, npcId, sendReply]);
 
   return (
-    <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "primary.main" }}>
+    <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="overline" color="primary.main">Conversation</Typography>
@@ -314,13 +314,13 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
           Start the conversation with a prepared reply or write your own.
         </Typography>
       ) : (
-        <Stack spacing={1.25} sx={{ mt: 1.5, maxHeight: 320, overflowY: "auto", pr: 0.5 }}>
+        <Stack spacing={1.25} sx={{ mt: 1.5, maxHeight: { xs: 280, sm: 340 }, overflowY: "auto", pr: 0.5, overscrollBehavior: "contain" }}>
           {messages.map((message) => (
             <Box key={message.id} sx={{ alignSelf: message.speaker === "You" ? "flex-end" : "stretch", maxWidth: message.speaker === "You" ? "92%" : "100%" }}>
               <Typography variant="overline" color={message.speaker === "You" ? "text.secondary" : "primary.main"}>
                 {message.speaker === "You" ? "Your reply" : message.speaker}
               </Typography>
-              <Paper variant="outlined" sx={{ p: 1.35, borderColor: message.speaker === "You" ? "divider" : "rgba(196,160,106,.35)", backgroundColor: message.speaker === "You" ? "action.hover" : "rgba(196,160,106,.045)" }}>
+              <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2, borderColor: message.speaker === "You" ? "divider" : "rgba(196,160,106,.3)", backgroundColor: message.speaker === "You" ? "rgba(145,162,143,.08)" : "rgba(196,160,106,.045)" }}>
                 <Typography variant="body1" sx={{ lineHeight: 1.75 }}>{message.text}</Typography>
                 {message.check && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>{message.check}</Typography>}
                 {message.tone && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, textTransform: "capitalize" }}>{message.tone}</Typography>}
@@ -333,10 +333,10 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Quick topics</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
-        <Button size="small" variant="outlined" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their work", "work")}>Ask about work</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask for a rumour", "rumour")}>Ask for a rumour</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about their faction", "faction")}>Ask about faction</Button>
+        <Button size="small" variant="outlined" color="inherit" onClick={() => sendReply("Ask about local history", "history")}>Ask about history</Button>
       </Stack>
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>Write or search a reply</Typography>
@@ -356,9 +356,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
             sendReply(replyDraft);
           }
         }}
-        placeholder="Ask about work, rumours, factions, history, or write a social response…"
+        placeholder="Write what you want to say. Suggestions update as you type."
         slotProps={{ htmlInput: { maxLength: 240, "aria-label": "Search prepared replies or write a custom NPC reply" } }}
-        helperText={`${replyDraft.length}/240 characters · Suggestions filter as you type · Enter to send · Shift+Enter for a new line`}
+        helperText={`${replyDraft.length}/240 · Enter to send · Shift+Enter for a new line`}
         sx={{ mt: 1 }}
       />
       {replyError && <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>{replyError}</Alert>}
@@ -382,7 +382,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
             color="inherit"
             aria-label={`Send prepared reply: ${suggestion.message}`}
             onClick={() => sendReply(suggestion.message, suggestion.choiceId)}
-            sx={{ justifyContent: "flex-start", textAlign: "left", textTransform: "none", py: 0.9, px: 1.25 }}
+            sx={{ justifyContent: "flex-start", alignItems: "flex-start", textAlign: "left", textTransform: "none", whiteSpace: "normal", py: 1, px: 1.5 }}
           >
             <Box sx={{ width: "100%" }}>
               <Typography variant="caption" color="primary.main">{suggestion.category}</Typography>
@@ -407,7 +407,7 @@ export function CombatManeuverControls({ save, onAction, disabled = false }: { s
   const round = save.combat.round;
   const used = save.progress[`combat-bonus-used:${round}`] === "1";
   return (
-    <Paper variant="outlined" sx={{ mt: 1.5, p: 1.5 }}>
+    <Paper variant="outlined" sx={{ mt: 1.5, p: 2, backgroundColor: "rgba(255,255,255,.015)" }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
         <Box>
           <Typography variant="subtitle2" fontWeight={750}>Bonus action</Typography>
