@@ -67,7 +67,7 @@ function inspectSnapshot(snapshot: typeof characterSaves.$inferSelect): { save: 
 
   if (!parsed || typeof parsed !== "object" || !("version" in parsed)
     || !Number.isInteger(parsed.version) || typeof parsed.version !== "number"
-    || parsed.version < 1 || parsed.version > 15) {
+    || parsed.version < 1 || parsed.version > 17) {
     return { reason: "unsupported-version" };
   }
   if (snapshot.version !== parsed.version) return { reason: "invalid-payload" };

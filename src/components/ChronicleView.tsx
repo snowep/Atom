@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ComponentProps } from "react";
-import { Box, Chip, Pagination, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
+import { Box, Button, Chip, Pagination, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { Save } from "@/jianghu/engine";
 import GamePageHeader from "./GamePageHeader";
 
@@ -26,7 +26,14 @@ export default function ChronicleView({ save }: { save: Save }) {
 
   return (
     <Stack spacing={2.5}>
-      <GamePageHeader eyebrow="A RECORD OF YOUR JOURNEY" title="Chronicle" description="Decisions, discoveries, encounters, and changes that have shaped your Jianghu." />
+      <GamePageHeader eyebrow="A RECORD OF YOUR JOURNEY" title="Chronicle" description="Decisions, discoveries, encounters, and changes that have shaped your Jianghu."
+        action={<Button size="small" variant="outlined" onClick={()=>{
+          const rows=save.journal.slice().reverse().map(entry=>"## Day "+entry.day+" · "+entry.title+"\n\n"+entry.text).join("\n\n");
+          const content="# "+save.name+" — Memorial\n\n"+"Day "+save.day+" · "+save.realm+" · Level "+save.level+"\n\n"+"Chronicle exported "+new Date().toISOString()+"\n\n"+(rows||"No events have been recorded yet.");
+          const blob=new Blob([content],{type:"text/markdown;charset=utf-8"});
+          const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=save.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-memorial.md";link.click();URL.revokeObjectURL(url);
+        }}>Export memorial</Button>}
+      />
       <TextField
         size="small"
         fullWidth

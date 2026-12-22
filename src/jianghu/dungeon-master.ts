@@ -94,16 +94,21 @@ function campaignNarrative(save: Save): { title: string; text: string } {
       text: createOpeningNarrative(save) + "\n\nNear the village well, Mei Qinglan’s herb baskets sit untouched. Her apprentice, Lin Zhaoyu, has not returned from the bamboo forest. Lin Yueqin, his grandmother, watches the road with a worry she is trying not to show.",
     };
   }
+  if (save.progress.herbalist === "loss" || (save.livingWorld.npcStatus.lin === "dead" && !save.flags.includes("lin-rescued"))) {
+    return { title: "The Red Thread Cut Short", text: "Lin Zhaoyu died before the rescue could be completed. His death is permanent in this world; the Iron-Tusk Boar King remains alive unless the Chronicle records otherwise. Return to Willowbank and tell Mei Qinglan and Lin Yueqin what happened." };
+  }
   if (save.completed.includes("herbalist")) {
     return {
       title: "The Jianghu Remembers",
       text: "Lin Zhaoyu is home. The Iron-Tusk Boar King no longer guards the shrine, and Willowbank has one less reason to fear the lower bamboo path. The village remembers how you handled the danger; Lin remembers that you returned for him.",
     };
   }
-  if (save.flags.includes("boar-king-defeated") && save.progress.herbalist === "ending-safe") {
+  if (save.progress.herbalist === "ending-safe") {
     return {
       title: "The Road Back to Willowbank",
-      text: "The Iron-Tusk Boar King lies still beneath the ruined shrine eaves. Lin Zhaoyu is safe enough to walk with support. You must escort him back to Willowbank Village. The path runs through the Whispering Bamboo Forest. Keep close to Lin; his ankle is not ready for another hard climb.",
+      text: save.flags.includes("boar-king-defeated")
+        ? "The Iron-Tusk Boar King lies still beneath the ruined shrine eaves. Lin is safe enough to walk with support. Escort him back to Willowbank."
+        : "The Boar King remains alive in its feeding territory, but the drainage passage gave Lin a way out. Escort him back to Willowbank before his ankle worsens.",
     };
   }
   if (save.combat?.enemy === "Iron-Tusk Boar King") {
@@ -134,8 +139,8 @@ function campaignSteps(save: Save): DungeonMasterObjectiveStep[] {
   const raw = [
     { id: "route", label: "Learn Lin’s last known route", complete: heardRoute },
     { id: "trail", label: "Follow the trail to the ruined shrine", complete: foundLin },
-    { id: "boss", label: "Defeat the Iron-Tusk Boar King", complete: bossDefeated },
-    { id: "home", label: "Escort Lin back to Willowbank", complete: home },
+    { id: "boss", label: "Create a safe route out", complete: bossDefeated || save.flags.includes("boar-evaded") },
+    { id: "home", label: "Resolve Lin's fate in Willowbank", complete: home || save.flags.includes("lin-death-reported") },
   ];
   const firstIncomplete = raw.findIndex((step) => !step.complete);
   return raw.map((step, index) => ({
@@ -188,7 +193,7 @@ export function buildDungeonMasterScene(save: Save): DungeonMasterScene {
     region: place.region,
     timeLabel: formatTime(save),
     campaignTitle: "The Missing Herbalist",
-    campaignTag: "One campaign · One objective · One boss",
+    campaignTag: "A personal rescue · A living regional threat · Persistent consequences",
     campaignStarted: started,
     campaignCompleted: completed,
     sceneTitle: current.title,

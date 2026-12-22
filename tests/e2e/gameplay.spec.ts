@@ -33,7 +33,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await openNavigation(page);
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "The Missing Herbalist" }).first()).toBeVisible();
-  await expect(page.getByText(/One rescue\. One dangerous path\. One Iron-Tusk Boar King\./)).toBeVisible();
+  await expect(page.getByText(/One rescue\. One dangerous path\. Your decisions, checks, and consequences persist in the same world\./)).toBeVisible();
   await openNavigation(page);
   await page.getByRole("button", { name: "Chronicle", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
@@ -72,5 +72,5 @@ test("legacy browser save migrates without losing the character", async ({ page 
   await page.evaluate((raw) => localStorage.setItem("jianghu-local-save-v1", raw), JSON.stringify(legacy));
   await page.reload();
   await expect(page.getByText("Legacy Wanderer", { exact: true }).first()).toBeVisible();
-  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("jianghu-local-save-v1") || "{}").version)).toBe(15);
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("jianghu-local-save-v1") || "{}").version)).toBe(17);
 });

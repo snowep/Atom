@@ -14,6 +14,104 @@ This is the canonical development plan. Update it whenever scope, implementation
 - All permanent progression, death, succession and world events must be deterministic, testable and auditable.
 - Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
 
+## v0.2.0 delivery track — in progress
+
+The v0.2.0 branch is tracked in [PR #210](https://github.com/snowep/Atom/pull/210). It moves Atom from isolated v0.1.x feature additions to a cohesive narrative-first game shell and an offline-capable living world.
+
+- [x] Add a persisted living-world clock to save format v17, with persistent actor state, fractional carry and bounded catch-up batches.
+- [x] Process offline elapsed time before restoring player input; replay due events idempotently on resume.
+- [x] Apply hostile damage every ten real minutes during an unattended combat encounter; valid player actions reset the timer.
+- [x] Generalize autonomous decisions across the canonical NPC catalogue, monster archetypes, faction agents and wildlife groups.
+- [x] Resolve movement, rest, foraging, social interaction, local predation, settlement attacks, injuries, deaths and flight through seeded probability rolls based on actor traits, needs, relationships and local conditions.
+- [x] Make dependent NPC reactions conditional on relationship thresholds and probability checks; the Iron-Tusk Boar King is one sample actor, not a guaranteed scene.
+- [x] Connect persistent actor life, presence and location state to the nearby-NPC list; record material consequences in the Chronicle.
+- [x] Add native Web Audio preferences, mute/volume controls, UI/dice cues, and procedural location/combat ambience.
+- [x] Add persistent desktop navigation, seven mobile tabs, a contextual right rail, collapsible mobile details, and a narrative-width constraint.
+- [x] Replace the single quest-summary view with a quest board showing prerequisites, acceptance, objective progress and reward claiming.
+- [x] Render the authored Willowbank aftermath as the World dashboard when the Boar King attack branch is active; link directly to the consequence story.
+- [x] Add Markdown memorial export to Chronicle and a narrow desktop topic rail / responsive tab index to Codex.
+- [x] Keep combat status visible in the global status bar and prevent navigation into unrelated views while a turn-based encounter is active.
+- [ ] Complete full gameplay regression, accessibility, migration, E2E and production-build checks on the final v0.2.0 head.
+- [ ] Resolve final PR #210 review findings: single scheduler cursor advancement, bounded/indexed living-world event ledger, reduced-motion preference in all environments, and explicit Codex tab-panel relationships.
+- [ ] Complete final Impeccable audit-and-critique and Ponytail review on the exact green PR head before package version/tag finalization.
+
+## Future gameplay systems backlog
+
+These are recorded future improvements, not part of the current v0.2.0 release scope. Implement them as separate, testable slices after the current living-world release gates are stable. The order below is the default implementation priority; it can be adjusted when playtest evidence justifies a change.
+
+### F1 — Circadian rhythm
+Priority: first / low implementation overhead.
+
+Reuse the existing `save.hour` and `worldPhase()` model to make time of day affect the world consistently:
+- Gate NPC availability, dialogue, services and shop opening hours by authored daily schedules.
+- Apply authored dawn/dusk cultivation and Qi-gain modifiers.
+- Vary encounter eligibility and weights by time of day.
+- Keep schedules and bonuses data-driven rather than adding one-off hour checks to UI components.
+
+Acceptance: the same action can produce a different valid availability or modifier at different hours; schedule boundaries and midnight transitions are covered by tests.
+
+### F2 — Variable-ratio rewards
+Priority: high engagement payoff after the clock and gathering paths are stable.
+
+Add seeded weighted drop tables to gathering, combat and eligible quest rewards:
+- Common materials such as ordinary herbs have high weights.
+- Rare items such as pills have lower weights and remain occasional outcomes.
+- Keep reward eligibility, quantity and weight definitions in authored data.
+- Use the persisted deterministic world/game seed so a saved action sequence replays consistently. Record awarded drops in the event/Chronicle history.
+
+Acceptance: distribution tests verify relative weights over a large deterministic sample; gameplay tests verify inventory limits, reward source eligibility and replay consistency. No pity timer is required for the initial implementation.
+
+### F3 — Normal-distribution skill checks
+Priority: medium; treat as a combat-feel experiment before replacing the current D20 model.
+
+Prototype a bell-curve check using three smaller dice (3d6) in place of a flat 1d20 for the selected check types:
+- Keep modifiers, difficulty classes, advantage/disadvantage and displayed roll details explicit.
+- Compare success-rate curves against the current D20 system before adopting the change.
+- Decide separately whether the change applies to skill checks only or also to attacks, saves and other D&D-derived rolls.
+- Do not silently mix 3d6 and D20 rules within the same check category.
+
+Acceptance: probability tables and balance tests cover representative modifiers/DCs, natural extremes, advantage/disadvantage and migration of any persisted roll assumptions. Adoption requires a documented rules decision.
+
+### F4 — Homeostasis and diminishing recovery
+Priority: medium.
+
+Make recovery taper as HP, Stamina and Qi approach their respective maximums:
+- Recovery is strongest when the resource is low and diminishes as it approaches its cap.
+- Use a bounded diminishing-returns curve, for example scaling recovery by the proportion of the resource still missing.
+- Tune HP, Stamina and Qi independently; do not assume one recovery rate fits all three.
+- Preserve explicit healing items, techniques and other authored recovery effects as separate sources.
+
+Acceptance: tests prove recovery is greater when more depleted, approaches zero near the cap, never exceeds the maximum, and cannot create a free full-heal loop.
+
+### F5 — Token-bucket action limits
+Priority: low; revisit only if stock depletion and action costs do not adequately prevent spam.
+
+Use a token bucket for repeated gathering and study actions:
+- Refill one token per in-game hour.
+- Consume one token per eligible action.
+- Reject or defer the action when the bucket is empty, with a clear explanation.
+- Persist bucket capacity, current tokens and refill remainder/time.
+- Integrate with existing gathering-stock depletion, stamina costs and study progression rather than duplicating their restrictions.
+
+Acceptance: refill timing, partial refills, save/resume behavior, action consumption and empty-bucket handling are deterministic and tested.
+
+### F6 — Half-life decay
+Priority: last; tune only after core recovery and progression balance are established.
+
+Use exponential decay for effects that should fade gradually over in-game time:
+- Poison and temporary buffs may decay by authored half-life values instead of only flat-duration expiration.
+- NPC affinity or other relationship measures may drift toward a defined baseline over days when there is no reinforcing interaction.
+- Store the relevant last-updated time and half-life so offline catch-up applies the same result as continuous play.
+- Use per-effect/per-relationship tuning and sensible clamps; permanent memories, major relationship events and irreversible world facts must not decay.
+
+Acceptance: continuous and offline updates yield equivalent results; tests cover half-life intervals, long elapsed periods, lower bounds and protected permanent state.
+
+### Cross-cutting implementation rules
+- These systems remain rule-driven; AI must not decide rolls, rewards, recovery, decay or world mutations.
+- Randomized results use persisted seeds and stable action/event IDs, preserving deterministic replay.
+- Add each system as an isolated feature slice with unit, migration and browser coverage where relevant.
+- Do not bundle all six into one release. Prioritize F1 first, then F2, evaluate F3, and proceed through the remaining items after balance evidence supports them.
+
 ## v0.1.15–v0.1.19 delivery track
 
 This consolidated release completes the five agreed gameplay slices without publishing intermediate versions. The release process remains a single v0.1.19 bump after the full quality gate.
@@ -72,7 +170,7 @@ Status: simulation foundations implemented; broader game integration remains.
 - [x] Deterministic world event reducer and isolated personal / party / regional / global projections.
 - [x] Herb ecology foundations and deterministic quest condition / branch evaluation.
 - [x] Persist ordered world-event history in local SQLite (PR #79) and rebuild deterministic global/regional projections from the event log (PR #100); write-through integration and recovery acceptance remain open.
-- [ ] Connect ecology, market scarcity, NPC mortality and territory events to actual gameplay locations and UI.
+- [x] Connect the authored Iron-Tusk threat to location pressure, NPC mortality and campaign branch changes (v0.2.0); broader ecology, market scarcity and territory-event UI integration remain open.
 - [ ] Add deterministic event replay, audit history and save recovery coverage.
 
 ### M3 — Shared-world multiplayer
@@ -83,8 +181,9 @@ Status: shared campaign and account foundations exist; production acceptance rem
 - [ ] Add moderation, abuse prevention and player reporting before public beta.
 
 ### M4 — Presentation and player identity
-Status: core presentation foundation merged; actual bespoke raster artwork is a separate gradual track.
-- [x] Responsive MUI v9 shell, navigation, map, Chronicle, quest journal and Character Studio.
+Status: v0.2.0 shell redesign in progress; actual bespoke raster artwork remains a separate gradual track.
+- [x] Responsive MUI v9 shell, map, Chronicle, quest journal and Character Studio.
+- [x] Persistent desktop navigation, mobile bottom tabs, contextual NPC/location/supply rail and collapsible mobile details (v0.2.0 branch).
 - [x] Character image framing and layered WebP renderer infrastructure.
 - [ ] Populate and QA real modular WebP character assets over time.
 - [ ] Populate location/background art over time without blocking gameplay work.
@@ -102,7 +201,7 @@ Priority: current workstream.
 ### M6 — Character lifecycle, calendar and mortality
 Priority: after progression profile persistence is stable.
 - [x] Define deterministic calendar conversion at 3x real elapsed time, age calculation and life stages (PR #86).
-- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); live/offline clock integration remains open.
+- [x] Convert real elapsed milliseconds to game minutes at 3x using integer arithmetic and fractional carry (PR #86); persist and process offline time on resume, including ten-minute AFK combat damage (v0.2.0).
 - [x] Add domain rules for life stages, sickness/treatment, natural death, combat death saves and stabilization (PR #86 and #95); save/UI integration remains open.
 - [x] Resolve old-age and fatal-sickness natural death as explicit lifecycle states (PR #86); persistence/Chronicle integration remains open.
 - [x] Combat death-saving state machine: three failures cause permanent death; three successes stabilize the character until revived (PR #86 and #95).

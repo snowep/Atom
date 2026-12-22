@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { npcCatalog } from "./engine";
+import { regionOnePeople } from "./npc-society";
+import { npcNarrativeRegistry } from "./narrative-registry";
 import {
   CULTIVATION_REALMS,
   FACTIONS,
@@ -108,9 +110,27 @@ test("secret quest stages reference known NPCs and each chain grants a registere
 });
 
 
+
+test("the NPC Codex matches every runtime NPC and canonical person identity", () => {
+  assert.equal(NPC_CODEX.length, 15);
+  assert.deepEqual(
+    [...NPC_CODEX.map((npc) => npc.id)].sort(),
+    Object.keys(npcCatalog).sort(),
+  );
+  for (const npc of NPC_CODEX) {
+    const person = regionOnePeople.find((entry) => entry.npcId === npc.id);
+    assert.ok(person, `Missing person identity record for ${npc.id}`);
+    if (!person) continue;
+    assert.equal(`${person.givenName} ${person.familyName}`, npcNarrativeRegistry[npc.id].canonicalName);
+    assert.equal(npc.name, npcNarrativeRegistry[npc.id].canonicalName);
+  }
+});
+
 test("every codex NPC and secret quest giver is backed by a live persistent NPC record", () => {
   for (const npc of NPC_CODEX) {
-    assert.ok(npc.id in npcCatalog, `Missing live NPC record for ${npc.id}`);
+    const liveNpc = npcCatalog[npc.id];
+    assert.ok(liveNpc, `Missing live NPC record for ${npc.id}`);
+    if (!liveNpc) continue;
     assert.ok(npc.secrets.length > 0);
     assert.ok(npc.questHooks.length > 0);
     assert.ok(npc.relationships.length > 0);
@@ -118,8 +138,8 @@ test("every codex NPC and secret quest giver is backed by a live persistent NPC 
     assert.ok(npc.knownTopics.length > 0);
   }
   for (const chain of SECRET_QUEST_CHAINS) {
-    assert.ok(chain.giverNpcId in npcCatalog);
-    for (const stage of chain.stages) assert.ok(stage.giverNpcId in npcCatalog);
+    assert.ok(npcCatalog[chain.giverNpcId]);
+    for (const stage of chain.stages) assert.ok(npcCatalog[stage.giverNpcId]);
   }
 });
 

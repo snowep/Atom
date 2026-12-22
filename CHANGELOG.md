@@ -1,3 +1,28 @@
+## [0.2.0] - 2026-12-23
+
+### Living world
+- Persisted the autonomous world clock, actor state, needs, schedules, relationships, memories and decision cursors in save format v17.
+- Added bounded offline catch-up and deterministic ten-minute real-time inactivity damage during active combat.
+- NPCs, monsters, wildlife and faction agents now move, rest, forage, interact, retreat, injure, flee and die through one seeded simulation.
+- Settlement attacks and individual resident outcomes are conditional and reproducible; NPC deaths and disappearances can alter dependent quest branches.
+- Preserved legacy v16 world state during migration, including recorded deaths, missing NPCs and threat progress.
+
+### Narrative-first gameplay
+- Added a Dungeon Master world view with current-location narration, visible people, contextual details and reachable travel.
+- Added natural-language action parsing over authored deterministic actions and existing world state.
+- Added persistent quest acceptance, objectives, progress, rewards and claiming.
+- Added the Willowbank aftermath view and downloadable Chronicle memorial export.
+
+### Presentation and audio
+- Reworked the responsive MUI v9 shell with persistent desktop navigation, mobile navigation, contextual NPC/location/supply details and a controlled narrative reading width.
+- Added procedural Canvas pixel-art scenes for the ten Jianghu locations.
+- Added native Web Audio controls, UI and dice feedback, combat cues, arrival cues and procedural ambience.
+- Preserved existing character creation and progression flows.
+
+### Compatibility
+- Migrated persisted living-world state from v16 to v17 without resetting recorded outcomes.
+- Kept deterministic simulation reducers authoritative; no AI runtime controls combat, death, resources or quest state.
+
 ## [0.1.24] - 2026-12-22
 
 ### Dice presentation

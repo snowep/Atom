@@ -26,8 +26,14 @@ export type AuthorityOffice = {
 export type VillageHousehold = {
   id: string;
   residentPersonIds: readonly string[];
+  /** Includes named people and unnamed household members. */
+  population?: number;
+  /** Working adults who contribute paid or subsistence labour. */
+  workers?: number;
   wealth: number;
   foodStores: number;
+  /** Outstanding household credit in whole coin units. */
+  debt?: number;
   occupation: string;
 };
 
@@ -52,6 +58,8 @@ export type VillageTemplate = {
   baseProsperity: number;
   baseTrust: number;
   baseSafety: number;
+  baseTreasury?: number;
+  basePublicFoodStores?: number;
   households: readonly VillageHousehold[];
   resources: readonly VillageResource[];
   authorities: readonly AuthorityOffice[];
@@ -78,6 +86,10 @@ export type VillageState = {
   safety: number;
   foodSecurity: number;
   stability: number;
+  /** Public treasury, measured in whole coin units. */
+  treasury?: number;
+  /** Public grain reserve, measured in food units. */
+  publicFoodStores?: number;
   households: VillageHousehold[];
   resources: VillageResource[];
   authorities: AuthorityOffice[];
@@ -224,8 +236,11 @@ export function validateVillageHouseholds(
     if (!household.id.trim() || householdIds.has(household.id)) errors.push(`Household ID is empty or duplicated: ${household.id}`);
     householdIds.add(household.id);
     if (!Number.isSafeInteger(household.wealth) || household.wealth < 0
-      || !Number.isSafeInteger(household.foodStores) || household.foodStores < 0) {
-      errors.push(`Household ${household.id} has invalid wealth or food stores.`);
+      || !Number.isSafeInteger(household.foodStores) || household.foodStores < 0
+      || (household.population !== undefined && (!Number.isSafeInteger(household.population) || household.population < household.residentPersonIds.length))
+      || (household.workers !== undefined && (!Number.isSafeInteger(household.workers) || household.workers < 0 || household.workers > (household.population ?? household.residentPersonIds.length)))
+      || (household.debt !== undefined && (!Number.isSafeInteger(household.debt) || household.debt < 0))) {
+      errors.push(`Household ${household.id} has invalid wealth, food, population, workforce or debt.`);
     }
     for (const personId of household.residentPersonIds) {
       const person = peopleById.get(personId);
@@ -260,6 +275,11 @@ export function instantiateVillage(
     id: `${villageId}:${household.id}`,
     residentPersonIds: [...household.residentPersonIds],
   }));
+  const targetPopulation = Math.max(0, template.basePopulation + variation);
+  const namedOrHouseholdPopulation = households.reduce((sum, household) => sum + (household.population ?? household.residentPersonIds.length), 0);
+  const adjustment = targetPopulation - namedOrHouseholdPopulation;
+  const flexibleHousehold = households.find((household) => household.id.endsWith(":farmer-household-a")) ?? households[0];
+  if (flexibleHousehold && adjustment !== 0) flexibleHousehold.population = (flexibleHousehold.population ?? flexibleHousehold.residentPersonIds.length) + adjustment;
   const resources = template.resources.map((resource) => {
     const stock = clamp(resource.stock + variation, 0, resource.capacity);
     return {
@@ -278,12 +298,14 @@ export function instantiateVillage(
     name,
     regionId: template.regionId,
     month: 0,
-    population: Math.max(0, template.basePopulation + variation),
+    population: targetPopulation,
     prosperity: clamp(template.baseProsperity + variation),
     publicTrust: clamp(template.baseTrust + variation),
     safety: clamp(template.baseSafety + variation),
     foodSecurity: clamp(70 + variation),
     stability: clamp((template.baseProsperity + template.baseTrust + template.baseSafety) / 3 + variation),
+    treasury: Math.max(0, (template.baseTreasury ?? 0) + variation * 4),
+    publicFoodStores: Math.max(0, (template.basePublicFoodStores ?? 0) + variation),
     households,
     resources,
     authorities: template.authorities.map((office) => ({
@@ -423,11 +445,13 @@ export const WILLOWBANK_VILLAGE_TEMPLATE: VillageTemplate = {
   baseProsperity: 58,
   baseTrust: 62,
   baseSafety: 68,
+  baseTreasury: 240,
+  basePublicFoodStores: 20,
   households: [
-    { id: "lin-household", residentPersonIds: ["lin-zhen", "lin-hao"], wealth: 42, foodStores: 48, occupation: "weaving and herbal apprenticeship" },
-    { id: "rulan-household", residentPersonIds: ["mei-rulan"], wealth: 56, foodStores: 52, occupation: "herbal medicine" },
-    { id: "farmer-household-a", residentPersonIds: [], wealth: 38, foodStores: 61, occupation: "rice farming" },
-    { id: "smith-household", residentPersonIds: [], wealth: 51, foodStores: 44, occupation: "smithing and tool repair" },
+    { id: "lin-household", residentPersonIds: ["lin-zhen", "lin-hao"], population: 5, workers: 2, wealth: 42, foodStores: 48, debt: 0, occupation: "weaving, herbal apprenticeship and household care" },
+    { id: "rulan-household", residentPersonIds: ["mei-rulan"], population: 4, workers: 2, wealth: 56, foodStores: 52, debt: 0, occupation: "herbal medicine, treatment and preservation" },
+    { id: "farmer-household-a", residentPersonIds: [], population: 46, workers: 24, wealth: 38, foodStores: 61, debt: 0, occupation: "rice farming, seed keeping and field maintenance" },
+    { id: "smith-household", residentPersonIds: [], population: 31, workers: 16, wealth: 51, foodStores: 44, debt: 0, occupation: "smithing, tool repair and agricultural implements" },
   ],
   resources: [
     { id: "willowbank-moon-herb", kind: "herb", speciesId: "moon-herb", stock: 12, capacity: 24, regenerationPerMonth: 0, plantPopulation: { stock: 12, capacity: 24, growthRemainderBasisPoints: 0, lastGrowthTick: 0 }, plantEnvironment: { habitat: "mountain", season: "spring", weather: "fog", soilFertility: 70, moisture: 60, sunlight: 45 } },
