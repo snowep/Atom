@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
 import { getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
@@ -195,13 +195,14 @@ export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: 
   );
 }
 
-export function NpcConversation({ save, npcId, npcName, role, onAction, onClose }: {
+export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId }: {
   save: Save;
   npcId: NpcId;
   npcName: string;
   role: string;
   onAction: ActionHandler;
   onClose: () => void;
+  initialChoiceId?: ConversationChoiceId;
 }) {
   type ConversationMessage = {
     id: number;
@@ -213,6 +214,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
   };
 
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const initialChoiceApplied = useRef(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
@@ -279,6 +281,22 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose 
     setReplyError("");
     onAction({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
   };
+
+  useEffect(() => {
+    if (!initialChoiceId || initialChoiceApplied.current) return;
+    initialChoiceApplied.current = true;
+    const starterMessages: Record<ConversationChoiceId, string> = {
+      work: "Do you have any work that needs doing?",
+      rumour: "Ask for a rumour",
+      faction: "Which sect or faction do you serve?",
+      history: "Tell me the history of this place.",
+      personal: "Would you tell me about your past?",
+      persuade: "Hear me out before you decide.",
+      insight: "You seem troubled. What is bothering you?",
+      intimidate: "You should reconsider your position.",
+    };
+    sendReply(starterMessages[initialChoiceId], initialChoiceId);
+  }, [initialChoiceId, npcId, sendReply]);
 
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "primary.main" }}>
