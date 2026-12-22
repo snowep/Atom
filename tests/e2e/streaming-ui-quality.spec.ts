@@ -26,7 +26,6 @@ test("all primary navigation controls switch to their destination without runtim
 
   for (const [control, heading] of destinations) {
     await openNavigation(page);
-    await openNavigation(page);
     await page.getByRole("button", { name: control, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
   }
@@ -216,7 +215,6 @@ test("default MUI surface styling is consistent across gameplay views", async ({
   ] as const;
 
   for (const [control, heading] of destinations) {
-    await openNavigation(page);
     await openNavigation(page);
     await page.getByRole("button", { name: control, exact: true }).click();
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
