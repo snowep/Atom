@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  HERB_SPECIES,
+  HERB_SPECIES, REGION_ONE_HERB_SITES, validateRegionalHerbSites,
   advancePlantPopulation,
   harvestPlantPopulation,
   generatePlantPopulation,
@@ -120,4 +120,18 @@ test("rare plant sites can be absent and unsuitable habitats cannot spawn herbs"
     ...coldWetland,
     habitat: "cave",
   }, 0), null);
+});
+
+
+test("all twelve Codex herbs have deterministic ecology definitions and mapped Region 1 sites", () => {
+  const codexIds = HERB_CODEX.map((herb) => herb.id).sort();
+  const speciesIds = HERB_SPECIES.map((species) => species.id).sort();
+  assert.deepEqual(speciesIds, codexIds);
+  assert.equal(REGION_ONE_HERB_SITES.length, HERB_CODEX.length + 1);
+  assert.deepEqual(validateRegionalHerbSites(), []);
+  for (const site of REGION_ONE_HERB_SITES) {
+    assert.ok(site.locationId.trim());
+    assert.ok(site.rarityBasisPoints >= 0 && site.rarityBasisPoints <= 10000);
+    assert.ok(site.capacity >= site.initialStockRange[1]);
+  }
 });

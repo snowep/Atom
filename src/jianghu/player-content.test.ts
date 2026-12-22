@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { npcCatalog } from "./engine";
+import { regionOnePeople } from "./npc-society";
+import { npcNarrativeRegistry } from "./narrative-registry";
 import {
   CULTIVATION_REALMS,
   FACTIONS,
