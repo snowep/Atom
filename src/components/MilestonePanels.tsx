@@ -195,7 +195,7 @@ export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: 
   );
 }
 
-export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId }: {
+export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId, initialMessage }: {
   save: Save;
   npcId: NpcId;
   npcName: string;
@@ -203,6 +203,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   onAction: ActionHandler;
   onClose: () => void;
   initialChoiceId?: ConversationChoiceId;
+  initialMessage?: string;
 }) {
   type ConversationMessage = {
     id: number;
@@ -283,8 +284,12 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   };
 
   useEffect(() => {
-    if (!initialChoiceId || initialChoiceApplied.current) return;
+    if ((!initialChoiceId && !initialMessage) || initialChoiceApplied.current) return;
     initialChoiceApplied.current = true;
+    if (initialMessage) {
+      sendReply(initialMessage);
+      return;
+    }
     const starterMessages: Record<ConversationChoiceId, string> = {
       work: "Do you have any work that needs doing?",
       rumour: "Ask for a rumour",
@@ -295,8 +300,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       insight: "You seem troubled. What is bothering you?",
       intimidate: "You should reconsider your position.",
     };
-    sendReply(starterMessages[initialChoiceId], initialChoiceId);
-  }, [initialChoiceId, npcId, sendReply]);
+    sendReply(starterMessages[initialChoiceId!], initialChoiceId);
+  }, [initialChoiceId, initialMessage, npcId, sendReply]);
 
   return (
     <Paper role="status" aria-live="polite" variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
