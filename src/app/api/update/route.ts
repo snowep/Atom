@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { createEmptyUpdateStatus, type UpdateStatus } from "@/lib/update-status";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -9,27 +10,11 @@ export const runtime = "nodejs";
 const localDir = join(process.cwd(), ".local");
 const statusPath = join(localDir, "update-status.json");
 const requestPath = join(localDir, "update-request.json");
-type Change = { category: string; title: string; description: string };
-type Status = {
-  available: boolean;
-  currentVersion: string;
-  targetVersion: string;
-  targetCommit: string;
-  changelog: Change[];
-  checkedAt: string;
-  applying: boolean;
-  appliedVersion?: string;
-  error?: string;
-  blockedReason?: string;
-};
-const empty: Status = {
-  available: false, currentVersion: "unknown", targetVersion: "unknown",
-  targetCommit: "", changelog: [], checkedAt: "", applying: false,
-};
+const empty = createEmptyUpdateStatus();
 
 export async function GET() {
-  let status = empty;
-  try { status = JSON.parse(await readFile(statusPath, "utf8")) as Status; } catch { /* Created by updater after first check. */ }
+  let status: UpdateStatus = empty;
+  try { status = JSON.parse(await readFile(statusPath, "utf8")) as UpdateStatus; } catch { /* Created by updater after first check. */ }
   const { targetCommit, ...playerStatus } = status;
   void targetCommit;
   return NextResponse.json(playerStatus, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
@@ -42,7 +27,7 @@ export async function POST(request: NextRequest) {
   try { ({ action } = await request.json() as { action?: unknown }); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   if (action !== "check" && action !== "apply") return NextResponse.json({ error: "Unsupported update action." }, { status: 400 });
   let status = empty;
-  try { status = JSON.parse(await readFile(statusPath, "utf8")) as Status; } catch { /* First manual check is allowed. */ }
+  try { status = JSON.parse(await readFile(statusPath, "utf8")) as UpdateStatus; } catch { /* First manual check is allowed. */ }
   if (status.applying) return NextResponse.json({ error: "An update is already being applied." }, { status: 409 });
   if (action === "apply" && (!status.available || !status.targetCommit || status.blockedReason || !status.changelog.length)) return NextResponse.json({ error: status.blockedReason ?? "No documented update is available." }, { status: 409 });
   await mkdir(localDir, { recursive: true });
