@@ -118,7 +118,7 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
             <motion.div
               key={`${result.sequence}-${index}`}
               variants={diceVariants}
-              initial={prefersReducedMotion ? false : "shake"}
+              initial={prefersReducedMotion ? false : "result"}
               animate={visiblePhase}
               style={{
                 width: dice.length > 1 ? 52 : 64,
