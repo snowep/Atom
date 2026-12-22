@@ -51,6 +51,7 @@ export type LivingActorSeed = {
   locationId: string;
   present?: boolean;
   schedule?: Partial<Record<LivingPhase, string | null>>;
+  scheduleOverrides?: Array<{ flag: string; schedule: Partial<Record<LivingPhase, string | null>> }>;
   behavior: LivingActorBehavior;
   needs?: Partial<LivingActorNeeds>;
   relationships?: Record<string, number>;
@@ -355,7 +356,7 @@ export function createInitialLivingWorldState(nowMs = 0, actorSeeds: readonly Li
   };
 }
 
-function actorDecision(state: LivingWorldState, actor: LivingActor, minute: number): void {
+function actorDecision(state: LivingWorldState, actor: LivingActor, minute: number, context: LivingWorldContext): void {
   if (actor.status !== "alive" || actor.engaged) return;
   actor.decisionIndex += 1;
   const roll = (purpose: string) => decisionRoll(state.worldSeed, actor.id, actor.decisionIndex, minute, purpose);
@@ -364,7 +365,9 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
   actor.needs.fear = clamp(actor.needs.fear - actor.decisionIntervalMinutes / 120);
 
   if (actor.kind === "npc") {
-    const scheduled = actor.schedule?.[phaseAt(minute)];
+    const phase = phaseAt(minute);
+    const override = actor.scheduleOverrides?.find((entry) => context.flags?.includes(entry.flag));
+    const scheduled = (override?.schedule ?? actor.schedule)?.[phase];
     if (scheduled === null || scheduled === undefined) {
       actor.present = false;
       actor.nextDecisionMinute += actor.decisionIntervalMinutes;
@@ -490,8 +493,8 @@ function resolveSettlementAttack(
     .filter((actor) => actor.kind === "npc" && actor.status === "alive" && actor.present && actor.locationId === settlementId)
     .sort((a, b) => a.id.localeCompare(b.id));
   for (const resident of residents) {
-    const casualtyChance = basisPoints(700 + attacker.behavior.aggression * 18 + attacker.exposure * 13
-      + attacker.needs.hunger * 7 + resident.exposure * 9 - settlement.defense * 38 - resident.defense * 18);
+    const casualtyChance = basisPoints(1_000 + attacker.behavior.aggression * 22 + attacker.exposure * 16
+      + attacker.needs.hunger * 7 + resident.exposure * 10 - settlement.defense * 28 - resident.defense * 10);
     if (roll("casualty:" + resident.id) < casualtyChance) {
       resident.health = 0;
       resident.status = "dead";
@@ -607,7 +610,7 @@ export function advanceLivingWorld(
   for (const actor of due) {
     while (actor.nextDecisionMinute <= next.worldMinute && actor.status === "alive" && !actor.engaged) {
       const minute = actor.nextDecisionMinute;
-      actorDecision(next, actor, minute);
+      actorDecision(next, actor, minute, context);
       actor.nextDecisionMinute += actor.decisionIntervalMinutes;
     }
   }
