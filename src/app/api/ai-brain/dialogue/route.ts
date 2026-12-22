@@ -86,7 +86,7 @@ export async function POST(request: Request) {
   const memory = buildNpcMemoryContext(loadNpcMemoryEvents(body.npcId));
   const context = {
     npcName: typeof body.npcName === "string" ? body.npcName.slice(0, 80) : "the person you are speaking with",
-    npcRole: typeof body.npcRole === "string" ? body.npcRole.slice(0, 100),
+    npcRole: typeof body.npcRole === "string" ? body.npcRole.slice(0, 100) : "unknown occupation",
     voice: profile.voice,
     values: profile.values,
     boundaries: profile.boundaries,
