@@ -174,7 +174,37 @@ export function resolveNpcConversationChoice(
   }
 
   const result = resolveNpcDialogue(save, npcId, { topic: choice.topic, intent: "ask" });
-  return { save: applyConversationConsequences(save, npcId, result, choice.topic), result };
+  let nextSave = applyConversationConsequences(save, npcId, result, choice.topic);
+
+  // The active campaign stores the route in the NPC's authored response and the same persistent world state.
+  if (
+    npcId === "grandmother"
+    && choiceId === "rumour"
+    && save.progress.herbalist === "start"
+    && !save.flags.includes("heard-grandmother")
+    && result.ok
+  ) {
+    nextSave = structuredClone(nextSave);
+    nextSave.progress.herbalist = "trail";
+    nextSave.flags = [...new Set([...nextSave.flags, "heard-grandmother", "heard-woodcutter"])];
+    nextSave.relations.grandmother = Math.min(100, (nextSave.relations.grandmother ?? 0) + 3);
+    nextSave.npcStates.grandmother.affinity = Math.min(100, nextSave.npcStates.grandmother.affinity + 3);
+    nextSave.npcStates.grandmother.memories = [
+      ...nextSave.npcStates.grandmother.memories,
+      "story:herbalist:ask",
+    ].slice(-100);
+    nextSave.journal = [
+      ...nextSave.journal,
+      {
+        id: `campaign-herbalist-route-${nextSave.day}-${nextSave.journal.length}`,
+        day: nextSave.day,
+        title: "Lin's Last Route",
+        text: "Lin Yueqin told you that Lin took the lower bamboo path toward the Ruined Moon Shrine and marked turns with red thread.",
+      },
+    ].slice(-200);
+  }
+
+  return { save: nextSave, result };
 }
 
 function applyConversationConsequences(save: Save, npcId: NpcId, result: DialogueResult, topic: DialogueTopic): Save {
