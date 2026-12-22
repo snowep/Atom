@@ -22,6 +22,7 @@ This consolidated release completes the five agreed gameplay slices without publ
 - [x] Surface the selected player's faction rank and reputation in Character.
 - [x] Expose controller, pressure, stability and contested state for each territory.
 - [x] Reward positive dialogue standing only when the NPC faction ID exactly matches the player's selected affiliation; do not infer equivalence between legacy local factions, sects and broader alliances.
+- [x] Integrate deterministic local-affairs actions: community relief, road patrol, dispute mediation and sect petition, with authored costs, visible checks and once-per-day/location limits.
 
 ### v0.1.16 — Player-facing NPC conversations
 - [x] Replace the three topic buttons with a conversation panel and explicit response choices.
@@ -33,11 +34,13 @@ This consolidated release completes the five agreed gameplay slices without publ
 - [x] Generate optional relationship requests from present NPC trust state.
 - [x] Generate optional territorial stability requests when pressure is elevated.
 - [x] Persist acceptance and completion state in the existing Save.progress map; validate completion against current saved NPC/territory state before paying rewards.
+- [x] Keep accepted NPC relationship requests visible and claimable in the journal while the NPC is away.
 - [ ] Integrate the broader three-valued quest-condition and authored branch engine into every campaign and secret quest chain (remains a larger M7 task).
 
 ### v0.1.18 — Character progression integration
 - [x] Evaluate existing class/profession unlock requirements against saved flags, quests, NPC trust, skills, cultivation, faction reputation and herb knowledge.
-- [x] Expose eligible paths and next-realm breakthrough guidance in Character.
+- [x] Expose eligible paths, cultivation stage XP and next-realm breakthrough guidance in Character.
+- [x] Cultivation actions add persistent 12-point profile XP; 100 XP advances a stage or realm and carries excess progress forward.
 - [x] Persist class adoption and profession acquisition without adding a save migration.
 - [ ] Complete mastery XP/rank progression, sect governance and all advancement reward paths (remains open in M5/M8).
 
