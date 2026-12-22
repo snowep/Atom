@@ -6,8 +6,8 @@ test("scheduled NPCs can be met, spoken with, and asked for rumors",async({page}
   await page.goto("/");
   await page.getByLabel("Character name").fill("Jianghu Social Tester");
   await beginJourney(page);
-  await expect(page.getByText("Mei Qinglan",{exact:true})).toBeVisible();
-  await expect(page.getByText("Lin Yueqin",{exact:true})).toBeVisible();
+  await expect(page.getByText("Mei Qinglan",{exact:true}).first()).toBeVisible();
+  await expect(page.getByText("Lin Yueqin",{exact:true}).first()).toBeVisible();
   await page.getByRole("button",{name:"Talk"}).first().click();
   const dialogue = page.getByRole("status");
   await expect(dialogue).toBeVisible();
@@ -27,7 +27,7 @@ test("undiscovered NPC cards conceal the name and show the occupation beneath it
   const save={...fresh("NPC Identity Tester"),place:"hidden-grove" as const,hour:8,minute:0};
   await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(save)});
   await page.goto("/");
-  await expect(page.getByText("Unknown traveler",{exact:true})).toBeVisible();
+  await expect(page.getByText("Unknown traveler",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("Reclusive cultivator",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Learn name · Persuasion"})).toBeVisible();
 });
