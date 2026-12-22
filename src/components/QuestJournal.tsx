@@ -41,7 +41,7 @@ export default function QuestJournal({ save, onResult, disabled = false }: { sav
             >
               <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1.25}>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography component="h2" variant="h6" fontWeight={750}>{definition.title}</Typography>
+                  <MuiTypography component="h2" variant="h6" sx={{ fontWeight: 750 }}>{definition.title}</MuiTypography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{definition.description}</Typography>
                 </Box>
                 <Chip size="small" color={color} variant="outlined" label={status} sx={{ alignSelf: { xs: "flex-start", sm: "center" } }} />
