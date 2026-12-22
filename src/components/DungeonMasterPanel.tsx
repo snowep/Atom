@@ -5,6 +5,7 @@ import { Alert, Box, Button, Chip, Divider, Grid, LinearProgress, Paper, Stack, 
 import { ExploreRounded, MapRounded } from "@mui/icons-material";
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
 import JianghuArtwork from "@/components/JianghuArtwork";
+import MarketServicesPanel from "@/components/MarketServicesPanel";
 import { NpcConversation } from "@/components/MilestonePanels";
 import {
   action, begin, combatTurn, decide, moveInCombat, npcCatalog, npcIdentityKnown,
@@ -560,6 +561,8 @@ export default function DungeonMasterPanel({
           </Paper>
         </Grid>
       </Grid>
+
+      {save.place === "market" && <MarketServicesPanel save={save} onResult={(result) => applyResult(result)} disabled={disabled} />}
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
