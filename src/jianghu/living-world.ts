@@ -11,7 +11,8 @@ export type LivingWorldEventKind =
   | "actor.rested"
   | "actor.foraged"
   | "actor.interacted"
-  | "actor.fled";
+  | "actor.fled"
+  | "actor.killed";
 
 export type LivingWorldEvent = {
   id: string;
@@ -396,6 +397,37 @@ function actorDecision(state: LivingWorldState, actor: LivingActor, minute: numb
     return;
   }
 
+  if (actor.kind === "monster" || actor.kind === "faction-agent") {
+    const localVictims = Object.values(state.actors)
+      .filter((other) => other.id !== actor.id && other.status === "alive" && other.present && other.locationId === actor.locationId
+        && (other.kind === "npc" || other.kind === "wildlife"))
+      .sort((a, b) => (a.defense - a.exposure) - (b.defense - b.exposure) || a.id.localeCompare(b.id));
+    const victim = localVictims[0];
+    if (victim) {
+      const localAttackChance = basisPoints(actor.behavior.aggression * 25 + actor.behavior.hungerDrive * 14
+        + actor.needs.hunger * 12 - actor.behavior.caution * 16 - actor.needs.fear * 12);
+      if (roll("local-attack:" + victim.id) < localAttackChance) {
+        const damage = Math.max(1, Math.floor(actor.maxHealth / 14) + Math.floor(actor.behavior.aggression / 18));
+        victim.health = Math.max(0, victim.health - damage);
+        victim.needs.fear = clamp(victim.needs.fear + 38);
+        const killed = victim.health <= 0;
+        if (killed) {
+          victim.status = "dead";
+          victim.present = false;
+          if (victim.kind === "npc") state.npcStatus[victim.id] = "dead";
+          appendEvent(state, { minute, kind: victim.kind === "npc" ? "npc.killed" : "actor.killed", actorId: actor.id, targetId: victim.id,
+            summary: actor.name + " killed " + victim.name + " in " + actor.locationId + "." });
+          if (victim.kind === "npc") applyNpcDeathConsequences(state, victim, minute, roll);
+        } else {
+          appendEvent(state, { minute, kind: "npc.injured", actorId: actor.id, targetId: victim.id,
+            summary: actor.name + " attacked " + victim.name + " in " + actor.locationId + ", leaving them wounded." });
+        }
+        actor.needs.hunger = clamp(actor.needs.hunger - 8);
+        return;
+      }
+    }
+  }
+
   if (actor.targetLocationId) {
     const destination = actor.targetLocationId;
     if (actor.locationId !== destination) {
@@ -559,11 +591,12 @@ function applyNpcDeathConsequences(state: LivingWorldState, deceased: LivingActo
 function processActorInteractions(state: LivingWorldState, minute: number): void {
   const people = Object.values(state.actors).filter((actor) => actor.kind === "npc" && actor.status === "alive" && actor.present);
   for (const actor of people) {
-    const others = people.filter((other) => other.id !== actor.id && other.locationId === actor.locationId && (actor.relationships[other.id] ?? 0) > 25);
+    const others = people.filter((other) => other.id > actor.id && other.locationId === actor.locationId && (actor.relationships[other.id] ?? 0) > 25);
     const other = others.sort((a, b) => a.id.localeCompare(b.id))[0];
     if (!other) continue;
     const interactionChance = basisPoints(actor.behavior.sociability * 30 + (actor.relationships[other.id] ?? 0) * 18 - actor.needs.fatigue * 10);
-    if (decisionRoll(state.worldSeed, actor.id, actor.decisionIndex, minute, "social:" + other.id) >= interactionChance) continue;
+    const existing = state.events.some((event) => event.kind === "actor.interacted" && event.actorId === actor.id && event.targetId === other.id && event.minute === minute);
+    if (existing || decisionRoll(state.worldSeed, actor.id, actor.decisionIndex, minute, "social:" + other.id) >= interactionChance) continue;
     actor.relationships[other.id] = clamp((actor.relationships[other.id] ?? 0) + 1);
     other.relationships[actor.id] = clamp((other.relationships[actor.id] ?? 0) + 1);
     const summary = actor.name + " spent time with " + other.name + ".";
@@ -604,16 +637,19 @@ export function advanceLivingWorld(
     if (next.playerHealth <= 0) next.playerDead = true;
   }
 
-  const due = Object.values(next.actors)
-    .filter((actor) => actor.status === "alive" && !actor.engaged && actor.nextDecisionMinute <= next.worldMinute)
-    .sort((a, b) => a.nextDecisionMinute - b.nextDecisionMinute || a.id.localeCompare(b.id));
-  for (const actor of due) {
-    while (actor.nextDecisionMinute <= next.worldMinute && actor.status === "alive" && !actor.engaged) {
-      const minute = actor.nextDecisionMinute;
-      actorDecision(next, actor, minute, context);
-      actor.nextDecisionMinute += actor.decisionIntervalMinutes;
-    }
+  let interactionMinute: number | null = null;
+  while (true) {
+    const actor = Object.values(next.actors)
+      .filter((candidate) => candidate.status === "alive" && !candidate.engaged && candidate.nextDecisionMinute <= next.worldMinute)
+      .sort((a, b) => a.nextDecisionMinute - b.nextDecisionMinute || a.id.localeCompare(b.id))[0];
+    if (!actor) break;
+    if (interactionMinute !== null && actor.nextDecisionMinute !== interactionMinute) processActorInteractions(next, interactionMinute);
+    const minute = actor.nextDecisionMinute;
+    interactionMinute = minute;
+    actorDecision(next, actor, minute, context);
+    actor.nextDecisionMinute += actor.decisionIntervalMinutes;
   }
+  if (interactionMinute !== null) processActorInteractions(next, interactionMinute);
 
   const threatPairs = Object.values(next.threats).sort((a, b) => a.id.localeCompare(b.id));
   for (const threat of threatPairs) {
