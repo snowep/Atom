@@ -103,7 +103,7 @@ function campaignNarrative(save: Save): { title: string; text: string } {
   if (save.flags.includes("boar-king-defeated") && save.progress.herbalist === "ending-safe") {
     return {
       title: "The Road Back to Willowbank",
-      text: "The Iron-Tusk Boar King lies still beneath the ruined shrine eaves. Lin Zhaoyu is safe enough to walk with support. The path home runs through the Whispering Bamboo Forest and back to Willowbank Village. Keep close to him; his ankle is not ready for another hard climb.",
+      text: "The Iron-Tusk Boar King lies still beneath the ruined shrine eaves. Lin Zhaoyu is safe enough to walk with support. You must escort him back to Willowbank Village. The path runs through the Whispering Bamboo Forest. Keep close to Lin; his ankle is not ready for another hard climb.",
     };
   }
   if (save.combat?.enemy === "Iron-Tusk Boar King") {
