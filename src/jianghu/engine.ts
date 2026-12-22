@@ -244,7 +244,7 @@ function npcSchedule(s:Save,id:NpcId):Record<WorldPhase,Place|null>{
   if(id==="lin"&&!s.flags.includes("lin-rescued"))return schedule(null,null,null,null);
   const opening=s.place==="village"&&(!s.progress.herbalist||s.progress.herbalist==="start");
   if(opening&&id==="grandmother")return schedule("village","village","village","village");
-  if(opening&&id==="herbalist")return schedule("village","village","village",null);
+  if(opening&&id==="herbalist")return schedule("village","village","market",null);
   const npc=npcCatalog[id];
   return npc.afterFlag&&s.flags.includes(npc.afterFlag.flag)?npc.afterFlag.schedule:npc.schedule;
 }
