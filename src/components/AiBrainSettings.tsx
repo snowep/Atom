@@ -49,7 +49,10 @@ export default function AiBrainSettings() {
   };
 
   const save = () => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    const { apiKey, ...safeConfig } = config;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safeConfig));
+    if (apiKey) window.sessionStorage.setItem("atom.ai-brain.session-key", apiKey);
+    else window.sessionStorage.removeItem("atom.ai-brain.session-key");
     setSaved(true);
   };
 
@@ -104,13 +107,13 @@ export default function AiBrainSettings() {
               <MenuItem value="openai-compatible">Custom OpenAI-compatible endpoint</MenuItem>
             </TextField>
             <TextField fullWidth label="API base URL" placeholder="https://your-provider.example/v1" value={config.baseUrl} onChange={(e) => update("baseUrl", e.target.value)} helperText="Use the provider's API base URL. Atom appends /chat/completions." />
-            <TextField fullWidth label="API key" type="password" autoComplete="new-password" value={config.apiKey} onChange={(e) => update("apiKey", e.target.value)} helperText="Stored in this browser's local storage. Do not use a key on a shared or untrusted PC." />
+            <TextField fullWidth label="API key" type="password" autoComplete="new-password" value={config.apiKey} onChange={(e) => update("apiKey", e.target.value)} helperText="Kept in session storage only; it is cleared when this browser session ends. Do not use a key on a shared or untrusted PC." />
             <TextField fullWidth label="Model identifier" placeholder="Enter the exact model ID from your provider" value={config.model} onChange={(e) => update("model", e.target.value)} />
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
               <Button variant="outlined" onClick={testConnection} disabled={testing || !config.baseUrl.trim() || !config.model.trim()}>{testing ? "Testing…" : "Test connection"}</Button>
               <Button variant="contained" onClick={save}>Save settings</Button>
             </Stack>
-            {saved && <Alert severity="success">Settings saved in this browser. The game engine is unchanged.</Alert>}
+            {saved && <Alert severity="success">Settings saved. The API key is kept only for this browser session. The game engine is unchanged.</Alert>}
             {testResult && <Alert severity={testResult.ok ? "success" : "error"}>{testResult.message}</Alert>}
           </Stack>
         </Paper>
