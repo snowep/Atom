@@ -43,7 +43,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
   await expect(page.getByText(/You are DM Command Audit/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
-  await expect(page.getByText("Lin Yueqin", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Unknown traveler", { exact: true })).toHaveCount(0);
 
   const command = page.getByRole("textbox", { name: "Describe your action" });
