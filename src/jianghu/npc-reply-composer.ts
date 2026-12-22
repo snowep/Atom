@@ -147,6 +147,7 @@ export type NpcReplyInterpretation =
   | { status: "unmatched"; message: string }
   | { status: "invalid"; message: string };
 
+// Free text is routed only to authored topics; no model-generated NPC dialogue or world actions are used.
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
   ["work", /\b(work|job|task|request|errand|hire|employment|paid work|need help|help you|what needs doing)\b/i],
   ["rumour", /\b(rumou?r|gossip|heard|whisper|news|happenings|unusual happened|strange sight)\b/i],
