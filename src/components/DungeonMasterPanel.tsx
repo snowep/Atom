@@ -198,6 +198,15 @@ export default function DungeonMasterPanel({
   };
 
   const chooseStory = (choiceId: string) => {
+    if (choiceId === "ask" && save.progress.herbalist === "start") {
+      const grandmother = scene.visibleNpcs.find((person) => person.id === "grandmother");
+      if (grandmother) {
+        openDialogue(grandmother, "Where did Lin go? Can you tell me his last route?");
+        setFeedback("You ask Lin Yueqin about the apprentice’s last known route.");
+        setFeedbackError(false);
+        return;
+      }
+    }
     const result = decide(save, "herbalist", choiceId);
     if (!result.ok) {
       applyResult(result);
