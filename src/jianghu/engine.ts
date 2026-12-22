@@ -289,6 +289,7 @@ export function npcsAtLocation(s:Save,place:Place=s.place){
     if(savedStatus==="dead"||savedStatus==="missing")return false;
     if(actor&&actor.status!=="alive")return false;
     const scheduledLocation=npcSchedule(s,id)[phase];
+    if(scheduledLocation===null)return false;
     if(!actor)return scheduledLocation===place;
     const afterFlag=npcCatalog[id].afterFlag;
     const overrideNeedsSync=!!afterFlag&&s.flags.includes(afterFlag.flag)&&scheduledLocation!==null&&actor.locationId!==scheduledLocation;
