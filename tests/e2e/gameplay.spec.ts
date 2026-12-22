@@ -15,7 +15,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
   await expect(page.getByText(/You are World Tester/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
-  await expect(page.getByText("Lin Yueqin", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
 
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("travel to the bamboo forest");
