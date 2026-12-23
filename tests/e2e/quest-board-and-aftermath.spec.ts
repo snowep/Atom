@@ -126,7 +126,11 @@ test("AFK aftermath keeps the normal gameplay action controls available", async 
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await expect(command).toBeVisible();
   await expect(command).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Submit action" })).toBeEnabled();
+  const submit = page.getByRole("button", { name: "Submit action" });
+  await expect(submit).toBeVisible();
+  await command.fill("look around");
+  await expect(submit).toBeEnabled();
+  await submit.click();
   await page.getByRole("button", { name: "Rest", exact: true }).click();
   await expect(page.getByText(/You recover|Rest and recovery/).first()).toBeVisible();
 });
