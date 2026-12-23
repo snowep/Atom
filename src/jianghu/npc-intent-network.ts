@@ -4,8 +4,8 @@ export type NpcIntentExample = { text: string; intent: ConversationChoiceId };
 export type NpcIntentPrediction = { intent: ConversationChoiceId; confidence: number };
 
 const INTENTS: ConversationChoiceId[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate"];
-const INPUTS = 512;
-const HIDDEN = 32;
+const INPUTS = 64;
+const HIDDEN = 16;
 const EXAMPLES: NpcIntentExample[] = [
   ...[
     "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.",
@@ -184,18 +184,22 @@ function train(examples: readonly NpcIntentExample[], epochs: number): { model: 
   return { model, loss };
 }
 
-const trained = train(EXAMPLES, 120);
+let trained: { model: Model; loss: number } | null = null;
+function getTrainedModel() {
+  if (!trained) trained = train(EXAMPLES, 120);
+  return trained;
+}
 
 /** Local two-layer classifier trained by explicit backpropagation over authored dialogue examples. */
 export function predictNpcIntent(text: string): NpcIntentPrediction | null {
   const normalized = normalize(text);
   if (!normalized) return null;
-  const { probabilities } = forward(trained.model, encode(normalized));
+  const { probabilities } = forward(getTrainedModel().model, encode(normalized));
   const ranked = probabilities.map((confidence, index) => ({ intent: INTENTS[index], confidence })).sort((a, b) => b.confidence - a.confidence);
   const best = ranked[0];
   return best ? { intent: best.intent, confidence: best.confidence } : null;
 }
 
 export function getNpcIntentTrainingStats() {
-  return { algorithm: "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization", examples: EXAMPLES.length, epochs: 120, finalTrainingLoss: trained.loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
+  return { algorithm: "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization", examples: EXAMPLES.length, epochs: 120, finalTrainingLoss: getTrainedModel().loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
 }
