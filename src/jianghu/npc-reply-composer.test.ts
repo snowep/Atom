@@ -62,6 +62,7 @@ test("common typed questions still resolve to authored dialogue topics", () => {
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Do you have any paid work for me?"), { status: "matched", choiceId: "work" });
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Have you heard any recent rumours?"), { status: "matched", choiceId: "rumour" });
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Which sect do you serve?"), { status: "matched", choiceId: "faction" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Are there any jobs nearby?"), { status: "matched", choiceId: "work" });
 });
 
 test("questions about Lin's whereabouts resolve to the grandmother's authored campaign clue", () => {
@@ -97,6 +98,9 @@ test("recent-event phrasing covers common local paraphrases without confusing hi
     "What has changed since I was last here?",
     "What's been happening around here lately?",
     "Any recent events in Willowbank?",
+    "What's the latest?",
+    "What went on here?",
+    "Has anything changed since I left?",
   ];
   for (const message of recentQuestions) {
     assert.deepEqual(interpretNpcReply(save, "grandmother", message), { status: "matched", choiceId: "rumour" }, message);
