@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { paintLoadingScene } from "./loadingScene";
+import { paintLoadingScene, LOADING_SCENE_HEIGHT, LOADING_SCENE_WIDTH } from "./loadingScene";
 
 type DrawCall = { color: string; x: number; y: number; width: number; height: number };
 
@@ -34,9 +34,9 @@ test("loading artwork paints a layered pixel landscape with hard edges", () => {
   assert.ok(canvas.rects.length > 1_000, "the scene should contain detailed pixel layers");
   assert.ok(new Set(canvas.rects.map((rect) => rect.color)).size >= 10, "the scene should use a layered palette");
   assert.equal(canvas.imageSmoothingEnabled, false);
-  assert.deepEqual(canvas.clears, [[0, 0, 320, 120]]);
-  assert.equal(canvas.saves, 1);
-  assert.equal(canvas.restores, 1);
+  assert.deepEqual(canvas.clears, [[0, 0, LOADING_SCENE_WIDTH, LOADING_SCENE_HEIGHT]]);
+  assert.ok(canvas.saves > 1, "the artwork should compose reusable scene layers");
+  assert.equal(canvas.saves, canvas.restores, "Canvas state must be balanced");
 });
 
 test("loading artwork is deterministic for a fixed animation phase", () => {
