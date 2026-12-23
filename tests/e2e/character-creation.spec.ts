@@ -31,11 +31,11 @@ test("background and martial path choices can be selected before creation",async
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Starting class")).toBeVisible();
   await page.getByRole("button",{name:"Continue"}).click();
-  await page.getByText("Shaolin Monastery · Dengfeng",{exact:true}).first().click();
+  await page.getByText("Azure Mountain Sect",{exact:true}).first().click();
   await page.getByRole("button",{name:"Continue"}).click();
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Iron Body",{exact:true}).first()).toBeVisible();
-  await expect(page.getByText("Shaolin Monastery · Dengfeng",{exact:true}).first()).toBeVisible();
+  await expect(page.getByText("Azure Mountain Sect",{exact:true}).first()).toBeVisible();
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await expect(page.getByText("Sect Initiate",{exact:true}).first()).toBeVisible();
   await openNavigation(page);
