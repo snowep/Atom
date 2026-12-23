@@ -63,7 +63,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
         lastSeenAt: member.lastSeenAt,
       })),
     });
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/[id]] Request failed:", error);
     return NextResponse.json({ error: "Campaign could not be loaded." }, { status: 503 });
   }
 }
