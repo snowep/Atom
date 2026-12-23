@@ -38,7 +38,7 @@ export default function CharacterImageSlot({
 
   return (
     <Box
-      role="img"
+      role="group"
       aria-label={label + (characterName ? ": " + characterName : "")}
       sx={{
         position: "relative",
