@@ -320,7 +320,7 @@ Merged foundations:
 - PR #96 — immediate natural-death successor quest projection and Descendant reward.
 - PR #62 — canonical roadmap; PR #85 and #90 — roadmap progress updates.
 
-## Repository truth and execution policy (reviewed 2026-12-20)
+## Repository truth and execution policy (reviewed 2026-12-23)
 
 The repository contains substantial domain and persistence foundations, but the existence of a module, endpoint, migration, test file, or merged PR is not evidence that the full player journey works. Status labels in this document mean:
 
@@ -340,11 +340,20 @@ Current truthful status:
 
 ### Immediate execution order
 
-1. **P0 — Repository truth and safety:** this roadmap is canonical; remove contradictory status claims from secondary docs; keep CI mandatory; preserve local saves and migrations; add a committed pnpm lockfile and frozen CI installs (Issue #107); recover safely from a corrupt newest SQLite snapshot without discarding older valid saves (Issue #108).
-2. **P1 — Save and lifecycle integration:** verify create/load/save/restart/export/import/migration/recovery; connect calendar, aging, sickness, combat death, permanent retirement, Chronicle and succession to persisted player state.
+1. **P0 — Repository truth and safety [complete]:** this roadmap is canonical; secondary roadmap pointers resolve here; CI is mandatory; local saves and migrations are preserved; pnpm 10 lockfile and frozen CI installs are verified (Issue #107); corrupt-newest-snapshot fallback is complete (Issue #108).
+2. **P1 — Save and lifecycle integration:** verify create/load/save/restart/export/import/migration/recovery; keep character aging, sickness, combat death, permanent retirement, Chronicle and succession on the persisted-player integration path. The 3× world clock now shares one conversion helper, has an explicit offline policy, and is covered for rollback, fractional carry and repeated timestamps (Issue #63).
 3. **P2 — One complete campaign:** validate actual authored quest graphs, NPC availability/death fallbacks, rewards and hidden-chain prerequisites; prove no blocking softlocks.
 4. **P3 — World-event write-through:** prove one real player action updates its domain state, persists a sequenced event, rebuilds the same projection after restart, and is visible in the correct scope. Expand only after this acceptance path works.
 5. **P4 — Local release acceptance:** Windows playtest, updater/local-change recovery, mobile/desktop, hydration, accessibility, performance and balance.
+
+
+### World-clock operating policy — 2026-12-23
+
+- There is no manual pause state in the local game. The world continues to advance at 3 game minutes per real minute while the player is away, including when the application is closed.
+- On restore, all elapsed wall time is caught up. Work is split into reducer batches of at most 30 real days; batches repeat until the persisted world timestamp reaches the current timestamp. Elapsed time is not silently discarded.
+- A repeated timestamp is a no-op. A wall-clock rollback never moves the persisted world timestamp backwards or subtracts game time; catch-up resumes only after wall time exceeds the last persisted timestamp.
+- Combat inactivity remains a separate ten-real-minute damage deadline and is reset by valid player actions.
+- This policy governs world/NPC time. Player age, sickness and natural mortality remain separate lifecycle integration work tracked by Issues #64–#67.
 
 ### Explicitly deferred (retain as future backlog)
 
@@ -370,6 +379,19 @@ Current truthful status:
 - A feature is not marked accepted from unit tests alone; acceptance must cover the real player path and persisted state.
 
 The GitHub issue backlog is tracked in issues #63–#73. Keep these issues aligned with this document as PRs merge. The repository integration exposes issue and PR management, but not GitHub Projects V2 board editing; the issues are therefore maintained as the Kanban-ready backlog.
+
+
+### Source-usage audit — 2026-12-23
+
+A focused reachability audit covered the TypeScript/TSX tree, the app entry point, route imports, subsystem call sites and the standard unit-test script.
+
+- Removed the unreferenced `QuestJournal` duplicate (the live navigation uses `QuestBoard`), the unreferenced development-only `GitHubUpdateNotifier`, and the unused `paintPixelCharacterPortrait` wrapper.
+- Retained test-first domain foundations when they map to approved integration work: quest conditions/graph validation (#69), lifecycle and succession (#63–#67), mastery/qualification (#68, #114), ecology and village economy (#114), and persisted world projections (P3).
+- Confirmed NPC learning and genealogy are live engine dependencies, NPC dialogue validation is used by the dialogue API, and updater stash/release helpers are used by the local updater. These are not dead modules.
+- `pnpm-lock.yaml` is committed, `packageManager` is `pnpm@10.0.0`, and every CI install uses `--frozen-lockfile`; Issue #107 is complete.
+- The exact mainline tree at `a6dc16b` passed static/unit checks, four E2E shards and production build (CI #1394). The cleanup and clock consolidation in this branch are separately gated by full PR CI.
+
+This audit deliberately distinguishes unreachable code from incomplete features. Test-backed modules mapped to an approved integration issue remain staged foundations until they are wired to the playable save/UI flow; they are not described as finished gameplay.
 
 ## Narrative Excellence & Living Jianghu — Issue #109
 
