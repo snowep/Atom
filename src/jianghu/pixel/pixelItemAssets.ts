@@ -72,6 +72,11 @@ export function paintPixelItem(context: PaintContext, kind: PixelItemKind): void
       px(context, glow, 12, 9, 7, 5);
       px(context, "#f0d8a7", 13, 6, 4, 2);
       px(context, "#63382f", 10, 21, 12, 2);
+      px(context, "#f7d6a1", 13, 8, 3, 2);
+      px(context, "#8d423b", 20, 11, 2, 6);
+      px(context, "#eab47d", 11, 17, 2, 2);
+      px(context, "#f0d8a7", 18, 19, 2, 2);
+      px(context, "#6a3b35", 12, 23, 8, 1);
       break;
     }
     case "sword":
