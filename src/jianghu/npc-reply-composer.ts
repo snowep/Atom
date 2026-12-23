@@ -31,7 +31,7 @@ const RECENT_EVENT_PATTERNS = [
   /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|went on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|take place|took place|talk(?:ing)?|whisper(?:ing)?)\b/i,
   /\b(?:anything|something|any news|any trouble|any recent events|any developments|any updates|has anything|did anything|have there been|has there been|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
   /\b(?:what(?:'s|s)?\s+(?:new|going on)|what(?:'s|s)?\s+(?:the\s+)?latest|latest news|recent events|recent developments)\b/i,
-  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments|updates?)\b/i,
+  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments|updates?|rumou?rs?)\b/i,
   /\b(?:is|are|was|were)\s+there\b.{0,80}\b(?:trouble|news|incident|event|anything unusual)\b/i,
   /\bwhat\b.{0,70}\b(?:people|folk|everyone)\b.{0,50}\b(?:talk(?:ing)?|whisper(?:ing)?|gossip)\b/i,
   /\b(?:have you heard|did you hear)\b.{0,60}\b(?:anything|much|news|gossip|rumou?rs?)\b/i,
