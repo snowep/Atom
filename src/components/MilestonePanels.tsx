@@ -232,6 +232,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const [aiPending, setAiPending] = useState(false);
+  const sendPendingRef = useRef(false);
   const onActionRef = useRef(onAction);
   useEffect(() => { onActionRef.current = onAction; }, [onAction]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
@@ -263,7 +264,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     const message = rawMessage.trim();
     if (!message) { setReplyError("Write a message before sending it."); return; }
     if (message.length > 240) { setReplyError("Keep the message to 240 characters or fewer."); return; }
-    if (aiPending) return;
+    if (aiPending || sendPendingRef.current) return;
+    sendPendingRef.current = true;
     const interpretation = preparedChoiceId ? { status: "matched" as const, choiceId: preparedChoiceId } : interpretNpcReply(save, npcId, message);
     let choiceId: ConversationChoiceId | undefined;
     let responseText: string;
@@ -272,8 +274,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     let nextSave = save;
     let resultOk = true;
 
-    if (interpretation.status === "invalid") { setReplyError(interpretation.message); return; }
+    if (interpretation.status === "invalid") { sendPendingRef.current = false; setReplyError(interpretation.message); return; }
     if (interpretation.status === "locked") {
+      sendPendingRef.current = false;
       responseText = interpretation.message; responseTone = "guarded"; resultOk = false;
     } else if (interpretation.status === "matched") {
       choiceId = interpretation.choiceId;
@@ -338,6 +341,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     });
     if (choiceId) setLastChoiceId(choiceId);
     if (!resultOk) setReplyError("");
+    sendPendingRef.current = false;
   }, [save, npcId, npcName, role, messages, aiPending]);
 
   return (
