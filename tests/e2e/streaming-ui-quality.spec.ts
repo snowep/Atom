@@ -299,9 +299,9 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
     }));
     sessionStorage.setItem("atom.ai-brain.session-key", "test-session-key");
   });
-  await page.route("**/api/ai-brain/dialogue", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ dialogue: "The bamboo path leads to the shrine." }) });
+  let dialogueRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/ai-brain/dialogue")) dialogueRequests += 1;
   });
 
   await page.goto("/");
@@ -318,7 +318,8 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
   const send = page.getByRole("button", { name: "Send reply" });
   await expect(send).toBeEnabled();
   await send.dblclick({ delay: 20 });
-  await expect(page.getByText("The bamboo path leads to the shrine.")).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
+  expect(dialogueRequests).toBe(0);
   await expect(page.getByText("Your reply", { exact: true })).toHaveCount(1);
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
