@@ -1,3 +1,11 @@
+## [0.2.0.2] - 2026-12-23
+
+### Save reliability
+- **Local save recovery:** Atom now safely resumes database migrations when an existing NPC memory table is present but its migration record is missing. Existing NPC memories and saved journeys are preserved; players do not need to delete or reset local save data.
+
+### Compatibility
+- No gameplay rules, character progression, or save format changes. This hotfix repairs migration recovery for existing local databases.
+
 ## [0.2.0.1] - 2026-12-23
 
 ### Presentation
