@@ -529,7 +529,7 @@ export default function DungeonMasterPanel({
       )}
       {diceResult && <DiceRoll result={diceResult} />}
 
-<Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.35)" }}>
+<Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "var(--atom-art-actions-border)" }}>
         <Typography variant="overline" color="primary.main">ACTIONS</Typography>
         <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</MuiTypography>
         <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mb: 1.5 }}>
@@ -612,7 +612,7 @@ export default function DungeonMasterPanel({
               borderRadius: 2,
               overflow: "hidden",
               backgroundColor: "var(--atom-art-map)",
-              backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, var(--atom-art-map-raised) 0%, var(--atom-art-map-mid) 48%, var(--atom-art-map-deep) 100%)",
+              backgroundImage: "var(--atom-art-world-map-background)",
             }}>
               {(Object.keys(places) as Place[]).flatMap((from) => places[from].links.filter((to) => from < to).map((to) => [from, to] as const)).map(([from, to]) => {
                 const a = MAP_POSITIONS[from];
@@ -622,7 +622,7 @@ export default function DungeonMasterPanel({
                   left: a.x + "%",
                   top: a.y + "%",
                   width: (Math.hypot((b.x - a.x) * 10, (b.y - a.y) * 6.45) / 10) + "%",
-                  borderTop: "1px dashed rgba(247,231,190,.7)",
+                  borderTop: "1px dashed var(--atom-art-route-muted)",
                   transformOrigin: "0 0",
                   transform: "rotate(" + Math.atan2((b.y - a.y) * 6.45, (b.x - a.x) * 10) + "rad)",
                 }} />;
@@ -652,7 +652,7 @@ export default function DungeonMasterPanel({
                       whiteSpace: "nowrap",
                       fontSize: { xs: 8, sm: 9 },
                       lineHeight: 1.1,
-                      bgcolor: active ? "primary.main" : "rgba(24,27,23,.9)",
+                      bgcolor: active ? "primary.main" : "var(--atom-art-marker-surface)",
                       color: active ? "primary.contrastText" : "text.primary",
                       borderColor: active ? "primary.main" : "var(--atom-border-strong)",
                       "&.Mui-disabled": { opacity: 1, color: active ? "primary.contrastText" : "text.disabled" },
