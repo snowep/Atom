@@ -181,7 +181,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   };
   if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) {
     if (npcId === "grandmother") return {
-      text: "“" + currentPlace.name + " is a riverside village. My family has kept the herb paths and flood records for generations. The Mei family carries on the village's medicine line. People here depend on neighbours who know the river and the old paths; it is a quiet life, but never one lived alone.”",
+      text: "“Willowbank is a riverside village. My family has kept the herb paths and flood records for generations. The Mei family carries on the village's medicine line. People here depend on neighbours who know the river and the old paths; it is a quiet life, but never one lived alone.”",
       tone,
     };
     if (npcId === "herbalist") return {
