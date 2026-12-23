@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import testCase from "node:test";
-import { checksum, stableStringify } from "./checksum";
+import { checksum, checksumSerialized, stableStringify } from "./checksum";
 
 testCase("stableStringify sorts object keys recursively and preserves array order", () => {
   assert.equal(
@@ -24,4 +24,12 @@ testCase("checksum is stable across object insertion order", () => {
 
 testCase("checksum changes when canonical data changes", () => {
   assert.notEqual(checksum({ a: 1, b: 2 }), checksum({ a: 1, b: 3 }));
+});
+
+
+testCase("serialized checksums reuse the shared SHA-256 implementation without changing stored bytes", () => {
+  const value = { b: 2, a: 1 };
+  const serialized = '{"b":2,"a":1}';
+  assert.equal(checksumSerialized(stableStringify(value)), checksum(value));
+  assert.notEqual(checksumSerialized(serialized), checksum(value));
 });

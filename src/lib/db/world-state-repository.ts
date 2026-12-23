@@ -7,6 +7,7 @@ import { places } from "@/jianghu/engine";
 import type { ResourceNode } from "@/jianghu/world-simulation";
 import { loadWorldEventsAfter } from "./repository";
 import { getLocalDatabase } from "./database";
+import { getWorldStateCacheRevision } from "./world-state-cache";
 
 export type RebuiltWorldState = {
   state: WorldState;
@@ -35,6 +36,7 @@ for (const [placeId, place] of Object.entries(places)) {
 type WorldStateCache = {
   database: ReturnType<typeof getLocalDatabase>["sqlite"];
   state: WorldState;
+  revision: number;
 };
 
 let defaultWorldStateCache: WorldStateCache | undefined;
@@ -50,17 +52,21 @@ export function rebuildPersistedWorldState(
 ): RebuiltWorldState {
   const database = getLocalDatabase().sqlite;
   const useCache = seed === undefined;
-  const cached = useCache && defaultWorldStateCache?.database === database
+  const cacheRevision = getWorldStateCacheRevision();
+  const cached = useCache
+    && defaultWorldStateCache?.database === database
+    && defaultWorldStateCache.revision === cacheRevision
     ? defaultWorldStateCache
     : undefined;
   const previousState = cached?.state;
   const events = loadWorldEventsAfter(previousState?.lastSequence ?? 0);
-  const state = applyWorldEvents(previousState ?? createWorldState({
-    resources: authoredResourceSeed,
-  }), events);
+  const state = applyWorldEvents(
+    previousState ?? createWorldState(seed ?? { resources: authoredResourceSeed }),
+    events,
+  );
 
   if (useCache) {
-    defaultWorldStateCache = { database, state };
+    defaultWorldStateCache = { database, state, revision: cacheRevision };
   }
 
   return {

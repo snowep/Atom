@@ -91,6 +91,13 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
 
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
+    assert.equal(loadWorldEventsAfter(0).length, 0);
+
+    const freshJourney = fresh("Fresh Start Wanderer");
+    persistLocalSave(freshJourney);
+    const freshProjection = rebuildPersistedWorldState();
+    const freshDiscoveries = freshProjection.state.partitions["personal:local-player"]?.discoveries ?? {};
+    assert.deepEqual(Object.keys(freshDiscoveries), ["village"]);
   } finally {
     closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });

@@ -35,6 +35,20 @@ test("persisted world event log deterministically rebuilds global and regional p
     assert.equal(rebuilt.state.partitions.global.discoveries["jade-cave"]?.discoveredBy, "player-1");
     assert.equal(rebuilt.state.partitions.global.pathHolders["class:sword-saint"]?.[0]?.characterId, "player-2");
     assert.equal(rebuilt.state.partitions["regional:north"]?.territories["white-ash-pass"]?.controllerFactionId, "heavenly-demon");
+
+    const customResourceSeed = {
+      "custom:jade-lotus": {
+        speciesId: "jade-lotus",
+        stock: 7,
+        capacity: 9,
+        regrowthIntervalTicks: 360,
+        lastRegrowthTick: 12,
+      },
+    };
+    const customSeeded = rebuildPersistedWorldState({ resources: customResourceSeed });
+    assert.deepEqual(customSeeded.state.partitions.global.resources, customResourceSeed);
+    assert.equal(customSeeded.lastSequence, 3);
+
     appendWorldEvents([{
       id: "discover-4", sequence: 4, tick: 40, scope: "global", actorId: "player-4",
       type: "location.discovered", data: { locationId: "jade-lake" },
