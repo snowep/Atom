@@ -246,7 +246,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     text: occupationKnown ? "“My work is " + npc.role.toLocaleLowerCase() + ". It keeps me close to this part of the Jianghu.”"
       : "“I have responsibilities here, as most people do. What matters is whether they are done well.”", tone,
   };
-  if (/\b(where are we|what is this place|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
+  if (/\b(where are we|what is this place|what is this place like|what is this town like|what is this village like|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
   const nearbyPlaces = [save.place, ...currentPlace.links];
   const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
   const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
