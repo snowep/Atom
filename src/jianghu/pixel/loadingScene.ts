@@ -1,23 +1,19 @@
 import { paintDetailedLandscape, LANDSCAPE_HEIGHT, LANDSCAPE_WIDTH } from "./pixelLandscapeAssets";
+import { paintMovingInkMist, paintSoftLanternGlow } from "./inkWashAtmosphere";
 
 export const LOADING_SCENE_WIDTH = LANDSCAPE_WIDTH;
 export const LOADING_SCENE_HEIGHT = LANDSCAPE_HEIGHT;
 
 export function paintLoadingScene(context: CanvasRenderingContext2D, phase = 0): void {
-  context.imageSmoothingEnabled = false;
+  context.imageSmoothingEnabled = true;
   paintDetailedLandscape(context, "sect");
 
-  // Slow mist drift and lantern shimmer add motion without changing the authored scene.
+  // Mist moves as soft overlapping washes; the lantern keeps crisp painted details.
+  paintMovingInkMist(context, LANDSCAPE_WIDTH, phase);
+  const lanternIntensity = 0.64 + Math.sin(phase * 1.7) * 0.13;
+  paintSoftLanternGlow(context, 344, 190, lanternIntensity);
   context.save();
-  const offset = Math.round((phase * 7) % 540);
-  for (let band = 0; band < 5; band += 1) {
-    const x = ((band * 113 + offset) % 540) - 54;
-    context.globalAlpha = 0.2 - band * 0.025;
-    context.fillStyle = "#e4e3d6";
-    context.fillRect(x, 123 + band * 19, 88, 3);
-    context.fillRect(x + 17, 119 + band * 19, 43, 2);
-  }
-  context.globalAlpha = 0.64 + Math.sin(phase * 1.7) * 0.13;
+  context.globalAlpha = lanternIntensity;
   context.fillStyle = "#f5d28d";
   context.fillRect(342, 187, 5, 7);
   context.fillStyle = "#d68f58";

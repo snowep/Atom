@@ -15,6 +15,12 @@ class RecordingContext {
   fillStyle = "#000000";
   imageSmoothingEnabled = true;
   globalAlpha = 1;
+  filter = "none";
+  strokeStyle: string | CanvasGradient | CanvasPattern = "#000000";
+  lineWidth = 1;
+  pathCommands: string[] = [];
+  pathFills = 0;
+  pathStrokes = 0;
   readonly rects: Rect[] = [];
   readonly clears: Array<[number, number, number, number]> = [];
   readonly scales: Array<[number, number]> = [];
@@ -26,8 +32,17 @@ class RecordingContext {
   clearRect(x: number, y: number, width: number, height: number) {
     this.clears.push([x, y, width, height]);
   }
-  save() {}
-  restore() {}
+  private stateStack: Array<{ imageSmoothingEnabled: boolean; globalAlpha: number; filter: string }> = [];
+  save() { this.stateStack.push({ imageSmoothingEnabled: this.imageSmoothingEnabled, globalAlpha: this.globalAlpha, filter: this.filter }); }
+  restore() { const state = this.stateStack.pop(); if (state) { this.imageSmoothingEnabled = state.imageSmoothingEnabled; this.globalAlpha = state.globalAlpha; this.filter = state.filter; } }
+  beginPath() { this.pathCommands.push("begin"); }
+  moveTo(x: number, y: number) { this.pathCommands.push(`move:${x},${y}`); }
+  lineTo(x: number, y: number) { this.pathCommands.push(`line:${x},${y}`); }
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number) { this.pathCommands.push(`quad:${cx},${cy}:${x},${y}`); }
+  closePath() { this.pathCommands.push("close"); }
+  arc(x: number, y: number, radius: number) { this.pathCommands.push(`arc:${x},${y},${radius}`); }
+  fill() { this.pathFills += 1; }
+  stroke() { this.pathStrokes += 1; }
   translate(x: number, y: number) { this.translations.push([x, y]); }
   scale(x: number, y: number) { this.scales.push([x, y]); }
 }
@@ -77,7 +92,7 @@ test("all six character poses are accepted and produce visible artwork", () => {
   }
 });
 
-test("all ten regions receive complete high-detail pixel landscapes", () => {
+test("all ten regions receive complete ink-wash landscapes with layered foreground assets", () => {
   const places = [
     "village", "forest", "valley", "sect", "shrine", "market",
     "river-town", "mountain-pass", "abandoned-mine", "hidden-grove",
@@ -87,7 +102,9 @@ test("all ten regions receive complete high-detail pixel landscapes", () => {
     paintDetailedLandscape(context as unknown as CanvasRenderingContext2D, place);
     assert.deepEqual(context.clears[0], [0, 0, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT]);
     assert.ok(context.rects.length > 1800, place + " should include layered scenery and foreground details");
-    assert.equal(context.imageSmoothingEnabled, false);
+    assert.ok(context.pathFills >= 4, place + " should include smooth layered mountain silhouettes");
+    assert.ok(context.pathStrokes >= 3, place + " should include ink contour and dry-brush strokes");
+    assert.equal(context.imageSmoothingEnabled, true);
   }
 });
 
@@ -119,7 +136,8 @@ test("all reusable environment pieces render with a stable pixel scale", () => {
     assert.ok(context.rects.length >= 20, kind + " should contain multiple architectural details");
     assert.deepEqual(context.scales, [[0.5, 0.5]]);
     assert.deepEqual(context.translations, [[80, 110]]);
-    assert.equal(context.imageSmoothingEnabled, false);
+    // The painter disables smoothing only within its saved Canvas state.
+    assert.equal(context.imageSmoothingEnabled, true);
   }
 });
 

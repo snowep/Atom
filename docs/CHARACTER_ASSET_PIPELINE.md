@@ -57,14 +57,14 @@ The compositor will not render a partial base character. It requires body build,
 
 The other TypeScript Canvas asset modules are:
 
-- `src/jianghu/pixel/pixelScene.ts`: the ten local Jianghu scenes.
+- `src/jianghu/pixel/pixelLandscapeAssets.ts`: the ten regional landscapes and their layered characters, architecture, creatures and props.
 - `src/jianghu/pixel/pixelMapAssets.ts`: the illustrated regional atlas and canonical destination coordinates.
 - `src/jianghu/pixel/pixelEnvironmentAssets.ts`: reusable buildings, gates, bridges, lanterns, trees, banners and racks.
 - `src/jianghu/pixel/pixelEntityAssets.ts`: reusable creatures and world props.
 - `src/jianghu/pixel/pixelItemAssets.ts`: inventory and equipment sprites.
 - `src/jianghu/pixel/pixelBrandAssets.ts`: the Jianghu application emblem.
 
-Canvas renderers should keep image smoothing disabled. Keep location availability and travel rules in the world graph; the map artwork is visual presentation only.
+Keep pixel-art Canvas renderers (characters, map markers, items and environment sprites) on native crisp edges with image smoothing disabled. The ink-wash landscape painter deliberately enables smoothing for its layered atmospheric ridges and mist. Keep location availability and travel rules in the world graph; the map artwork is visual presentation only.
 
 ## Customization and save compatibility
 
