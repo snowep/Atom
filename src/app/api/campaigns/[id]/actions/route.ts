@@ -8,6 +8,7 @@ import { getCloudDatabase } from "@/lib/cloud-db";
 import { campaignActions, campaignMembers, campaigns, cloudCharacters } from "@/lib/cloud-db/schema";
 import { mergeCampaignSave, nextTurnUserId, parseCampaignAction, pickCampaignWorld, runCampaignAction } from "@/lib/campaigns/engine";
 import { checksum } from "@/lib/checksum";
+import { campaignEncounterByPlace } from "@/lib/campaigns/encounters";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
       .orderBy(desc(campaignActions.createdAt))
       .limit(40);
     return NextResponse.json({ actions: actions.reverse() });
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/actions] Request failed:", error);
     return NextResponse.json({ error: "Campaign history is unavailable." }, { status: 503 });
   }
 }
@@ -55,7 +57,8 @@ export async function POST(request: Request, { params }: RouteContext) {
   let body: { baseVersion?: number; action?: unknown };
   try {
     body = await request.json() as { baseVersion?: number; action?: unknown };
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/actions] Request failed:", error);
     return NextResponse.json({ error: "A valid JSON action is required." }, { status: 400 });
   }
   if (typeof body.baseVersion !== "number" || !Number.isInteger(body.baseVersion) || body.baseVersion < 1) {
@@ -97,17 +100,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       if (!characterSave) return { ok: false as const, status: 422, error: "Character save version is unsupported." };
 
       const synchronizedSave = mergeCampaignSave(characterSave, campaign.state);
-      const encounterByPlace: Partial<Record<Save["place"], string>> = {
-        forest: "Bamboo Bandit",
-        valley: "Wild Boar",
-        sect: "Outer Disciple",
-        shrine: "Shrine Wraith",
-        "river-town": "River Thug",
-        "mountain-pass": "Mountain Wolf",
-        "abandoned-mine": "Mine Raider",
-        "hidden-grove": "Grove Warden",
-      };
-      if (campaignAction.type === "start-combat" && encounterByPlace[synchronizedSave.place] !== campaignAction.enemy) {
+      if (campaignAction.type === "start-combat" && campaignEncounterByPlace[synchronizedSave.place] !== campaignAction.enemy) {
         return { ok: false as const, status: 400, error: "That encounter is not available in this location." };
       }
       const outcome = runCampaignAction(synchronizedSave, campaignAction);
@@ -176,7 +169,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     });
     if (!result.ok) return NextResponse.json(result, { status: result.status });
     return NextResponse.json(result);
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/actions] Request failed:", error);
     return NextResponse.json({ error: "Campaign action could not be committed." }, { status: 503 });
   }
 }
