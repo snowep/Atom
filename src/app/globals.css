@@ -75,13 +75,11 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
+  /* Suppress decorative motion only; keep immediate interaction feedback and state changes intact. */
   .atom-motion,
   .atom-motion::before,
   .atom-motion::after,
-  .atom-motion *,
-  .MuiButton-root,
-  .MuiIconButton-root,
-  .MuiListItemButton-root {
+  .atom-motion * {
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
@@ -103,5 +101,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .skip-link:focus {
   transform: translateY(0);
 }
+/* Programmatic focus on the main landmark is silent; keyboard navigation still gets a visible cue. */
 #main-content:focus { outline: none; }
 #main-content:focus-visible { outline: 2px solid var(--atom-focus-ring); outline-offset: 3px; }
