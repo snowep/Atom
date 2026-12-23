@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiStack, TextField, Typography as MuiTypography } from "@mui/material";
 import type { NpcId, Save } from "@/jianghu/engine";
+import { getCharacterAgeYears, getLifeStage } from "@/jianghu/character-lifecycle";
 import { composeNpcFreeReply, getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import {
@@ -125,11 +126,16 @@ export function CharacterProgressionPanel({ save, onAction, disabled = false }: 
   const availableClasses = content.classes.filter((item) => item.unlocked && item.id !== save.classId);
   const availableProfessions = content.professions.filter((item) => item.unlocked && !save.professionIds.includes(item.id));
   const activeProfessions = save.professionIds.map((id) => content.professions.find((item) => item.id === id)?.name ?? id);
+  const ageYears = getCharacterAgeYears(save.birthGameMinute, save.livingWorld.worldMinute);
+  const lifeStageLabel = getLifeStage(ageYears).replace("-", " ");
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 } }}>
       <Typography variant="h6" fontWeight={750}>Character progression</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {currentClass?.name ?? save.classId} · {activeProfessions.join(", ") || "No profession"} · {save.cultivationRealmId.replaceAll("-", " ")} · Stage {save.cultivationStage}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, textTransform: "capitalize" }}>
+        Age {ageYears} · {lifeStageLabel}
       </Typography>
       {(content.nextRealm || content.cultivationXpToNextStage > 0) && (
         <Box sx={{ mt: 1.5 }}>

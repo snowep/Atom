@@ -5,6 +5,7 @@ import { createInitialLivingWorldState, restoreLivingWorldState, type LivingActo
 import { calculateCombatArmorClass, resolveInitiative, resolveWeaponStrike, WEAPON_PROFILES } from "./combat-system";
 import { regionOneFamilyLinks, regionOnePeople } from "./npc-society";
 import { applyNpcExperience, createNpcLearningState, restoreNpcLearningState, transmitNpcKnowledge, type NpcExperience, type NpcKnowledge, type NpcLearningState } from "./npc-learning";
+import { DEFAULT_PLAYER_AGE_YEARS, GAME_MINUTES_PER_YEAR, getCharacterAgeYears, getLifeStage, type LifeStage } from "./character-lifecycle";
 
 export type Place="village"|"forest"|"valley"|"sect"|"shrine"|"market"|"river-town"|"mountain-pass"|"abandoned-mine"|"hidden-grove";
 export type Item="herb"|"spiritGrass"|"ore"|"wood"|"healingPill"|"qiPill";
@@ -78,7 +79,7 @@ const cosmeticRasterBindings: Record<string, Partial<Record<CharacterPartSlot, s
 };
 
 export function equipCosmetic(s:Save,id:string){const item=cosmeticCatalog[id];if(!item)return {save:s,message:"That cosmetic is unavailable.",ok:false};if(!s.appearance.unlocked.includes(id))return {save:s,message:"Unlock this cosmetic before equipping it.",ok:false};if(s.appearance.equipped[item.slot]===id)return {save:s,message:"That cosmetic is already equipped.",ok:false};const n=structuredClone(s);n.appearance.equipped[item.slot]=id;for(const [slot,partId] of Object.entries(cosmeticRasterBindings[id]??{})){n.appearance.parts[slot as CharacterPartSlot]=partId;}return {save:record(n,"Appearance changed",item.name+" equipped. Appearance changes do not affect combat statistics."),message:item.name+" equipped. Combat statistics are unchanged.",ok:true};}
-export type Save={version:17;livingWorld:LivingWorldState;classId:PlayerClassId;professionIds:ProfessionId[];professionProgress:Record<string,number>;sectId:string|null;sectRank:string|null;factionId:string;factionReputation:Record<string,number>;cultivationRealmId:string;cultivationStage:number;knownHerbs:string[];appearance:AppearanceState;name:string;territories:Record<Place,TerritoryState>;npcStates:Record<NpcId,NpcState>;factionStanding:Record<FactionId,number>;hour:number;minute:number;worldEvents:WorldEventRecord[];eventKeys:string[];manuals:ManualId[];origin:OriginId;martialPath:MartialPathId;skills:SkillSet;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null;trainingSessions:number;techniques:string[];activeTechnique:string;quests:Record<QuestId,QuestProgress>;weapon:EquipmentId;armor:EquipmentId;ownedEquipment:EquipmentId[];equipmentDurability:Record<EquipmentId,number>};
+export type Save={version:18;birthGameMinute:number;lifeStage:LifeStage;livingWorld:LivingWorldState;classId:PlayerClassId;professionIds:ProfessionId[];professionProgress:Record<string,number>;sectId:string|null;sectRank:string|null;factionId:string;factionReputation:Record<string,number>;cultivationRealmId:string;cultivationStage:number;knownHerbs:string[];appearance:AppearanceState;name:string;territories:Record<Place,TerritoryState>;npcStates:Record<NpcId,NpcState>;factionStanding:Record<FactionId,number>;hour:number;minute:number;worldEvents:WorldEventRecord[];eventKeys:string[];manuals:ManualId[];origin:OriginId;martialPath:MartialPathId;skills:SkillSet;place:Place;day:number;level:number;strength:number;agility:number;constitution:number;perception:number;spirit:number;charisma:number;realm:string;cultivation:number;qi:number;health:number;stamina:number;coins:number;reputation:number;inventory:Record<Item,number>;flags:string[];relations:Record<string,number>;progress:Record<string,string>;completed:string[];journal:{id:string;day:number;title:string;text:string}[];seed:number;combat:CombatState|null;trainingSessions:number;techniques:string[];activeTechnique:string;quests:Record<QuestId,QuestProgress>;weapon:EquipmentId;armor:EquipmentId;ownedEquipment:EquipmentId[];equipmentDurability:Record<EquipmentId,number>};
 export type ConditionId="bleeding"|"poison"|"crippled"|"exposed";
 export type ConditionEffect={id:ConditionId;remaining:number;damage:number;attackPenalty:number;defensePenalty:number};
 export type CombatEnemyState={id:string;name:string;health:number;maxHealth:number;attack:number;defense:number;initiative:number;initiativeRoll:number;initiativeModifier:number;distanceFt:number;reactionAvailable:boolean};
@@ -189,7 +190,11 @@ export const stories:Story[]=[
 
 ];
 
-export function fresh(name="Wandering Disciple"):Save{return {version:17,livingWorld:createInitialLivingWorldState(0,initialLivingActorSeeds()),classId:"sword-disciple",professionIds:["herbalist"],professionProgress:{herbalist:1},sectId:null,sectRank:null,factionId:"independent",factionReputation:{"justice-alliance":0,"heavenly-demon":0,"merchant-guild":0,"black-banner":0,"moon-court":0,"independent":0},cultivationRealmId:"third-rate-warrior",cultivationStage:1,knownHerbs:[],appearance:freshAppearance(),territories:freshTerritories(),npcStates:freshNpcStates(),factionStanding:freshFactionStanding(),hour:8,minute:0,worldEvents:[],eventKeys:[],manuals:[],equipmentDurability:freshDurability(["wooden-sword","traveler-vest"]),origin:"wandering-orphan",martialPath:"balanced-sword",skills:freshSkills(),name:name.trim().slice(0,24)||"Wandering Disciple",place:"village",day:1,level:1,strength:5,agility:5,constitution:5,perception:5,spirit:5,charisma:5,realm:"Mortal",cultivation:0,qi:20,health:100,stamina:100,coins:30,reputation:0,inventory:{herb:2,spiritGrass:0,ore:0,wood:0,healingPill:0,qiPill:0},flags:[],relations:{},progress:{},completed:[],journal:[{id:"arrival",day:1,title:"A New Journey",text:"You arrive at Willowbank Village with little more than your belongings and the desire to make a name in the Jianghu."}],seed:739391,combat:null,trainingSessions:0,techniques:["Basic Stance"],activeTechnique:"Basic Stance",weapon:"wooden-sword",armor:"traveler-vest",ownedEquipment:["wooden-sword","traveler-vest"],quests:{"herbalist-supply":{accepted:false,progress:0,claimed:false},"herbalist-brew":{accepted:false,progress:0,claimed:false},"disciple-training":{accepted:false,progress:0,claimed:false},"sect-duel":{accepted:false,progress:0,claimed:false},"shrine-survey":{accepted:false,progress:0,claimed:false},"shrine-inscription":{accepted:false,progress:0,claimed:false}}};}
+export function fresh(name="Wandering Disciple"):Save {
+  const livingWorld=createInitialLivingWorldState(0,initialLivingActorSeeds());
+  const birthGameMinute=livingWorld.worldMinute-DEFAULT_PLAYER_AGE_YEARS*GAME_MINUTES_PER_YEAR;
+  return {version:18,birthGameMinute,lifeStage:getLifeStage(getCharacterAgeYears(birthGameMinute,livingWorld.worldMinute)),livingWorld,classId:"sword-disciple",professionIds:["herbalist"],professionProgress:{herbalist:1},sectId:null,sectRank:null,factionId:"independent",factionReputation:{"justice-alliance":0,"heavenly-demon":0,"merchant-guild":0,"black-banner":0,"moon-court":0,"independent":0},cultivationRealmId:"third-rate-warrior",cultivationStage:1,knownHerbs:[],appearance:freshAppearance(),territories:freshTerritories(),npcStates:freshNpcStates(),factionStanding:freshFactionStanding(),hour:8,minute:0,worldEvents:[],eventKeys:[],manuals:[],equipmentDurability:freshDurability(["wooden-sword","traveler-vest"]),origin:"wandering-orphan",martialPath:"balanced-sword",skills:freshSkills(),name:name.trim().slice(0,24)||"Wandering Disciple",place:"village",day:1,level:1,strength:5,agility:5,constitution:5,perception:5,spirit:5,charisma:5,realm:"Mortal",cultivation:0,qi:20,health:100,stamina:100,coins:30,reputation:0,inventory:{herb:2,spiritGrass:0,ore:0,wood:0,healingPill:0,qiPill:0},flags:[],relations:{},progress:{},completed:[],journal:[{id:"arrival",day:1,title:"A New Journey",text:"You arrive at Willowbank Village with little more than your belongings and the desire to make a name in the Jianghu."}],seed:739391,combat:null,trainingSessions:0,techniques:["Basic Stance"],activeTechnique:"Basic Stance",weapon:"wooden-sword",armor:"traveler-vest",ownedEquipment:["wooden-sword","traveler-vest"],quests:{"herbalist-supply":{accepted:false,progress:0,claimed:false},"herbalist-brew":{accepted:false,progress:0,claimed:false},"disciple-training":{accepted:false,progress:0,claimed:false},"sect-duel":{accepted:false,progress:0,claimed:false},"shrine-survey":{accepted:false,progress:0,claimed:false},"shrine-inscription":{accepted:false,progress:0,claimed:false}}};
+}
 export const originCatalog:Record<OriginId,{name:string;description:string;modifiers:Partial<StartingAttributes>}>={
 "village-born":{name:"Village-born",description:"Raised among ordinary people; resilient and socially grounded.",modifiers:{constitution:1,charisma:-1}},
 "sect-disciple":{name:"Former Sect Disciple",description:"Trained under strict rules before leaving the mountain.",modifiers:{spirit:1,perception:-1}},
@@ -238,7 +243,72 @@ n.origin=input.origin;n.martialPath=input.martialPath;n.classId=selectedClassId;
 n.journal=[{id:"arrival",day:1,title:"A New Journey",text:`You arrive in Willowbank Village as a ${origin.name.toLowerCase()} following the ${path.name} path.`}];
 return {save:n,message:`Character created: ${n.name}.`,ok:true};
 }
-export function restore(raw:string|null):Save|null{try{if(!raw)return null;const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};if((s.version!==1&&s.version!==2&&s.version!==3&&s.version!==4&&s.version!==5&&s.version!==6&&s.version!==7&&s.version!==8&&s.version!==9&&s.version!==10&&s.version!==11&&s.version!==12&&s.version!==13&&s.version!==14&&s.version!==15&&s.version!==16&&s.version!==17)||!places[s.place]||typeof s.name!=="string")return null;return {...fresh(s.name),...s,version:17,livingWorld:restoreLivingWorldState(s.livingWorld,initialLivingActorSeeds()),classId:PLAYER_CLASSES.some(item=>item.id===s.classId)?s.classId:"sword-disciple",professionIds:Array.isArray(s.professionIds)?s.professionIds.filter((id):id is ProfessionId=>PROFESSIONS.some(item=>item.id===id)):["herbalist"],professionProgress:{...(s.professionProgress??{})},sectId:SECTS.some(item=>item.id===s.sectId)?s.sectId:null,sectRank:typeof s.sectRank==="string"?s.sectRank:null,factionId:FACTIONS.some(item=>item.id===s.factionId)?s.factionId:"independent",factionReputation:{...fresh(s.name).factionReputation,...s.factionReputation},cultivationRealmId:CULTIVATION_REALMS.some(item=>item.id===s.cultivationRealmId)?s.cultivationRealmId:"third-rate-warrior",cultivationStage:Number.isSafeInteger(s.cultivationStage)?Math.max(1,Math.min(9,s.cultivationStage)):1,knownHerbs:Array.isArray(s.knownHerbs)?s.knownHerbs.filter((id):id is string=>HERB_CODEX.some(item=>item.id===id)):[],appearance:restoreAppearance(s.appearance),territories:restoreTerritories(s.territories),npcStates:restoreNpcStates(s),factionStanding:{...freshFactionStanding(),...s.factionStanding},hour:((s.hour??8)%24+24)%24,minute:((s.minute??0)%60+60)%60,worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],manuals:s.manuals??[],equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},skills:{...freshSkills(),...s.skills},origin:(s as Save).origin??"wandering-orphan",martialPath:(s as Save).martialPath??"balanced-sword",combat:s.combat?{...s.combat,enemies:s.combat.enemies?.map(enemy=>({...enemy,distanceFt:Number.isFinite(enemy.distanceFt)?Math.max(0,enemy.distanceFt):5,reactionAvailable:enemy.reactionAvailable??true})),targetId:s.combat.targetId??s.combat.enemies?.[0]?.id,distanceFt:typeof s.combat.distanceFt==="number"?Math.max(0,s.combat.distanceFt):5,movementRemaining:typeof s.combat.movementRemaining==="number"?Math.max(0,Math.min(30,s.combat.movementRemaining)):30,enemyReactionAvailable:s.combat.enemyReactionAvailable??true,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,quests:{...fresh().quests,...s.quests},weapon:s.weapon??"wooden-sword",armor:s.armor??"traveler-vest",ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],inventory:{...fresh().inventory,...s.inventory},journal:Array.isArray(s.journal)?s.journal.slice(-200):[]};}catch{return null;}}
+export function restore(raw:string|null):Save|null {
+  try {
+    if(!raw)return null;
+    const s=JSON.parse(raw) as Omit<Save,"version">&{version:number};
+    if(!Number.isSafeInteger(s.version)||s.version<1||s.version>18||!places[s.place]||typeof s.name!=="string")return null;
+
+    const defaults=fresh(s.name);
+    const restoredWorld=restoreLivingWorldState(s.livingWorld,initialLivingActorSeeds());
+    const day=Number.isSafeInteger(s.day)&&s.day>=1?s.day:defaults.day;
+    const hour=Number.isSafeInteger(s.hour)?((s.hour%24)+24)%24:defaults.hour;
+    const minute=Number.isSafeInteger(s.minute)?((s.minute%60)+60)%60:defaults.minute;
+    const savedClockMinute=(day-1)*1440+hour*60+minute;
+    const validSavedClockMinute=Number.isSafeInteger(savedClockMinute)&&savedClockMinute>=0;
+    const canonicalWorldMinute=restoredWorld.lastRealTimeMs===0&&validSavedClockMinute
+      ?savedClockMinute
+      :restoredWorld.worldMinute;
+    const livingWorld=restoredWorld.lastRealTimeMs===0&&validSavedClockMinute
+      ?{...restoredWorld,worldMinute:canonicalWorldMinute}
+      :restoredWorld;
+    const hasPersistedBirth=s.version>=18&&Number.isSafeInteger(s.birthGameMinute)&&s.birthGameMinute<=canonicalWorldMinute;
+    const birthGameMinute=hasPersistedBirth
+      ?s.birthGameMinute
+      :canonicalWorldMinute-DEFAULT_PLAYER_AGE_YEARS*GAME_MINUTES_PER_YEAR;
+    const ageYears=getCharacterAgeYears(birthGameMinute,canonicalWorldMinute);
+
+    return {
+      ...defaults,
+      ...s,
+      version:18,
+      birthGameMinute,
+      lifeStage:getLifeStage(ageYears),
+      livingWorld,
+      day:Math.floor(canonicalWorldMinute/1440)+1,
+      hour:Math.floor((canonicalWorldMinute%1440)/60),
+      minute:canonicalWorldMinute%60,
+      classId:PLAYER_CLASSES.some(item=>item.id===s.classId)?s.classId:"sword-disciple",
+      professionIds:Array.isArray(s.professionIds)?s.professionIds.filter((id):id is ProfessionId=>PROFESSIONS.some(item=>item.id===id)):["herbalist"],
+      professionProgress:{...(s.professionProgress??{})},
+      sectId:SECTS.some(item=>item.id===s.sectId)?s.sectId:null,
+      sectRank:typeof s.sectRank==="string"?s.sectRank:null,
+      factionId:FACTIONS.some(item=>item.id===s.factionId)?s.factionId:"independent",
+      factionReputation:{...defaults.factionReputation,...s.factionReputation},
+      cultivationRealmId:CULTIVATION_REALMS.some(item=>item.id===s.cultivationRealmId)?s.cultivationRealmId:"third-rate-warrior",
+      cultivationStage:Number.isSafeInteger(s.cultivationStage)?Math.max(1,Math.min(9,s.cultivationStage)):1,
+      knownHerbs:Array.isArray(s.knownHerbs)?s.knownHerbs.filter((id):id is string=>HERB_CODEX.some(item=>item.id===id)):[],
+      appearance:restoreAppearance(s.appearance),
+      territories:restoreTerritories(s.territories),
+      npcStates:restoreNpcStates(s),
+      factionStanding:{...freshFactionStanding(),...s.factionStanding},
+      worldEvents:Array.isArray(s.worldEvents)?s.worldEvents.slice(-100):[],
+      eventKeys:Array.isArray(s.eventKeys)?s.eventKeys.slice(-500):[],
+      manuals:Array.isArray(s.manuals)?s.manuals:[],
+      equipmentDurability:{...freshDurability(s.ownedEquipment??["wooden-sword","traveler-vest"]),...s.equipmentDurability},
+      skills:{...freshSkills(),...s.skills},
+      origin:(s as Save).origin??"wandering-orphan",
+      martialPath:(s as Save).martialPath??"balanced-sword",
+      combat:s.combat?{...s.combat,enemies:s.combat.enemies?.map(enemy=>({...enemy,distanceFt:Number.isFinite(enemy.distanceFt)?Math.max(0,enemy.distanceFt):5,reactionAvailable:enemy.reactionAvailable??true})),targetId:s.combat.targetId??s.combat.enemies?.[0]?.id,distanceFt:typeof s.combat.distanceFt==="number"?Math.max(0,s.combat.distanceFt):5,movementRemaining:typeof s.combat.movementRemaining==="number"?Math.max(0,Math.min(30,s.combat.movementRemaining)):30,enemyReactionAvailable:s.combat.enemyReactionAvailable??true,playerEffects:(s.combat.playerEffects??[]).map(effect=>({...conditionCatalog[effect.id as ConditionId],...effect}))}:null,
+      quests:{...defaults.quests,...s.quests},
+      weapon:s.weapon??"wooden-sword",
+      armor:s.armor??"traveler-vest",
+      ownedEquipment:s.ownedEquipment??["wooden-sword","traveler-vest"],
+      inventory:{...defaults.inventory,...s.inventory},
+      journal:Array.isArray(s.journal)?s.journal.slice(-200):[],
+    };
+  }catch{return null;}
+}
 function record(s:Save,title:string,text:string):Save{return {...s,journal:[...s.journal,{id:`${s.day}-${s.journal.length}-${s.seed}`,day:s.day,title,text}].slice(-200)};}
 export function worldPhase(hour:number):WorldPhase{return hour>=5&&hour<11?"morning":hour>=11&&hour<17?"afternoon":hour>=17&&hour<21?"evening":"night";}
 type NpcDefinition={name:string;role:string;faction:FactionId;home:Place;personality:string;schedule:Record<WorldPhase,Place|null>;afterFlag?:{flag:string;schedule:Record<WorldPhase,Place|null>}};

@@ -1,3 +1,14 @@
+## [0.3.3.0] - 2026-12-23
+
+### Player age and life stages
+- Persist a canonical birth game-minute and derive player age from the shared 3× world clock.
+- Display age and life stage in the character progression profile.
+- Record each crossed life-stage boundary once in the Chronicle.
+- Migrate existing saves to a deterministic 18-year-old baseline without discarding character progression.
+
+### Compatibility
+- Local save format advances from v17 to v18. Existing saves migrate automatically; no manual export/import is required.
+
 ## [0.3.2.2] - 2026-12-23
 
 ### Ink-wash scenery

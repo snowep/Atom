@@ -4,6 +4,7 @@ export const GAME_HOURS_PER_DAY = 24;
 export const GAME_MINUTES_PER_DAY = GAME_MINUTES_PER_HOUR * GAME_HOURS_PER_DAY;
 export const GAME_DAYS_PER_YEAR = 365;
 export const GAME_MINUTES_PER_YEAR = GAME_MINUTES_PER_DAY * GAME_DAYS_PER_YEAR;
+export const DEFAULT_PLAYER_AGE_YEARS = 18;
 export const DEATH_SAVE_FAILURE_LIMIT = 3;
 export const DEATH_SAVE_SUCCESS_LIMIT = 3;
 
@@ -99,10 +100,13 @@ export function advanceCalendarByRealMilliseconds(
 }
 
 export function getCharacterAgeYears(birthGameMinute: number, currentGameMinute: number): number {
-  assertNonNegativeSafeInteger(birthGameMinute, "Birth game minute");
+  if (!Number.isSafeInteger(birthGameMinute)) throw new Error("Birth game minute must be a safe integer.");
   assertNonNegativeSafeInteger(currentGameMinute, "Current game minute");
-  if (currentGameMinute < birthGameMinute) throw new Error("Current game time cannot precede character birth.");
-  return Math.floor((currentGameMinute - birthGameMinute) / GAME_MINUTES_PER_YEAR);
+  const elapsedGameMinutes = currentGameMinute - birthGameMinute;
+  if (!Number.isSafeInteger(elapsedGameMinutes) || elapsedGameMinutes < 0) {
+    throw new Error("Current game time cannot precede character birth.");
+  }
+  return Math.floor(elapsedGameMinutes / GAME_MINUTES_PER_YEAR);
 }
 
 export function getLifeStage(ageYears: number): LifeStage {
@@ -122,7 +126,7 @@ export function createCharacterLife(
   heldPaths: readonly HeldPathReference[] = [],
 ): CharacterLifeState {
   if (!characterId.trim()) throw new Error("Character ID is required.");
-  assertNonNegativeSafeInteger(birthGameMinute, "Birth game minute");
+  if (!Number.isSafeInteger(birthGameMinute)) throw new Error("Birth game minute must be a safe integer.");
   if (!Number.isSafeInteger(naturalLifespanYears) || naturalLifespanYears < 1) {
     throw new Error("Natural lifespan must be a positive integer.");
   }

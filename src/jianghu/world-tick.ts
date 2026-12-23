@@ -1,7 +1,33 @@
+import { GAME_MINUTES_PER_YEAR, getCharacterAgeYears, getLifeStage, type LifeStage } from "@/jianghu/character-lifecycle";
 import { catchUpLivingWorld, type LivingWorldState } from "@/jianghu/living-world";
 import type { Save } from "@/jianghu/engine";
 
+const LIFE_STAGE_BOUNDARIES: ReadonlyArray<{ ageYears: number; stage: LifeStage; label: string }> = [
+  { ageYears: 16, stage: "young-adult", label: "Young adult" },
+  { ageYears: 30, stage: "adult", label: "Adult" },
+  { ageYears: 50, stage: "mature", label: "Mature" },
+  { ageYears: 70, stage: "elder", label: "Elder" },
+  { ageYears: 85, stage: "venerable", label: "Venerable" },
+];
+
 export function applyLivingWorldState(save: Save, world: LivingWorldState, previous: LivingWorldState): Save {
+  const previousMinute = Math.max(save.birthGameMinute, Math.min(previous.worldMinute, world.worldMinute));
+  const previousAge = getCharacterAgeYears(save.birthGameMinute, previousMinute);
+  const currentAge = getCharacterAgeYears(save.birthGameMinute, world.worldMinute);
+  const lifeStage = getLifeStage(currentAge);
+  const existingJournalIds = new Set(save.journal.map((entry) => entry.id));
+  const lifeStageJournal = LIFE_STAGE_BOUNDARIES
+    .filter((boundary) => previousAge < boundary.ageYears && currentAge >= boundary.ageYears)
+    .filter((boundary) => !existingJournalIds.has("life-stage:" + save.birthGameMinute + ":" + boundary.ageYears))
+    .map((boundary) => {
+      const boundaryMinute = save.birthGameMinute + boundary.ageYears * GAME_MINUTES_PER_YEAR;
+      return {
+        id: "life-stage:" + save.birthGameMinute + ":" + boundary.ageYears,
+        day: Math.floor(boundaryMinute / 1440) + 1,
+        title: "Life stage · " + boundary.label,
+        text: "You have reached age " + boundary.ageYears + " and entered the " + boundary.label.toLowerCase() + " stage.",
+      };
+    });
   const known = new Set(previous.events.map((event) => event.id));
   const newEvents = world.events.filter((event) => !known.has(event.id));
   const titles: Record<string, string> = {
@@ -38,12 +64,13 @@ export function applyLivingWorldState(save: Save, world: LivingWorldState, previ
     ...save,
     progress,
     livingWorld: world,
+    lifeStage,
     health: world.playerHealth,
     day: Math.floor(world.worldMinute / 1440) + 1,
     hour: Math.floor((world.worldMinute % 1440) / 60),
     minute: world.worldMinute % 60,
     flags: [...new Set(flags)],
-    journal: [...save.journal, ...journal].slice(-200),
+    journal: [...save.journal, ...journal, ...lifeStageJournal].slice(-200),
   };
 }
 

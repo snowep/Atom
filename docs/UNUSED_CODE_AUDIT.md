@@ -18,7 +18,7 @@ These modules are not reachable from the current player flow in every case, but 
 | Foundation | Current boundary | Tracked integration |
 |---|---|---|
 | `quest-conditions.ts`, `quest-graph-validation.ts` | Deterministic condition evaluation and static graph validation are tested; authored runtime transitions still need integration. | Issue #69 |
-| `character-lifecycle.ts`, `succession-quests.ts` | Calendar, age, sickness, natural-death and successor projections are tested; player lifecycle persistence/UI remains incomplete. | Issues #63–#67 |
+| `character-lifecycle.ts`, `succession-quests.ts` | Calendar, persisted birth tick, derived age and once-only life-stage Chronicle events are integrated; sickness, natural death and successor projections remain staged. | Issues #65–#67 |
 | `path-mastery.ts`, `player-content.ts` | Mastery and qualification foundations exist; not every mastery/unlock reward is persisted from gameplay actions. | Issues #68 and #114 |
 | `npc-learning.ts`, `npc-society.ts` | Actively imported by the engine for NPC learning state, canonical population and family links. | Issues #109 and #114 |
 | `resource-ecology.ts`, `fauna-ecology.ts`, `village-simulation.ts`, `village-economy.ts` | Tested deterministic ecology/economy projections; durable player-action and SQLite world-event write-through remains incomplete. | Issue #114 |
