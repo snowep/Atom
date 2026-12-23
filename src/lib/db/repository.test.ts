@@ -291,3 +291,47 @@ test("snapshot retention uses the same deterministic tie-breaker as recovery", (
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("local database recovers when an existing NPC memory table is missing its migration record", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-orphaned-migration-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const latestMigration = sqlite.prepare(
+      "SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1",
+    ).get() as { created_at: number } | undefined;
+    assert.ok(latestMigration);
+
+    // Simulate a prior interrupted/partially recorded migration: the table exists,
+    // but Drizzle has no record that the migration completed, and one index is absent.
+    sqlite.prepare("DELETE FROM __drizzle_migrations WHERE created_at = ?")
+      .run(latestMigration.created_at);
+    sqlite.exec("DROP INDEX npc_memory_npc_day_idx");
+    sqlite.close();
+    Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+    sqlite = undefined;
+
+    sqlite = getLocalDatabase().sqlite;
+    const table = sqlite.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'npc_memory_events'",
+    ).get() as { name: string } | undefined;
+    const indexes = sqlite.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'npc_memory_events'",
+    ).all() as Array<{ name: string }>;
+
+    assert.equal(table?.name, "npc_memory_events");
+    assert.ok(indexes.some((index) => index.name === "npc_memory_source_kind_unique"));
+    assert.ok(indexes.some((index) => index.name === "npc_memory_npc_day_idx"));
+    assert.equal(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM __drizzle_migrations").get()?.count,
+      3,
+    );
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
