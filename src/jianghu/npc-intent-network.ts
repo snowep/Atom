@@ -11,7 +11,7 @@ const EXAMPLES: NpcIntentExample[] = [
     "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.",
   ].map((text) => ({ text, intent: "work" as const })),
   ...[
-    "Have you heard any recent rumours?", "What news has reached this town?", "Anything unusual happening nearby?", "Did you hear any gossip?", "Where was he last seen?", "Have there been strange sightings?", "What happened on the road?",
+    "Have you heard any recent rumours?", "What news has reached this town?", "Anything unusual happening nearby?", "Did you hear any gossip?", "Where was he last seen?", "Have there been strange sightings?", "What happened on the road?", "What happened here lately?", "What's been happening around here lately?", "Has anything happened in this village recently?", "Anything new happening around the village?", "What has been going on in Willowbank?", "Any trouble around here these days?", "What changed in the village while I was away?", "Did anything unusual happen nearby this week?",
   ].map((text) => ({ text, intent: "rumour" as const })),
   ...[
     "Which sect do you serve?", "Tell me about your faction.", "Who leads your alliance?", "What clan are you affiliated with?", "Who are your rivals?", "Who are the members of your organization?",
