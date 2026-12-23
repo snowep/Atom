@@ -19,6 +19,22 @@ test("first-meeting prompts are broad and do not reveal local opportunities", ()
   assert.ok(!suggestions.some((item) => /herb|gather|quest|help/i.test(item.message)));
 });
 
+test("small talk stays on the free-conversation path and does not trigger gameplay choices", () => {
+  const save = fresh("Wanderer");
+  const before = JSON.stringify(save);
+  for (const message of [
+    "Ask about life around here",
+    "How do people live around here?",
+    "Ask how their day is going",
+    "What plants grow nearby?",
+    "What do you do?",
+  ]) {
+    assert.deepEqual(interpretNpcReply(save, "grandmother", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.ok(composeNpcFreeReply(save, "grandmother", message).text.length > 0, message);
+  }
+  assert.equal(JSON.stringify(save), before);
+});
+
 test("local knowledge hints appear after the player has discovered the NPC identity", () => {
   const save = fresh();
   save.flags.push("npc-name-known:herbalist", "npc-occupation-known:herbalist");
