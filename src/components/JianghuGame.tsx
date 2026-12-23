@@ -58,8 +58,8 @@ const symbols:Record<Place,string>={village:"⌂",forest:"竹",valley:"草",sect
 function StatusBar({save,location,derived}:{save:Save;location:typeof places[Place];derived:ReturnType<typeof deriveStats>}) {
  const bars=[{label:"Health",value:save.health,max:derived.maxHealth},{label:"Stamina",value:save.stamina,max:derived.maxStamina},{label:"Qi",value:save.qi,max:derived.maxQi}];
  const time=String(save.hour).padStart(2,"0")+":"+String(save.minute).padStart(2,"0");
- return <MuiBox component="section" aria-label="Character status" sx={{position:"sticky",top:0,zIndex:10,borderBottom:1,borderColor:"divider",bgcolor:"background.paper"}}>
-  <Container maxWidth="lg" sx={{py:1.25}}>
+ return <MuiBox component="section" aria-label="Character status" sx={{position:"sticky",top:0,zIndex:10,borderBottom:1,borderColor:"rgba(201,166,107,.20)",bgcolor:"rgba(17,24,19,.96)",backgroundImage:"linear-gradient(90deg, rgba(201,166,107,.045), transparent 55%)",backdropFilter:"blur(14px)"}}>
+  <Container maxWidth="xl" sx={{py:1.5}}>
    <MuiStack direction="row" sx={{flexWrap:"wrap",alignItems:"center",gap:2}}>
     <MuiStack direction="row" sx={{minWidth:145,alignItems:"baseline",gap:1}}>
      <Typography fontWeight={750}>{save.name}</Typography><Typography variant="caption" color="text.secondary">Lv {save.level}</Typography>
@@ -68,12 +68,12 @@ function StatusBar({save,location,derived}:{save:Save;location:typeof places[Pla
       <Chip size="small" color="warning" label="Combat"/>
       <MuiTypography variant="caption" sx={{minWidth:0,fontVariantNumeric:"tabular-nums"}}>{save.combat.enemy} · {save.combat.enemyHealth}/{save.combat.enemyMaxHealth} HP · Round {save.combat.round}</MuiTypography>
     </MuiBox>}
-    {bars.map((bar)=><Box key={bar.label} sx={{width:{xs:"calc(33.33% - 12px)",sm:112},minWidth:76}}>
+    {bars.map((bar)=><Box key={bar.label} sx={{width:{xs:"calc(33.33% - 12px)",sm:132},minWidth:76,p:1,border:"1px solid rgba(226,220,198,.08)",borderRadius:2,backgroundColor:"rgba(255,255,255,.018)"}}>
      <MuiStack direction="row" sx={{justifyContent:"space-between",gap:0.5}}>
       <Typography variant="caption" color="text.secondary">{bar.label}</Typography>
       <Typography variant="caption" sx={{fontVariantNumeric:"tabular-nums"}}>{bar.value}/{bar.max}</Typography>
      </MuiStack>
-     <LinearProgress aria-label={bar.label} variant="determinate" value={Math.max(0,Math.min(100,bar.value/Math.max(1,bar.max)*100))} sx={{height:5,borderRadius:4,mt:.35}}/>
+     <LinearProgress aria-label={bar.label} color={bar.label==="Health"?"error":bar.label==="Qi"?"info":"success"} variant="determinate" value={Math.max(0,Math.min(100,bar.value/Math.max(1,bar.max)*100))} sx={{height:6,borderRadius:4,mt:.65}}/>
     </Box>)}
     <Box sx={{flex:1,minWidth:180,ml:{sm:"auto"},textAlign:{xs:"left",sm:"right"}}}>
      <Typography variant="caption" color="text.secondary">Day {save.day} · {time} · {location.name}</Typography>
@@ -124,7 +124,7 @@ function MessageLog({save}:{save:Save}) {
 function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:typeof places[Place];npcs:ReturnType<typeof npcsAtLocation>;onTalk:(person:ReturnType<typeof npcsAtLocation>[number])=>void;onMap:()=>void}) {
   const compact=useMediaQuery("(max-width:1199px)");
   const details=<MuiStack spacing={1.5}>
-    <Paper variant="outlined" sx={{p:1.75}}>
+    <Paper variant="outlined" sx={{p:2,borderColor:"rgba(201,166,107,.16)",backgroundColor:"rgba(19,27,22,.82)"}}>
       <Typography variant="overline" color="primary.main">CURRENT LOCATION</Typography>
       <MuiBox component="p" sx={{m:0,fontSize:"1rem",fontWeight:750,lineHeight:1.75}}>{location.name}</MuiBox>
       <Typography variant="caption" color="text.secondary">{location.region}</Typography>
@@ -153,7 +153,7 @@ function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:
       </MuiStack>
     </Paper>
   </MuiStack>;
-  return <MuiBox component="aside" aria-label="Nearby world details" sx={{width:{lg:"clamp(220px, 22vw, 260px)"},position:{lg:"sticky"},top:88,alignSelf:"start",mt:{xs:2,lg:0}}}>
+  return <MuiBox component="aside" aria-label="Nearby world details" sx={{width:{lg:"clamp(240px, 22vw, 286px)"},position:{lg:"sticky"},top:92,alignSelf:"start",mt:{xs:2,lg:0}}}>
     {compact
       ? <MuiAccordion disableGutters sx={{border:1,borderColor:"divider","&:before":{display:"none"}}}>
           <MuiAccordionSummary expandIcon={<ExpandMoreRounded/>}><Typography variant="overline">Nearby details</Typography></MuiAccordionSummary>
