@@ -39,8 +39,10 @@ test("calendar rejects invalid elapsed time and preserves safe integer bounds", 
   assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), Number.MAX_SAFE_INTEGER + 1));
 });
 
-test("age and life stages derive only from persisted game minutes", () => {
+test("age and life stages derive only from persisted game minutes, including births before the world epoch", () => {
   assert.equal(getCharacterAgeYears(0, GAME_MINUTES_PER_YEAR * 29 + 5), 29);
+  assert.equal(getCharacterAgeYears(-18 * GAME_MINUTES_PER_YEAR, 0), 18);
+  assert.equal(createCharacterLife("pre-epoch-birth", -18 * GAME_MINUTES_PER_YEAR, 80).birthGameMinute, -18 * GAME_MINUTES_PER_YEAR);
   assert.equal(getLifeStage(15), "juvenile");
   assert.equal(getLifeStage(16), "young-adult");
   assert.equal(getLifeStage(30), "adult");

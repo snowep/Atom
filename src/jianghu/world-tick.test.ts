@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh } from "@/jianghu/engine";
 import { advanceLivingWorldTick } from "@/jianghu/world-tick";
+import { GAME_MINUTES_PER_YEAR, getCharacterAgeYears } from "@/jianghu/character-lifecycle";
 
 test("initializes the persisted world clock from the character save", () => {
   const save = fresh();
@@ -20,4 +21,29 @@ test("advances world time from the wall clock without mutating the input save", 
   const advanced = advanceLivingWorldTick(initialized, 61_000);
   assert.equal(advanced.livingWorld.lastRealTimeMs, 61_000);
   assert.equal(initialized.livingWorld.lastRealTimeMs, 1_000);
+});
+
+
+test("life-stage transition is recorded once when the canonical world clock crosses age 30", () => {
+  const base = fresh();
+  const birthGameMinute = base.livingWorld.worldMinute - (30 * GAME_MINUTES_PER_YEAR - 2);
+  const save = {
+    ...base,
+    birthGameMinute,
+    lifeStage: "young-adult" as const,
+    livingWorld: { ...base.livingWorld, lastRealTimeMs: 1_000 },
+  };
+
+  assert.equal(getCharacterAgeYears(birthGameMinute, save.livingWorld.worldMinute), 29);
+  const advanced = advanceLivingWorldTick(save, 61_000);
+
+  assert.equal(getCharacterAgeYears(birthGameMinute, advanced.livingWorld.worldMinute), 30);
+  assert.equal(advanced.lifeStage, "adult");
+  const entries = advanced.journal.filter((entry) => entry.id === "life-stage:" + birthGameMinute + ":30");
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0]?.title, "Life stage · Adult");
+
+  const repeated = advanceLivingWorldTick(advanced, 61_000);
+  assert.equal(repeated.journal.filter((entry) => entry.id === entries[0]?.id).length, 1);
+  assert.equal(repeated.lifeStage, "adult");
 });
