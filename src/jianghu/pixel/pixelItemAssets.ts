@@ -56,6 +56,12 @@ export function paintPixelItem(context: PaintContext, kind: PixelItemKind): void
       px(context, "#d0a46c", 8, 11, 3, 8);
       px(context, "#4b3228", 7, 21, 18, 3);
       px(context, "#c18d59", 22, 11, 3, 10);
+      // Visible end-grain rings and bark flecks distinguish a cut log from a flat bar.
+      px(context, "#d8b17a", 24, 12, 2, 8);
+      px(context, "#3e3028", 7, 14, 2, 4);
+      px(context, "#8d6241", 11, 17, 5, 1);
+      px(context, "#d7a76c", 17, 12, 3, 1);
+      px(context, "#4a3328", 19, 19, 3, 2);
       break;
     case "healingPill":
     case "qiPill": {
