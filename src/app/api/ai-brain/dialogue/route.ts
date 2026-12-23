@@ -31,7 +31,7 @@ function parseDialogue(raw: string): string | null {
     const parsed = JSON.parse(raw) as { dialogue?: unknown };
     if (typeof parsed.dialogue !== "string") return null;
     const dialogue = parsed.dialogue.trim();
-    if (!dialogue || dialogue.length > 1000 || /<\\/?(?:script|iframe|html)\\b/i.test(dialogue)) return null;
+    if (!dialogue || dialogue.length > 1000 || /<\/?(?:script|iframe|html)\b/i.test(dialogue)) return null;
     return dialogue;
   } catch {
     return null;
