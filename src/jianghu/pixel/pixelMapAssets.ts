@@ -63,7 +63,7 @@ function drawMountains(c: PaintContext) {
 function drawRivers(c: PaintContext) {
   // Yellow River runs north of Kaifeng; the Bian River crosses the capital's transport basin.
   const yellow: Point[] = [[0, 47], [52, 39], [104, 42], [160, 31], [220, 35], [275, 24], [338, 30], [402, 20], [479, 24]];
-  for (let i = 0; i < yellow.length - 1; i += 1) line(c, "#6f9697", yellow[i], yellow[i + 1], 5);
+  for (let i = 0; i < yellow.length - 1; i += 1) line(c, "#678d91", yellow[i], yellow[i + 1], 5);
   line(c, "#c4c7b5", [0, 45], [479, 22], 1);
   const bian: Point[] = [[20, 119], [85, 111], [145, 117], [205, 106], [263, 110], [320, 101], [384, 107], [460, 94]];
   for (let i = 0; i < bian.length - 1; i += 1) line(c, "#779b99", bian[i], bian[i + 1], 3);
