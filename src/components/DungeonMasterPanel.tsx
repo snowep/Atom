@@ -49,16 +49,16 @@ type DialogueTarget = { npcId: NpcId; name: string; occupation: string; initialM
 type Result = { save: Save; message: string; ok?: boolean };
 
 const MAP_POSITIONS: Record<Place, { x: number; y: number; short: string }> = {
-  village: { x: 47, y: 48, short: "Willowbank" },
-  forest: { x: 22, y: 68, short: "Bamboo" },
-  valley: { x: 49, y: 86, short: "Herb Valley" },
-  sect: { x: 64, y: 18, short: "Azure Sect" },
-  shrine: { x: 84, y: 39, short: "Moon Shrine" },
-  market: { x: 68, y: 60, short: "South Market" },
-  "river-town": { x: 88, y: 82, short: "River Town" },
-  "mountain-pass": { x: 89, y: 12, short: "Cloudbreak" },
-  "abandoned-mine": { x: 26, y: 20, short: "Iron Mine" },
-  "hidden-grove": { x: 8, y: 44, short: "Stillwater" },
+  village: { x: 66, y: 43, short: "Kaifeng" },
+  forest: { x: 56, y: 51, short: "Zhongmu" },
+  valley: { x: 42, y: 56, short: "Zhengzhou" },
+  sect: { x: 29, y: 72, short: "Shaolin" },
+  shrine: { x: 13, y: 52, short: "Luoyang" },
+  market: { x: 83, y: 13, short: "Damingfu" },
+  "river-town": { x: 82, y: 66, short: "Chenliu" },
+  "mountain-pass": { x: 33, y: 83, short: "Songshan" },
+  "abandoned-mine": { x: 24, y: 56, short: "Gongyi" },
+  "hidden-grove": { x: 86, y: 89, short: "Yingtianfu" },
 };
 
 function npcDisplay(person: DungeonMasterNpc) {
