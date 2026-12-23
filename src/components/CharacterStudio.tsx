@@ -38,10 +38,6 @@ const itemNames: Record<Item, string> = {
   qiPill: "Qi Pill",
 };
 
-export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} characterName={save.name} view="half" />;
-}
-
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
   const [tab, setTab] = useState<"sheet" | "appearance">("sheet");
   const [renaming, setRenaming] = useState(false);
