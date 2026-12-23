@@ -32,8 +32,9 @@ class RecordingContext {
   clearRect(x: number, y: number, width: number, height: number) {
     this.clears.push([x, y, width, height]);
   }
-  save() {}
-  restore() {}
+  private stateStack: Array<{ imageSmoothingEnabled: boolean; globalAlpha: number; filter: string }> = [];
+  save() { this.stateStack.push({ imageSmoothingEnabled: this.imageSmoothingEnabled, globalAlpha: this.globalAlpha, filter: this.filter }); }
+  restore() { const state = this.stateStack.pop(); if (state) { this.imageSmoothingEnabled = state.imageSmoothingEnabled; this.globalAlpha = state.globalAlpha; this.filter = state.filter; } }
   beginPath() { this.pathCommands.push("begin"); }
   moveTo(x: number, y: number) { this.pathCommands.push(`move:${x},${y}`); }
   lineTo(x: number, y: number) { this.pathCommands.push(`line:${x},${y}`); }

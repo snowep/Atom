@@ -14,8 +14,9 @@ class RecordingContext {
   saves = 0;
   restores = 0;
 
-  save(): void { this.saves += 1; }
-  restore(): void { this.restores += 1; }
+  private stateStack: Array<{ imageSmoothingEnabled: boolean; globalAlpha: number; filter: string }> = [];
+  save(): void { this.saves += 1; this.stateStack.push({ imageSmoothingEnabled: this.imageSmoothingEnabled, globalAlpha: this.globalAlpha, filter: this.filter }); }
+  restore(): void { this.restores += 1; const state = this.stateStack.pop(); if (state) { this.imageSmoothingEnabled = state.imageSmoothingEnabled; this.globalAlpha = state.globalAlpha; this.filter = state.filter; } }
   translate(_x: number, _y: number): void {}
   scale(_x: number, _y: number): void {}
   beginPath(): void {}

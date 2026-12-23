@@ -1,3 +1,4 @@
+
 type InkWashContext = CanvasRenderingContext2D;
 type RidgePoint = { x: number; y: number };
 
@@ -28,7 +29,10 @@ function mixColor(from: string, to: string, amount: number): string {
   const a = hexRgb(from);
   const b = hexRgb(to);
   const t = clamp(amount, 0, 1);
-  return \`rgb(\${Math.round(a[0] + (b[0] - a[0]) * t)},\${Math.round(a[1] + (b[1] - a[1]) * t)},\${Math.round(a[2] + (b[2] - a[2]) * t)})\`;
+  return "rgb("
+    + Math.round(a[0] + (b[0] - a[0]) * t) + ","
+    + Math.round(a[1] + (b[1] - a[1]) * t) + ","
+    + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
 }
 
 function paintVerticalWash(
@@ -123,7 +127,7 @@ function paintInkMountain(
   const ridge = createRidge(width, base, rise, random, options.roughness);
   context.save();
   context.globalAlpha = options.alpha;
-  context.filter = options.blur > 0 ? \`blur(\${options.blur}px)\` : "none";
+  context.filter = options.blur > 0 ? "blur(" + options.blur + "px)" : "none";
   context.fillStyle = color;
   traceFilledRidge(context, ridge, width, height);
 
