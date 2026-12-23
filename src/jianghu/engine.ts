@@ -1009,8 +1009,8 @@ export const questDefinitions:Record<QuestId,{title:string;description:string;ta
 "herbalist-brew":{title:"Prepare Village Medicine",description:"Craft 2 Healing Pills for the village herbalist.",target:2,reward:{coins:40,reputation:10},prerequisite:"herbalist-supply"},
 "disciple-training":{title:"Discipline of the Body",description:"Complete 3 martial training sessions.",target:3,reward:{coins:20,reputation:8}},
 "sect-duel":{title:"Prove the Outer Court",description:"Win 2 sparring encounters against outer disciples.",target:2,reward:{coins:35,reputation:15},prerequisite:"disciple-training"},
-"shrine-survey":{title:"Survey the Moon Shrine",description:"Travel to the Ruined Moon Shrine.",target:1,reward:{coins:30,reputation:10}},
-"shrine-inscription":{title:"Record the Moon Inscription",description:"Study or copy the inscription inside the ruined shrine.",target:1,reward:{coins:50,reputation:15},prerequisite:"shrine-survey"}
+"shrine-survey":{title:"Survey Longmen Grottoes",description:"Travel to the Longmen Grottoes.",target:1,reward:{coins:30,reputation:10}},
+"shrine-inscription":{title:"Record the Longmen Inscription",description:"Study or copy the inscription inside the ruined shrine.",target:1,reward:{coins:50,reputation:15},prerequisite:"shrine-survey"}
 };
 function advanceQuest(s:Save,id:QuestId,amount=1){const q=s.quests[id];if(q.accepted&&!q.claimed)q.progress=Math.min(questDefinitions[id].target,q.progress+amount);}
 export function questReward(s:Save,id:QuestId):QuestReward{if(id==="sect-duel"&&s.flags.includes("azure-recognized"))return {coins:55,reputation:20};if(id==="sect-duel"&&s.flags.includes("azure-noticed"))return {coins:35,reputation:10};if(id==="shrine-inscription"&&s.flags.includes("studied-inscription"))return {coins:25,reputation:15,qi:15};if(id==="shrine-inscription"&&s.flags.includes("copied-inscription"))return {coins:45,reputation:15,items:{spiritGrass:1}};return questDefinitions[id].reward;}
