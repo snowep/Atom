@@ -150,7 +150,7 @@ test("unknown and politely phrased questions are not answered as statements", ()
   assert.doesNotMatch(reply.text, /What led you to think of it that way/i);
 
   const politeReply = composeNpcFreeReply(fresh(), "herbalist", "Could you tell me what this place is like");
-  assert.match(politeReply.text, /Which person, place, or event do you mean/i);
+  assert.match(politeReply.text, /Northern Song capital/i);
 });
 
 test("named-person questions use the speaking NPC's established knowledge", () => {
