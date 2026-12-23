@@ -3,6 +3,7 @@ import { defaultCharacterParts, type CharacterParts } from "@/jianghu/character-
 import { paintPixelCharacter } from "./pixelCharacterAssets";
 import { paintPixelArchitecture, type PixelArchitectureKind } from "./pixelEnvironmentAssets";
 import { paintPixelCreature, type PixelCreatureKind, paintPixelProp, type PixelPropKind } from "./pixelEntityAssets";
+import { paintInkWashAtmosphere, paintPaperTexture } from "./inkWashAtmosphere";
 
 export const LANDSCAPE_WIDTH = 480;
 export const LANDSCAPE_HEIGHT = 270;
@@ -130,60 +131,6 @@ function seeded(seed: string) {
   };
 }
 
-function paintSky(context: CanvasRenderingContext2D, preset: LandscapePreset, random: () => number) {
-  for (let y = 0; y < 154; y += 3) {
-    const blend = y / 154;
-    px(context, blend < 0.56 ? preset.sky[0] : preset.sky[1], 0, y, LANDSCAPE_WIDTH, 3);
-    if (y % 9 === 0) {
-      for (let x = 0; x < LANDSCAPE_WIDTH; x += 6) {
-        if ((x + y) % 4 === 0) px(context, "rgba(226,225,207,.12)", x + (y % 12), y + 2, 3, 1);
-      }
-    }
-  }
-  const moonColor = preset.night ? "#e0e3e2" : "#f2dfb6";
-  const radius = preset.night ? 17 : 21;
-  for (let y = -radius; y <= radius; y += 1) {
-    const half = Math.round(Math.sqrt(radius * radius - y * y));
-    px(context, moonColor, 394 - half, 48 + y, half * 2, 1);
-  }
-  px(context, "#fff1cf", 388, 35, 8, 2);
-  for (let i = 0; i < 7; i += 1) {
-    const x = random() * 480;
-    const y = 28 + random() * 80;
-    px(context, "rgba(237,235,220,.42)", x, y, 26 + random() * 34, 2);
-    px(context, "rgba(237,235,220,.3)", x + 8, y - 3, 13, 2);
-  }
-  if (preset.night) {
-    for (let i = 0; i < 85; i += 1) px(context, i % 3 ? "#c1c8c5" : "#e5d7b7", random() * 480, random() * 140, 1, 1);
-  }
-}
-
-function mountainRange(context: CanvasRenderingContext2D, base: number, height: number, tone: string, shadow: string, random: () => number, detail: number) {
-  const peaks = [0.07, 0.2, 0.34, 0.47, 0.61, 0.76, 0.9].map((position, index) => ({
-    x: position * LANDSCAPE_WIDTH,
-    h: height * (0.52 + random() * 0.48) * (index % 2 ? 0.84 : 1),
-    width: 45 + random() * 42,
-  }));
-  for (let x = 0; x < LANDSCAPE_WIDTH; x += 1) {
-    let top = base;
-    for (const peak of peaks) {
-      const distance = Math.abs(x - peak.x) / peak.width;
-      if (distance < 1) {
-        const ridge = base - peak.h * (1 - distance) + Math.sin(x / 8) * 2 + (random() - 0.5) * detail;
-        top = Math.min(top, ridge);
-      }
-    }
-    const y = Math.round(top);
-    px(context, tone, x, y, 1, LANDSCAPE_HEIGHT - y);
-    if (x % 3 === 0) px(context, shadow, x, y + 5, 1, Math.max(1, base - y - 8));
-    if (top < base - height * 0.72 && x % 5 === 0) px(context, "#d4d4c6", x, y, 2, 2);
-  }
-  for (const peak of peaks) {
-    const y = Math.round(base - peak.h);
-    polygon(context, "#d7d8ca", [[peak.x - 12, y + 18], [peak.x, y], [peak.x + 13, y + 18], [peak.x + 6, y + 13], [peak.x, y + 16], [peak.x - 6, y + 12]]);
-  }
-}
-
 function pine(context: CanvasRenderingContext2D, x: number, base: number, height: number, width: number, color: string) {
   px(context, "#49392f", x - 2, base - height * 0.32, 4, height * 0.32);
   for (let layer = 0; layer < 6; layer += 1) {
@@ -258,19 +205,6 @@ function paintWaterfall(context: CanvasRenderingContext2D, preset: LandscapePres
   for (let i = 0; i < 13; i += 1) px(context, "#c1d0c7", x - 12 + i * 3, 203 + (i % 3) * 2, 2, 1);
 }
 
-function paintMist(context: CanvasRenderingContext2D, random: () => number) {
-  context.save();
-  for (let band = 0; band < 5; band += 1) {
-    context.globalAlpha = 0.17 - band * 0.018;
-    const y = 104 + band * 22;
-    for (let x = -20 + band * 27; x < 500; x += 116) {
-      px(context, "#e3e4d8", x + random() * 10, y + random() * 10, 70 + random() * 28, 4);
-      px(context, "#e3e4d8", x + 20, y - 5 + random() * 8, 38, 3);
-    }
-  }
-  context.restore();
-}
-
 function paintCharacters(context: CanvasRenderingContext2D, characters: Character[] = []) {
   for (const person of characters) {
     context.save();
@@ -289,18 +223,21 @@ export function paintDetailedLandscape(context: CanvasRenderingContext2D, place:
   const preset = presets[place];
   const random = seeded(place);
   context.save();
-  context.imageSmoothingEnabled = false;
+  context.imageSmoothingEnabled = true;
   context.globalAlpha = 1;
   context.clearRect(0, 0, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT);
 
-  paintSky(context, preset, random);
-  mountainRange(context, 176, 126, preset.far, "#647778", random, 2.2);
-  mountainRange(context, 202, 104, preset.middle, "#405d5c", random, 2.8);
-  mountainRange(context, 224, 72, preset.near, "#2e4a43", random, 3.2);
+  paintInkWashAtmosphere(context, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT, {
+    skyTop: preset.sky[0],
+    skyBottom: preset.sky[1],
+    far: preset.far,
+    middle: preset.middle,
+    near: preset.near,
+    night: preset.night,
+  }, random);
   paintWater(context, preset, random);
   paintWaterfall(context, preset);
   paintForest(context, place, random);
-  paintMist(context, random);
   paintGround(context, preset, random);
 
   for (const item of preset.architecture) paintPixelArchitecture(context, item.kind, item.x, 248, item.scale);
@@ -321,5 +258,6 @@ export function paintDetailedLandscape(context: CanvasRenderingContext2D, place:
     const y = 90 + random() * 158;
     px(context, place === "sect" || place === "village" || place === "hidden-grove" ? "#e2a9b5" : "#c8c7b0", x, y, 2, 1);
   }
+  paintPaperTexture(context, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT, random);
   context.restore();
 }
