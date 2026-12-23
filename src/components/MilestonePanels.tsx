@@ -231,7 +231,6 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? (initialChoiceId ? starterMessages[initialChoiceId] : ""));
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
-  const [aiPending, setAiPending] = useState(false);
   const sendPendingRef = useRef(false);
   const lastSubmissionRef = useRef<{ message: string; at: number } | null>(null);
   const onActionRef = useRef(onAction);
@@ -265,7 +264,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     const message = rawMessage.trim();
     if (!message) { setReplyError("Write a message before sending it."); return; }
     if (message.length > 240) { setReplyError("Keep the message to 240 characters or fewer."); return; }
-    if (aiPending || sendPendingRef.current) return;
+    if (sendPendingRef.current) return;
     const now = Date.now();
     if (lastSubmissionRef.current?.message === message && now - lastSubmissionRef.current.at < 600) return;
     lastSubmissionRef.current = { message, at: now };
@@ -305,26 +304,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     }).catch(() => undefined);
 
     setReplyDraft(""); setReplyError("");
-    let finalText = responseText;
-    try {
-      const rawConfig = window.localStorage.getItem("atom.ai-brain.config.v1");
-      const config = rawConfig ? JSON.parse(rawConfig) as { enabled?: boolean; baseUrl?: string; model?: string; temperature?: number; maxTokens?: number; memoryContext?: "focused" | "balanced" | "deep" } : null;
-      const apiKey = window.sessionStorage.getItem("atom.ai-brain.session-key") ?? "";
-      if (config?.enabled && config.baseUrl?.trim() && apiKey.trim() && config.model?.trim()) {
-        setAiPending(true);
-        const response = await fetch("/api/ai-brain/dialogue", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ baseUrl: config.baseUrl, apiKey, model: config.model, temperature: config.temperature,
-            maxTokens: config.maxTokens, memoryContext: config.memoryContext, npcId, npcName, npcRole: role,
-            playerMessage: message, canonicalReply: responseText, recentTurns: messages.slice(-8).map((entry) => ({ speaker: entry.speaker, text: entry.text })) }),
-        });
-        if (response.ok) {
-          const payload = await response.json() as { dialogue?: unknown };
-          if (typeof payload.dialogue === "string" && payload.dialogue.trim()) finalText = payload.dialogue.trim();
-        }
-      }
-    } catch {
-      // Deterministic NPC wording remains available if the optional provider fails.
-    } finally { setAiPending(false); }
+    const finalText = responseText;
 
     if (interpretation.status !== "matched") {
       const conversationSave = structuredClone(save);
@@ -346,7 +326,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (choiceId) setLastChoiceId(choiceId);
     if (!resultOk) setReplyError("");
     sendPendingRef.current = false;
-  }, [save, npcId, npcName, role, messages, aiPending]);
+  }, [save, npcId, npcName, role, messages]);
 
   return (
     <Paper variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
@@ -380,10 +360,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Typography variant="subtitle2" fontWeight={700}>You could ask…</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
         {suggestions.map((suggestion) => <Chip key={suggestion.id} clickable variant="outlined" label={suggestion.message}
-          disabled={aiPending} onClick={() => void sendReply(suggestion.message, suggestion.choiceId)} />)}
+          onClick={() => void sendReply(suggestion.message, suggestion.choiceId)} />)}
       </Stack>
-      {aiPending && <Alert severity="info" sx={{ mt: 1 }}>The optional AI Brain is composing the NPC&apos;s wording. Atom has already resolved any game action.</Alert>}
-      <TextField fullWidth size="small" multiline minRows={2} maxRows={4} disabled={aiPending} value={replyDraft}
+      <TextField fullWidth size="small" multiline minRows={2} maxRows={4} value={replyDraft}
         onChange={(event) => { setReplyDraft(event.target.value.slice(0, 240)); setReplyError(""); }}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendReply(replyDraft); } }}
         placeholder="Write anything you want to say. Suggestions are optional."
@@ -391,7 +370,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         helperText={replyDraft.length + "/240 · Enter to send · Shift+Enter for a new line"} sx={{ mt: 1.5 }} />
       {replyError && <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>{replyError}</Alert>}
       <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
-        <Button variant="contained" size="small" disabled={!replyDraft.trim() || aiPending} onClick={() => void sendReply(replyDraft)}>Send reply</Button>
+        <Button variant="contained" size="small" disabled={!replyDraft.trim()} onClick={() => void sendReply(replyDraft)}>Send reply</Button>
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
         Atom handles D20 checks and world effects. Ordinary conversation never changes character or world state by itself.
