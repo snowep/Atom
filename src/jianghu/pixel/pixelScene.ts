@@ -1,4 +1,7 @@
 import type { Place } from "@/jianghu/engine";
+import { defaultCharacterParts, type CharacterParts } from "@/jianghu/character-assets";
+import { paintPixelCharacter } from "./pixelCharacterAssets";
+import { paintPixelArchitecture, type PixelArchitectureKind } from "./pixelEnvironmentAssets";
 import { paintPixelCreature, paintPixelProp, type PixelCreatureKind, type PixelPropKind } from "./pixelEntityAssets";
 
 export const W = 320;
@@ -168,32 +171,37 @@ const painters: Record<Feature, (c: Ctx, x: number, base: number, rnd: () => num
   },
 };
 
-// 12x18 sprite: k outline, h hair, s skin, r robe, d robe shade, t trim, b boots
-const body = [
-  "....kkkk....", "...khhhhk...", "..khhhhhhk..", "..khsssshk..", "..khskskhk..", "...kssssk...",
-  "....ktsk....", "..kkrttrkk..", ".krrrtrrrdk.", ".krkrrtrkdk.", ".krkrrrtkdk.", ".kskttttksk.",
-  "..kkrrrddkk.", "...krrrddk..", "..krrrrdddk.", "..krrrrdddk.", "...kbbkbbk..", "...kkk.kkk..",
-];
-const outfits: Record<Who, { h: string; r: string; d: string; t: string; extra: "sword" | "staff" | "hat" | "spear" | "bun" }> = {
-  hero: { h: "#1d1a22", r: "#2f6f8a", d: "#214e66", t: "#e8dcc0", extra: "sword" },
-  elder: { h: "#d8d8d2", r: "#6a5a7a", d: "#4a3e58", t: "#c9a45c", extra: "staff" },
-  merchant: { h: "#2a2018", r: "#a8662f", d: "#7c4722", t: "#e2c15a", extra: "hat" },
-  guard: { h: "#15151a", r: "#8e2f27", d: "#62201c", t: "#2b2b30", extra: "spear" },
-  disciple: { h: "#1d1a22", r: "#dfe3df", d: "#aab4b4", t: "#3d6b58", extra: "bun" },
+const npcParts: Record<Who, Partial<CharacterParts>> = {
+  hero: { ...defaultCharacterParts(), outfit: "outfit-ivory", outerwear: "outerwear-cloak", expression: "expression-determined", backdrop: "backdrop-ink" },
+  elder: { ...defaultCharacterParts(), face: "face-weathered", eyes: "eyes-tired", hair: "hair-long", outfit: "outfit-moon", outerwear: "outerwear-mantle", weapon: "weapon-spear", expression: "expression-composed" },
+  merchant: { ...defaultCharacterParts(), hair: "hair-braid", outfit: "outfit-river", outerwear: "outerwear-none", headwear: "headwear-hat", accessory: "accessory-beads", weapon: "weapon-sheathed", expression: "expression-smirk" },
+  guard: { ...defaultCharacterParts(), hair: "hair-topknot", outfit: "outfit-charcoal", outerwear: "outerwear-mantle", weapon: "weapon-spear", expression: "expression-determined" },
+  disciple: { ...defaultCharacterParts(), outfit: "outfit-azure", outerwear: "outerwear-none", headwear: "headwear-pin", weapon: "weapon-straight-sword" },
+};
+
+const sceneArchitecture: Partial<Record<Place, Array<{ kind: PixelArchitectureKind; x: number; scale: number }>>> = {
+  village: [{ kind: "sakura-tree", x: 42, scale: 0.48 }, { kind: "lantern-post", x: 287, scale: 0.42 }],
+  forest: [{ kind: "sakura-tree", x: 286, scale: 0.38 }, { kind: "herb-shelf", x: 42, scale: 0.34 }],
+  valley: [{ kind: "stone-bridge", x: 270, scale: 0.58 }],
+  sect: [{ kind: "sect-pavilion", x: 72, scale: 0.42 }, { kind: "red-gate", x: 286, scale: 0.39 }, { kind: "banner", x: 245, scale: 0.38 }],
+  shrine: [{ kind: "red-gate", x: 282, scale: 0.43 }, { kind: "lantern-post", x: 48, scale: 0.42 }],
+  market: [{ kind: "banner", x: 282, scale: 0.48 }, { kind: "herb-shelf", x: 42, scale: 0.35 }],
+  "river-town": [{ kind: "stone-bridge", x: 274, scale: 0.56 }, { kind: "lantern-post", x: 44, scale: 0.36 }],
+  "mountain-pass": [{ kind: "red-gate", x: 280, scale: 0.36 }, { kind: "banner", x: 42, scale: 0.34 }],
+  "abandoned-mine": [{ kind: "lantern-post", x: 48, scale: 0.5 }, { kind: "weapon-rack", x: 282, scale: 0.34 }],
+  "hidden-grove": [{ kind: "sakura-tree", x: 270, scale: 0.52 }, { kind: "stone-bridge", x: 55, scale: 0.42 }],
 };
 
 function character(c: Ctx, who: Who, x: number, base: number) {
-  const o = outfits[who];
-  const y = base - body.length;
-  const colors: Record<string, string> = { k: "#120d10", h: o.h, s: "#e6b48c", r: o.r, d: o.d, t: o.t, b: "#3b2a22" };
-  R(c, "rgba(0,0,0,.35)", x, base - 1, 14, 2);
-  if (o.extra === "sword") for (let i = 0; i < 10; i++) R(c, i < 3 ? "#c9a45c" : "#cdd6da", x + 13 - i, y + 4 + i, 2, 1);
-  body.forEach((row, j) => [...row].forEach((p, i) => { if (p !== ".") R(c, colors[p], x + i, y + j); }));
-  if (o.extra === "staff" || o.extra === "spear") R(c, "#7a5436", x + 12, y - 3, 1, 21);
-  if (o.extra === "spear") tri(c, "#dce4e8", x + 12, y - 8, 2, 5);
-  if (o.extra === "staff") R(c, "#e2c15a", x + 11, y - 5, 3, 3);
-  if (o.extra === "hat") { tri(c, "#c9a45c", x + 6, y - 3, 8, 5); R(c, "#7c5a2c", x - 2, y + 2, 17); }
-  if (o.extra === "bun") R(c, o.h, x + 4, y - 2, 4, 3);
+  c.save();
+  c.translate(x - 15, base - 44);
+  c.scale(0.31, 0.31);
+  paintPixelCharacter(c, {
+    parts: npcParts[who],
+    pose: who === "hero" ? "walking" : "standing",
+    includeBackdrop: false,
+  });
+  c.restore();
 }
 
 export function paintScene(c: Ctx, place: Place) {
@@ -247,6 +255,7 @@ export function paintScene(c: Ctx, place: Place) {
   // Features sit to the right so the place name stays readable
   const slots = [292, 225, 135];
   s.f.forEach((f, i) => painters[f](c, slots[i], 98, rnd, s));
+  sceneArchitecture[place]?.forEach((item) => paintPixelArchitecture(c, item.kind, item.x, 112, item.scale));
   s.props?.forEach((prop) => paintPixelProp(c, prop.kind, prop.x, 110, prop.scale ?? 1));
   s.creatures?.forEach((creature) => paintPixelCreature(c, creature.kind, creature.x, 109, creature.scale ?? 1));
   s.who.forEach((who, i) => character(c, who, 176 + i * 19 - (i === 2 ? 92 : 0), 108 + (i % 2) * 3));
