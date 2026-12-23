@@ -14,14 +14,14 @@ export type NpcReplyInterpretation =
 export type NpcFreeReply = { text: string; tone: "warm" | "neutral" | "guarded" };
 
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
-  ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with|earn a little coin|extra pair of hands|lend a hand)\b/i],
+  ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with|earn a little coin|earn some coin|earn money|extra pair of hands|lend a hand)\b/i],
   ["rumour", /\b(rumou?r|gossip|news|updates?|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread|recent events|latest news|local trouble)\b/i],
-  ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals|which group|what group|who do you serve|which banner)\b/i],
-  ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|old story|legend|great conflict|war|battle)\b/i],
+  ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals|which group|what group|who do you serve|which banner|which order)\b/i],
+  ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|began|started|founded|established|old story|legend|great conflict|war|battle)\b/i],
   ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|where are you from|what brought you here|personal story|your story|your secret)\b/i],
-  ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|give me a chance)\b/i],
+  ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|consider helping|consider my request|give me a chance)\b/i],
   ["insight", /\b(are you hiding|what are you afraid of|you seem troubled|you look troubled|what is troubling you|read your expression|is something wrong|not telling me|whole truth)\b/i],
-  ["intimidate", /\b(threat|intimidat|force you|obey me|or else|you will regret|scare you|back down|consequences|stand down|test me)\b/i],
+  ["intimidate", /\b(threat|intimidat|force you|obey me|or else|you will regret|scare you|back down|consequences|stand down|test me|ask twice|make me repeat|you had better)\b/i],
 ];
 function normalize(value: string): string {
   return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
