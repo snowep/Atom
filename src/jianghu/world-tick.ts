@@ -1,7 +1,7 @@
 import { catchUpLivingWorld, type LivingWorldState } from "@/jianghu/living-world";
 import type { Save } from "@/jianghu/engine";
 
-function applyLivingWorldState(save: Save, world: LivingWorldState, previous: LivingWorldState): Save {
+export function applyLivingWorldState(save: Save, world: LivingWorldState, previous: LivingWorldState): Save {
   const known = new Set(previous.events.map((event) => event.id));
   const newEvents = world.events.filter((event) => !known.has(event.id));
   const titles: Record<string, string> = {
