@@ -107,6 +107,11 @@ export function paintPixelItem(context: PaintContext, kind: PixelItemKind): void
       px(context, "#e3c578", 11, 8, 10, 13);
       px(context, "#8c6337", 14, 11, 4, 7);
       px(context, "#d8b86f", 15, 12, 2, 5);
+      px(context, "#f1d88f", 11, 8, 2, 2);
+      px(context, "#a9783d", 20, 9, 2, 3);
+      px(context, "#b48240", 10, 21, 2, 2);
+      px(context, "#eed28b", 19, 20, 3, 2);
+      px(context, "#6a4d31", 14, 10, 4, 1);
       break;
   }
 }
