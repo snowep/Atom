@@ -308,6 +308,10 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
   await page.getByLabel("Character name").fill("Duplicate Reply Tester");
   await beginJourney(page);
   const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("begin the campaign");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByRole("heading", { name: "An Empty Herbal Stall" })).toBeVisible();
+
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
 
