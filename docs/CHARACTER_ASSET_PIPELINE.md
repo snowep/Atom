@@ -57,7 +57,7 @@ The compositor will not render a partial base character. It requires body build,
 
 The other TypeScript Canvas asset modules are:
 
-- `src/jianghu/pixel/pixelScene.ts`: the ten local Jianghu scenes.
+- `src/jianghu/pixel/pixelLandscapeAssets.ts`: the ten regional landscapes and their layered characters, architecture, creatures and props.
 - `src/jianghu/pixel/pixelMapAssets.ts`: the illustrated regional atlas and canonical destination coordinates.
 - `src/jianghu/pixel/pixelEnvironmentAssets.ts`: reusable buildings, gates, bridges, lanterns, trees, banners and racks.
 - `src/jianghu/pixel/pixelEntityAssets.ts`: reusable creatures and world props.
