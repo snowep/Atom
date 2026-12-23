@@ -114,13 +114,15 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
   }
-  const neuralIntent = predictNpcIntent(normalized);
-  if (neuralIntent && neuralIntent.confidence >= 0.78) {
-    const unlocked = getNpcConversationChoices(save, npcId).some((choice) => choice.id === neuralIntent.intent);
-    if (unlocked) return { status: "matched", choiceId: neuralIntent.intent };
-  }
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
-  if (matches.length === 0) return { status: "unmatched", message: "Open conversation." };
+  if (matches.length === 0) {
+    const neuralIntent = predictNpcIntent(normalized);
+    if (neuralIntent && neuralIntent.confidence >= 0.78) {
+      const unlocked = getNpcConversationChoices(save, npcId).some((choice) => choice.id === neuralIntent.intent);
+      if (unlocked) return { status: "matched", choiceId: neuralIntent.intent };
+    }
+    return { status: "unmatched", message: "Open conversation." };
+  }
   if (matches.length > 1) return { status: "ambiguous", choiceIds: matches };
   const choiceId = matches[0];
   if (!getNpcConversationChoices(save, npcId).some((choice) => choice.id === choiceId)) {
