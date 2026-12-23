@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
+import { Box as MuiBox, Button, Chip, LinearProgress, Paper, Stack as MuiStack, Typography as MuiTypography } from "@mui/material";
 import { questDefinitions, questReward, type QuestId, type Save } from "@/jianghu/engine";
 import GamePageHeader from "@/components/GamePageHeader";
 
