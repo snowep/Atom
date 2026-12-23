@@ -13,11 +13,6 @@ function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & {
   return <MuiStack {...props} sx={{ ...(sx as object), ...(alignItems ? { alignItems } : {}) }} />;
 }
 
-const labels: Record<Place, string> = {
-  village: "Willowbank", forest: "Bamboo Forest", valley: "Herb Valley", sect: "Azure Sect", shrine: "Moon Shrine",
-  market: "South Market", "river-town": "River Town", "mountain-pass": "Cloudbreak Pass", "abandoned-mine": "Iron Mine", "hidden-grove": "Stillwater Grove",
-};
-
 const positions = PIXEL_MAP_POSITIONS;
 
 export default function JianghuMap({ save, onTravel, disabled = false }: { save: Save; onTravel: (place: Place) => void; disabled?: boolean }) {
@@ -40,14 +35,14 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
   return (
     <Stack spacing={2.5}>
       <GamePageHeader
-        eyebrow="THE TEN REGIONS"
-        title="Jianghu Map"
-        description="Choose a connected destination. Routes are determined by the world map; distant locations cannot be selected directly."
+        eyebrow="NORTHERN SONG · HENAN CIRCUIT"
+        title="Regional Map"
+        description="Historical locations and connected overland routes. The map uses Northern Song place names; internal legacy save identifiers are retained for save compatibility."
       />
       <Paper variant="outlined" sx={{ p: { xs: 1, sm: 1.5 }, overflow: "hidden" }}>
         <Box
           role="group"
-          aria-label="Map destinations and connected travel routes"
+          aria-label="Historical Northern Song destinations and connected travel routes"
           sx={{
             position: "relative",
             width: "100%",
@@ -84,7 +79,8 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             return (
               <Button
                 key={id}
-                aria-label={active ? `${labels[id]} — current location: ${places[id].name}` : `${labels[id]} — travel to ${places[id].name}`}
+                data-testid={`map-travel-${id}`}
+                aria-label={active ? `${places[id].name} — current location` : `${places[id].name} — travel to destination`}
                 aria-pressed={active}
                 disabled={disabled || active || !reachable}
                 onClick={() => onTravel(id)}
@@ -113,19 +109,19 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                   },
                 }}
               >
-                {labels[id]}
+                {places[id].name}
               </Button>
             );
           })}
         </Box>
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap" }}>
           <Chip size="small" color="primary" label="Current location" />
-          <Chip size="small" variant="outlined" label="Connected route" />
+          <Chip size="small" variant="outlined" label="Connected historical route" />
           <Chip
             size="small"
             variant="outlined"
             disabled
-            label="Unavailable route"
+            label="Not directly connected"
             sx={{
               color: "var(--atom-text-muted)",
               borderColor: "var(--atom-border-strong)",
@@ -135,6 +131,27 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
           />
         </Stack>
       </Paper>
+      {save.place === "village" && (
+        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Typography variant="overline" color="primary.main">DONGJING · KAIFENG</Typography>
+          <Typography component="h2" variant="h6" sx={{ mt: 0.25 }}>The Three Enclosures of the Capital</Typography>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 1.5 }}>
+            {[
+              ["Outer City (Luo Cheng)", "The largest defensive enclosure, containing extensive residential, commercial and religious districts."],
+              ["Inner City", "The central walled city within the outer enclosure."],
+              ["Imperial City", "The northern palace and state precinct, enclosed within the inner city."],
+            ].map(([title, detail]) => (
+              <Box key={title} sx={{ flex: 1, minWidth: 0, p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
+                <Typography variant="subtitle2">{title}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{detail}</Typography>
+              </Box>
+            ))}
+          </Stack>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
+            Waterways through the capital included the Bian, Cai, Wuzhang and Jinshui rivers. The map is a regional schematic, not an archaeological survey.
+          </Typography>
+        </Paper>
+      )}
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
           <Box sx={{ width: { xs: "100%", sm: 220 }, flex: "0 0 auto" }}>

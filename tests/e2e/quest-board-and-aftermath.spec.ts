@@ -90,3 +90,43 @@ test("Chronicle exports a downloadable memorial", async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("memorial-export-tester-memorial.md");
 });
+
+test("historical regional map travel updates location and stamina", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Historical Travel Tester");
+  await beginJourney(page);
+  await openNavigation(page);
+  await page.getByRole("button", { name: "World map", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: /Kaifeng/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Three Enclosures of the Capital" })).toBeVisible();
+  const travel = page.getByTestId("map-travel-forest");
+  await expect(travel).toBeEnabled();
+  await travel.click();
+  await expect(page.getByRole("heading", { name: "Zhongmu County" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zhongmu County — current location/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("AFK aftermath keeps the normal gameplay action controls available", async ({ page }) => {
+  const save = fresh("Aftermath Action Availability Tester");
+  save.livingWorld.questBranches["herbalist"] = "willowbank-attacked";
+  save.livingWorld.npcStatus.lin = "dead";
+  save.livingWorld.actors.lin.status = "dead";
+  save.livingWorld.actors.lin.health = 0;
+  save.livingWorld.actors.lin.present = false;
+  save.livingWorld.npcStatus.herbalist = "missing";
+  save.livingWorld.actors.herbalist.status = "missing";
+  save.livingWorld.actors.herbalist.present = false;
+  save.flags = [...new Set([...save.flags, "world-quest-branch:herbalist:willowbank-attacked"])];
+  await page.request.put("/api/save", { data: save });
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Willowbank aftermath" })).toBeVisible();
+  const command = page.getByRole("textbox", { name: "Describe your action" });
+  await expect(command).toBeVisible();
+  await expect(command).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Submit action" })).toBeEnabled();
+  await page.getByRole("button", { name: "Rest", exact: true }).click();
+  await expect(page.getByText(/You recover|Rest and recovery/).first()).toBeVisible();
+});

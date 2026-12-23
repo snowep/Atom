@@ -1,6 +1,7 @@
 import { npcCatalog, npcIdentityKnown, npcsAtLocation, places, type NpcId, type Save } from "./engine";
 import { npcDialogueLines, npcNarrativeRegistry } from "./narrative-registry";
 import { getNpcConversationChoices, type ConversationChoiceId } from "./milestone-systems";
+import { predictNpcIntent } from "./npc-intent-network";
 
 export const NPC_REPLY_MAX_LENGTH = 240;
 export type NpcReplySuggestion = { id: string; message: string; choiceId?: ConversationChoiceId };
@@ -112,6 +113,11 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   const normalized = normalize(message);
   if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
+  }
+  const neuralIntent = predictNpcIntent(normalized);
+  if (neuralIntent && neuralIntent.confidence >= 0.78) {
+    const unlocked = getNpcConversationChoices(save, npcId).some((choice) => choice.id === neuralIntent.intent);
+    if (unlocked) return { status: "matched", choiceId: neuralIntent.intent };
   }
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) return { status: "unmatched", message: "Open conversation." };

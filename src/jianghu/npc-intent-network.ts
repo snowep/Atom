@@ -1,0 +1,148 @@
+import type { ConversationChoiceId } from "./milestone-systems";
+
+export type NpcIntentExample = { text: string; intent: ConversationChoiceId };
+export type NpcIntentPrediction = { intent: ConversationChoiceId; confidence: number };
+
+const INTENTS: ConversationChoiceId[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate"];
+const INPUTS = 128;
+const HIDDEN = 24;
+const EXAMPLES: NpcIntentExample[] = [
+  ...[
+    "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.",
+  ].map((text) => ({ text, intent: "work" as const })),
+  ...[
+    "Have you heard any recent rumours?", "What news has reached this town?", "Anything unusual happening nearby?", "Did you hear any gossip?", "Where was he last seen?", "Have there been strange sightings?", "What happened on the road?",
+  ].map((text) => ({ text, intent: "rumour" as const })),
+  ...[
+    "Which sect do you serve?", "Tell me about your faction.", "Who leads your alliance?", "What clan are you affiliated with?", "Who are your rivals?", "Who are the members of your organization?",
+  ].map((text) => ({ text, intent: "faction" as const })),
+  ...[
+    "Tell me about the history of this place.", "What is the origin of your school?", "Who founded this tradition?", "What happened long ago?", "Tell me an old story.", "Was there a great conflict here?",
+  ].map((text) => ({ text, intent: "history" as const })),
+  ...[
+    "Would you tell me about your past?", "Tell me about your family.", "Where did you come from?", "What brought you here?", "Can you share your personal story?", "Do you have any secrets?",
+  ].map((text) => ({ text, intent: "personal" as const })),
+  ...[
+    "Please reconsider my request.", "Will you agree to help me?", "Hear me out before deciding.", "Can I convince you?", "Give me a chance to explain.", "Trust me on this matter.",
+  ].map((text) => ({ text, intent: "persuade" as const })),
+  ...[
+    "You seem troubled. What is wrong?", "Are you hiding something?", "What are you afraid of?", "You are not telling me the whole truth.", "I can read your expression.", "Is something troubling you?",
+  ].map((text) => ({ text, intent: "insight" as const })),
+  ...[
+    "Stand down or face the consequences.", "You will regret refusing me.", "Obey me, or else.", "I will force you to answer.", "Do not test me.", "Back down before I scare you.",
+  ].map((text) => ({ text, intent: "intimidate" as const })),
+];
+
+function normalize(text: string): string {
+  return text.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+function hash(value: string): number {
+  let result = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    result ^= value.charCodeAt(index);
+    result = Math.imul(result, 16777619);
+  }
+  return result >>> 0;
+}
+
+function encode(text: string): Float64Array {
+  const normalized = normalize(text);
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  const vector = new Float64Array(INPUTS);
+  for (const token of tokens) vector[hash("w:" + token) % INPUTS] += 1;
+  for (let index = 0; index + 1 < tokens.length; index += 1) vector[hash("b:" + tokens[index] + "_" + tokens[index + 1]) % INPUTS] += 0.65;
+  for (let index = 0; index + 2 < normalized.length; index += 1) {
+    const gram = normalized.slice(index, index + 3);
+    if (gram.trim().length > 1) vector[hash("c:" + gram) % INPUTS] += 0.08;
+  }
+  const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
+  for (let index = 0; index < vector.length; index += 1) vector[index] /= norm;
+  return vector;
+}
+
+type Model = { w1: number[][]; b1: number[]; w2: number[][]; b2: number[] };
+function random(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+function createModel(seed = 0x51a7): Model {
+  const next = random(seed);
+  return {
+    w1: Array.from({ length: HIDDEN }, () => Array.from({ length: INPUTS }, () => (next() * 2 - 1) * Math.sqrt(2 / INPUTS))),
+    b1: Array.from({ length: HIDDEN }, () => 0),
+    w2: Array.from({ length: INTENTS.length }, () => Array.from({ length: HIDDEN }, () => (next() * 2 - 1) * Math.sqrt(2 / HIDDEN))),
+    b2: Array.from({ length: INTENTS.length }, () => 0),
+  };
+}
+function softmax(values: number[]): number[] {
+  const max = Math.max(...values);
+  const exponents = values.map((value) => Math.exp(value - max));
+  const total = exponents.reduce((sum, value) => sum + value, 0) || 1;
+  return exponents.map((value) => value / total);
+}
+function forward(model: Model, input: Float64Array) {
+  const hidden = model.w1.map((weights, index) => Math.tanh(weights.reduce((sum, weight, i) => sum + weight * input[i], model.b1[index])));
+  const logits = model.w2.map((weights, index) => weights.reduce((sum, weight, i) => sum + weight * hidden[i], model.b2[index]));
+  return { hidden, probabilities: softmax(logits) };
+}
+
+function train(examples: readonly NpcIntentExample[], epochs: number): { model: Model; loss: number } {
+  const model = createModel();
+  const samples = examples.map((example) => ({ input: encode(example.text), target: INTENTS.indexOf(example.intent) })).filter((sample) => sample.target >= 0);
+  let loss = 0;
+  for (let epoch = 0; epoch < epochs; epoch += 1) {
+    const gw1 = model.w1.map((row) => row.map(() => 0));
+    const gb1 = model.b1.map(() => 0);
+    const gw2 = model.w2.map((row) => row.map(() => 0));
+    const gb2 = model.b2.map(() => 0);
+    loss = 0;
+    for (const sample of samples) {
+      const { hidden, probabilities } = forward(model, sample.input);
+      loss -= Math.log(Math.max(1e-9, probabilities[sample.target]));
+      const outputGradient = probabilities.map((probability, index) => probability - (index === sample.target ? 1 : 0));
+      for (let output = 0; output < INTENTS.length; output += 1) {
+        gb2[output] += outputGradient[output];
+        for (let h = 0; h < HIDDEN; h += 1) gw2[output][h] += outputGradient[output] * hidden[h];
+      }
+      for (let h = 0; h < HIDDEN; h += 1) {
+        let gradient = 0;
+        for (let output = 0; output < INTENTS.length; output += 1) gradient += outputGradient[output] * model.w2[output][h];
+        gradient *= 1 - hidden[h] * hidden[h];
+        gb1[h] += gradient;
+        for (let input = 0; input < INPUTS; input += 1) gw1[h][input] += gradient * sample.input[input];
+      }
+    }
+    const rate = 0.22 / Math.sqrt(1 + epoch / 30);
+    const scale = 1 / samples.length;
+    for (let h = 0; h < HIDDEN; h += 1) {
+      model.b1[h] -= rate * gb1[h] * scale;
+      for (let input = 0; input < INPUTS; input += 1) model.w1[h][input] -= rate * gw1[h][input] * scale;
+    }
+    for (let output = 0; output < INTENTS.length; output += 1) {
+      model.b2[output] -= rate * gb2[output] * scale;
+      for (let h = 0; h < HIDDEN; h += 1) model.w2[output][h] -= rate * gw2[output][h] * scale;
+    }
+    loss *= scale;
+  }
+  return { model, loss };
+}
+
+const trained = train(EXAMPLES, 180);
+
+/** Local two-layer classifier trained by explicit backpropagation over authored dialogue examples. */
+export function predictNpcIntent(text: string): NpcIntentPrediction | null {
+  const normalized = normalize(text);
+  if (!normalized) return null;
+  const { probabilities } = forward(trained.model, encode(normalized));
+  const ranked = probabilities.map((confidence, index) => ({ intent: INTENTS[index], confidence })).sort((a, b) => b.confidence - a.confidence);
+  const best = ranked[0];
+  return best ? { intent: best.intent, confidence: best.confidence } : null;
+}
+
+export function getNpcIntentTrainingStats() {
+  return { algorithm: "two-layer tanh MLP with softmax cross-entropy and batch backpropagation", examples: EXAMPLES.length, epochs: 180, finalTrainingLoss: trained.loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
+}

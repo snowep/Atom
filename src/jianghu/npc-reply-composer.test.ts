@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh, action } from "./engine";
 import { isFaithfulNpcDialogueRewrite } from "./npc-dialogue-guard";
+import { getNpcIntentTrainingStats, predictNpcIntent } from "./npc-intent-network";
 import {
   composeNpcFreeReply,
   getNpcReplySuggestions,
@@ -125,4 +126,21 @@ test("empty and overlong messages are rejected safely", () => {
 test("NPC conversation is unavailable when the person is not present", () => {
   const save = action(fresh(), { type: "travel", place: "forest" }).save;
   assert.equal(interpretNpcReply(save, "herbalist", "Do you have any work?").status, "invalid");
+});
+
+test("the local NPC intent network is trained with backpropagation and remains offline", () => {
+  const stats = getNpcIntentTrainingStats();
+  assert.equal(stats.localOnly, true);
+  assert.equal(stats.algorithm, "two-layer tanh MLP with softmax cross-entropy and batch backpropagation");
+  assert.equal(stats.epochs, 180);
+  assert.ok(stats.examples >= 50);
+  assert.ok(Number.isFinite(stats.finalTrainingLoss));
+  assert.ok(stats.finalTrainingLoss < 1.5);
+});
+
+test("the trained NPC intent network classifies paraphrased dialogue topics", () => {
+  assert.equal(predictNpcIntent("Could you point me toward any work I might do?")?.intent, "work");
+  assert.equal(predictNpcIntent("Has anything strange happened on the roads lately?")?.intent, "rumour");
+  assert.equal(predictNpcIntent("Which organization do you belong to?")?.intent, "faction");
+  assert.equal(predictNpcIntent("Tell me what happened in the old days.")?.intent, "history");
 });
