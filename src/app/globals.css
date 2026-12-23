@@ -8,6 +8,19 @@
   --atom-text-muted: #adb2a6;
   --atom-accent: #c4a06a;
   --atom-focus-ring: #e5c58f;
+  /* Authored Jianghu illustration palette; UI surfaces and text use semantic tokens above. */
+  --atom-art-deep: #0f1512;
+  --atom-art-mid: #1c2923;
+  --atom-art-ink: #1c2a28;
+  --atom-art-map: #344139;
+  --atom-art-map-raised: #48574a;
+  --atom-art-map-mid: #303e37;
+  --atom-art-map-deep: #26352e;
+  --atom-art-paper: #f5f1e8;
+  --atom-art-route: rgba(247, 231, 190, .82);
+  --atom-art-route-muted: rgba(247, 231, 190, .4);
+  --atom-art-outline: rgba(229, 197, 143, .15);
+  --atom-border-strong: rgba(224, 226, 209, .28);
 }
 html, body { min-height: 100%; max-width: 100%; overflow-x: clip; }
 html { scroll-behavior: smooth; }
@@ -37,11 +50,14 @@ button { -webkit-tap-highlight-color: transparent; }
   .MuiToolbar-root { min-height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0s !important;
+  html { scroll-behavior: auto !important; }
+  .atom-motion,
+  .atom-motion::before,
+  .atom-motion::after,
+  .atom-motion * {
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0s !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -61,3 +77,4 @@ button { -webkit-tap-highlight-color: transparent; }
   transform: translateY(0);
 }
 #main-content:focus { outline: none; }
+#main-content:focus-visible { outline: 2px solid var(--atom-focus-ring); outline-offset: 3px; }
