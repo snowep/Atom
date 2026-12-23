@@ -101,7 +101,7 @@ test("AI dialogue rewrites cannot switch narration into first person or drop nam
 
 test("ordinary questions can be answered from public place and local-resource knowledge", () => {
   const save = fresh();
-  assert.match(composeNpcFreeReply(save, "herbalist", "What kind of place is this?").text, /riverside settlement/i);
+  assert.match(composeNpcFreeReply(save, "herbalist", "What kind of place is this?").text, /Northern Song capital/i);
   assert.match(composeNpcFreeReply(save, "herbalist", "What plants grow nearby?").text, /useful plants/i);
 });
 
