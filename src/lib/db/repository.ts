@@ -86,7 +86,6 @@ export function loadLocalSaveRecord(): {
     .from(characterSaves)
     .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
     .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
-    .limit(MAX_SAVE_SNAPSHOTS)
     .all();
 
   if (snapshots.length === 0) return null;
@@ -311,13 +310,22 @@ export function persistLocalSave(save: Save): void {
     }
 
     const snapshots = transaction
-      .select({ id: characterSaves.id })
+      .select({ id: characterSaves.id, createdAt: characterSaves.createdAt })
       .from(characterSaves)
       .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
       .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
       .all();
 
-    const obsolete = snapshots.slice(MAX_SAVE_SNAPSHOTS).map((snapshot) => snapshot.id);
+    const keep = new Set(snapshots.slice(0, MAX_SAVE_SNAPSHOTS).map((snapshot) => snapshot.id));
+    const days = new Set<string>();
+    for (const snapshot of snapshots) {
+      const day = snapshot.createdAt.toISOString().slice(0, 10);
+      if (days.size < 7 && !days.has(day)) {
+        days.add(day);
+        keep.add(snapshot.id);
+      }
+    }
+    const obsolete = snapshots.filter((snapshot) => !keep.has(snapshot.id)).map((snapshot) => snapshot.id);
     if (obsolete.length > 0) {
       transaction.delete(characterSaves).where(inArray(characterSaves.id, obsolete)).run();
     }
