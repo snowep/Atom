@@ -48,7 +48,8 @@ export async function POST(_request: Request, { params }: RouteContext) {
     });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
     return NextResponse.json(result);
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/leave] Request failed:", error);
     return NextResponse.json({ error: "Could not leave the campaign." }, { status: 503 });
   }
 }
