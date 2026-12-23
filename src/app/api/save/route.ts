@@ -10,6 +10,7 @@ export async function GET() {
     const record = loadLocalSaveRecord();
     return NextResponse.json({ save: record?.save ?? null, updatedAt: record?.updatedAt ?? 0, recoveredFromBackup: record?.recoveredFromBackup ?? false, recovery: record?.recovery ?? null });
   } catch (error) {
+    console.error("[ATOM save] Failed to load local save:", error);
     if (error instanceof LocalSaveRecoveryError) {
       return NextResponse.json({ error: error.message, rawSnapshots: error.rawSnapshots }, { status: 409 });
     }
