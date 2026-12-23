@@ -1,10 +1,24 @@
 "use client";
 
-import { Alert, Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Paper, Stack, Typography as MuiTypography } from "@mui/material";
+import type { ComponentProps } from "react";
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
 import JianghuArtwork from "@/components/JianghuArtwork";
 import GamePageHeader from "@/components/GamePageHeader";
 import { npcsAtLocation, places, stories, type Save } from "@/jianghu/engine";
+
+function Typography({ fontWeight, letterSpacing, fontSize, sx, ...props }: ComponentProps<typeof MuiTypography> & {
+  fontWeight?: number;
+  letterSpacing?: string;
+  fontSize?: number;
+}) {
+  return <MuiTypography {...props} sx={{
+    ...(sx as object),
+    ...(fontWeight !== undefined ? { fontWeight } : {}),
+    ...(letterSpacing ? { letterSpacing } : {}),
+    ...(fontSize !== undefined ? { fontSize } : {}),
+  }} />;
+}
 
 type Story = (typeof stories)[number];
 type Npc = ReturnType<typeof npcsAtLocation>[number];
