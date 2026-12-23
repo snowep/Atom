@@ -322,7 +322,7 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
   await send.dblclick({ delay: 20 });
   await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
   expect(dialogueRequests).toBe(0);
-  await expect(page.getByText("Your reply", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Where did Lin go?", { exact: true }).first()).toBeVisible();
   await expect.poll(() => memoryPosts).toBe(1);
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
