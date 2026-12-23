@@ -28,7 +28,7 @@ import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
 import { catchUpLivingWorld, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc } from "@/jianghu/living-world";
-import { advanceLivingWorldTick } from "@/jianghu/world-tick";
+import { advanceLivingWorldTick, applyLivingWorldState } from "@/jianghu/world-tick";
 import { useSound } from "@/components/SoundProvider";
 const ChronicleView = dynamic(() => import("@/components/ChronicleView"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}><Typography color="text.secondary">Loading the chronicle…</Typography></Paper> });
 import { CombatManeuverControls, CharacterProgressionPanel, FactionGovernancePanel, NpcConversation } from "@/components/MilestonePanels";
