@@ -84,13 +84,23 @@ function StatusBar({save,location,derived}:{save:Save;location:typeof places[Pla
 function MessageLog({save}:{save:Save}) {
  const scrollRef=useRef<HTMLDivElement>(null);
  const entries=save.journal.slice(-12);
- useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length,entries[entries.length-1]?.id]);
+ const latest=entries[entries.length-1];
+ const [announcement,setAnnouncement]=useState("");
+ const latestIdRef=useRef<string|null>(null);
+ const mountedRef=useRef(false);
+ useEffect(()=>{
+  if(!mountedRef.current){mountedRef.current=true;latestIdRef.current=latest?.id??null;return;}
+  if(!latest||latest.id===latestIdRef.current)return;
+  latestIdRef.current=latest.id;
+  setAnnouncement(latest.title+". "+latest.text);
+ },[latest?.id,latest?.title,latest?.text]);
+ useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length,latest?.id]);
  return <Paper component="section" aria-label="Recent events" variant="outlined" sx={{mb:2.5,p:{xs:1.5,md:2},borderColor:"divider"}}>
   <MuiStack direction="row" sx={{justifyContent:"space-between",alignItems:"baseline",mb:1}}>
    <Typography variant="overline" color="text.secondary">Recent events</Typography>
    <Typography variant="caption" color="text.secondary">Last {entries.length} entries</Typography>
   </MuiStack>
-  <MuiBox ref={scrollRef} role="log" aria-live="polite" aria-relevant="additions text" aria-atomic="false" sx={{maxHeight:190,overflowY:"auto",pr:1,overscrollBehavior:"contain"}}>
+  <MuiBox ref={scrollRef} role="region" aria-label="Event history" aria-live="off" sx={{maxHeight:190,overflowY:"auto",pr:1,overscrollBehavior:"contain"}}>
    {entries.length===0?<Typography variant="body2" color="text.secondary">Your journey&apos;s events will appear here.</Typography>:entries.map((entry,index)=>
     <MuiStack key={entry.id+"-"+index} direction="row" sx={{py:.5,alignItems:"baseline",gap:1.25}}>
      <Typography variant="caption" color="text.secondary" sx={{minWidth:46,flexShrink:0}}>Day {entry.day}</Typography>
@@ -98,6 +108,9 @@ function MessageLog({save}:{save:Save}) {
      <Typography variant="body2" color="text.secondary" sx={{minWidth:0,flex:1}}>{entry.text}</Typography>
     </MuiStack>
    )}
+  </MuiBox>
+  <MuiBox role="status" aria-live="polite" aria-atomic="true" sx={{position:"absolute",width:1,height:1,p:0,m:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>
+   {announcement}
   </MuiBox>
  </Paper>;
 }
