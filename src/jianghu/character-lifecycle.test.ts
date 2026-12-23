@@ -26,6 +26,14 @@ test("calendar advances at exactly three times real elapsed time and carries fra
   assert.equal(oneRealDay.gameMinute, 3 * 24 * 60);
 });
 
+test("calendar supports configurable real-to-game-time ratios", () => {
+  assert.deepEqual(advanceCalendarByRealMilliseconds(createGameCalendar(), 60_000), { gameMinute: 3, remainderMilliseconds: 0 });
+  assert.deepEqual(advanceCalendarByRealMilliseconds(createGameCalendar(), 60_000, 1), { gameMinute: 1, remainderMilliseconds: 0 });
+  assert.deepEqual(advanceCalendarByRealMilliseconds(createGameCalendar(), 60_000, 5), { gameMinute: 5, remainderMilliseconds: 0 });
+  assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), 60_000, 0));
+  assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), 60_000, 1.5));
+});
+
 test("calendar rejects invalid elapsed time and preserves safe integer bounds", () => {
   assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), -1));
   assert.throws(() => advanceCalendarByRealMilliseconds(createGameCalendar(), Number.MAX_SAFE_INTEGER + 1));

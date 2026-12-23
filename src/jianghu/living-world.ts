@@ -1,3 +1,4 @@
+import { advanceCalendarByRealMilliseconds, GAME_TIME_SCALE } from "./character-lifecycle";
 import { fingerprintNpcPolicyObservation, rankNpcPolicyActions, type NpcPolicyCandidate, type NpcPolicyObservation, type NpcPolicyScorer, type NpcPolicyTrace } from "./npc-policy";
 
 export type LivingWorldEventKind =
@@ -173,7 +174,7 @@ export type LivingWorldContext = {
 
 const DEFAULT_RULES: LivingWorldRules = {
   realMillisecondsPerCombatTurn: 600_000,
-  gameMinutesPerRealMinute: 3,
+  gameMinutesPerRealMinute: GAME_TIME_SCALE,
   maxCatchUpRealMilliseconds: 30 * 24 * 60 * 60 * 1000,
 };
 
@@ -835,17 +836,26 @@ export function advanceLivingWorld(
   context: LivingWorldContext = {},
 ): LivingWorldState {
   const config = { ...DEFAULT_RULES, ...rules };
-  if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("World timestamp must be non-negative.");
-  if (config.realMillisecondsPerCombatTurn <= 0 || config.gameMinutesPerRealMinute <= 0 || config.maxCatchUpRealMilliseconds <= 0) throw new Error("Living-world clock rules must be positive.");
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0) throw new Error("World timestamp must be a non-negative safe integer.");
+  if (!Number.isSafeInteger(current.lastRealTimeMs) || current.lastRealTimeMs < 0) {
+    throw new Error("Persisted world timestamp must be a non-negative safe integer.");
+  }
+  if (![config.realMillisecondsPerCombatTurn, config.gameMinutesPerRealMinute, config.maxCatchUpRealMilliseconds]
+    .every((value) => Number.isSafeInteger(value) && value > 0)) {
+    throw new Error("Living-world clock rules must be positive safe integers.");
+  }
   const next = structuredClone(current);
   next.npcDecisionTraces ??= [];
   applyStoryWorldFlags(next, context.flags ?? []);
   const elapsed = Math.max(0, Math.min(nowMs - current.lastRealTimeMs, config.maxCatchUpRealMilliseconds));
   const targetRealTime = current.lastRealTimeMs + elapsed;
   const previousWorldMinute = next.worldMinute;
-  const gameMinuteNumerator = elapsed * config.gameMinutesPerRealMinute + (next.elapsedRemainderMs ?? 0);
-  next.worldMinute += Math.floor(gameMinuteNumerator / 60_000);
-  next.elapsedRemainderMs = gameMinuteNumerator % 60_000;
+  const calendar = advanceCalendarByRealMilliseconds({
+    gameMinute: next.worldMinute,
+    remainderMilliseconds: next.elapsedRemainderMs ?? 0,
+  }, elapsed, config.gameMinutesPerRealMinute);
+  next.worldMinute = calendar.gameMinute;
+  next.elapsedRemainderMs = calendar.remainderMilliseconds;
 
   if (next.combat?.active && !next.playerDead) {
     const combat = next.combat;

@@ -180,6 +180,34 @@ test("fractional game minutes carry across short updates", () => {
   assert.equal(second.elapsedRemainderMs, 0);
 });
 
+test("clock remainder survives save restoration and the next tick completes the carried minute", () => {
+  const partial = advanceLivingWorld(state(), 10_000);
+  assert.equal(partial.worldMinute, 480);
+  assert.equal(partial.elapsedRemainderMs, 30_000);
+
+  const restored = restoreLivingWorldState(JSON.parse(JSON.stringify(partial)));
+  assert.equal(restored.lastRealTimeMs, 10_000);
+  assert.equal(restored.elapsedRemainderMs, 30_000);
+
+  const completed = advanceLivingWorld(restored, 20_000);
+  assert.equal(completed.worldMinute, 481);
+  assert.equal(completed.elapsedRemainderMs, 0);
+});
+
+test("same-timestamp replay and wall-clock rollback do not advance or duplicate world time", () => {
+  const first = advanceLivingWorld(state(), 90_000);
+  assert.deepEqual(catchUpLivingWorld(first, 90_000), first);
+  assert.deepEqual(catchUpLivingWorld(first, 60_000), first);
+});
+
+test("the living-world reducer uses the configured integer game-time ratio", () => {
+  const initial = state();
+  const advanced = advanceLivingWorld(initial, 60_000, { gameMinutesPerRealMinute: 5 });
+  assert.equal(advanced.worldMinute, initial.worldMinute + 5);
+  assert.equal(advanced.elapsedRemainderMs, 0);
+  assert.throws(() => advanceLivingWorld(initial, 60_000, { gameMinutesPerRealMinute: 2.5 }));
+});
+
 test("defeating the Iron-Tusk threat prevents its next actions and opens the success branch", () => {
   const initial = boarScenario(1);
   const defeated = defeatLivingThreat(initial, "iron-tusk-boar-king", 0);
