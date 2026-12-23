@@ -54,10 +54,13 @@ button { -webkit-tap-highlight-color: transparent; }
   .atom-motion,
   .atom-motion::before,
   .atom-motion::after,
-  .atom-motion * {
-    animation-duration: 0.01ms !important;
+  .atom-motion *,
+  .MuiButton-root,
+  .MuiIconButton-root,
+  .MuiListItemButton-root {
+    animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
