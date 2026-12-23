@@ -12,7 +12,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await page.getByLabel("Character name").fill("World Tester");
   await beginJourney(page);
 
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)", level: 1 })).toBeVisible();
   await expect(page.getByText(/You are World Tester/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
   await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
@@ -20,7 +20,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   const command = page.getByRole("textbox", { name: "Describe your action" });
   await command.fill("travel to the bamboo forest");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zhongmu County", level: 1 })).toBeVisible();
 
   await command.fill("train martial basics");
   await page.getByRole("button", { name: "Submit action" }).click();
@@ -39,7 +39,7 @@ test("narrative-first DM, map travel, training, stats and chronicle remain usabl
   await expect(page.getByRole("heading", { name: "Chronicle" })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zhongmu County", level: 1 })).toBeVisible();
   await expect(page.getByText("World Tester", { exact: true }).first()).toBeVisible();
 });
 
