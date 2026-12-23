@@ -1,4 +1,4 @@
-## [0.3.0.0] - 2026-12-23
+## [0.3.0.1] - 2026-12-23
 
 ### A complete code-drawn Jianghu art foundation
 - Added a modular TypeScript Canvas character painter with separate body build, face, eyes, hair, inner robes, outerwear, waist sash, headwear, accessories, weapon, backdrop and expression parameters.
@@ -14,6 +14,7 @@
 - Pixel rendering disables image smoothing for crisp edges and uses deterministic authored shapes and palettes.
 - Existing saves, character-part IDs, gameplay rules, campaign state and database schema remain unchanged.
 - Added automated painter tests for character variants and poses, all ten map markers, item icons, environment pieces and the brand emblem.
+- Set the package semver to `0.3.0` and the application release to `0.3.0.1`. The patch component preserves update compatibility with existing `0.2.0.5` installations while delivering the major feature milestone.
 
 ## [0.2.0.5] - 2026-12-23
 
