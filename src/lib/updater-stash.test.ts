@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import testCase from "node:test";
 import { restoreUpdaterStash } from "./updater-stash";
 
-testCase("restores and drops the exact updater stash when newer stashes exist", async () => {
+testCase("verifies the updater stash OID at its current index before dropping it", async () => {
   const commands: string[][] = [];
   const result = await restoreUpdaterStash("target-oid", async args => {
     commands.push(args);
     if (args[0] === "stash" && args[1] === "list") return "newer-oid\ntarget-oid\nolder-oid";
+    if (args[0] === "rev-parse") return "target-oid\n";
     return "";
   });
 
@@ -14,7 +15,25 @@ testCase("restores and drops the exact updater stash when newer stashes exist", 
   assert.deepEqual(commands, [
     ["stash", "apply", "--index", "target-oid"],
     ["stash", "list", "--format=%H"],
+    ["rev-parse", "stash@{1}"],
     ["stash", "drop", "stash@{1}"],
+  ]);
+});
+
+testCase("does not drop a different stash if the reflog index has changed", async () => {
+  const commands: string[][] = [];
+  const result = await restoreUpdaterStash("target-oid", async args => {
+    commands.push(args);
+    if (args[0] === "stash" && args[1] === "list") return "newer-oid\ntarget-oid\nolder-oid";
+    if (args[0] === "rev-parse") return "different-oid";
+    return "";
+  });
+
+  assert.equal(result, true);
+  assert.deepEqual(commands, [
+    ["stash", "apply", "--index", "target-oid"],
+    ["stash", "list", "--format=%H"],
+    ["rev-parse", "stash@{1}"],
   ]);
 });
 

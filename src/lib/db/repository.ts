@@ -1,16 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
-import { asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { asc, desc, eq, gt, inArray, like, or } from "drizzle-orm";
 import { places, restore, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
+import { checksumSerialized } from "@/lib/checksum";
+import { invalidateWorldStateCache } from "./world-state-cache";
 import { characterSaves, characters, chronicleEntries, worldEventLog } from "./schema";
 import type { WorldEvent } from "@/jianghu/world-simulation";
 
 const LOCAL_CHARACTER_ID = "local-player";
 const MAX_SAVE_SNAPSHOTS = 20;
-
-function checksum(payload: string): string {
-  return createHash("sha256").update(payload).digest("hex");
-}
 
 function sameWorldEventIdentity(existingPayload: string, candidate: WorldEvent): boolean {
   let existing: WorldEvent;
@@ -56,7 +54,7 @@ export class LocalSaveRecoveryError extends Error {
 }
 
 function inspectSnapshot(snapshot: typeof characterSaves.$inferSelect): { save: Save } | { reason: SaveSnapshotRejectionReason } {
-  if (checksum(snapshot.payload) !== snapshot.checksum) return { reason: "checksum-mismatch" };
+  if (checksumSerialized(snapshot.payload) !== snapshot.checksum) return { reason: "checksum-mismatch" };
 
   let parsed: unknown;
   try {
@@ -156,7 +154,7 @@ export function persistLocalSave(save: Save): void {
     const latestTimestamp = previousSnapshots[0]?.createdAt.getTime() ?? 0;
     let previousSave: Save | null = null;
     for (const snapshot of previousSnapshots) {
-      if (checksum(snapshot.payload) !== snapshot.checksum) continue;
+      if (checksumSerialized(snapshot.payload) !== snapshot.checksum) continue;
       const candidate = restore(snapshot.payload);
       if (candidate) {
         previousSave = candidate;
@@ -186,7 +184,7 @@ export function persistLocalSave(save: Save): void {
         characterId: LOCAL_CHARACTER_ID,
         version: save.version,
         payload,
-        checksum: checksum(payload),
+        checksum: checksumSerialized(payload),
         createdAt: now,
       })
       .run();
@@ -328,7 +326,20 @@ export function persistLocalSave(save: Save): void {
 
 export function clearLocalSave(): void {
   const { orm } = getLocalDatabase();
-  orm.delete(characters).where(eq(characters.id, LOCAL_CHARACTER_ID)).run();
+  orm.transaction((transaction) => {
+    // Local territory-capture events use the simulation actor, but retain
+    // the local-* event ID namespace so a new journey cannot replay them.
+    transaction
+      .delete(worldEventLog)
+      .where(or(
+        eq(worldEventLog.actorId, LOCAL_CHARACTER_ID),
+        eq(worldEventLog.scopeId, LOCAL_CHARACTER_ID),
+        like(worldEventLog.id, "local-%"),
+      ))
+      .run();
+    transaction.delete(characters).where(eq(characters.id, LOCAL_CHARACTER_ID)).run();
+  });
+  invalidateWorldStateCache();
 }
 
 

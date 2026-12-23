@@ -9,6 +9,10 @@ export function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function checksumSerialized(serialized: string): string {
+  return createHash("sha256").update(serialized).digest("hex");
+}
+
 export function checksum(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
+  return checksumSerialized(stableStringify(value));
 }

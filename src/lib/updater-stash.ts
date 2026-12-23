@@ -10,9 +10,16 @@ export async function restoreUpdaterStash(stashOid: string, git: GitCommand): Pr
 
   try {
     await git(["stash", "apply", "--index", stashOid]);
-    const entries = (await git(["stash", "list", "--format=%H"])).split(/\r?\n/).filter(Boolean);
+    const entries = (await git(["stash", "list", "--format=%H"])).split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean);
     const index = entries.indexOf(stashOid);
-    if (index >= 0) await git(["stash", "drop", `stash@{${index}}`]);
+    if (index >= 0) {
+      // stash drop accepts reflog selectors, not raw OIDs. Verify the selector
+      // still points at our stash before removing it.
+      const currentOid = (await git(["rev-parse", `stash@{${index}}`])).trim();
+      if (currentOid === stashOid) {
+        await git(["stash", "drop", `stash@{${index}}`]);
+      }
+    }
     return true;
   } catch {
     return false;
