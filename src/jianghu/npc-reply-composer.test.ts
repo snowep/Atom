@@ -108,7 +108,7 @@ test("ordinary questions can be answered from public place and local-resource kn
 test("the three first-meeting prompts receive natural in-world responses", () => {
   const save = fresh("Wanderer");
   assert.match(composeNpcFreeReply(save, "herbalist", "Introduce yourself").text, /Wanderer/);
-  assert.match(composeNpcFreeReply(save, "herbalist", "Ask about life around here").text, /Life in Willowbank/i);
+  assert.match(composeNpcFreeReply(save, "herbalist", "Ask about life around here").text, /Life in Kaifeng/i);
   assert.match(composeNpcFreeReply(save, "herbalist", "Ask how their day is going").text, /Busy enough|better for having/i);
 });
 
