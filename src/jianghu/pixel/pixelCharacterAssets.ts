@@ -285,7 +285,7 @@ export function paintPixelCharacter(context: PaintContext, options: PixelCharact
   const eye = colorFor(parts.eyes, "#241f20");
   const eyeLight = colorFor(parts.eyes, "#eee0ce", true);
 
-  if (pose === "walking" || pose === "combat" || pose === "attack") paintSword(context, parts.weapon ?? "weapon-straight-sword", pose);
+  if (pose !== "meditating" && pose !== "sitting") paintSword(context, parts.weapon ?? "weapon-straight-sword", pose);
   paintHairBack(context, hairId, hair, hairShade, frame);
   paintRobe(context, parts, pose, frame);
 
