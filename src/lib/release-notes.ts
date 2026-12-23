@@ -5,11 +5,10 @@ export type ReleaseNote = {
 };
 
 /**
- * Atom has a user-facing release version with an optional fourth hotfix
- * component. This is intentionally separate from package.json's strict
- * three-part package version.
+ * Atom uses W.X.Y.Z application versions. Three-part versions remain accepted
+ * for compatibility with older releases and package.json's strict semver field.
  */
-const releaseVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.([1-9]\d*))?$/;
+const releaseVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/;
 
 type ReleaseVersion = readonly [bigint, bigint, bigint, bigint];
 
