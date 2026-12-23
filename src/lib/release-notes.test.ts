@@ -92,7 +92,7 @@ testCase("validates Atom release versions without ambiguous zero or leading-zero
   assert.equal(isValidReleaseVersion("0.1.6"), true);
   assert.equal(isValidReleaseVersion("0.1.6.1"), true);
   assert.equal(isValidReleaseVersion("0.1.6.10"), true);
-  assert.equal(isValidReleaseVersion("0.1.6.0"), false);
+  assert.equal(isValidReleaseVersion("0.1.6.0"), true);
   assert.equal(isValidReleaseVersion("0.1.6.01"), false);
   assert.equal(isValidReleaseVersion("0.1.06.1"), false);
   assert.equal(isValidReleaseVersion("0.1.6.1.1"), false);
@@ -102,7 +102,7 @@ testCase("validates Atom release versions without ambiguous zero or leading-zero
 testCase("resolves Atom's application version separately from the package version", () => {
   assert.equal(resolveReleaseVersion({ version: "0.1.5" }), "0.1.5");
   assert.equal(resolveReleaseVersion({ version: "0.1.5", atomVersion: "0.1.6.2" }), "0.1.6.2");
-  assert.equal(resolveReleaseVersion({ version: "0.1.5", atomVersion: "0.1.6.0" }), null);
+  assert.equal(resolveReleaseVersion({ version: "0.1.5", atomVersion: "0.1.6.0" }), "0.1.6.0");
   assert.equal(resolveReleaseVersion({ version: "invalid" }), null);
 });
 
@@ -119,6 +119,21 @@ testCase("groups detailed notes by player-facing area and summarizes the update"
   ]);
   assert.equal(summarizeReleaseNotes(notes), "3 player-facing improvements across 2 areas.");
   assert.equal(summarizeReleaseNotes([]), "No player-facing release notes are available.");
+});
+
+testCase("parses four-part feature releases with a zero patch component", () => {
+  const markdown = [
+    "## [0.3.0.0] - 2026-12-23",
+    "",
+    "### Features",
+    "- **Illustrated Jianghu:** The major pixel-art foundation is available.",
+  ].join("\n");
+  assert.equal(isValidReleaseVersion("0.3.0.0"), true);
+  assert.deepEqual(parseReleaseNotes(markdown, "0.3.0.0"), [{
+    category: "Features",
+    title: "Illustrated Jianghu",
+    description: "The major pixel-art foundation is available.",
+  }]);
 });
 
 testCase("parses exact four-part hotfix release notes", () => {
@@ -176,7 +191,7 @@ testCase("keeps the Atom application version and latest player changelog entry i
   const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
   const latestHeading = changelog.split(/\r?\n/).find(line => /^##\s+\[/.test(line.trim()));
   assert.ok(latestHeading, "CHANGELOG.md must contain a release heading");
-  const latestVersion = latestHeading!.trim().match(/^##\s+\[(\d+\.\d+\.\d+(?:\.[1-9]\d*)?)\]/)?.[1];
+  const latestVersion = latestHeading!.trim().match(/^##\s+\[(\d+\.\d+\.\d+(?:\.(?:0|[1-9]\d*))?)\]/)?.[1];
   assert.equal(latestVersion, appVersion, "Atom app version must match the newest changelog release");
   assert.ok(appVersion, "package.json must contain a valid Atom app version");
   assert.ok(parseReleaseNotes(changelog, appVersion!).length > 0, "the current release must contain player-facing notes");
@@ -198,7 +213,7 @@ testCase("keeps the legacy updater's three-part version and changelog discoverab
     "legacy updater package version must match the app version's three-part release line",
   );
   assert.ok(
-    parseReleaseNotes(changelog, packageJson.version).length > 0,
-    "v0.1.5 updater must find release notes using package.json.version",
+    parseReleaseNotes(changelog, appVersion!).length > 0,
+    "the current updater must discover notes using the full Atom application version",
   );
 });

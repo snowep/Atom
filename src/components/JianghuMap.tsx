@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 import { Box, Button, Chip, Paper, Stack as MuiStack, Typography } from "@mui/material";
 import { places, type Place, type Save } from "@/jianghu/engine";
 import JianghuArtwork from "./JianghuArtwork";
+import PixelWorldMapCanvas from "./PixelWorldMapCanvas";
+import { PIXEL_MAP_POSITIONS } from "@/jianghu/pixel/pixelMapAssets";
 import GamePageHeader from "./GamePageHeader";
 
 type ResponsiveValue = string | Record<string, string>;
@@ -16,11 +18,7 @@ const labels: Record<Place, string> = {
   market: "South Market", "river-town": "River Town", "mountain-pass": "Cloudbreak Pass", "abandoned-mine": "Iron Mine", "hidden-grove": "Stillwater Grove",
 };
 
-const positions: Record<Place, { x: number; y: number }> = {
-  village: { x: 48, y: 47 }, forest: { x: 21, y: 66 }, valley: { x: 49, y: 84 }, sect: { x: 63, y: 17 },
-  shrine: { x: 85, y: 38 }, market: { x: 67, y: 59 }, "river-town": { x: 88, y: 81 },
-  "mountain-pass": { x: 88, y: 12 }, "abandoned-mine": { x: 25, y: 19 }, "hidden-grove": { x: 8, y: 43 },
-};
+const positions = PIXEL_MAP_POSITIONS;
 
 export default function JianghuMap({ save, onTravel, disabled = false }: { save: Save; onTravel: (place: Place) => void; disabled?: boolean }) {
   const current = places[save.place];
@@ -61,7 +59,8 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(196,160,106,.10), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(196,160,106,.07), transparent 30%)",
           }}
         >
-          <Box aria-hidden="true" sx={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
+          <PixelWorldMapCanvas currentPlace={save.place} />
+          <Box aria-hidden="true" sx={{ position: "absolute", zIndex: 1, inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
             {routeGeometry.map((route) => (
               <Box
                 key={route.id}
@@ -92,6 +91,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                 variant={active ? "contained" : "outlined"}
                 sx={{
                   position: "absolute",
+                  zIndex: 2,
                   left: `${position.x}%`,
                   top: `${position.y}%`,
                   transform: "translate(-50%,-50%)",

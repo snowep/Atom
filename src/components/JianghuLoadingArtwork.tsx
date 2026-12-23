@@ -34,7 +34,7 @@ export default function JianghuLoadingArtwork() {
       sx={{
         width: "100%",
         maxWidth: 720,
-        aspectRatio: "8 / 3",
+        aspectRatio: "16 / 9",
         overflow: "hidden",
         border: "1px solid rgba(210, 195, 158, .2)",
         borderRadius: 2,

@@ -1,3 +1,21 @@
+## [0.3.0.1] - 2026-12-23
+
+### A complete code-drawn Jianghu art foundation
+- Added a modular TypeScript Canvas character painter with separate body build, face, eyes, hair, inner robes, outerwear, waist sash, headwear, accessories, weapon, backdrop and expression parameters.
+- Added six reusable character poses: standing, walking, combat-ready, attack, meditation and sitting. NPC roles reuse the same painter with distinct authored clothing, hair, equipment and expression presets.
+- Replaced the generic CSS character silhouette with pixel-art Canvas rendering when no registered layered WebP character pack is available. Existing WebP composition remains supported.
+- Added a ten-region illustrated Jianghu atlas with parchment texture, mountain ridges, pine belts, rivers, contour details, trails and current-region highlighting. The existing world graph still controls which destinations can be selected.
+- Added reusable pixel architecture and scenery: sect pavilion, red gate, stone bridge, lantern post, sakura tree, sect banner, weapon rack and herb shelf. The ten local scenes now combine these assets with their existing terrain, NPCs, creatures and gathering props.
+- Added pixel item sprites for herbs, spirit grass, ore, wood, healing pills, Qi pills, swords, jade, scrolls and coins. Character Studio inventory now uses the sprites.
+- Added an original Jianghu pixel emblem to the application header and a character preview to the character-creation review step.
+
+### Rendering and compatibility
+- Artwork is drawn from TypeScript Canvas primitives. No third-party art, generated image files or new dependencies were introduced.
+- Pixel rendering disables image smoothing for crisp edges and uses deterministic authored shapes and palettes.
+- Existing saves, character-part IDs, gameplay rules, campaign state and database schema remain unchanged.
+- Added automated painter tests for character variants and poses, all ten map markers, item icons, environment pieces and the brand emblem.
+- Set the package semver to `0.3.0` and the application release to `0.3.0.1`. The patch component preserves update compatibility with existing `0.2.0.5` installations while delivering the major feature milestone.
+
 ## [0.2.0.5] - 2026-12-23
 
 ### Security and integrity audit
