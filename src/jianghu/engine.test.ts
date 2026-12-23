@@ -272,7 +272,7 @@ test("Qi pills restore Qi but cannot exceed the cap",()=>{const s=fresh();s.inve
 
 import {acceptQuest,claimQuest} from "./engine";
 test("quest progress and rewards persist after completing martial training",()=>{let s=acceptQuest(fresh(),"disciple-training").save;for(let i=0;i<3;i++)s=action(s,{type:"train"}).save;assert.equal(s.quests["disciple-training"].progress,3);const reward=claimQuest(s,"disciple-training");assert.equal(reward.save.quests["disciple-training"].claimed,true);assert.equal(reward.save.coins,s.coins+20);assert.equal(claimQuest(reward.save,"disciple-training").ok,false);});
-test("visiting the Moon Shrine advances an accepted exploration quest",()=>{let s=acceptQuest(fresh(),"shrine-survey").save;s=action(s,{type:"travel",place:"forest"}).save;s=action(s,{type:"travel",place:"shrine"}).save;assert.equal(s.quests["shrine-survey"].progress,1);assert.equal(claimQuest(s,"shrine-survey").save.coins,s.coins+30);});
+test("visiting Longmen Grottoes advances an accepted exploration quest",()=>{let s=acceptQuest(fresh(),"shrine-survey").save;s=action(s,{type:"travel",place:"forest"}).save;s=action(s,{type:"travel",place:"shrine"}).save;assert.equal(s.quests["shrine-survey"].progress,1);assert.equal(claimQuest(s,"shrine-survey").save.coins,s.coins+30);});
 test("quest acceptance is limited to the village and market",()=>{const s={...fresh(),place:"forest" as const};assert.equal(acceptQuest(s,"herbalist-supply").ok,false);});
 
 import {equipEquipment,purchaseEquipment} from "./engine";
