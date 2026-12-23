@@ -143,4 +143,5 @@ test("the trained NPC intent network classifies paraphrased dialogue topics", ()
   assert.equal(predictNpcIntent("Has anything strange happened on the roads lately?")?.intent, "rumour");
   assert.equal(predictNpcIntent("Which organization do you belong to?")?.intent, "faction");
   assert.equal(predictNpcIntent("Tell me what happened in the old days.")?.intent, "history");
+  assert.equal(predictNpcIntent("I travelled a long way to see how people live in this village."), null);
 });
