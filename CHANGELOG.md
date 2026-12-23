@@ -5,6 +5,9 @@
 - Added softly lit sun and moon discs, ink contours, and dry-brush mountain details while keeping modular characters, architecture, creatures, and props crisp.
 - Refined the loading illustration with drifting watercolor mist and a soft lantern glow.
 
+### UI correctness
+- Failed market actions now keep their error feedback visible without invoking the parent world-update/save path.
+
 ### Compatibility
 - No save-format, character-progression, or gameplay-rule changes.
 
