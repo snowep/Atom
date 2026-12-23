@@ -18,7 +18,7 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
   await openNavigation(page);
   await page.getByRole("button", { name: "World map", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Travel to Willowbank Village", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Willowbank — travel to Willowbank Village", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Travel to Willowbank Village" }).click();
   await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
 });
