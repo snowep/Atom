@@ -21,6 +21,21 @@ test("the route parser accepts connected destinations and rejects impossible jum
   if (shrine.status === "unmatched") assert.match(shrine.message, /not directly connected/i);
 });
 
+test("the route parser recognizes the historical Northern Song place names", () => {
+  const save = fresh();
+  assert.deepEqual(parseDungeonMasterCommand(save, "travel to Zhongmu County"), {
+    status: "matched",
+    intent: { type: "travel", place: "forest" },
+  });
+  assert.deepEqual(parseDungeonMasterCommand(save, "go to Damingfu"), {
+    status: "matched",
+    intent: { type: "travel", place: "market" },
+  });
+  const distant = parseDungeonMasterCommand(save, "travel to Longmen Grottoes");
+  assert.equal(distant.status, "unmatched");
+  if (distant.status === "unmatched") assert.match(distant.message, /not directly connected/i);
+});
+
 test("an unqualified question about missing Lin opens the present grandmother NPC", () => {
   const save = begin(fresh(), "herbalist").save;
   assert.deepEqual(parseDungeonMasterCommand(save, "Where did Lin go?"), {

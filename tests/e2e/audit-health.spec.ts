@@ -16,7 +16,7 @@ test("tracked quest and regional encounter prompts are visible on the World view
 
   await openNavigation(page);
   await page.getByRole("button", { name: "World map", exact: true }).click();
-  await page.getByRole("button", { name: /Bamboo Forest.*travel to/ }).click();
+  await page.getByRole("button", { name: /Zhongmu/ }).click();
 
   await openNavigation(page);
   await page.getByRole("button", { name: "World", exact: true }).click();

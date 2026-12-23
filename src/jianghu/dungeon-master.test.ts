@@ -9,7 +9,7 @@ test("the first scene narrates the character, arrival, location and present NPCs
   assert.equal(scene.location, "village");
   assert.equal(scene.campaignStarted, false);
   assert.match(scene.sceneText, /You are DM Scene Tester/);
-  assert.match(scene.sceneText, /arrive at Willowbank Village/);
+  assert.match(scene.sceneText, /arrive at Kaifeng/);
   assert.ok(scene.visibleNpcs.some((npc) => npc.id === "herbalist"));
   assert.ok(scene.visibleNpcs.some((npc) => npc.id === "grandmother"));
   assert.ok(!scene.visibleNpcs.some((npc) => npc.id === "lin"));
@@ -36,7 +36,7 @@ test("Lin Yueqin's dialogue advances the same persistent campaign and memory", (
   assert.ok(answer.save.flags.includes("heard-woodcutter"));
   assert.ok(answer.save.npcStates.grandmother.memories.includes("story:herbalist:ask"));
   assert.ok(answer.save.journal.some((entry) => entry.title === "Lin's Last Route"));
-  assert.match(answer.result.text, /Ruined Moon Shrine/);
+  assert.match(answer.result.text, /Longmen Grottoes/);
 });
 
 test("defeating the boss updates the objective and gives the player an escort-home scene", () => {

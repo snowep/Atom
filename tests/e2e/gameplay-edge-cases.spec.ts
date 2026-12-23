@@ -19,7 +19,7 @@ test("asking the present clue-giver advances the one campaign and writes the Chr
   await expect(page.getByText("Lin Yueqin", { exact: true }).last()).toBeVisible();
   await page.getByRole("button", { name: "Send reply" }).click();
 
-  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/i).first()).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
   await expect(page.getByText("Lin's Last Route", { exact: true }).first()).toBeVisible();
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");

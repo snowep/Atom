@@ -149,8 +149,8 @@ export const npcNarrativeRegistry: Record<NpcId, NpcNarrativeProfile> = {
     identityReview: "possible-duplicate"
   },
   "abbess-lian": {
-    id: "abbess-lian", canonicalName: "Lian Huizhen", publicIdentity: "Keeper of the Ruined Moon Shrine",
-    background: "Lian Huizhen was entrusted by her Lian family elders to preserve the Moon Shrine records after the shrine’s influence faded.",
+    id: "abbess-lian", canonicalName: "Lian Huizhen", publicIdentity: "Keeper of the Longmen Grottoes",
+    background: "Lian Huizhen was entrusted by her Lian family elders to preserve the Longmen Grottoes records after the shrine’s influence faded.",
     motivation: "Keep dangerous history intact until someone can understand it responsibly.",
     fear: "The shrine's records being destroyed or selectively rewritten by a faction.",
     secret: "She knows the inscription is a fragment of a route to a sealed archive.",
@@ -397,7 +397,7 @@ export function resolveNpcDialogue(save: Save, npcId: NpcId, context: DialogueCo
   if (npcId === "grandmother" && context.topic === "rumour" && save.progress.herbalist === "start" && !save.flags.includes("heard-grandmother")) {
     return {
       ok: true,
-      text: "Lin Yueqin folds her hands around the tea bowl. “Lin took the lower bamboo path toward the Ruined Moon Shrine. He was searching for moon-herb bulbs. He ties red thread around low branches to mark a turn. Follow those knots; do not take the animal trail.”",
+      text: "Lin Yueqin folds her hands around the tea bowl. “Lin took the lower bamboo path toward the Longmen Grottoes. He was searching for moon-herb bulbs. He ties red thread around low branches to mark a turn. Follow those knots; do not take the animal trail.”",
       tone: "warm",
       trustDelta: 2,
       reason: "The active Missing Herbalist campaign gives Lin Yueqin a specific, remembered route to share.",

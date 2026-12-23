@@ -25,6 +25,20 @@ Atom uses machine learning to improve NPC decision preferences, not to replace i
 
 This is a constrained policy foundation, not a trained neural model. The policy boundary remains deliberately independent of world reducers; additional decision-path integrations follow only after their legal candidate generators and trace coverage are explicit.
 
+## Local NPC dialogue intent network
+
+Dialogue intent classification is a separate, bounded neural task; it does not share the living-world action policy.
+
+- `npc-intent-network.ts` implements a small two-layer tanh MLP with softmax output and explicit batch backpropagation.
+- Its fixed authored training corpus labels player utterances with the existing conversation intent IDs. Word, bigram and character-trigram features are deterministically hashed into a fixed input vector.
+- The network is trained locally and deterministically when the module is loaded. It has no hosted endpoint, API key, model download or LLM dependency.
+- `npc-reply-composer.ts` keeps explicit deterministic intent patterns as the first resolver. The neural model is used only when those patterns do not classify the message and its confidence exceeds the threshold.
+- A neural prediction can select only an existing conversation intent. The composer still checks the current NPC's available conversation choices, knowledge, relationship and presence before resolving it.
+- The response remains authored by the deterministic dialogue composer. The network does not generate prose, invent memories, reveal unknown facts or mutate the save.
+- Unit tests cover training metadata, finite loss and paraphrased intent classification. Extend the corpus with reviewed examples and held-out utterance tests before lowering the confidence threshold or changing it to the primary resolver.
+
+The current dialogue model is a compact intent classifier, not a generative conversational model. It replaces neither authored dialogue nor the world-state authority layer.
+
 ## Training roadmap
 
 ### Stage A — deterministic baseline and trace schema

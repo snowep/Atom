@@ -16,12 +16,12 @@ test("all primary navigation controls switch to their destination without runtim
   await beginJourney(page);
 
   const destinations = [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -41,7 +41,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await page.getByLabel("Character name").fill("DM Command Audit");
   await beginJourney(page);
 
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)", level: 1 })).toBeVisible();
   await expect(page.getByText(/You are DM Command Audit/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
   await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
@@ -55,13 +55,13 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
-  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/).first()).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
 
   await command.fill("travel to the bamboo forest");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zhongmu County", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
 
   await command.fill("look around");
@@ -71,7 +71,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   expect(pageErrors).toEqual([]);
 });
 
-test("market services remain available as secondary tools at South Gate Market", async ({ page }) => {
+test("market services remain available as secondary tools at Daming Prefecture", async ({ page }) => {
   const base = fresh("Market Services Tester");
   const save = {
     ...base,
@@ -86,15 +86,17 @@ test("market services remain available as secondary tools at South Gate Market",
   const services = page.getByRole("button", { name: /Local services and trade/ });
   await expect(services).toBeVisible();
   await services.click();
-  await expect(page.getByRole("heading", { name: "South Gate Armorer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Damingfu Armorer" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Herbalist Workshop" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
+  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).dblclick({ delay: 20 });
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
     return (await response.json()).save?.inventory?.healingPill;
-  }).toBeGreaterThan(0);
+  }).toBe(1);
+  const afterCraft = (await (await page.request.get("/api/save")).json()).save;
+  expect(afterCraft.inventory.herb).toBe(2);
 });
 
 test("character rename and save export/import controls work", async ({ page }) => {
@@ -166,7 +168,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
-    await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -206,12 +208,12 @@ test("default MUI surface styling is consistent across gameplay views", async ({
   await beginJourney(page);
 
   const destinations = [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -267,12 +269,12 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
   await expect(openNavigation).toBeVisible();
 
   for (const [destination, heading] of [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const) {
     await openNavigation.click();
     const destinationButton = page.getByRole("button", { name: destination, exact: true });
@@ -284,4 +286,45 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
 
   expect(pageErrors).toEqual([]);
   expect(hydrationWarnings).toEqual([]);
+});
+
+test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atom.ai-brain.config.v1", JSON.stringify({
+      enabled: true,
+      baseUrl: "https://example.invalid/v1",
+      model: "test-model",
+      temperature: 0.2,
+      maxTokens: 120,
+    }));
+    sessionStorage.setItem("atom.ai-brain.session-key", "test-session-key");
+  });
+  let dialogueRequests = 0;
+  let memoryPosts = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/ai-brain/dialogue")) dialogueRequests += 1;
+    if (request.url().includes("/api/ai-brain/memory") && request.method() === "POST") memoryPosts += 1;
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Duplicate Reply Tester");
+  await beginJourney(page);
+  const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("begin the campaign");
+  await page.getByRole("button", { name: "Submit action" }).click();
+  await expect(page.getByRole("heading", { name: "An Empty Herbal Stall" })).toBeVisible();
+
+  await command.fill("Where did Lin go?");
+  await page.getByRole("button", { name: "Submit action" }).click();
+
+  const send = page.getByRole("button", { name: "Send reply" });
+  await expect(send).toBeEnabled();
+  await send.dblclick({ delay: 20 });
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
+  expect(dialogueRequests).toBe(0);
+  await expect.poll(() => memoryPosts).toBe(1);
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    return (await response.json()).save?.progress?.herbalist;
+  }).toBe("trail");
 });

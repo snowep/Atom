@@ -49,16 +49,16 @@ type DialogueTarget = { npcId: NpcId; name: string; occupation: string; initialM
 type Result = { save: Save; message: string; ok?: boolean };
 
 const MAP_POSITIONS: Record<Place, { x: number; y: number; short: string }> = {
-  village: { x: 47, y: 48, short: "Willowbank" },
-  forest: { x: 22, y: 68, short: "Bamboo" },
-  valley: { x: 49, y: 86, short: "Herb Valley" },
-  sect: { x: 64, y: 18, short: "Azure Sect" },
-  shrine: { x: 84, y: 39, short: "Moon Shrine" },
-  market: { x: 68, y: 60, short: "South Market" },
-  "river-town": { x: 88, y: 82, short: "River Town" },
-  "mountain-pass": { x: 89, y: 12, short: "Cloudbreak" },
-  "abandoned-mine": { x: 26, y: 20, short: "Iron Mine" },
-  "hidden-grove": { x: 8, y: 44, short: "Stillwater" },
+  village: { x: 66, y: 43, short: "Kaifeng" },
+  forest: { x: 56, y: 51, short: "Zhongmu" },
+  valley: { x: 42, y: 56, short: "Zhengzhou" },
+  sect: { x: 29, y: 72, short: "Shaolin" },
+  shrine: { x: 13, y: 52, short: "Luoyang" },
+  market: { x: 83, y: 13, short: "Damingfu" },
+  "river-town": { x: 82, y: 66, short: "Chenliu" },
+  "mountain-pass": { x: 33, y: 83, short: "Songshan" },
+  "abandoned-mine": { x: 24, y: 56, short: "Gongyi" },
+  "hidden-grove": { x: 86, y: 89, short: "Yingtianfu" },
 };
 
 function npcDisplay(person: DungeonMasterNpc) {
@@ -116,6 +116,7 @@ export default function DungeonMasterPanel({
   const currentStory = stories.find((story) => story.id === "herbalist");
   const currentNode = currentStory?.nodes.find((node) => node.id === save.progress.herbalist);
   const applyResult = (result: Result) => {
+    if (disabled) return;
     if (result.ok === false) {
       setFeedback(result.message);
       setFeedbackError(true);
@@ -162,6 +163,7 @@ export default function DungeonMasterPanel({
   };
 
   const identifyNpc = (person: DungeonMasterNpc, field: "name" | "occupation") => {
+    if (disabled) return;
     const skill = field === "name" ? "persuasion" : "insight";
     const difficulty = field === "name" ? 12 : 15;
     const attemptedFlag = "npc-" + field + "-attempted:" + person.id + ":" + save.day;
@@ -182,6 +184,7 @@ export default function DungeonMasterPanel({
   };
 
   const runCombat = (move: "attack" | "technique" | "guard" | "dodge" | "use-healing-pill" | "use-qi-pill" | "flee" | "death-save") => {
+    if (disabled) return;
     const result = combatTurn(save, move);
     applyResult(result);
     if ("attack" in result && result.attack) {
@@ -242,6 +245,7 @@ export default function DungeonMasterPanel({
   };
 
   const runCombatMove = (direction: "toward" | "away") => {
+    if (disabled) return;
     const result = moveInCombat(save, 5, direction);
     applyResult(result);
     if (result.opportunityAttack) {
@@ -263,6 +267,7 @@ export default function DungeonMasterPanel({
   };
 
   const chooseStory = (choiceId: string) => {
+    if (disabled) return;
     if (choiceId === "ask" && save.progress.herbalist === "start") {
       const grandmother = scene.visibleNpcs.find((person) => person.id === "grandmother");
       if (grandmother) {
@@ -369,7 +374,7 @@ export default function DungeonMasterPanel({
   };
 
   const submitCommand = () => {
-    if (!command.trim()) return;
+    if (disabled || !command.trim()) return;
     const parsed = parseDungeonMasterCommand(save, command);
     if (parsed.status === "unmatched" || parsed.status === "unavailable-npc") {
       setFeedback(parsed.message);
@@ -432,8 +437,8 @@ export default function DungeonMasterPanel({
           {scene.combatNarrative && <Alert severity="warning" variant="outlined" sx={{ mt: 2 }}>{scene.combatNarrative}</Alert>}
           {!scene.campaignStarted && (
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} sx={{ mt: 2 }}>
-              <Button variant="contained" onClick={() => dispatch({ type: "begin-campaign" })}>Begin the Missing Herbalist</Button>
-              <Button variant="outlined" color="inherit" onClick={() => dispatch({ type: "look" })}>Look around first</Button>
+              <Button variant="contained" disabled={disabled} onClick={() => dispatch({ type: "begin-campaign" })}>Begin the Missing Herbalist</Button>
+              <Button variant="outlined" color="inherit" disabled={disabled} onClick={() => dispatch({ type: "look" })}>Look around first</Button>
             </Stack>
           )}
           {scene.campaignCompleted && <Chip color="success" label="Campaign completed · Lin is home" sx={{ mt: 2 }} />
@@ -516,18 +521,18 @@ export default function DungeonMasterPanel({
           )}
           <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={1} mt={1.5}>
             {save.health <= 0 ? (
-              <Button color="error" variant="contained" onClick={() => runCombat("death-save")}>Roll death save</Button>
+              <Button color="error" variant="contained" disabled={disabled} onClick={() => runCombat("death-save")}>Roll death save</Button>
             ) : (
               <>
-                <Button variant="contained" disabled={(save.combat.distanceFt ?? 5) > 5} onClick={() => runCombat("attack")}>Attack · 6 stamina</Button>
-                <Button variant="outlined" disabled={(save.combat.distanceFt ?? 5) > 5 || !save.techniques.includes(save.activeTechnique)} onClick={() => runCombat("technique")}>{save.activeTechnique}</Button>
-                <Button variant="outlined" onClick={() => runCombat("guard")}>Guard</Button>
-                <Button variant="outlined" onClick={() => runCombat("dodge")}>Dodge</Button>
-                <Button variant="outlined" disabled={(save.combat.movementRemaining ?? 30) < 5 || (save.combat.distanceFt ?? 5) <= 5} onClick={() => runCombatMove("toward")}>Advance 5 ft</Button>
-                <Button variant="outlined" disabled={(save.combat.movementRemaining ?? 30) < 5} onClick={() => runCombatMove("away")}>Step back 5 ft</Button>
-                {save.inventory.healingPill > 0 && <Button variant="outlined" color="success" onClick={() => runCombat("use-healing-pill")}>Healing Pill</Button>}
-                {save.inventory.qiPill > 0 && <Button variant="outlined" color="info" onClick={() => runCombat("use-qi-pill")}>Qi Pill</Button>}
-                <Button color="inherit" variant="text" onClick={() => runCombat("flee")}>Retreat</Button>
+                <Button variant="contained" disabled={disabled || (save.combat.distanceFt ?? 5) > 5} onClick={() => runCombat("attack")}>Attack · 6 stamina</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.distanceFt ?? 5) > 5 || !save.techniques.includes(save.activeTechnique)} onClick={() => runCombat("technique")}>{save.activeTechnique}</Button>
+                <Button variant="outlined" disabled={disabled} onClick={() => runCombat("guard")}>Guard</Button>
+                <Button variant="outlined" disabled={disabled} onClick={() => runCombat("dodge")}>Dodge</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.movementRemaining ?? 30) < 5 || (save.combat.distanceFt ?? 5) <= 5} onClick={() => runCombatMove("toward")}>Advance 5 ft</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.movementRemaining ?? 30) < 5} onClick={() => runCombatMove("away")}>Step back 5 ft</Button>
+                {save.inventory.healingPill > 0 && <Button variant="outlined" color="success" disabled={disabled} onClick={() => runCombat("use-healing-pill")}>Healing Pill</Button>}
+                {save.inventory.qiPill > 0 && <Button variant="outlined" color="info" disabled={disabled} onClick={() => runCombat("use-qi-pill")}>Qi Pill</Button>}
+                <Button color="inherit" variant="text" disabled={disabled} onClick={() => runCombat("flee")}>Retreat</Button>
               </>
             )}
           </Stack>
@@ -567,6 +572,7 @@ export default function DungeonMasterPanel({
           label="Describe your action"
           placeholder="e.g. Ask Lin Yueqin where Lin went, follow the red thread, or draw the boar away."
           value={command}
+          disabled={disabled}
           onChange={(event) => setCommand(event.target.value.slice(0, 240))}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -584,6 +590,7 @@ export default function DungeonMasterPanel({
             <Chip
               key={suggestion}
               clickable
+              disabled={disabled}
               variant="outlined"
               label={suggestion}
               onClick={() => {
