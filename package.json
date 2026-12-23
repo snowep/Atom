@@ -1,6 +1,6 @@
 {
   "name": "jianghu-wuxia-rpg",
-  "version": "0.3.3",
+  "version": "0.3.2",
   "private": true,
   "scripts": {
     "dev": "tsx scripts/dev-with-updates.ts",
