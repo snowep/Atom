@@ -65,6 +65,18 @@ test("common typed questions still resolve to authored dialogue topics", () => {
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Are there any jobs nearby?"), { status: "matched", choiceId: "work" });
 });
 
+test("all social intent categories accept natural phrasing", () => {
+  const save = fresh();
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Can I earn some coin here?"), { status: "matched", choiceId: "work" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Any recent rumours?"), { status: "matched", choiceId: "rumour" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Which order do you serve?"), { status: "matched", choiceId: "faction" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "How did this school begin?"), { status: "matched", choiceId: "history" });
+  assert.equal(interpretNpcReply(save, "herbalist", "Could you tell me about your family?").status, "locked");
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Please consider helping me."), { status: "matched", choiceId: "persuade" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "You seem worried. Is something wrong?"), { status: "matched", choiceId: "insight" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Do not make me ask twice."), { status: "matched", choiceId: "intimidate" });
+});
+
 test("questions about Lin's whereabouts resolve to the grandmother's authored campaign clue", () => {
   assert.deepEqual(interpretNpcReply(fresh(), "grandmother", "Where did Lin go?"), { status: "matched", choiceId: "rumour" });
 });
