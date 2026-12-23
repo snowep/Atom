@@ -11,16 +11,17 @@ test("the DM mini-map and full map preserve connected route travel", async ({ pa
   await page.getByLabel("Character name").fill("Map Route Tester");
   await beginJourney(page);
 
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Whispering Bamboo Forest", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Kaifeng/, level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Zhongmu County", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
 
   await openNavigation(page);
   await page.getByRole("button", { name: "World map", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Willowbank — travel to Willowbank Village", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Willowbank — travel to Willowbank Village", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Regional Map" })).toBeVisible();
+  const returnToKaifeng = page.getByTestId("map-travel-village");
+  await expect(returnToKaifeng).toBeEnabled();
+  await returnToKaifeng.click();
+  await expect(page.getByRole("heading", { name: /Kaifeng/ })).toBeVisible();
 });
 
 test("campaign progress and map location remain consistent after reload", async ({ page }) => {
