@@ -131,11 +131,11 @@ test("NPC conversation is unavailable when the person is not present", () => {
 test("the local NPC intent network is trained with backpropagation and remains offline", () => {
   const stats = getNpcIntentTrainingStats();
   assert.equal(stats.localOnly, true);
-  assert.equal(stats.algorithm, "two-layer tanh MLP with softmax cross-entropy and batch backpropagation");
-  assert.equal(stats.epochs, 180);
-  assert.ok(stats.examples >= 50);
+  assert.equal(stats.algorithm, "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization");
+  assert.equal(stats.epochs, 120);
+  assert.ok(stats.examples >= 90);
   assert.ok(Number.isFinite(stats.finalTrainingLoss));
-  assert.ok(stats.finalTrainingLoss < 1.5);
+  assert.ok(stats.finalTrainingLoss < 0.2);
 });
 
 test("the trained NPC intent network classifies paraphrased dialogue topics", () => {
