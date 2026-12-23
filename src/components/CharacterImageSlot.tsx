@@ -50,8 +50,8 @@ export default function CharacterImageSlot({
         mx: "auto",
         overflow: "hidden",
         borderRadius: 2,
-        background: "radial-gradient(ellipse at 50% 20%, rgba(196,160,106,.12), transparent 45%), linear-gradient(155deg, #1c2923 0%, #151c18 58%, #0f1512 100%)",
-        border: "1px solid rgba(229,197,143,.15)",
+        background: "radial-gradient(ellipse at 50% 20%, rgba(196,160,106,.12), transparent 45%), linear-gradient(155deg, var(--atom-art-mid) 0%, var(--atom-surface) 58%, var(--atom-art-deep) 100%)",
+        border: "1px solid var(--atom-art-outline)",
       }}
     >
       {showRaster ? (

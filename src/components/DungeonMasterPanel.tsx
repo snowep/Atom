@@ -611,8 +611,8 @@ export default function DungeonMasterPanel({
               minHeight: 190,
               borderRadius: 2,
               overflow: "hidden",
-              backgroundColor: "#344139",
-              backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, #48574a 0%, #303e37 48%, #26352e 100%)",
+              backgroundColor: "var(--atom-art-map)",
+              backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(177,190,153,.20), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(113,143,133,.20), transparent 30%), linear-gradient(145deg, var(--atom-art-map-raised) 0%, var(--atom-art-map-mid) 48%, var(--atom-art-map-deep) 100%)",
             }}>
               {(Object.keys(places) as Place[]).flatMap((from) => places[from].links.filter((to) => from < to).map((to) => [from, to] as const)).map(([from, to]) => {
                 const a = MAP_POSITIONS[from];
@@ -653,9 +653,9 @@ export default function DungeonMasterPanel({
                       fontSize: { xs: 8, sm: 9 },
                       lineHeight: 1.1,
                       bgcolor: active ? "primary.main" : "rgba(24,27,23,.9)",
-                      color: active ? "#21170d" : "#e8d8b7",
-                      borderColor: active ? "primary.main" : "rgba(224,205,164,.55)",
-                      "&.Mui-disabled": { opacity: 1, color: active ? "#21170d" : "rgba(232,216,183,.4)" },
+                      color: active ? "primary.contrastText" : "text.primary",
+                      borderColor: active ? "primary.main" : "var(--atom-border-strong)",
+                      "&.Mui-disabled": { opacity: 1, color: active ? "primary.contrastText" : "text.disabled" },
                     }}
                   >
                     {MAP_POSITIONS[id].short}

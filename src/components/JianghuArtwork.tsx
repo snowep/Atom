@@ -18,7 +18,7 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
     <Box
       role="img"
       aria-label={`Stylized ink-wash landscape of ${places[place].name}, ${places[place].region}`}
-      sx={{ position: "relative", height, minHeight: 132, overflow: "hidden", borderRadius: 2, backgroundColor: "#1c2a28" }}
+      sx={{ position: "relative", height, minHeight: 132, overflow: "hidden", borderRadius: 2, backgroundColor: "var(--atom-art-ink)" }}
     >
       <canvas
         ref={ref}
@@ -29,10 +29,10 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
       />
       <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(8,12,14,.72) 0%, transparent 48%)" }} />
       <Box sx={{ position: "absolute", left: { xs: 16, md: 24 }, bottom: { xs: 14, md: 18 }, textShadow: "0 1px 3px #000" }}>
-        <Typography variant="overline" sx={{ color: "rgba(245,239,225,.85)", letterSpacing: ".18em", fontSize: 10 }}>
+        <Typography variant="overline" sx={{ color: "text.secondary", letterSpacing: ".18em", fontSize: 10 }}>
           {places[place].region}
         </Typography>
-        <Typography sx={{ color: "#f5f1e8", fontFamily: "var(--atom-font-display)", fontSize: { xs: 19, md: 25 }, fontWeight: 700, lineHeight: 1.1 }}>
+        <Typography sx={{ color: "var(--atom-art-paper)", fontFamily: "var(--atom-font-display)", fontSize: { xs: 19, md: 25 }, fontWeight: 700, lineHeight: 1.1 }}>
           {places[place].name}
         </Typography>
       </Box>

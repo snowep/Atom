@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, Linea
 import { useState, type ComponentProps } from "react";
 import { cosmeticCatalog, consumeMedicine, deriveStats, effectiveEquipment, equipCosmetic, equipTechnique, equipmentCatalog, martialPathCatalog, nextSkillXp, purchaseCosmetic, skillCatalog, type AppearanceSlot, type Item, type Save, type SkillId } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
+import CharacterPortrait from "@/components/CharacterPortrait";
 import PixelItemIcon from "@/components/PixelItemIcon";
 import type { PixelItemKind } from "@/jianghu/pixel/pixelItemAssets";
 import GamePageHeader from "@/components/GamePageHeader";
@@ -37,10 +38,6 @@ const itemNames: Record<Item, string> = {
   healingPill: "Healing Pill",
   qiPill: "Qi Pill",
 };
-
-export function CharacterPortrait({ save, size = 190 }: { save: Save; size?: number }) {
-  return <CharacterImageSlot parts={save.appearance.parts} size={size} label={`Jianghu half-body portrait of ${save.name}`} characterName={save.name} view="half" />;
-}
 
 export default function CharacterStudio({ save, onSaveChange, disabled = false }: { save: Save; onSaveChange: (save: Save) => void; disabled?: boolean }) {
   const [tab, setTab] = useState<"sheet" | "appearance">("sheet");

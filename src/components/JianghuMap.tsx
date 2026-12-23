@@ -127,10 +127,10 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             disabled
             label="Unavailable route"
             sx={{
-              color: "#c1c6bd",
-              borderColor: "#777f73",
-              "&.Mui-disabled": { opacity: 1, color: "#c1c6bd", borderColor: "#777f73" },
-              "&.Mui-disabled .MuiChip-label": { color: "#c1c6bd" },
+              color: "var(--atom-text-muted)",
+              borderColor: "var(--atom-border-strong)",
+              "&.Mui-disabled": { opacity: 1, color: "var(--atom-text-muted)", borderColor: "var(--atom-border-strong)" },
+              "&.Mui-disabled .MuiChip-label": { color: "var(--atom-text-muted)" },
             }}
           />
         </Stack>

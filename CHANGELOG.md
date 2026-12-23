@@ -1,3 +1,13 @@
+## [0.3.1.0] - 2026-12-23
+
+### UI health and accessibility
+- Restored the tracked-quest banner and ambient encounter/combat panel; both were hidden despite containing active player guidance and controls.
+- Lazy-loaded the Jianghu map, world panel, codex, campaign journal and chronicle so secondary views are split from the initial client bundle.
+- Extracted wall-clock living-world advancement into a dedicated tested simulation module; the root game component now owns only tick scheduling.
+- Consolidated authored character, landscape and map illustration colors into documented art tokens while keeping interface colors on semantic MUI tokens.
+- Limited journal live-region announcements to additions and text changes, raised NPC Talk targets to 44px, and made sidebar columns fluid at intermediate widths.
+- Scoped reduced-motion CSS to explicitly marked motion elements and restored a visible focus-visible fallback for the main landmark.
+
 ## [0.3.0.1] - 2026-12-23
 
 ### A complete code-drawn Jianghu art foundation
