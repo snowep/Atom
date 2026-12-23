@@ -50,7 +50,7 @@ export default function CharacterImageSlot({
         mx: "auto",
         overflow: "hidden",
         borderRadius: 2,
-        background: "radial-gradient(ellipse at 50% 20%, rgba(196,160,106,.12), transparent 45%), linear-gradient(155deg, var(--atom-art-mid) 0%, var(--atom-surface) 58%, var(--atom-art-deep) 100%)",
+        background: "var(--atom-art-character-frame)",
         border: "1px solid var(--atom-art-outline)",
       }}
     >
