@@ -208,3 +208,34 @@ body {
     border-color: rgba(201,166,107,.24);
   }
 }
+
+
+/* Consistent component finish across character, story, journal, market and codex views. */
+.MuiTableContainer-root, .MuiAccordion-root, .MuiDialog-paper {
+  border: 1px solid var(--atom-border);
+  background: linear-gradient(150deg, rgba(27,38,31,.92), rgba(15,21,17,.98));
+}
+.MuiDialogTitle-root {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  letter-spacing: -.015em;
+}
+.MuiInputLabel-root { color: var(--atom-text-muted); }
+.MuiFormHelperText-root { line-height: 1.5; }
+.MuiTooltip-tooltip {
+  background: #202a23 !important;
+  color: var(--atom-text) !important;
+}
+.MuiAlert-outlined {
+  background: rgba(255,255,255,.018);
+}
+.MuiLinearProgress-root {
+  overflow: hidden;
+}
+.MuiListItemButton-root:focus-visible,
+.MuiButton-root:focus-visible,
+.MuiIconButton-root:focus-visible {
+  outline: 2px solid var(--atom-focus-ring);
+  outline-offset: 2px;
+}
+.MuiTabs-root { border-bottom: 1px solid var(--atom-border); }
+.MuiTab-root { min-height: 48px; }
