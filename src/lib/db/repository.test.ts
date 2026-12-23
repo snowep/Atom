@@ -357,8 +357,15 @@ test("snapshot retention keeps seven daily recovery points beyond the rolling tw
   try {
     sqlite = getLocalDatabase().sqlite;
     const initial = fresh("Daily Recovery Wanderer");
-    for (let index = 0; index < 35; index += 1) {
-      persistLocalSave({ ...initial, coins: initial.coins + index });
+    persistLocalSave(initial);
+    const seed = sqlite.prepare(
+      "SELECT version, payload, checksum FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+    ).get("local-player") as { version: number; payload: string; checksum: string };
+    const insertSnapshot = sqlite.prepare(
+      "INSERT INTO character_saves (id, character_id, version, payload, checksum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    for (let index = 1; index < 35; index += 1) {
+      insertSnapshot.run(`daily-fixture-${index}`, "local-player", seed.version, seed.payload, seed.checksum, Date.now() - index);
     }
 
     const rows = sqlite.prepare(
