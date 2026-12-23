@@ -4,8 +4,8 @@ export type NpcIntentExample = { text: string; intent: ConversationChoiceId };
 export type NpcIntentPrediction = { intent: ConversationChoiceId; confidence: number };
 
 const INTENTS: ConversationChoiceId[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate"];
-const INPUTS = 128;
-const HIDDEN = 24;
+const INPUTS = 512;
+const HIDDEN = 32;
 const EXAMPLES: NpcIntentExample[] = [
   ...[
     "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.",
@@ -30,6 +30,30 @@ const EXAMPLES: NpcIntentExample[] = [
   ].map((text) => ({ text, intent: "insight" as const })),
   ...[
     "Stand down or face the consequences.", "You will regret refusing me.", "Obey me, or else.", "I will force you to answer.", "Do not test me.", "Back down before I scare you.",
+  ].map((text) => ({ text, intent: "intimidate" as const })),
+  ...[
+    "Can you tell me what work is available?", "Where can I find work?", "I am seeking work in this town.", "Do you have work that needs doing?", "Could you point me toward any work I might do?", "Are there any jobs around?", "Can I take on a task for you?",
+  ].map((text) => ({ text, intent: "work" as const })),
+  ...[
+    "Has anything strange happened on the roads lately?", "What have you heard about recent events?", "Anything odd happening in the nearby villages?", "Have you heard the latest news?", "Did anyone witness something unusual?", "Where did they last see him?",
+  ].map((text) => ({ text, intent: "rumour" as const })),
+  ...[
+    "Which organization do you belong to?", "What organization are you with?", "Which group do you serve?", "Are you part of an alliance?", "Who commands your faction?", "Do you belong to a clan?",
+  ].map((text) => ({ text, intent: "faction" as const })),
+  ...[
+    "Tell me what happened in the old days.", "What was this region like in the past?", "How did this tradition begin?", "Who established this school?", "Can you recount the old wars?", "What is the history behind this place?",
+  ].map((text) => ({ text, intent: "history" as const })),
+  ...[
+    "May I ask about your family?", "Can you tell me more about yourself?", "What was your childhood like?", "Why did you come here?", "Do you have a family?", "Tell me your story.",
+  ].map((text) => ({ text, intent: "personal" as const })),
+  ...[
+    "Please give my proposal some thought.", "Would you consider helping me?", "Let me make my case.", "Can I change your mind?", "Please listen before you decide.", "I ask you to reconsider.",
+  ].map((text) => ({ text, intent: "persuade" as const })),
+  ...[
+    "Something seems to be bothering you.", "Why do you look so worried?", "Is there something you are keeping from me?", "Your expression tells another story.", "Tell me what troubles you.", "Are you afraid of something?",
+  ].map((text) => ({ text, intent: "insight" as const })),
+  ...[
+    "Do as I say, or there will be trouble.", "Stop resisting me.", "Answer me before you regret it.", "You had better cooperate.", "I will make you talk.", "Do not make me repeat myself.",
   ].map((text) => ({ text, intent: "intimidate" as const })),
 ];
 
@@ -93,8 +117,16 @@ function forward(model: Model, input: Float64Array) {
 function train(examples: readonly NpcIntentExample[], epochs: number): { model: Model; loss: number } {
   const model = createModel();
   const samples = examples.map((example) => ({ input: encode(example.text), target: INTENTS.indexOf(example.intent) })).filter((sample) => sample.target >= 0);
+  const firstW1 = model.w1.map((row) => row.map(() => 0));
+  const secondW1 = model.w1.map((row) => row.map(() => 0));
+  const firstB1 = model.b1.map(() => 0);
+  const secondB1 = model.b1.map(() => 0);
+  const firstW2 = model.w2.map((row) => row.map(() => 0));
+  const secondW2 = model.w2.map((row) => row.map(() => 0));
+  const firstB2 = model.b2.map(() => 0);
+  const secondB2 = model.b2.map(() => 0);
   let loss = 0;
-  for (let epoch = 0; epoch < epochs; epoch += 1) {
+  for (let epoch = 1; epoch <= epochs; epoch += 1) {
     const gw1 = model.w1.map((row) => row.map(() => 0));
     const gb1 = model.b1.map(() => 0);
     const gw2 = model.w2.map((row) => row.map(() => 0));
@@ -116,22 +148,43 @@ function train(examples: readonly NpcIntentExample[], epochs: number): { model: 
         for (let input = 0; input < INPUTS; input += 1) gw1[h][input] += gradient * sample.input[input];
       }
     }
-    const rate = 0.22 / Math.sqrt(1 + epoch / 30);
+    const rate = 0.03;
     const scale = 1 / samples.length;
+    const beta1 = 0.9;
+    const beta2 = 0.999;
+    const correction1 = 1 - Math.pow(beta1, epoch);
+    const correction2 = 1 - Math.pow(beta2, epoch);
+    const epsilon = 1e-8;
     for (let h = 0; h < HIDDEN; h += 1) {
-      model.b1[h] -= rate * gb1[h] * scale;
-      for (let input = 0; input < INPUTS; input += 1) model.w1[h][input] -= rate * gw1[h][input] * scale;
+      const gradient = gb1[h] * scale;
+      firstB1[h] = beta1 * firstB1[h] + (1 - beta1) * gradient;
+      secondB1[h] = beta2 * secondB1[h] + (1 - beta2) * gradient * gradient;
+      model.b1[h] -= rate * (firstB1[h] / correction1) / (Math.sqrt(secondB1[h] / correction2) + epsilon);
+      for (let input = 0; input < INPUTS; input += 1) {
+        const value = gw1[h][input] * scale;
+        firstW1[h][input] = beta1 * firstW1[h][input] + (1 - beta1) * value;
+        secondW1[h][input] = beta2 * secondW1[h][input] + (1 - beta2) * value * value;
+        model.w1[h][input] -= rate * (firstW1[h][input] / correction1) / (Math.sqrt(secondW1[h][input] / correction2) + epsilon);
+      }
     }
     for (let output = 0; output < INTENTS.length; output += 1) {
-      model.b2[output] -= rate * gb2[output] * scale;
-      for (let h = 0; h < HIDDEN; h += 1) model.w2[output][h] -= rate * gw2[output][h] * scale;
+      const gradient = gb2[output] * scale;
+      firstB2[output] = beta1 * firstB2[output] + (1 - beta1) * gradient;
+      secondB2[output] = beta2 * secondB2[output] + (1 - beta2) * gradient * gradient;
+      model.b2[output] -= rate * (firstB2[output] / correction1) / (Math.sqrt(secondB2[output] / correction2) + epsilon);
+      for (let h = 0; h < HIDDEN; h += 1) {
+        const value = gw2[output][h] * scale;
+        firstW2[output][h] = beta1 * firstW2[output][h] + (1 - beta1) * value;
+        secondW2[output][h] = beta2 * secondW2[output][h] + (1 - beta2) * value * value;
+        model.w2[output][h] -= rate * (firstW2[output][h] / correction1) / (Math.sqrt(secondW2[output][h] / correction2) + epsilon);
+      }
     }
     loss *= scale;
   }
   return { model, loss };
 }
 
-const trained = train(EXAMPLES, 180);
+const trained = train(EXAMPLES, 120);
 
 /** Local two-layer classifier trained by explicit backpropagation over authored dialogue examples. */
 export function predictNpcIntent(text: string): NpcIntentPrediction | null {
@@ -144,5 +197,5 @@ export function predictNpcIntent(text: string): NpcIntentPrediction | null {
 }
 
 export function getNpcIntentTrainingStats() {
-  return { algorithm: "two-layer tanh MLP with softmax cross-entropy and batch backpropagation", examples: EXAMPLES.length, epochs: 180, finalTrainingLoss: trained.loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
+  return { algorithm: "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization", examples: EXAMPLES.length, epochs: 120, finalTrainingLoss: trained.loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
 }
