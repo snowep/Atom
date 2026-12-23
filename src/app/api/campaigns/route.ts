@@ -31,7 +31,8 @@ export async function GET() {
       .where(eq(campaignMembers.userId, session.user.id))
       .orderBy(desc(campaigns.updatedAt));
     return NextResponse.json({ campaigns: rows });
-  } catch {
+  } catch (error) {
+    console.error("[campaigns] Request failed:", error);
     return NextResponse.json({ error: "Campaign list is unavailable." }, { status: 503 });
   }
 }
@@ -80,7 +81,8 @@ export async function POST(request: Request) {
       });
     });
     return NextResponse.json({ id, name, scene: save.place, stateVersion: 1 }, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error("[campaigns] Request failed:", error);
     return NextResponse.json({ error: "Campaign could not be created." }, { status: 503 });
   }
 }
