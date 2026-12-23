@@ -189,15 +189,30 @@ function getTrainedModel() {
   if (!trained) trained = train(EXAMPLES, 120);
   return trained;
 }
+const TRAINING_VECTORS = EXAMPLES.map((example) => ({ intent: example.intent, features: encode(example.text) }));
 
 /** Local two-layer classifier trained by explicit backpropagation over authored dialogue examples. */
 export function predictNpcIntent(text: string): NpcIntentPrediction | null {
   const normalized = normalize(text);
   if (!normalized) return null;
-  const { probabilities } = forward(getTrainedModel().model, encode(normalized));
+  const input = encode(normalized);
+  let nearestSimilarity = 0;
+  let nearestIntent: ConversationChoiceId | null = null;
+  for (const example of TRAINING_VECTORS) {
+    let similarity = 0;
+    for (let index = 0; index < INPUTS; index += 1) similarity += input[index] * example.features[index];
+    if (similarity > nearestSimilarity) {
+      nearestSimilarity = similarity;
+      nearestIntent = example.intent;
+    }
+  }
+  // Reject out-of-distribution messages and neural predictions that disagree with the closest authored example.
+  if (nearestSimilarity < 0.72) return null;
+  const { probabilities } = forward(getTrainedModel().model, input);
   const ranked = probabilities.map((confidence, index) => ({ intent: INTENTS[index], confidence })).sort((a, b) => b.confidence - a.confidence);
   const best = ranked[0];
-  return best ? { intent: best.intent, confidence: best.confidence } : null;
+  if (!best || best.intent !== nearestIntent) return null;
+  return { intent: best.intent, confidence: best.confidence };
 }
 
 export function getNpcIntentTrainingStats() {
