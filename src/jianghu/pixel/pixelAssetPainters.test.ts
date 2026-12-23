@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Place } from "@/jianghu/engine";
 import test from "node:test";
 import { defaultCharacterParts } from "@/jianghu/character-assets";
 import { paintPixelCharacter, type PixelCharacterPose } from "./pixelCharacterAssets";
@@ -6,6 +7,7 @@ import { paintJianghuWorldMap, PIXEL_MAP_HEIGHT, PIXEL_MAP_WIDTH } from "./pixel
 import { paintPixelItem, type PixelItemKind } from "./pixelItemAssets";
 import { paintPixelArchitecture, type PixelArchitectureKind } from "./pixelEnvironmentAssets";
 import { paintJianghuBrandMark, PIXEL_BRAND_SIZE } from "./pixelBrandAssets";
+import { paintDetailedLandscape, LANDSCAPE_HEIGHT, LANDSCAPE_WIDTH } from "./pixelLandscapeAssets";
 
 type Rect = { color: string; x: number; y: number; width: number; height: number };
 
@@ -72,6 +74,20 @@ test("all six character poses are accepted and produce visible artwork", () => {
     const context = recordingContext();
     paintPixelCharacter(context as unknown as CanvasRenderingContext2D, { pose, includeBackdrop: false });
     assert.ok(context.rects.length > 150, pose + " should render a complete character");
+  }
+});
+
+test("all ten regions receive complete high-detail pixel landscapes", () => {
+  const places = [
+    "village", "forest", "valley", "sect", "shrine", "market",
+    "river-town", "mountain-pass", "abandoned-mine", "hidden-grove",
+  ] satisfies readonly Place[];
+  for (const place of places) {
+    const context = recordingContext();
+    paintDetailedLandscape(context as unknown as CanvasRenderingContext2D, place);
+    assert.deepEqual(context.clears[0], [0, 0, LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT]);
+    assert.ok(context.rects.length > 1800, place + " should include layered scenery and foreground details");
+    assert.equal(context.imageSmoothingEnabled, false);
   }
 });
 
