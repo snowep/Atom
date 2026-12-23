@@ -9,7 +9,7 @@ test("the first scene narrates the character, arrival, location and present NPCs
   assert.equal(scene.location, "village");
   assert.equal(scene.campaignStarted, false);
   assert.match(scene.sceneText, /You are DM Scene Tester/);
-  assert.match(scene.sceneText, /arrive at Willowbank Village/);
+  assert.match(scene.sceneText, /arrive at Kaifeng/);
   assert.ok(scene.visibleNpcs.some((npc) => npc.id === "herbalist"));
   assert.ok(scene.visibleNpcs.some((npc) => npc.id === "grandmother"));
   assert.ok(!scene.visibleNpcs.some((npc) => npc.id === "lin"));
