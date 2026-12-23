@@ -90,11 +90,13 @@ test("market services remain available as secondary tools at South Gate Market",
   await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Herbalist Workshop" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).click();
+  await page.getByRole("button", { name: "Craft Healing Pill · 2 herbs" }).dblclick({ delay: 20 });
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
     return (await response.json()).save?.inventory?.healingPill;
-  }).toBeGreaterThan(0);
+  }).toBe(1);
+  const afterCraft = (await (await page.request.get("/api/save")).json()).save;
+  expect(afterCraft.inventory.herb).toBe(2);
 });
 
 test("character rename and save export/import controls work", async ({ page }) => {
