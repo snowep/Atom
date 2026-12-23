@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fresh, action } from "./engine";
+import { begin, fresh, action } from "./engine";
+import { resolveNpcConversationChoice } from "./milestone-systems";
 import { isFaithfulNpcDialogueRewrite } from "./npc-dialogue-guard";
 import { getNpcIntentTrainingStats, predictNpcIntent } from "./npc-intent-network";
 import {
@@ -16,6 +17,22 @@ test("first-meeting prompts are broad and do not reveal local opportunities", ()
   assert.ok(suggestions.some((item) => item.message === "Introduce yourself"));
   assert.ok(suggestions.some((item) => item.message === "Ask about life around here"));
   assert.ok(!suggestions.some((item) => /herb|gather|quest|help/i.test(item.message)));
+});
+
+test("small talk stays on the free-conversation path and does not trigger gameplay choices", () => {
+  const save = fresh("Wanderer");
+  const before = JSON.stringify(save);
+  for (const message of [
+    "Ask about life around here",
+    "How do people live around here?",
+    "Ask how their day is going",
+    "What plants grow nearby?",
+    "What do you do?",
+  ]) {
+    assert.deepEqual(interpretNpcReply(save, "grandmother", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.ok(composeNpcFreeReply(save, "grandmother", message).text.length > 0, message);
+  }
+  assert.equal(JSON.stringify(save), before);
 });
 
 test("local knowledge hints appear after the player has discovered the NPC identity", () => {
@@ -45,10 +62,69 @@ test("common typed questions still resolve to authored dialogue topics", () => {
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Do you have any paid work for me?"), { status: "matched", choiceId: "work" });
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Have you heard any recent rumours?"), { status: "matched", choiceId: "rumour" });
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Which sect do you serve?"), { status: "matched", choiceId: "faction" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Are there any jobs nearby?"), { status: "matched", choiceId: "work" });
+});
+
+test("all social intent categories accept natural phrasing", () => {
+  const save = fresh();
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Can I earn some coin here?"), { status: "matched", choiceId: "work" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Any recent rumours?"), { status: "matched", choiceId: "rumour" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Which order do you serve?"), { status: "matched", choiceId: "faction" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "How did this school begin?"), { status: "matched", choiceId: "history" });
+  assert.equal(interpretNpcReply(save, "herbalist", "Could you tell me about your family?").status, "locked");
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Please consider helping me."), { status: "matched", choiceId: "persuade" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "You seem worried. Is something wrong?"), { status: "matched", choiceId: "insight" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Do not make me ask twice."), { status: "matched", choiceId: "intimidate" });
 });
 
 test("questions about Lin's whereabouts resolve to the grandmother's authored campaign clue", () => {
   assert.deepEqual(interpretNpcReply(fresh(), "grandmother", "Where did Lin go?"), { status: "matched", choiceId: "rumour" });
+});
+
+test("polite recent-event questions use authored rumour dialogue and advance the campaign clue", () => {
+  const started = begin(fresh("Wanderer"), "herbalist");
+  assert.equal(started.ok, true);
+  const message = 'asking nicely "what happen here lately?"';
+  const interpretation = interpretNpcReply(started.save, "grandmother", message);
+  assert.deepEqual(interpretation, { status: "matched", choiceId: "rumour" });
+  const composed = composeNpcFreeReply(started.save, "grandmother", message);
+  assert.match(composed.text, /Lin took the lower bamboo path/i);
+  assert.match(composed.text, /red thread/i);
+
+  if (interpretation.status !== "matched") return;
+  const resolution = resolveNpcConversationChoice(started.save, "grandmother", interpretation.choiceId);
+  assert.match(resolution.result.text, /Lin took the lower bamboo path/i);
+  assert.match(resolution.result.text, /red thread/i);
+  assert.equal(resolution.save.progress.herbalist, "trail");
+  assert.ok(resolution.save.flags.includes("heard-grandmother"));
+});
+
+test("recent-event phrasing covers common local paraphrases without confusing history", () => {
+  const save = fresh("Wanderer");
+  const recentQuestions = [
+    "Anything happening in these parts?",
+    "Have there been any incidents in the village?",
+    "Could you tell me the latest news?",
+    "What are people talking about these days?",
+    "Is there trouble on the roads?",
+    "What has changed since I was last here?",
+    "What's been happening around here lately?",
+    "Any recent events in Willowbank?",
+    "What's the latest?",
+    "What went on here?",
+    "Has anything changed since I left?",
+  ];
+  for (const message of recentQuestions) {
+    assert.deepEqual(interpretNpcReply(save, "grandmother", message), { status: "matched", choiceId: "rumour" }, message);
+  }
+  assert.deepEqual(interpretNpcReply(save, "grandmother", "What happened in the old days?"), { status: "matched", choiceId: "history" });
+});
+
+test("the free-reply composer answers a recent-event question from NPC knowledge", () => {
+  const started = begin(fresh("Wanderer"), "herbalist");
+  const reply = composeNpcFreeReply(started.save, "grandmother", "What happened here lately?");
+  assert.match(reply.text, /Lin took the lower bamboo path/i);
+  assert.match(reply.text, /red thread/i);
 });
 
 test("ambiguous messages remain ordinary conversation rather than being rejected", () => {
@@ -58,14 +134,23 @@ test("ambiguous messages remain ordinary conversation rather than being rejected
   assert.ok(composeNpcFreeReply(save, "herbalist", "Tell me about the history of your sect.").text.length > 0);
 });
 
-test("unclassified free text receives an in-world response without mutating game state", () => {
+test("unclassified statements receive a natural acknowledgement without mutating game state", () => {
   const save = fresh();
   const before = JSON.stringify(save);
   const message = "I travelled here because I want to understand how people live in this region.";
   assert.equal(interpretNpcReply(save, "herbalist", message).status, "unmatched");
   const reply = composeNpcFreeReply(save, "herbalist", message);
-  assert.match(reply.text, /listens without interrupting|I see/i);
+  assert.match(reply.text, /I hear you|What would you like to know/i);
   assert.equal(JSON.stringify(save), before);
+});
+
+test("unknown and politely phrased questions are not answered as statements", () => {
+  const reply = composeNpcFreeReply(fresh(), "herbalist", "Why do people travel through this area?");
+  assert.match(reply.text, /Which person, place, or event do you mean/i);
+  assert.doesNotMatch(reply.text, /What led you to think of it that way/i);
+
+  const politeReply = composeNpcFreeReply(fresh(), "herbalist", "Could you tell me what this place is like");
+  assert.match(politeReply.text, /Northern Song capital/i);
 });
 
 test("named-person questions use the speaking NPC's established knowledge", () => {
@@ -105,10 +190,14 @@ test("ordinary questions can be answered from public place and local-resource kn
   assert.match(composeNpcFreeReply(save, "herbalist", "What plants grow nearby?").text, /useful plants/i);
 });
 
-test("the three first-meeting prompts receive natural in-world responses", () => {
+test("the three first-meeting prompts receive natural, character-specific responses", () => {
   const save = fresh("Wanderer");
   assert.match(composeNpcFreeReply(save, "herbalist", "Introduce yourself").text, /Wanderer/);
-  assert.match(composeNpcFreeReply(save, "herbalist", "Ask about life around here").text, /Life in Kaifeng/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /riverside village/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /flood records/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /medicine line/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "How do people live around here?").text, /quiet work/i);
+  assert.match(composeNpcFreeReply(save, "herbalist", "What is daily life like?").text, /ordinary wounds and fevers/i);
   assert.match(composeNpcFreeReply(save, "herbalist", "Ask how their day is going").text, /Busy enough|better for having/i);
 });
 
@@ -143,5 +232,8 @@ test("the trained NPC intent network classifies paraphrased dialogue topics", ()
   assert.equal(predictNpcIntent("Has anything strange happened on the roads lately?")?.intent, "rumour");
   assert.equal(predictNpcIntent("Which organization do you belong to?")?.intent, "faction");
   assert.equal(predictNpcIntent("Tell me what happened in the old days.")?.intent, "history");
+  assert.equal(predictNpcIntent("What's been happening around here lately?")?.intent, "rumour");
+  assert.equal(predictNpcIntent("Could you tell me the latest news?")?.intent, "rumour");
+  assert.equal(predictNpcIntent("Do you know of work nearby?")?.intent, "work");
   assert.equal(predictNpcIntent("I travelled a long way to see how people live in this village."), null);
 });

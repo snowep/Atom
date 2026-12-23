@@ -8,19 +8,19 @@ const INPUTS = 64;
 const HIDDEN = 16;
 const EXAMPLES: NpcIntentExample[] = [
   ...[
-    "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.",
+    "Do you have any paid work for me?", "Is there a job I can take?", "What tasks need doing?", "Can I help with an errand?", "Are you hiring anyone?", "Who needs help around here?", "I am looking for employment.", "Is there anything I can lend a hand with?", "Do you know of work nearby?", "Can I earn a little coin here?", "Who could use an extra pair of hands?",
   ].map((text) => ({ text, intent: "work" as const })),
   ...[
-    "Have you heard any recent rumours?", "What news has reached this town?", "Anything unusual happening nearby?", "Did you hear any gossip?", "Where was he last seen?", "Have there been strange sightings?", "What happened on the road?",
+    "Have you heard any recent rumours?", "What news has reached this town?", "Anything unusual happening nearby?", "Did you hear any gossip?", "Where was he last seen?", "Have there been strange sightings?", "What happened on the road?", "What happened here lately?", "What's been happening around here lately?", "Has anything happened in this village recently?", "Anything new happening around the village?", "What has been going on in Willowbank?", "Any trouble around here these days?", "What changed in the village while I was away?", "Did anything unusual happen nearby this week?", "Anything happening in these parts?", "Have there been any incidents in the village?", "Could you tell me the latest news?", "What are people talking about these days?", "Is there trouble on the roads?", "What has changed since I was last here?",
   ].map((text) => ({ text, intent: "rumour" as const })),
   ...[
     "Which sect do you serve?", "Tell me about your faction.", "Who leads your alliance?", "What clan are you affiliated with?", "Who are your rivals?", "Who are the members of your organization?",
   ].map((text) => ({ text, intent: "faction" as const })),
   ...[
-    "Tell me about the history of this place.", "What is the origin of your school?", "Who founded this tradition?", "What happened long ago?", "Tell me an old story.", "Was there a great conflict here?",
+    "Tell me about the history of this place.", "What is the origin of your school?", "Who founded this tradition?", "What happened long ago?", "Tell me an old story.", "Was there a great conflict here?", "How did this village come to be?", "What was this region like generations ago?", "Who first established this school?", "Can you tell me how this custom began?",
   ].map((text) => ({ text, intent: "history" as const })),
   ...[
-    "Would you tell me about your past?", "Tell me about your family.", "Where did you come from?", "What brought you here?", "Can you share your personal story?", "Do you have any secrets?",
+    "Would you tell me about your past?", "Tell me about your family.", "Where did you come from?", "What brought you here?", "Can you share your personal story?", "Do you have any secrets?", "Where are you from originally?", "What is your story?", "How did you end up here?", "What were you like when you were young?",
   ].map((text) => ({ text, intent: "personal" as const })),
   ...[
     "Please reconsider my request.", "Will you agree to help me?", "Hear me out before deciding.", "Can I convince you?", "Give me a chance to explain.", "Trust me on this matter.",

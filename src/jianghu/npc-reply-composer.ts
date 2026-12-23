@@ -1,5 +1,5 @@
 import { npcCatalog, npcIdentityKnown, npcsAtLocation, places, type NpcId, type Save } from "./engine";
-import { npcDialogueLines, npcNarrativeRegistry } from "./narrative-registry";
+import { npcDialogueLines, npcNarrativeRegistry, resolveNpcDialogue } from "./narrative-registry";
 import { getNpcConversationChoices, type ConversationChoiceId } from "./milestone-systems";
 import { predictNpcIntent } from "./npc-intent-network";
 
@@ -14,17 +14,60 @@ export type NpcReplyInterpretation =
 export type NpcFreeReply = { text: string; tone: "warm" | "neutral" | "guarded" };
 
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
-  ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with)\b/i],
-  ["rumour", /\b(rumou?r|gossip|news|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread)\b/i],
-  ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals)\b/i],
-  ["history", /\b(history|historical|origin|founding|ancient|long ago|old story|legend|great conflict|war|battle)\b/i],
-  ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|what brought you here|personal story|your secret)\b/i],
-  ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|give me a chance)\b/i],
+  ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with|earn a little coin|earn some coin|earn money|extra pair of hands|lend a hand)\b/i],
+  ["rumour", /\b(rumou?r|gossip|news|updates?|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread|recent events|latest news|local trouble)\b/i],
+  ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals|which group|what group|who do you serve|which banner|which order)\b/i],
+  ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|begin|began|started|founded|established|old story|legend|great conflict|war|battle)\b/i],
+  ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|where are you from|what brought you here|personal story|your story|your secret)\b/i],
+  ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|consider helping|consider my request|give me a chance)\b/i],
   ["insight", /\b(are you hiding|what are you afraid of|you seem troubled|you look troubled|what is troubling you|read your expression|is something wrong|not telling me|whole truth)\b/i],
-  ["intimidate", /\b(threat|intimidat|force you|obey me|or else|you will regret|scare you|back down|consequences|stand down|test me)\b/i],
+  ["intimidate", /\b(threat|intimidat|force you|obey me|or else|you will regret|scare you|back down|consequences|stand down|test me|ask twice|make me repeat|you had better)\b/i],
 ];
 function normalize(value: string): string {
   return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+const RECENT_EVENT_PATTERNS = [
+  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|went on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|take place|took place|talk(?:ing)?|whisper(?:ing)?)\b/i,
+  /\b(?:anything|something|any news|any trouble|any recent events|any developments|any updates|has anything|did anything|have there been|has there been|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
+  /\b(?:what(?:'s|s)?\s+(?:new|going on)|what(?:'s|s)?\s+(?:the\s+)?latest|latest news|recent events|recent developments)\b/i,
+  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments|updates?|rumou?rs?)\b/i,
+  /\b(?:is|are|was|were)\s+there\b.{0,80}\b(?:trouble|news|incident|event|anything unusual)\b/i,
+  /\bwhat\b.{0,70}\b(?:people|folk|everyone)\b.{0,50}\b(?:talk(?:ing)?|whisper(?:ing)?|gossip)\b/i,
+  /\b(?:have you heard|did you hear)\b.{0,60}\b(?:anything|much|news|gossip|rumou?rs?)\b/i,
+  /\banything new\b/i,
+];
+
+const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|updates?|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
+
+const EVERYDAY_CONVERSATION_PATTERNS = [
+  /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/i,
+  /\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what this place is like|what this village is like|what this town is like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/i,
+  /\b(?:how is your day|how is their day|how are you|how is your day going|day going)\b/i,
+  /\b(?:introduce yourself|introduce myself|let me introduce|my name is|call me)\b/i,
+  /\b(?:thank you|thanks|much obliged|i appreciate|sorry|apologize|apologies|my mistake)\b/i,
+  /\b(?:what is your name|your name|who are you|what do you do|your occupation|your profession|what is your work)\b/i,
+  /\b(?:where are we|what is this place|what this place is like|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
+  /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
+  /\b(?:where|which|what)\b.{0,60}\b(?:path|paths|road|route|trail|direction|way)\b|\b(?:which way|directions?)\b/i,
+  /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/i,
+];
+
+function isRecentEventQuestion(message: string, contextNames: readonly string[] = []): boolean {
+  const hasLocalOrRecentContext = RECENT_CONTEXT_PATTERN.test(message)
+    || contextNames.some((name) => {
+      const normalizedName = normalize(name);
+      return normalizedName.length > 2 && message.includes(normalizedName);
+    });
+  return hasLocalOrRecentContext && RECENT_EVENT_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+function isQuestionLike(rawMessage: string, normalizedMessage: string): boolean {
+  return /[?？]/.test(rawMessage)
+    || /^\s*(?:who|what|when|where|why|how|which|is|are|am|do|does|did|can|could|would|will|has|have|was|were)\b/i.test(rawMessage)
+    || /^\s*(?:please\s+)?(?:can|could|would|may|might)\s+you\b/i.test(normalizedMessage)
+    || /^\s*(?:would you mind|may i ask|could i ask|do you know|have you heard|is there|are there|please tell me|tell me)\b/i.test(normalizedMessage)
+    || /\b(?:who|what|when|where|why|how|which)\b.{0,90}\b(?:is|are|was|were|do|does|did|can|could|would|will|happen|happened)\b/i.test(normalizedMessage);
 }
 /**
  * Resolve a question about a named person only when the speaking NPC's authored
@@ -114,6 +157,16 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
   }
+  // Recent local-event questions are an authored rumour topic, even when phrased
+  // casually or with a polite preamble such as "asking nicely".
+  const profile = npcNarrativeRegistry[npcId];
+  const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], places[save.place].name];
+  if (isRecentEventQuestion(normalized, localContextNames)) return { status: "matched", choiceId: "rumour" };
+  // Greeting, place, routine and everyday knowledge questions are social dialogue,
+  // not skill checks or quest choices. Keep them on the no-side-effect reply path.
+  if (EVERYDAY_CONVERSATION_PATTERNS.some((pattern) => pattern.test(normalized))) {
+    return { status: "unmatched", message: "Open conversation." };
+  }
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) {
     const neuralIntent = predictNpcIntent(normalized);
@@ -146,15 +199,35 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
   const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
   if (personInquiry) return personInquiry;
+  const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], currentPlace.name];
+  if (isRecentEventQuestion(message, localContextNames)) {
+    const answer = resolveNpcDialogue(save, npcId, { topic: "rumour", intent: "ask" });
+    return {
+      text: answer.text,
+      tone: answer.tone === "hostile" ? "guarded" : answer.tone,
+    };
+  }
   if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
   if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
     text: npcSpeaker + " gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
   };
-  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
-    text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
-  };
+  if (/\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/.test(message)) {
+    if (npcId === "grandmother") return {
+      text: "“Willowbank is a riverside village. My family keeps the flood records and knows which paths stay passable when the river rises. The Mei family carries on the village's medicine line. Most days are spent tending households, gathering what the village needs, and helping neighbours when the river or the roads make life difficult. It is quiet work, but no one here manages alone.”",
+      tone,
+    };
+    if (npcId === "herbalist") return {
+      text: "“Life here is practical. My family has tended the village's medicine line for generations. I see to ordinary wounds and fevers, and keep remedies that cannot simply be bought in the market.”",
+      tone,
+    };
+    if (npcId === "lin") return {
+      text: "“It is a small riverside village. Grandmother keeps the old flood records, and Mei Qinglan taught me the herb paths. I would rather be out learning the trails than sitting indoors.”",
+      tone,
+    };
+    return { text: currentPlace.description, tone };
+  }
   if (/\b(how is your day|how their day is going|how are you|how is your day going|day going)\b/.test(message)) return {
     text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
   };
@@ -173,7 +246,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     text: occupationKnown ? "“My work is " + npc.role.toLocaleLowerCase() + ". It keeps me close to this part of the Jianghu.”"
       : "“I have responsibilities here, as most people do. What matters is whether they are done well.”", tone,
   };
-  if (/\b(where are we|what is this place|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
+  if (/\b(where are we|what is this place|what this place is like|what is this place like|what is this town like|what is this village like|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
   const nearbyPlaces = [save.place, ...currentPlace.links];
   const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
   const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
@@ -187,8 +260,8 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/.test(message)) return {
     text: npcSpeaker + " acknowledges your answer. “Then we understand one another, at least for now.”", tone,
   };
-  if (message.includes("?")) return {
-    text: npcSpeaker + " considers the question before answering. “I may know something of that, but I need you to narrow it down. Are you asking about this place, its people, or something you have noticed?”", tone,
+  if (isQuestionLike(rawMessage, message)) return {
+    text: npcSpeaker + " considers the question. “I can speak only to what I know. Which person, place, or event do you mean?”", tone,
   };
-  return { text: npcSpeaker + " listens without interrupting. “I see. What led you to think of it that way?”", tone };
+  return { text: npcSpeaker + " listens without interrupting. “I hear you. What would you like to know?”", tone };
 }
