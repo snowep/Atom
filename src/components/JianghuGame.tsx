@@ -86,15 +86,18 @@ function MessageLog({save}:{save:Save}) {
  const scrollRef=useRef<HTMLDivElement>(null);
  const entries=save.journal.slice(-12);
  const latest=entries[entries.length-1];
+ const latestId=latest?.id;
+ const latestTitle=latest?.title;
+ const latestText=latest?.text;
  const [announcement,setAnnouncement]=useState("");
  const latestIdRef=useRef<string|null>(null);
  const mountedRef=useRef(false);
  useEffect(()=>{
-  if(!mountedRef.current){mountedRef.current=true;latestIdRef.current=latest?.id??null;return;}
-  if(!latest||latest.id===latestIdRef.current)return;
-  latestIdRef.current=latest.id;
-  setAnnouncement(latest.title+". "+latest.text);
- },[latest?.id,latest?.title,latest?.text]);
+  if(!mountedRef.current){mountedRef.current=true;latestIdRef.current=latestId??null;return;}
+  if(!latestId||latestId===latestIdRef.current)return;
+  latestIdRef.current=latestId;
+  setAnnouncement((latestTitle??"")+". "+(latestText??""));
+ },[latestId,latestTitle,latestText]);
  useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length,latest?.id]);
  return <Paper component="section" aria-label="Recent events" variant="outlined" sx={{mb:2.5,p:{xs:1.5,md:2},borderColor:"divider"}}>
   <MuiStack direction="row" sx={{justifyContent:"space-between",alignItems:"baseline",mb:1}}>
