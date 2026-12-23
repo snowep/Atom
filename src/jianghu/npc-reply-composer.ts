@@ -28,19 +28,28 @@ function normalize(value: string): string {
 }
 
 const RECENT_EVENT_PATTERNS = [
-  /\bwhat(?:'s|s| has| have| is| was| did)?\b.{0,70}\b(?:happen(?:s|ed|ing)?|going on|changed|new|news|trouble|unusual)\b/i,
-  /\b(?:anything|any news|any trouble|anything much)\b.{0,70}\b(?:happen(?:s|ed|ing)?|going on|new|unusual|recent)\b/i,
-  /\b(?:what(?:'s|s)?\s+new|what(?:'s|s)?\s+going on)\b/i,
+  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|taken place)\b/i,
+  /\b(?:anything|something|any news|any trouble|any recent events|any developments|have there been|has there been|did anything|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
+  /\b(?:what(?:'s|s)?\s+(?:new|going on)|latest news|recent events|recent developments)\b/i,
+  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments)\b/i,
 ];
 
-function isRecentEventQuestion(message: string): boolean {
-  const hasLocalOrRecentContext = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|lately|recently|these days|this week|last few days|past few days|while i was away)\b/i.test(message);
+const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
+
+function isRecentEventQuestion(message: string, contextNames: readonly string[] = []): boolean {
+  const hasLocalOrRecentContext = RECENT_CONTEXT_PATTERN.test(message)
+    || contextNames.some((name) => {
+      const normalizedName = normalize(name);
+      return normalizedName.length > 2 && message.includes(normalizedName);
+    });
   return hasLocalOrRecentContext && RECENT_EVENT_PATTERNS.some((pattern) => pattern.test(message));
 }
 
 function isQuestionLike(rawMessage: string, normalizedMessage: string): boolean {
   return /[?？]/.test(rawMessage)
     || /^\s*(?:who|what|when|where|why|how|which|is|are|am|do|does|did|can|could|would|will|has|have|was|were)\b/i.test(rawMessage)
+    || /^\s*(?:please\s+)?(?:can|could|would|may|might)\s+you\b/i.test(normalizedMessage)
+    || /^\s*(?:would you mind|may i ask|could i ask|do you know|have you heard|is there|are there|please tell me|tell me)\b/i.test(normalizedMessage)
     || /\b(?:who|what|when|where|why|how|which)\b.{0,90}\b(?:is|are|was|were|do|does|did|can|could|would|will|happen|happened)\b/i.test(normalizedMessage);
 }
 /**
@@ -133,7 +142,9 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   }
   // Recent local-event questions are an authored rumour topic, even when phrased
   // casually or with a polite preamble such as "asking nicely".
-  if (isRecentEventQuestion(normalized)) return { status: "matched", choiceId: "rumour" };
+  const profile = npcNarrativeRegistry[npcId];
+  const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], places[save.place].name];
+  if (isRecentEventQuestion(normalized, localContextNames)) return { status: "matched", choiceId: "rumour" };
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) {
     const neuralIntent = predictNpcIntent(normalized);
@@ -166,7 +177,8 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
   const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
   if (personInquiry) return personInquiry;
-  if (isRecentEventQuestion(message)) {
+  const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], currentPlace.name];
+  if (isRecentEventQuestion(message, localContextNames)) {
     const answer = resolveNpcDialogue(save, npcId, { topic: "rumour", intent: "ask" });
     return {
       text: answer.text,
@@ -179,9 +191,9 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
     text: npcSpeaker + " gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
   };
-  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) {
+  if (/\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/.test(message)) {
     if (npcId === "grandmother") return {
-      text: "“Willowbank is a riverside village. My family has kept the herb paths and flood records for generations. The Mei family carries on the village's medicine line. People here depend on neighbours who know the river and the old paths; it is a quiet life, but never one lived alone.”",
+      text: "“Willowbank is a riverside village. My family keeps the flood records and knows which paths stay passable when the river rises. The Mei family carries on the village's medicine line. Most days are spent tending households, gathering what the village needs, and helping neighbours when the river or the roads make life difficult. It is quiet work, but no one here manages alone.”",
       tone,
     };
     if (npcId === "herbalist") return {
