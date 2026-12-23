@@ -8,13 +8,14 @@
 
 ### Performance and view structure
 - Deferred campaign tools until the Tools & account accordion is opened.
-- Lazy-loaded character creation, story artwork, loading artwork, quest board, progression, faction governance and combat controls. Existing dynamic world, map, codex, character, campaign journal and chronicle panels remain split.
+- Lazy-loaded character creation, story campaign view, story artwork, loading artwork, quest board, world aftermath, progression, faction governance and combat controls. Existing dynamic world, map, codex, character, campaign journal and chronicle panels remain split.
 - Extracted the quest board into its own view module and removed the permanently disabled legacy featured-scene block.
-- Kept the deterministic world tick in its existing isolated, unit-tested module.
+- Kept the deterministic world tick in its existing isolated, unit-tested module. Extracted the quest board, story campaign and aftermath presentations from the root orchestrator; state transitions remain in the game coordinator.
 
 ### Theming
 - Centralized repeated map, route, vignette, portrait, quest and action-panel presentation colors into documented Jianghu art CSS tokens.
 - Replaced repeated hard-coded color literals in map, character-frame and scene components with those tokens. Authored Canvas sprite palettes remain deliberately defined with their artwork.
+- Scoped the reduced-motion CSS suppression to opt-in decorative `.atom-motion` elements, preserving immediate control feedback. Documented the main landmark’s programmatic-focus override and retained its keyboard `:focus-visible` ring.
 
 ### Audit verification
 - Confirmed the tracked-quest banner and regional encounter card are currently visible in the World view. Added stable test IDs and regression coverage rather than creating duplicate panels.
