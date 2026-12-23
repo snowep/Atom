@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, Linea
 import { useState, type ComponentProps } from "react";
 import { cosmeticCatalog, consumeMedicine, deriveStats, effectiveEquipment, equipCosmetic, equipTechnique, equipmentCatalog, martialPathCatalog, nextSkillXp, purchaseCosmetic, skillCatalog, type AppearanceSlot, type Item, type Save, type SkillId } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
+import CharacterPortrait from "@/components/CharacterPortrait";
 import PixelItemIcon from "@/components/PixelItemIcon";
 import type { PixelItemKind } from "@/jianghu/pixel/pixelItemAssets";
 import GamePageHeader from "@/components/GamePageHeader";
