@@ -163,7 +163,7 @@ export function pickCampaignWorld(save: Save): CampaignWorld {
 }
 
 export function mergeCampaignWorld(characterSave: Save, world: CampaignWorld): Save {
-  return { ...characterSave, ...world };
+  return { ...characterSave, ...structuredClone(world) };
 }
 
 export function mergeCampaignSave(characterSave: Save, worldSave: Save): Save {

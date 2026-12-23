@@ -35,11 +35,30 @@ function ensureTable() {
   getLocalDatabase().sqlite.exec(CREATE_TABLE);
 }
 
+function mapStoredRow(row: StoredRow): NpcMemoryEvent {
+  return {
+    id: row.id,
+    npcId: row.npc_id,
+    kind: row.kind,
+    scope: row.scope,
+    day: row.day,
+    place: row.place,
+    summary: row.summary,
+    playerText: row.player_text ?? undefined,
+    npcText: row.npc_text ?? undefined,
+    trustDelta: row.trust_delta,
+    affinityDelta: row.affinity_delta,
+    promiseStatus: row.promise_status ?? undefined,
+    sourceEventId: row.source_event_id,
+    createdAt: row.created_at,
+  };
+}
+
 export function appendNpcMemoryEvent(input: Omit<NpcMemoryEvent, "id" | "createdAt">): NpcMemoryEvent {
   ensureTable();
   const { sqlite } = getLocalDatabase();
   const event: NpcMemoryEvent = { ...input, id: randomUUID(), createdAt: Date.now() };
-  sqlite.prepare(`
+  const result = sqlite.prepare(`
     INSERT OR IGNORE INTO npc_memory_events
     (id, npc_id, kind, scope, day, place, summary, player_text, npc_text, trust_delta, affinity_delta, promise_status, source_event_id, created_at)
     VALUES (@id, @npc_id, @kind, @scope, @day, @place, @summary, @player_text, @npc_text, @trust_delta, @affinity_delta, @promise_status, @source_event_id, @created_at)
@@ -50,6 +69,17 @@ export function appendNpcMemoryEvent(input: Omit<NpcMemoryEvent, "id" | "created
     affinity_delta: event.affinityDelta ?? 0, promise_status: event.promiseStatus ?? null,
     source_event_id: event.sourceEventId, created_at: event.createdAt,
   });
+
+  if (result.changes === 0) {
+    const existing = sqlite.prepare(`
+      SELECT * FROM npc_memory_events
+      WHERE npc_id = ? AND source_event_id = ? AND kind = ?
+      LIMIT 1
+    `).get(input.npcId, input.sourceEventId, input.kind) as StoredRow | undefined;
+    if (!existing) throw new Error("NPC memory insert was ignored but the existing event could not be found.");
+    return mapStoredRow(existing);
+  }
+
   return event;
 }
 
@@ -58,11 +88,5 @@ export function loadNpcMemoryEvents(npcId: string, limit = 100): NpcMemoryEvent[
   const rows = getLocalDatabase().sqlite.prepare(`
     SELECT * FROM npc_memory_events WHERE npc_id = ? ORDER BY day DESC, created_at DESC LIMIT ?
   `).all(npcId, Math.max(1, Math.min(500, Math.floor(limit)))) as StoredRow[];
-  return rows.reverse().map((row) => ({
-    id: row.id, npcId: row.npc_id, kind: row.kind, scope: row.scope, day: row.day,
-    place: row.place, summary: row.summary, playerText: row.player_text ?? undefined,
-    npcText: row.npc_text ?? undefined, trustDelta: row.trust_delta,
-    affinityDelta: row.affinity_delta, promiseStatus: row.promise_status ?? undefined,
-    sourceEventId: row.source_event_id, createdAt: row.created_at,
-  }));
+  return rows.reverse().map(mapStoredRow);
 }

@@ -17,6 +17,22 @@ test("campaign world synchronization updates shared fields but preserves charact
   assert.equal(pickCampaignWorld(world).place, "river-town");
 });
 
+test("campaign world merge deep-clones nested world fields before exposing the merged save", () => {
+  const character = fresh("Party Member");
+  const world = fresh("Campaign Host");
+  const originalTitle = world.journal[0]?.title;
+
+  const merged = mergeCampaignSave(character, world);
+
+  assert.notEqual(merged.worldEvents, world.worldEvents);
+  assert.notEqual(merged.journal, world.journal);
+  assert.notEqual(merged.journal[0], world.journal[0]);
+  assert.notEqual(merged.territories, world.territories);
+
+  if (merged.journal[0]) merged.journal[0].title = "Mutated merged journal";
+  assert.equal(world.journal[0]?.title, originalTitle);
+});
+
 test("campaign actions use the deterministic game engine and reject illegal travel", () => {
   const save = fresh("Party Member");
   const rejected = runCampaignAction(save, { type: "travel", place: "abandoned-mine" });
