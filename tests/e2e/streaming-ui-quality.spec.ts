@@ -285,3 +285,37 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
   expect(pageErrors).toEqual([]);
   expect(hydrationWarnings).toEqual([]);
 });
+
+test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atom.ai-brain.config.v1", JSON.stringify({
+      enabled: true,
+      baseUrl: "https://example.invalid/v1",
+      model: "test-model",
+      temperature: 0.2,
+      maxTokens: 120,
+    }));
+    sessionStorage.setItem("atom.ai-brain.session-key", "test-session-key");
+  });
+  await page.route("**/api/ai-brain/dialogue", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ dialogue: "The bamboo path leads to the shrine." }) });
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("Duplicate Reply Tester");
+  await beginJourney(page);
+  const command = page.getByRole("textbox", { name: "Describe your action" });
+  await command.fill("Where did Lin go?");
+  await page.getByRole("button", { name: "Submit action" }).click();
+
+  const send = page.getByRole("button", { name: "Send reply" });
+  await expect(send).toBeEnabled();
+  await send.dblclick({ delay: 20 });
+  await expect(page.getByText("The bamboo path leads to the shrine.")).toBeVisible();
+  await expect(page.getByText("Your reply", { exact: true })).toHaveCount(1);
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    return (await response.json()).save?.progress?.herbalist;
+  }).toBe("trail");
+});
