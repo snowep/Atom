@@ -347,6 +347,70 @@ test("snapshot retention uses the same deterministic tie-breaker as recovery", (
 });
 
 
+
+test("snapshot retention keeps seven daily recovery points beyond the rolling twenty and recovery scans them", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-daily-retention-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const initial = fresh("Daily Recovery Wanderer");
+    persistLocalSave(initial);
+    const seed = sqlite.prepare(
+      "SELECT version, payload, checksum FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+    ).get("local-player") as { version: number; payload: string; checksum: string };
+    const insertSnapshot = sqlite.prepare(
+      "INSERT INTO character_saves (id, character_id, version, payload, checksum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    for (let index = 1; index < 35; index += 1) {
+      insertSnapshot.run(`daily-fixture-${index}`, "local-player", seed.version, seed.payload, seed.checksum, Date.now() - index);
+    }
+
+    const rows = sqlite.prepare(
+      "SELECT id FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC",
+    ).all("local-player") as Array<{ id: string }>;
+    assert.equal(rows.length, 35);
+
+    const today = new Date();
+    today.setUTCHours(12, 0, 0, 0);
+    const minute = 60_000;
+    const day = 24 * 60 * minute;
+    rows.forEach((row, index) => {
+      const timestamp = index < 20
+        ? today.getTime() + (19 - index) * minute
+        : today.getTime() - (index - 19) * day;
+      sqlite!.prepare("UPDATE character_saves SET created_at = ? WHERE id = ?").run(timestamp, row.id);
+    });
+
+    persistLocalSave({ ...initial, coins: initial.coins + 100 });
+    const retained = sqlite.prepare(
+      "SELECT id, created_at FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC",
+    ).all("local-player") as Array<{ id: string; created_at: number }>;
+    assert.equal(retained.length, 26);
+
+    const retainedDays = new Set(retained.map((snapshot) => new Date(snapshot.created_at).toISOString().slice(0, 10)));
+    assert.ok(retainedDays.size >= 7);
+    const oldestDaily = retained.find((snapshot) =>
+      new Date(snapshot.created_at).toISOString().slice(0, 10)
+      === new Date(today.getTime() - 6 * day).toISOString().slice(0, 10),
+    );
+    assert.ok(oldestDaily, "the seventh calendar-day recovery point should survive pruning");
+
+    sqlite.prepare(
+      "UPDATE character_saves SET checksum = ? WHERE character_id = ? AND created_at >= ?",
+    ).run("damaged-current-snapshots", "local-player", today.getTime());
+    const recovered = loadLocalSaveRecord();
+    assert.equal(recovered?.recoveredFromBackup, true);
+    assert.ok(recovered?.save.coins !== initial.coins + 100);
+    assert.ok(recovered?.recovery.skippedSnapshots.length >= 20);
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("local database recovers when an existing NPC memory table is missing its migration record", () => {
   resetDatabaseCache();
   const directory = mkdtempSync(join(tmpdir(), "jianghu-orphaned-migration-"));
