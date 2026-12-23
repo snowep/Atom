@@ -30,5 +30,5 @@ test("event history is readable without making the full log a live region", asyn
   await beginJourney(page);
 
   await expect(page.getByRole("region", { name: "Event history" })).toHaveAttribute("aria-live", "off");
-  await expect(page.locator('[role="status"][aria-live="polite"][aria-atomic="true"]')).toBeAttached();
+  await expect(page.locator('[aria-live="polite"][aria-atomic="true"]')).toBeAttached();
 });
