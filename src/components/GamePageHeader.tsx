@@ -13,8 +13,8 @@ export default function GamePageHeader({ eyebrow, title, description, action }: 
     <Box
       component="header"
       sx={{
-        mb: { xs: 2.5, md: 3.25 },
-        pb: { xs: 1.75, md: 2.25 },
+        mb: { xs: 2.25, md: 3 },
+        pb: { xs: 1.5, md: 2 },
         borderBottom: "1px solid",
         borderColor: "divider",
       }}
