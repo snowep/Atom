@@ -278,51 +278,75 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
   };
 
   const assignTurn = async (userId: string) => {
-    if (!activeId) return;
-    const response = await fetch(`/api/campaigns/${activeId}/turn`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId }),
-    });
-    const result = await response.json() as { error?: string };
-    if (!response.ok) setMessage(result.error ?? "Turn assignment failed.");
-    else await refreshDetail(activeId, save);
+    if (!activeId || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/campaigns/${activeId}/turn`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) setMessage(result.error ?? "Turn assignment failed.");
+      else await refreshDetail(activeId, save);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Turn assignment failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const leaveCampaign = async () => {
-    if (!activeId) return;
-    const response = await fetch(`/api/campaigns/${activeId}/leave`, { method: "POST" });
-    const result = await response.json() as { error?: string };
-    if (!response.ok) {
-      setMessage(result.error ?? "Could not leave the campaign.");
-      return;
+    if (!activeId || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/campaigns/${activeId}/leave`, { method: "POST" });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) {
+        setMessage(result.error ?? "Could not leave the campaign.");
+        return;
+      }
+      setActiveId(null);
+      if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
+      setDetail(null);
+      setCreatedInvite("");
+      onActiveChange(false);
+      await refreshLists();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not leave the campaign.");
+    } finally {
+      setBusy(false);
     }
-    setActiveId(null);
-    if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
-    setDetail(null);
-    setCreatedInvite("");
-    onActiveChange(false);
-    await refreshLists();
   };
 
   const deleteCampaign = async () => {
-    if (!activeId) return;
-    const response = await fetch(`/api/campaigns/${activeId}/delete`, { method: "POST" });
-    const result = await response.json() as { error?: string };
-    if (!response.ok) {
-      setMessage(result.error ?? "Campaign could not be deleted.");
-      return;
+    if (!activeId || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/campaigns/${activeId}/delete`, { method: "POST" });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) {
+        setMessage(result.error ?? "Campaign could not be deleted.");
+        return;
+      }
+      setActiveId(null);
+      if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
+      setDetail(null);
+      setCreatedInvite("");
+      onActiveChange(false);
+      await refreshLists();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Campaign could not be deleted.");
+    } finally {
+      setBusy(false);
     }
-    setActiveId(null);
-    if (data?.user?.id) localStorage.removeItem(`jianghu-active-campaign:${data.user.id}`);
-    setDetail(null);
-    setCreatedInvite("");
-    onActiveChange(false);
-    await refreshLists();
   };
 
   const submitAction = async (action: CampaignAction) => {
-    if (!activeId || !detail || detail.campaign.currentTurnUserId !== data?.user?.id || detail.myRole === "spectator") return;
+    if (busy || !activeId || !detail || detail.campaign.currentTurnUserId !== data?.user?.id || detail.myRole === "spectator") return;
     setBusy(true);
     setMessage("");
     try {
@@ -396,7 +420,7 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                 {campaigns.length ? (
                   <List dense>
                     {campaigns.map((campaign) => (
-                      <ListItem key={campaign.id} disableGutters secondaryAction={<Button size="small" onClick={() => { setActiveId(campaign.id); localStorage.setItem(`jianghu-active-campaign:${data.user.id}`, campaign.id); onActiveChange(true); }}>Open</Button>}>
+                      <ListItem key={campaign.id} disableGutters secondaryAction={<Button size="small" disabled={busy} onClick={() => { setActiveId(campaign.id); localStorage.setItem(`jianghu-active-campaign:${data.user.id}`, campaign.id); onActiveChange(true); }}>Open</Button>}>
                         <ListItemText primary={campaign.name} secondary={`${places[campaign.scene].name} · ${campaign.role} · revision ${campaign.stateVersion}`} />
                       </ListItem>
                     ))}
@@ -502,9 +526,9 @@ function ConfiguredCampaignPanel({ save, onSaveChange, onActiveChange }: Props) 
                 )}
                 {!isMyTurn && <Alert severity="info">Waiting for the current turn owner. Shared actions are validated by the server.</Alert>}
                 <Stack direction="row" spacing={1} flexWrap="wrap">
-                  <Button color="inherit" onClick={() => void refreshDetail(activeId, save)}>Refresh</Button>
-                  {detail.myRole !== "owner" && <Button color="inherit" onClick={() => void leaveCampaign()}>Leave party</Button>}
-                  {detail.myRole === "owner" && <Button color="error" onClick={() => void deleteCampaign()}>Delete campaign</Button>}
+                  <Button color="inherit" disabled={busy} onClick={() => void refreshDetail(activeId, save)}>Refresh</Button>
+                  {detail.myRole !== "owner" && <Button color="inherit" disabled={busy} onClick={() => void leaveCampaign()}>Leave party</Button>}
+                  {detail.myRole === "owner" && <Button color="error" disabled={busy} onClick={() => void deleteCampaign()}>Delete campaign</Button>}
                 </Stack>
               </>
             ) : <CircularProgress size={22} />}
