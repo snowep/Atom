@@ -1,26 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { auth } from "@/../auth";
 import { restore } from "@/jianghu/engine";
 import { getCloudDatabase } from "@/lib/cloud-db";
+import { checksum, stableStringify } from "@/lib/checksum";
 import { cloudCharacters } from "@/lib/cloud-db/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function checksum(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
-}
 
 export async function GET() {
   if (!process.env.AUTH_DRIZZLE_URL) return NextResponse.json({ error: "Cloud account storage is not configured." }, { status: 503 });
@@ -40,7 +28,8 @@ export async function GET() {
       .where(eq(cloudCharacters.userId, session.user.id))
       .orderBy(desc(cloudCharacters.updatedAt));
     return NextResponse.json({ characters: rows });
-  } catch {
+  } catch (error) {
+    console.error("[cloud/characters] Failed to list characters:", error);
     return NextResponse.json({ error: "Cloud character storage is not configured." }, { status: 503 });
   }
 }
@@ -69,7 +58,8 @@ export async function POST(request: Request) {
       })
       .returning({ id: cloudCharacters.id, revision: cloudCharacters.revision });
     return NextResponse.json(created, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error("[cloud/characters] Failed to save character:", error);
     return NextResponse.json({ error: "Cloud character save failed." }, { status: 503 });
   }
 }
