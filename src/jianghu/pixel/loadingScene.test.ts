@@ -15,6 +15,8 @@ class RecordingContext {
 
   save(): void { this.saves += 1; }
   restore(): void { this.restores += 1; }
+  translate(_x: number, _y: number): void {}
+  scale(_x: number, _y: number): void {}
   clearRect(x: number, y: number, width: number, height: number): void {
     this.clears.push([x, y, width, height]);
   }
