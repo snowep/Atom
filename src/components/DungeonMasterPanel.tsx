@@ -116,9 +116,15 @@ export default function DungeonMasterPanel({
   const currentStory = stories.find((story) => story.id === "herbalist");
   const currentNode = currentStory?.nodes.find((node) => node.id === save.progress.herbalist);
   const applyResult = (result: Result) => {
+    if (result.ok === false) {
+      setFeedback(result.message);
+      setFeedbackError(true);
+      return;
+    }
+
     onSaveChange(result.save);
     setFeedback(result.message);
-    setFeedbackError(result.ok === false);
+    setFeedbackError(false);
   };
 
   const showSkillRoll = (result: {
