@@ -40,6 +40,19 @@ const RECENT_EVENT_PATTERNS = [
 
 const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
 
+const EVERYDAY_CONVERSATION_PATTERNS = [
+  /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/i,
+  /\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/i,
+  /\b(?:how is your day|how is their day|how are you|how is your day going|day going)\b/i,
+  /\b(?:introduce yourself|introduce myself|let me introduce|my name is|call me)\b/i,
+  /\b(?:thank you|thanks|much obliged|i appreciate|sorry|apologize|apologies|my mistake)\b/i,
+  /\b(?:what is your name|your name|who are you|what do you do|your occupation|your profession|what is your work)\b/i,
+  /\b(?:where are we|what is this place|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
+  /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
+  /\b(?:path|paths|road|route|trail|direction|nearby)\b/i,
+  /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/i,
+];
+
 function isRecentEventQuestion(message: string, contextNames: readonly string[] = []): boolean {
   const hasLocalOrRecentContext = RECENT_CONTEXT_PATTERN.test(message)
     || contextNames.some((name) => {
@@ -149,6 +162,11 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   const profile = npcNarrativeRegistry[npcId];
   const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], places[save.place].name];
   if (isRecentEventQuestion(normalized, localContextNames)) return { status: "matched", choiceId: "rumour" };
+  // Greeting, place, routine and everyday knowledge questions are social dialogue,
+  // not skill checks or quest choices. Keep them on the no-side-effect reply path.
+  if (EVERYDAY_CONVERSATION_PATTERNS.some((pattern) => pattern.test(normalized))) {
+    return { status: "unmatched", message: "Open conversation." };
+  }
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) {
     const neuralIntent = predictNpcIntent(normalized);
