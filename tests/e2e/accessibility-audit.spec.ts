@@ -42,7 +42,7 @@ test("world dashboard is accessible after character creation", async ({ page }) 
   await page.goto("/");
   await page.getByLabel("Character name").fill("Axe World Tester");
   await completeDefaultCreation(page);
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)", level: 1 })).toBeVisible();
   await scanAccessibility(page, "World dashboard");
 });
 
