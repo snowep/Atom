@@ -91,6 +91,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                 variant={active ? "contained" : "outlined"}
                 sx={{
                   position: "absolute",
+                  zIndex: 2,
                   left: `${position.x}%`,
                   top: `${position.y}%`,
                   transform: "translate(-50%,-50%)",
