@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fresh } from "../../jianghu/engine";
+import { campaignEncounterByPlace } from "./encounters";
 import { isMemberOnline, mergeCampaignSave, nextTurnUserId, parseCampaignAction, pickCampaignWorld, runCampaignAction } from "./engine";
 
 test("campaign world synchronization updates shared fields but preserves character identity and inventory", () => {
@@ -92,4 +93,10 @@ test("contextual dialogue is resolved through the campaign action boundary", () 
   const result = runCampaignAction(save, { type: "dialogue", npc: "herbalist", context: { topic: "greeting", intent: "ask" } });
   assert.equal(result.ok, true);
   assert.match(result.message, /Mei/);
+});
+
+test("campaign encounter data maps supported locations to canonical enemies", () => {
+  assert.equal(campaignEncounterByPlace.forest, "Bamboo Bandit");
+  assert.equal(campaignEncounterByPlace["river-town"], "River Thug");
+  assert.equal(campaignEncounterByPlace.village, undefined);
 });
