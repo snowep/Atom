@@ -1,3 +1,20 @@
+## [0.2.0.4] - 2026-12-23
+
+### More reliable world and campaign state
+- **Consistent world recovery:** Rebuilding the Jianghu now respects supplied simulation seeds, so custom replay scenarios produce the intended deterministic starting state.
+- **Cleaner new journeys:** Clearing a local save also removes its associated world history, preventing events from a previous journey from appearing in a fresh game.
+- **More dependable NPC memories:** Repeated memory events resolve to the already-saved record instead of returning a duplicate that was never inserted.
+- **Safer campaign synchronization:** Shared campaign state is copied before merging, preventing later edits from mutating the original saved state.
+- **Safer local updates:** The updater verifies the exact backup it created before removing it, protecting unrelated Git stashes.
+
+### Security and multiplayer integrity
+- Authenticated NPC memory writes and restricted AI Brain requests to approved secure provider hosts.
+- Serialized campaign turn, membership and deletion changes to prevent conflicting updates and incomplete cleanup.
+- Reused the shared save checksum implementation for consistent integrity checks.
+
+### Compatibility
+- No gameplay rules, character progression, or save format changes. Existing journeys and campaign data are preserved.
+
 ## [0.2.0.3] - 2026-12-23
 
 ### Safer connections and multiplayer reliability
