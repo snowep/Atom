@@ -341,7 +341,7 @@ Current truthful status:
 ### Immediate execution order
 
 1. **P0 — Repository truth and safety [complete]:** this roadmap is canonical; secondary roadmap pointers resolve here; CI is mandatory; local saves and migrations are preserved; pnpm 10 lockfile and frozen CI installs are verified (Issue #107); corrupt-newest-snapshot fallback is complete (Issue #108).
-2. **P1 — Save and lifecycle integration:** verify create/load/save/restart/export/import/migration/recovery; keep character aging, sickness, combat death, permanent retirement, Chronicle and succession on the persisted-player integration path. The 3× world clock now shares one conversion helper, has an explicit offline policy, and is covered for rollback, fractional carry and repeated timestamps (Issue #63).
+2. **P1 — Save and lifecycle integration:** Issue #63 (persisted 3× world clock/offline policy) and Issue #64 (birth tick, age, life-stage display and once-only Chronicle transitions) are complete. Continue with sickness, combat death, permanent retirement and succession persistence under Issues #65–#67.
 3. **P2 — One complete campaign:** validate actual authored quest graphs, NPC availability/death fallbacks, rewards and hidden-chain prerequisites; prove no blocking softlocks.
 4. **P3 — World-event write-through:** prove one real player action updates its domain state, persists a sequenced event, rebuilds the same projection after restart, and is visible in the correct scope. Expand only after this acceptance path works.
 5. **P4 — Local release acceptance:** Windows playtest, updater/local-change recovery, mobile/desktop, hydration, accessibility, performance and balance.
@@ -353,7 +353,9 @@ Current truthful status:
 - On restore, all elapsed wall time is caught up. Work is split into reducer batches of at most 30 real days; batches repeat until the persisted world timestamp reaches the current timestamp. Elapsed time is not silently discarded.
 - A repeated timestamp is a no-op. A wall-clock rollback never moves the persisted world timestamp backwards or subtracts game time; catch-up resumes only after wall time exceeds the last persisted timestamp.
 - Combat inactivity remains a separate ten-real-minute damage deadline and is reset by valid player actions.
-- This policy governs world/NPC time. Player age, sickness and natural mortality remain separate lifecycle integration work tracked by Issues #64–#67.
+- New characters begin at age 18. Existing saves migrated from v1–v17 receive an 18-year-old baseline anchored to their canonical saved world minute; that birth tick is then persisted in v18.
+- Age is derived from the persisted birth tick and world minute. Life-stage thresholds are 16, 30, 50, 70 and 85 years; each crossed boundary adds one stable Chronicle entry.
+- Sickness, natural mortality, combat death and succession remain separate lifecycle integration work tracked by Issues #65–#67.
 
 ### Explicitly deferred (retain as future backlog)
 
