@@ -49,6 +49,10 @@ test("primary game views do not introduce horizontal page overflow", async ({ pa
             position: style.position,
             display: style.display,
             visibility: style.visibility,
+            ariaLabel: element.getAttribute("aria-label"),
+            role: element.getAttribute("role"),
+            outerHtml: element.outerHTML.slice(0, 620),
+            parentHtml: element.parentElement?.outerHTML.slice(0, 520) ?? "",
           };
         }).filter((item) =>
           item.width > 0 &&
