@@ -4,6 +4,8 @@ import { Alert, Box, Button, Chip, Divider, FormControl, Grid, InputLabel, Linea
 import { useState, type ComponentProps } from "react";
 import { cosmeticCatalog, consumeMedicine, deriveStats, effectiveEquipment, equipCosmetic, equipTechnique, equipmentCatalog, martialPathCatalog, nextSkillXp, purchaseCosmetic, skillCatalog, type AppearanceSlot, type Item, type Save, type SkillId } from "@/jianghu/engine";
 import CharacterImageSlot from "@/components/CharacterImageSlot";
+import PixelItemIcon from "@/components/PixelItemIcon";
+import type { PixelItemKind } from "@/jianghu/pixel/pixelItemAssets";
 import GamePageHeader from "@/components/GamePageHeader";
 import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
 import { CHARACTER_RASTER_ASSET_MANIFEST } from "@/jianghu/character-raster-assets";
@@ -242,7 +244,7 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
                 <Typography variant="h6">Inventory</Typography>
                 <Stack spacing={1} sx={{ mt: 1 }}>
                   {inventory.filter(([, count]) => count > 0).map(([id, count]) => <Stack key={id} direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="body2" color="text.secondary">{itemNames[id]}</Typography>
+                    <Stack direction="row" spacing={1} alignItems="center"><PixelItemIcon kind={id as PixelItemKind} size={34} /><Typography variant="body2" color="text.secondary">{itemNames[id]}</Typography></Stack>
                     <Stack direction="row" spacing={1} alignItems="center">
                       <Typography fontWeight={700}>{count}</Typography>
                       {(id === "healingPill" || id === "qiPill") && <Button size="small" disabled={disabled || count < 1} onClick={() => consumeItem(id)}>Use</Button>}
