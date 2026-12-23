@@ -74,7 +74,7 @@ export function createGameCalendar(gameMinute = 0): GameCalendar {
 }
 
 /**
- * Converts elapsed real milliseconds into game minutes at a 3x rate.
+ * Converts elapsed real milliseconds into game minutes at a caller-supplied integer rate (3x by default).
  * The caller supplies elapsed time; this pure function never reads the system clock.
  */
 export function advanceCalendarByRealMilliseconds(
