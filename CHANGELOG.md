@@ -1,3 +1,13 @@
+## [0.2.0.3] - 2026-12-23
+
+### Safer connections and multiplayer reliability
+- **Safer optional AI Brain connections:** Requests to the AI Brain now require an authenticated session, and provider connections are limited to supported secure HTTPS services. Arbitrary destinations and local network addresses are rejected.
+- **More reliable campaign actions:** Campaign turns, invitations and deletions now apply their related changes together, reducing the risk of conflicting updates or partially completed actions.
+- **Clearer recovery diagnostics:** Server-side logs retain the underlying error details while the game continues to show safe, player-friendly error messages.
+
+### Compatibility
+- No gameplay rules, character progression, or save format changes. Existing journeys and campaign data are preserved.
+ 
 ## [0.2.0.2] - 2026-12-23
 
 ### Save reliability
