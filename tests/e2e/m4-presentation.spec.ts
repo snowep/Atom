@@ -12,10 +12,10 @@ test("interactive Jianghu map enforces connected travel routes", async ({ page }
   await beginJourney(page);
   await openNavigation(page);
   await page.getByRole("button", { name: "World map" }).click();
-  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Travel to Zhongmu County" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Travel to Longmen Grottoes · Luoyang" })).toBeDisabled();
-  await page.getByRole("button", { name: "Travel to Zhongmu County" }).click();
+  await expect(page.getByRole("heading", { name: "Regional Map" })).toBeVisible();
+  await expect(page.getByTestId("map-travel-forest")).toBeEnabled();
+  await expect(page.getByTestId("map-travel-shrine")).toBeDisabled();
+  await page.getByTestId("map-travel-forest").click();
   await expect(page.getByRole("heading", { name: "Zhongmu County" }).first()).toBeVisible();
 });
 
