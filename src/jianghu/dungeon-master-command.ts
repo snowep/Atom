@@ -37,16 +37,16 @@ export type DungeonMasterParseResult =
   | { status: "unmatched"; message: string };
 
 const PLACE_ALIASES: Record<Place, string[]> = {
-  village: ["willowbank", "willowbank village", "village"],
-  forest: ["bamboo forest", "whispering bamboo", "whispering bamboo forest", "bamboo"],
-  valley: ["herb valley", "misty herb valley", "valley"],
-  sect: ["azure sect", "azure mountain", "azure mountain sect", "sect"],
-  shrine: ["moon shrine", "ruined moon shrine", "shrine"],
-  market: ["south market", "south gate market", "market"],
-  "river-town": ["river town", "lantern river town", "ferry town"],
-  "mountain-pass": ["cloudbreak pass", "mountain pass", "pass"],
-  "abandoned-mine": ["iron mine", "hollow iron mine", "abandoned mine", "mine"],
-  "hidden-grove": ["stillwater grove", "stillwater hidden grove", "hidden grove", "grove"],
+  village: ["kaifeng", "kaifeng outer city", "dongjing", "bianjing", "willowbank", "willowbank village", "village"],
+  forest: ["zhongmu", "zhongmu county", "bamboo forest", "whispering bamboo", "whispering bamboo forest", "bamboo"],
+  valley: ["zhengzhou", "zhengzhou prefecture", "herb valley", "misty herb valley", "valley"],
+  sect: ["shaolin", "shaolin monastery", "dengfeng", "azure sect", "azure mountain", "azure mountain sect", "sect"],
+  shrine: ["longmen grottoes", "longmen", "luoyang", "moon shrine", "ruined moon shrine", "shrine"],
+  market: ["damingfu", "daming prefecture", "south market", "south gate market", "market"],
+  "river-town": ["chenliu", "chenliu county", "river town", "lantern river town", "ferry town"],
+  "mountain-pass": ["songshan", "mount song", "cloudbreak pass", "mountain pass", "pass"],
+  "abandoned-mine": ["gongyi", "gongyi county", "iron mine", "hollow iron mine", "abandoned mine", "mine"],
+  "hidden-grove": ["yingtianfu", "yingtian", "shangqiu", "stillwater grove", "stillwater hidden grove", "hidden grove", "grove"],
 };
 
 const NPC_ALIASES: Record<NpcId, string[]> = {
