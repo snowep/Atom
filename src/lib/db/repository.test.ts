@@ -291,3 +291,66 @@ test("snapshot retention uses the same deterministic tie-breaker as recovery", (
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("local database recovers when an existing NPC memory table is missing its migration record", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-orphaned-migration-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const latestMigration = sqlite.prepare(
+      "SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1",
+    ).get() as { created_at: number } | undefined;
+    assert.ok(latestMigration);
+    sqlite.prepare(
+      `INSERT INTO npc_memory_events (
+        id, npc_id, kind, scope, day, place, summary, source_event_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      "existing-memory",
+      "npc-lin-yueqin",
+      "conversation",
+      "personal",
+      12,
+      "village",
+      "Remembered the player's promise",
+      "event-existing-memory",
+      123456789,
+    );
+
+    // Simulate a prior interrupted/partially recorded migration: the table exists,
+    // but Drizzle has no record that the migration completed, and one index is absent.
+    sqlite.prepare("DELETE FROM __drizzle_migrations WHERE created_at = ?")
+      .run(latestMigration.created_at);
+    sqlite.exec("DROP INDEX npc_memory_npc_day_idx");
+    sqlite.close();
+    Reflect.deleteProperty(globalThis, "__jianghuLocalDatabase");
+    sqlite = undefined;
+
+    sqlite = getLocalDatabase().sqlite;
+    const table = sqlite.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'npc_memory_events'",
+    ).get() as { name: string } | undefined;
+    const indexes = sqlite.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'npc_memory_events'",
+    ).all() as Array<{ name: string }>;
+
+    assert.equal(table?.name, "npc_memory_events");
+    const preservedMemory = sqlite.prepare(
+      "SELECT summary FROM npc_memory_events WHERE id = ?",
+    ).get("existing-memory") as { summary: string } | undefined;
+    assert.equal(preservedMemory?.summary, "Remembered the player's promise");
+    assert.ok(indexes.some((index) => index.name === "npc_memory_source_kind_unique"));
+    assert.ok(indexes.some((index) => index.name === "npc_memory_npc_day_idx"));
+    const appliedMigrations = sqlite.prepare(
+      "SELECT COUNT(*) AS count FROM __drizzle_migrations",
+    ).get() as { count: number };
+    assert.equal(appliedMigrations.count, 3);
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
