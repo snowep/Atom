@@ -13,10 +13,10 @@ test("interactive Jianghu map enforces connected travel routes", async ({ page }
   await openNavigation(page);
   await page.getByRole("button", { name: "World map" }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Travel to Ruined Moon Shrine" })).toBeDisabled();
-  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Travel to Zhongmu County" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Travel to Longmen Grottoes · Luoyang" })).toBeDisabled();
+  await page.getByRole("button", { name: "Travel to Zhongmu County" }).click();
+  await expect(page.getByRole("heading", { name: "Zhongmu County" }).first()).toBeVisible();
 });
 
 test("character studio equips and persists cosmetic-only appearance", async ({ page }) => {
@@ -49,7 +49,7 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "World map" }).click();
   await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
-  await page.getByRole("button", { name: "Travel to Whispering Bamboo Forest" }).click();
+  await page.getByRole("button", { name: "Travel to Zhongmu County" }).click();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "Character" }).click();
   await expect(page.getByRole("heading", { name: "Character Studio" })).toBeVisible();
