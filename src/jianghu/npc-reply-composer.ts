@@ -15,7 +15,7 @@ export type NpcFreeReply = { text: string; tone: "warm" | "neutral" | "guarded" 
 
 const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
   ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with|earn a little coin|extra pair of hands|lend a hand)\b/i],
-  ["rumour", /\b(rumou?r|gossip|news|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread|recent events|latest news|local trouble)\b/i],
+  ["rumour", /\b(rumou?r|gossip|news|updates?|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread|recent events|latest news|local trouble)\b/i],
   ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals|which group|what group|who do you serve|which banner)\b/i],
   ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|old story|legend|great conflict|war|battle)\b/i],
   ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|where are you from|what brought you here|personal story|your story|your secret)\b/i],
@@ -28,17 +28,17 @@ function normalize(value: string): string {
 }
 
 const RECENT_EVENT_PATTERNS = [
-  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|taken place|talk(?:ing)?|whisper(?:ing)?)\b/i,
-  /\b(?:anything|something|any news|any trouble|any recent events|any developments|have there been|has there been|did anything|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
-  /\b(?:what(?:'s|s)?\s+(?:new|going on)|latest news|recent events|recent developments)\b/i,
-  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments)\b/i,
+  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|went on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|take place|took place|talk(?:ing)?|whisper(?:ing)?)\b/i,
+  /\b(?:anything|something|any news|any trouble|any recent events|any developments|any updates|has anything|did anything|have there been|has there been|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
+  /\b(?:what(?:'s|s)?\s+(?:new|going on)|what(?:'s|s)?\s+(?:the\s+)?latest|latest news|recent events|recent developments)\b/i,
+  /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments|updates?)\b/i,
   /\b(?:is|are|was|were)\s+there\b.{0,80}\b(?:trouble|news|incident|event|anything unusual)\b/i,
   /\bwhat\b.{0,70}\b(?:people|folk|everyone)\b.{0,50}\b(?:talk(?:ing)?|whisper(?:ing)?|gossip)\b/i,
   /\b(?:have you heard|did you hear)\b.{0,60}\b(?:anything|much|news|gossip|rumou?rs?)\b/i,
   /\banything new\b/i,
 ];
 
-const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
+const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|updates?|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
 
 const EVERYDAY_CONVERSATION_PATTERNS = [
   /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/i,
@@ -49,7 +49,7 @@ const EVERYDAY_CONVERSATION_PATTERNS = [
   /\b(?:what is your name|your name|who are you|what do you do|your occupation|your profession|what is your work)\b/i,
   /\b(?:where are we|what is this place|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
   /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
-  /\b(?:path|paths|road|route|trail|direction|nearby)\b/i,
+  /\b(?:where|which|what)\b.{0,60}\b(?:path|paths|road|route|trail|direction|way)\b|\b(?:which way|directions?)\b/i,
   /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/i,
 ];
 
