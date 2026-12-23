@@ -6,6 +6,8 @@ import {
   LinearProgress, Paper, Slider, Stack as MuiStack, Typography as MuiTypography,
 } from "@mui/material";
 import type { ChangeEvent, ComponentProps, Dispatch, SetStateAction } from "react";
+import CharacterImageSlot from "@/components/CharacterImageSlot";
+import { defaultCharacterParts } from "@/jianghu/character-assets";
 import {
   ATTRIBUTE_POINT_BUDGET, martialPathCatalog, originCatalog,
   type Attribute, type MartialPathId, type OriginId,
@@ -242,10 +244,21 @@ export default function CharacterCreationWizard(props: Props) {
 
           {step === 6 && (
             <Stack spacing={2.5}>
-              <Box>
-                <Typography variant="h5">{props.draftName.trim()}</Typography>
-                <Typography color="text.secondary">A new life begins in Willowbank Village.</Typography>
-              </Box>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems="center">
+                <CharacterImageSlot
+                  parts={defaultCharacterParts()}
+                  size={152}
+                  height={190}
+                  view="full"
+                  label={`Pixel-art character preview for ${props.draftName.trim() || "your new disciple"}`}
+                  characterName={props.draftName}
+                />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="h5">{props.draftName.trim()}</Typography>
+                  <Typography color="text.secondary">A new life begins in Willowbank Village.</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>This is the initial pixel-art appearance. Body, facial features, robes, equipment and expressions can be customized in Character Studio after creation.</Typography>
+                </Box>
+              </Stack>
               <Divider />
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" }, gap: 2 }}>
                 {[
@@ -274,7 +287,7 @@ export default function CharacterCreationWizard(props: Props) {
                   ))}
                 </Box>
               </Box>
-              <Alert severity="info" variant="outlined">Your appearance is not part of this process. It can be configured separately after character creation.</Alert>
+              <Alert severity="info" variant="outlined">The preview uses the default appearance. You can customize its individual parts in Character Studio after character creation.</Alert>
             </Stack>
           )}
 
