@@ -36,7 +36,7 @@ test("Lin Yueqin's dialogue advances the same persistent campaign and memory", (
   assert.ok(answer.save.flags.includes("heard-woodcutter"));
   assert.ok(answer.save.npcStates.grandmother.memories.includes("story:herbalist:ask"));
   assert.ok(answer.save.journal.some((entry) => entry.title === "Lin's Last Route"));
-  assert.match(answer.result.text, /Ruined Moon Shrine/);
+  assert.match(answer.result.text, /Longmen Grottoes/);
 });
 
 test("defeating the boss updates the objective and gives the player an escort-home scene", () => {
