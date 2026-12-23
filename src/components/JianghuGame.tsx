@@ -113,7 +113,7 @@ function MessageLog({save}:{save:Save}) {
     </MuiStack>
    )}
   </MuiBox>
-  <MuiBox role="status" aria-live="polite" aria-atomic="true" sx={{position:"absolute",width:1,height:1,p:0,m:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>
+  <MuiBox aria-live="polite" aria-atomic="true" sx={{position:"absolute",width:1,height:1,p:0,m:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>
    {announcement}
   </MuiBox>
  </Paper>;
