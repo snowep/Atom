@@ -30,6 +30,7 @@ import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
 import { catchUpLivingWorld, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc } from "@/jianghu/living-world";
 import { advanceLivingWorldTick, applyLivingWorldState } from "@/jianghu/world-tick";
 import { useSound } from "@/components/SoundProvider";
+const WorldAftermathPanel = dynamic(() => import("@/components/WorldAftermathPanel"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}>Loading world aftermath…</Paper> });
 const QuestBoard = dynamic(() => import("@/components/QuestBoard"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}><Typography color="text.secondary">Loading quest objectives…</Typography></Paper> });
 const ChronicleView = dynamic(() => import("@/components/ChronicleView"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}><Typography color="text.secondary">Loading the chronicle…</Typography></Paper> });
 const CombatManeuverControls = dynamic(() => import("@/components/MilestonePanels").then((module) => ({ default: module.CombatManeuverControls })), { loading: () => <Paper variant="outlined" sx={{ p: 2 }}>Loading combat controls…</Paper> });
@@ -159,38 +160,6 @@ function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:
   </MuiBox>;
 }
 function readWallClockMs(): number { return Date.now(); }
-
-function WorldAftermathPanel({save,onMap,onStories}:{save:Save;onMap:()=>void;onStories:()=>void}) {
-  const latest=save.journal.filter(entry=>entry.id.startsWith("living-world:")).slice(-8).reverse();
-  return <MuiStack spacing={2.5}>
-    <GamePageHeader eyebrow="LIVING-WORLD CONSEQUENCE" title="Willowbank aftermath" description="A hostile event reached the settlement. The people and stories changed according to what each living actor actually experienced."/>
-    <Paper variant="outlined" sx={{p:{xs:2,md:3},borderColor:"error.main"}}>
-      <MuiTypography variant="overline" color="error.main">CAMPAIGN BRANCH · VILLAGE ATTACKED</MuiTypography>
-      <MuiTypography component="h2" variant="h5" sx={{mt:.5}}>The village has changed.</MuiTypography>
-      <MuiTypography variant="body1" color="text.secondary" sx={{mt:1,lineHeight:1.8}}>
-        A hostile actor reached Willowbank. Each resident&apos;s location, preparedness, exposure and the village&apos;s defenses shaped an independent outcome. The Chronicle records the actual losses, injuries, escapes and departures in this save.
-      </MuiTypography>
-      {save.livingWorld.npcStatus.lin==="dead"&&<Alert severity="error" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu died. His relationships and unfinished obligations may now change the lives and quests of people connected to him.</Alert>}
-      {save.livingWorld.npcStatus.lin==="alive"&&<Alert severity="success" variant="outlined" sx={{mt:1.5}}>Lin Zhaoyu survived this event. His own route and choices remain part of the world&apos;s next decisions.</Alert>}
-      {save.livingWorld.npcStatus.herbalist==="missing"&&<Alert severity="warning" variant="outlined" sx={{mt:1.5}}>Mei Qinglan is missing. Her departure followed the events recorded in the Chronicle; search the surrounding region for new information.</Alert>}
-      {save.livingWorld.npcStatus.herbalist==="alive"&&<Alert severity="info" variant="outlined" sx={{mt:1.5}}>Mei Qinglan survived and remains part of Willowbank&apos;s living community.</Alert>}
-      <MuiStack direction={{xs:"column",sm:"row"}} sx={{gap:1,mt:2}}>
-        <Button variant="contained" onClick={onStories}>Open Ashes at Willowbank</Button>
-        <Button variant="outlined" onClick={onMap}>Open world map</Button>
-      </MuiStack>
-    </Paper>
-    {latest.length>0&&<MuiBox>
-      <MuiTypography component="h2" variant="subtitle1" sx={{fontWeight:750,mb:1}}>What changed</MuiTypography>
-      <MuiStack spacing={1}>
-        {latest.map((entry,index)=><MuiBox key={entry.id+"-"+index} sx={{borderLeft:2,borderColor:"divider",pl:1.5,py:.4}}>
-          <MuiTypography variant="caption" color="text.secondary">{entry.title} · Day {entry.day}</MuiTypography>
-          <MuiTypography variant="body2" sx={{mt:.25}}>{entry.text}</MuiTypography>
-        </MuiBox>)}
-      </MuiStack>
-    </MuiBox>}
-  </MuiStack>;
-}
-
 
 export default function JianghuGame({authEnabled=false}:{authEnabled?:boolean}){const router=useRouter();const isMobile=useMediaQuery("(max-width:899px)");const {play,setAmbience}=useSound();const [save,setSave]=useState<Save>(()=>fresh()),[diceResult,setDiceResult]=useState<DiceRollResult|null>(null),[dialoguePanel,setDialoguePanel]=useState<{npcId:NpcId;npc:string;role:string;initialChoiceId?:ConversationChoiceId}|null>(null),[campaignActive,setCampaignActive]=useState(false),[ready,setReady]=useState(false),[creating,setCreating]=useState(false),[recovering,setRecovering]=useState(false),[corruptRaw,setCorruptRaw]=useState(""),[browserBackup,setBrowserBackup]=useState<Save|null>(null),[databaseUnavailable,setDatabaseUnavailable]=useState(false),[view,setView]=useState<View>("world"),[notice,setNotice]=useState("Your journey begins in Willowbank Village."),[draftName,setDraftName]=useState(""),[draftOrigin,setDraftOrigin]=useState<OriginId>("wandering-orphan"),[draftPath,setDraftPath]=useState<MartialPathId>("balanced-sword"),[draftClass,setDraftClass]=useState<PlayerClassId>("sword-disciple"),[draftProfession,setDraftProfession]=useState<ProfessionId>("herbalist"),[draftSect,setDraftSect]=useState("none"),[draftFaction,setDraftFaction]=useState("independent"),[draftAttributes,setDraftAttributes]=useState<Record<Attribute,number>>({strength:1,agility:1,constitution:1,perception:1,spirit:1,charisma:1});const importInput=useRef<HTMLInputElement>(null),recoveryInput=useRef<HTMLInputElement>(null),saveQueue=useRef<Promise<void>>(Promise.resolve());const [mobileNavOpen,setMobileNavOpen]=useState(false),[toolsExpanded,setToolsExpanded]=useState(false);
 useEffect(()=>{let active=true;const load=async()=>{let databaseSave:Save|null=null,databaseUpdatedAt=0,databaseRecoveredFromBackup=false,databaseRecoveryMessage="",databaseCorruptRaw="",databaseUnavailable=false;try{const response=await fetch("/api/save",{cache:"no-store"});if(response.ok){const payload=await response.json() as {save:Save|null;updatedAt?:number;recoveredFromBackup?:boolean;recovery?:{status:string;restoredSnapshotId:string;skippedSnapshots:Array<{reason:string}>}|null};databaseSave=payload.save;databaseUpdatedAt=payload.updatedAt??0;databaseRecoveredFromBackup=payload.recoveredFromBackup===true;if(payload.recovery?.status==="recovered")databaseRecoveryMessage=`Recovered snapshot ${payload.recovery.restoredSnapshotId} after skipping ${payload.recovery.skippedSnapshots.length} invalid snapshot(s): ${[...new Set(payload.recovery.skippedSnapshots.map(item=>item.reason))].join(", ")}.`;}else if(response.status===409){const payload=await response.json() as {rawSnapshots?:unknown};databaseCorruptRaw=JSON.stringify(payload.rawSnapshots??[],null,2);}else if(response.status===503){databaseUnavailable=true;}}catch{databaseUnavailable=true;}if(!active)return;const raw=localStorage.getItem(SAVE_KEY),localSave=raw===null?null:restore(raw),localUpdatedAt=Number(localStorage.getItem(SAVE_UPDATED_AT_KEY))||0;if(databaseUnavailable){if(localSave)setBrowserBackup(localSave);setDatabaseUnavailable(true);setRecovering(true);setNotice("The local database could not be read. No save was reset or overwritten. Retry the connection or continue from a valid browser backup.");setReady(true);return;}if(databaseCorruptRaw){setCorruptRaw(JSON.stringify({databaseSnapshots:JSON.parse(databaseCorruptRaw),browserBackup:raw},null,2));if(localSave)setBrowserBackup(localSave);setRecovering(true);setReady(true);return;}const localProgressIsNewer=!!localSave&&!!databaseSave&&localUpdatedAt===0&&(localSave.day>databaseSave.day||(localSave.day===databaseSave.day&&localSave.journal.length>databaseSave.journal.length));const resumeWorld=(candidate:Save)=>{const now=Date.now();const baseline=candidate.livingWorld.lastRealTimeMs>0?candidate.livingWorld:(()=>{const minute=(candidate.day-1)*1440+candidate.hour*60+candidate.minute;return {...candidate.livingWorld,lastRealTimeMs:now,worldMinute:minute,threats:Object.fromEntries(Object.entries(candidate.livingWorld.threats).map(([id,threat])=>[id,{...threat,nextAdvanceMinute:minute+180}]))};})();const advanced=catchUpLivingWorld(baseline,now,{}, {flags:candidate.flags});return applyLivingWorldState(candidate,advanced,candidate.livingWorld);};if(localSave&&(!databaseSave||localUpdatedAt>databaseUpdatedAt||localProgressIsNewer)){setSave(resumeWorld(localSave));}else if(databaseSave){setSave(resumeWorld(databaseSave));if(databaseRecoveredFromBackup)setNotice(databaseRecoveryMessage||"The latest save snapshot was damaged. Restored the previous valid snapshot.");}else if(raw!==null){setCorruptRaw(raw);setRecovering(true);}else setCreating(true);setReady(true);};void load();return()=>{active=false;};},[]);
