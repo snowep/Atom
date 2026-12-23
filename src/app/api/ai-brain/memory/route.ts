@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { auth } from "@/../auth";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import { buildNpcMemoryContext, detectPlayerPromise } from "@/jianghu/npc-memory";
 import { appendNpcMemoryEvent, loadNpcMemoryEvents } from "@/lib/db/npc-memory-repository";
@@ -11,6 +12,9 @@ export const dynamic = "force-dynamic";
 const validPlaces = new Set<Place>(["village","forest","valley","sect","shrine","market","river-town","mountain-pass","abandoned-mine","hidden-grove"]);
 
 export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
   catch { return NextResponse.json({ error: "Invalid memory event." }, { status: 400 }); }
