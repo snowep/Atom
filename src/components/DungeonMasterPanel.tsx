@@ -622,7 +622,7 @@ export default function DungeonMasterPanel({
                   left: a.x + "%",
                   top: a.y + "%",
                   width: (Math.hypot((b.x - a.x) * 10, (b.y - a.y) * 6.45) / 10) + "%",
-                  borderTop: "1px dashed var(--atom-art-route-muted)",
+                  borderTop: "1px dashed var(--atom-art-world-route-muted)",
                   transformOrigin: "0 0",
                   transform: "rotate(" + Math.atan2((b.y - a.y) * 6.45, (b.x - a.x) * 10) + "rad)",
                 }} />;
