@@ -123,7 +123,10 @@ const theme = createTheme({
         },
       },
     },
-    MuiCard: { styleOverrides: { root: { border: "1px solid rgba(226,220,198,.10)", backgroundImage: "linear-gradient(145deg, rgba(255,255,255,.02), transparent 60%)" } } },\n    MuiDivider: { styleOverrides: { root: { borderColor: "rgba(226,220,198,.12)" } } },\n    MuiMenu: { styleOverrides: { paper: { border: "1px solid rgba(201,166,107,.22)", backgroundImage: "none", boxShadow: "0 18px 48px rgba(0,0,0,.38)" } } },\n    MuiChip: {
+    MuiCard: { styleOverrides: { root: { border: "1px solid rgba(226,220,198,.10)", backgroundImage: "linear-gradient(145deg, rgba(255,255,255,.02), transparent 60%)" } } },
+    MuiDivider: { styleOverrides: { root: { borderColor: "rgba(226,220,198,.12)" } } },
+    MuiMenu: { styleOverrides: { paper: { border: "1px solid rgba(201,166,107,.22)", backgroundImage: "none", boxShadow: "0 18px 48px rgba(0,0,0,.38)" } } },
+    MuiChip: {
       styleOverrides: {
         root: { height: 26, borderRadius: 8, fontWeight: 650 },
         label: { paddingLeft: 9, paddingRight: 9, fontSize: "0.72rem" },
