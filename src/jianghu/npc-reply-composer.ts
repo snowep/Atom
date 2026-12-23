@@ -1,5 +1,5 @@
 import { npcCatalog, npcIdentityKnown, npcsAtLocation, places, type NpcId, type Save } from "./engine";
-import { npcDialogueLines, npcNarrativeRegistry } from "./narrative-registry";
+import { npcDialogueLines, npcNarrativeRegistry, resolveNpcDialogue } from "./narrative-registry";
 import { getNpcConversationChoices, type ConversationChoiceId } from "./milestone-systems";
 import { predictNpcIntent } from "./npc-intent-network";
 
@@ -25,6 +25,23 @@ const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
 ];
 function normalize(value: string): string {
   return value.toLocaleLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+const RECENT_EVENT_PATTERNS = [
+  /\bwhat(?:'s|s| has| have| is| was| did)?\b.{0,70}\b(?:happen(?:s|ed|ing)?|going on|changed|new|news|trouble|unusual)\b/i,
+  /\b(?:anything|any news|any trouble|anything much)\b.{0,70}\b(?:happen(?:s|ed|ing)?|going on|new|unusual|recent)\b/i,
+  /\b(?:what(?:'s|s)?\s+new|what(?:'s|s)?\s+going on)\b/i,
+];
+
+function isRecentEventQuestion(message: string): boolean {
+  const hasLocalOrRecentContext = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|lately|recently|these days|this week|last few days|past few days|while i was away)\b/i.test(message);
+  return hasLocalOrRecentContext && RECENT_EVENT_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+function isQuestionLike(rawMessage: string, normalizedMessage: string): boolean {
+  return /[?？]/.test(rawMessage)
+    || /^\s*(?:who|what|when|where|why|how|which|is|are|am|do|does|did|can|could|would|will|has|have|was|were)\b/i.test(rawMessage)
+    || /\b(?:who|what|when|where|why|how|which)\b.{0,90}\b(?:is|are|was|were|do|does|did|can|could|would|will|happen|happened)\b/i.test(normalizedMessage);
 }
 /**
  * Resolve a question about a named person only when the speaking NPC's authored
@@ -114,6 +131,9 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
   }
+  // Recent local-event questions are an authored rumour topic, even when phrased
+  // casually or with a polite preamble such as "asking nicely".
+  if (isRecentEventQuestion(normalized)) return { status: "matched", choiceId: "rumour" };
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) {
     const neuralIntent = predictNpcIntent(normalized);
@@ -146,15 +166,34 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
   const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
   if (personInquiry) return personInquiry;
+  if (isRecentEventQuestion(message)) {
+    const answer = resolveNpcDialogue(save, npcId, { topic: "rumour", intent: "ask" });
+    return {
+      text: answer.text,
+      tone: answer.tone === "hostile" ? "guarded" : answer.tone,
+    };
+  }
   if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
   if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
     text: npcSpeaker + " gives you a courteous nod. “Well met, " + save.name + ". What brings you to " + currentPlace.name + "?”", tone,
   };
-  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) return {
-    text: "“Life in " + currentPlace.name + " follows the roads and the people who depend on them. Most days are ordinary, though the Jianghu rarely stays quiet for long.”", tone,
-  };
+  if (/\b(life around here|people around here|how is life|what is life like)\b/.test(message)) {
+    if (npcId === "grandmother") return {
+      text: "“" + currentPlace.name + " sits beside the river. My family has kept the herb paths and flood records for generations. The Mei family carries on the village's medicine line. People here depend on neighbours who know the river and the old paths; it is a quiet life, but never one lived alone.”",
+      tone,
+    };
+    if (npcId === "herbalist") return {
+      text: "“Life here is practical. My family has tended the village's medicine line for generations. I see to ordinary wounds and fevers, and keep remedies that cannot simply be bought in the market.”",
+      tone,
+    };
+    if (npcId === "lin") return {
+      text: "“It is a small riverside village. Grandmother keeps the old flood records, and Mei Qinglan taught me the herb paths. I would rather be out learning the trails than sitting indoors.”",
+      tone,
+    };
+    return { text: currentPlace.description, tone };
+  }
   if (/\b(how is your day|how their day is going|how are you|how is your day going|day going)\b/.test(message)) return {
     text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
   };
@@ -187,8 +226,8 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/.test(message)) return {
     text: npcSpeaker + " acknowledges your answer. “Then we understand one another, at least for now.”", tone,
   };
-  if (message.includes("?")) return {
-    text: npcSpeaker + " considers the question before answering. “I may know something of that, but I need you to narrow it down. Are you asking about this place, its people, or something you have noticed?”", tone,
+  if (isQuestionLike(rawMessage, message)) return {
+    text: npcSpeaker + " considers the question. “I can speak only to what I know. Which person, place, or event do you mean?”", tone,
   };
-  return { text: npcSpeaker + " listens without interrupting. “I see. What led you to think of it that way?”", tone };
+  return { text: npcSpeaker + " listens without interrupting. “I hear you. What would you like to know?”", tone };
 }
