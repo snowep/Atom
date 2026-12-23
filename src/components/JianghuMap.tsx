@@ -14,6 +14,10 @@ function Stack({ alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & {
 }
 
 const positions = PIXEL_MAP_POSITIONS;
+const mapLabels: Record<Place, string> = {
+  village: "Kaifeng", forest: "Zhongmu", valley: "Zhengzhou", sect: "Shaolin", shrine: "Luoyang",
+  market: "Damingfu", "river-town": "Chenliu", "mountain-pass": "Songshan", "abandoned-mine": "Gongyi", "hidden-grove": "Yingtianfu",
+};
 
 export default function JianghuMap({ save, onTravel, disabled = false }: { save: Save; onTravel: (place: Place) => void; disabled?: boolean }) {
   const current = places[save.place];
@@ -109,7 +113,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                   },
                 }}
               >
-                {places[id].name}
+                {mapLabels[id]}
               </Button>
             );
           })}
