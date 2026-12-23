@@ -1,3 +1,13 @@
+## [0.3.2.2] - 2026-12-23
+
+### Ink-wash scenery
+- Reworked all ten regional landscapes with softer layered mountain ridges, atmospheric depth, subtle paper grain, and mist inspired by traditional Chinese ink-wash painting.
+- Added softly lit sun and moon discs, ink contours, and dry-brush mountain details while keeping modular characters, architecture, creatures, and props crisp.
+- Refined the loading illustration with drifting watercolor mist and a soft lantern glow.
+
+### Compatibility
+- No save-format, character-progression, or gameplay-rule changes.
+
 ## [0.3.2.1] - 2026-12-23
 
 ### Journey reset
