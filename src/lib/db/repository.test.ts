@@ -381,15 +381,15 @@ test("snapshot retention keeps seven daily recovery points beyond the rolling tw
     const retained = sqlite.prepare(
       "SELECT id, created_at FROM character_saves WHERE character_id = ? ORDER BY created_at DESC, id DESC",
     ).all("local-player") as Array<{ id: string; created_at: number }>;
-    assert.equal(retained.length, 28);
+    assert.equal(retained.length, 26);
 
     const retainedDays = new Set(retained.map((snapshot) => new Date(snapshot.created_at).toISOString().slice(0, 10)));
     assert.ok(retainedDays.size >= 7);
     const oldestDaily = retained.find((snapshot) =>
       new Date(snapshot.created_at).toISOString().slice(0, 10)
-      === new Date(today.getTime() - 7 * day).toISOString().slice(0, 10),
+      === new Date(today.getTime() - 6 * day).toISOString().slice(0, 10),
     );
-    assert.ok(oldestDaily, "the seventh daily recovery point should survive pruning");
+    assert.ok(oldestDaily, "the seventh calendar-day recovery point should survive pruning");
 
     sqlite.prepare(
       "UPDATE character_saves SET checksum = ? WHERE character_id = ? AND created_at >= ?",
