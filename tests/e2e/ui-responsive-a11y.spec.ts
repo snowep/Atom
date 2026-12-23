@@ -33,10 +33,43 @@ test("primary game views do not introduce horizontal page overflow", async ({ pa
         await openNavigation(page);
         await page.getByRole("button", { name: destination, exact: true }).click();
       }
-      await expect.poll(
-        () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-        { message: `Horizontal overflow at ${width}px in ${destination}` },
-      ).toBeLessThanOrEqual(1);
+      const dimensions = await page.evaluate(() => {
+        const viewport = window.innerWidth;
+        const offenders = [...document.querySelectorAll("body *")].map((element) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            className: typeof element.className === "string" ? element.className.slice(0, 120) : "",
+            text: element.textContent?.replace(/\\s+/g, " ").trim().slice(0, 70) ?? "",
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            position: style.position,
+            display: style.display,
+            visibility: style.visibility,
+            ariaLabel: element.getAttribute("aria-label"),
+            role: element.getAttribute("role"),
+            outerHtml: element.outerHTML.slice(0, 620),
+            parentHtml: element.parentElement?.outerHTML.slice(0, 520) ?? "",
+          };
+        }).filter((item) =>
+          item.width > 0 &&
+          item.right > viewport + 1 &&
+          item.display !== "none" &&
+          item.visibility !== "hidden"
+        ).sort((a, b) => b.right - a.right).slice(0, 12);
+        return {
+          viewport,
+          document: document.documentElement.scrollWidth,
+          offenders,
+        };
+      });
+      expect(
+        dimensions.document,
+        `Horizontal overflow at ${width}px in ${destination}: ${JSON.stringify(dimensions.offenders)}`,
+      ).toBeLessThanOrEqual(dimensions.viewport + 1);
     }
   }
 });

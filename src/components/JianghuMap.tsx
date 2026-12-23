@@ -56,11 +56,11 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
             borderRadius: 2,
             overflow: "hidden",
             backgroundColor: "background.paper",
-            backgroundImage: "radial-gradient(ellipse at 18% 18%, rgba(196,160,106,.10), transparent 24%), radial-gradient(ellipse at 78% 72%, rgba(196,160,106,.07), transparent 30%)",
+            backgroundImage: "var(--atom-art-atlas-glow)",
           }}
         >
           <PixelWorldMapCanvas currentPlace={save.place} />
-          <Box aria-hidden="true" sx={{ position: "absolute", zIndex: 1, inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(12,18,15,.08), rgba(12,18,15,.22))" }}>
+          <Box aria-hidden="true" sx={{ position: "absolute", zIndex: 1, inset: 0, pointerEvents: "none", background: "var(--atom-art-atlas-overlay)" }}>
             {routeGeometry.map((route) => (
               <Box
                 key={route.id}
@@ -69,8 +69,8 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                   left: `${route.left}%`,
                   top: `${route.top}%`,
                   width: `${route.length}%`,
-                  borderTop: "2px dashed rgba(247,231,190,.82)",
-                  filter: "drop-shadow(0 1px 2px rgba(0,0,0,.9))",
+                  borderTop: "2px dashed var(--atom-art-route)",
+                  filter: "drop-shadow(0 1px 2px var(--atom-art-route-shadow))",
                   transformOrigin: "0 0",
                   transform: `rotate(${route.angle}rad)`,
                 }}
@@ -103,7 +103,7 @@ export default function JianghuMap({ save, onTravel, disabled = false }: { save:
                   whiteSpace: "nowrap",
                   fontSize: { xs: 9, sm: 11 },
                   lineHeight: 1.2,
-                  bgcolor: active ? "primary.main" : "rgba(24,27,23,.9)",
+                  bgcolor: active ? "primary.main" : "var(--atom-art-marker-surface)",
                   color: active ? "primary.contrastText" : "text.primary",
                   borderColor: active ? "primary.main" : "divider",
                   "&.Mui-disabled": {

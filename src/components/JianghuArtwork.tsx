@@ -27,7 +27,7 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
         aria-hidden="true"
         style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center bottom", imageRendering: "pixelated", display: "block" }}
       />
-      <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(8,12,14,.72) 0%, transparent 48%)" }} />
+      <Box sx={{ position: "absolute", inset: 0, background: "var(--atom-art-landscape-vignette)" }} />
       <Box sx={{ position: "absolute", left: { xs: 16, md: 24 }, bottom: { xs: 14, md: 18 }, textShadow: "0 1px 3px #000" }}>
         <Typography variant="overline" sx={{ color: "text.secondary", letterSpacing: ".18em", fontSize: 10 }}>
           {places[place].region}
