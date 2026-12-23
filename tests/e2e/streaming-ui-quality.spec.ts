@@ -21,7 +21,7 @@ test("all primary navigation controls switch to their destination without runtim
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -41,7 +41,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await page.getByLabel("Character name").fill("DM Command Audit");
   await beginJourney(page);
 
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)", level: 1 })).toBeVisible();
   await expect(page.getByText(/You are DM Command Audit/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "People here" })).toBeVisible();
   await expect(page.getByText("Lin Yueqin", { exact: true }).first()).toBeVisible();
@@ -55,13 +55,13 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
-  await expect(page.getByText(/lower bamboo path toward the Ruined Moon Shrine/).first()).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes · Luoyang/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
 
   await command.fill("travel to the bamboo forest");
   await page.getByRole("button", { name: "Submit action" }).click();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Forest", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zhongmu County", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
 
   await command.fill("look around");
@@ -71,7 +71,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   expect(pageErrors).toEqual([]);
 });
 
-test("market services remain available as secondary tools at South Gate Market", async ({ page }) => {
+test("market services remain available as secondary tools at Daming Prefecture", async ({ page }) => {
   const base = fresh("Market Services Tester");
   const save = {
     ...base,
@@ -168,7 +168,7 @@ test("streaming presentation survives narrow, tablet, laptop, and desktop viewpo
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
-    await expect(page.getByRole("heading", { name: "Willowbank Village" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)" })).toBeVisible();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -213,7 +213,7 @@ test("default MUI surface styling is consistent across gameplay views", async ({
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const;
 
   for (const [control, heading] of destinations) {
@@ -274,7 +274,7 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
     ["Character", "Character Studio"],
-    ["World", "Willowbank Village"],
+    ["World", "Kaifeng (Dongjing / Bianjing)"],
   ] as const) {
     await openNavigation.click();
     const destinationButton = page.getByRole("button", { name: destination, exact: true });
