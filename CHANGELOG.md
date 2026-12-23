@@ -1,3 +1,21 @@
+## [0.2.0.5] - 2026-12-23
+
+### Security and integrity audit
+- Verified authenticated access on NPC memory writes and AI Brain provider routes.
+- Verified provider URL restrictions reject unapproved and private-network destinations.
+- Verified campaign turn assignment and member departure serialize through campaign-row locks.
+- Verified campaign deletion removes actions, invitations and memberships in one transaction.
+- Verified deterministic world rebuilds respect custom seeds and duplicate NPC memory events return the persisted record.
+- Verified local save clearing removes associated world events, updater stash restoration targets the exact stash, and campaign world merges deep-clone shared state.
+- Confirmed the retired pixel-asset generator and unused root character SVG are absent. The shared checksum implementation remains centralized; no duplicate helper was reintroduced.
+
+### Validation scope
+- The existing core suite reports 412 passing tests; typecheck and lint were reported clean.
+- Playwright E2E, load testing and OAuth credential-flow testing were not included in this audit.
+
+### Compatibility
+- No gameplay rules, progression, save format or database schema changes.
+
 ## [0.2.0.4] - 2026-12-23
 
 ### More reliable world and campaign state
