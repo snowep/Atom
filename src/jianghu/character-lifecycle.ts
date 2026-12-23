@@ -74,16 +74,23 @@ export function createGameCalendar(gameMinute = 0): GameCalendar {
 }
 
 /**
- * Converts elapsed real milliseconds into game minutes at a 3x rate.
+ * Converts elapsed real milliseconds into game minutes at a caller-supplied integer rate (3x by default).
  * The caller supplies elapsed time; this pure function never reads the system clock.
  */
-export function advanceCalendarByRealMilliseconds(calendar: GameCalendar, elapsedRealMilliseconds: number): GameCalendar {
+export function advanceCalendarByRealMilliseconds(
+  calendar: GameCalendar,
+  elapsedRealMilliseconds: number,
+  gameMinutesPerRealMinute = GAME_TIME_SCALE,
+): GameCalendar {
   assertNonNegativeSafeInteger(calendar.gameMinute, "Game minute");
   assertNonNegativeSafeInteger(calendar.remainderMilliseconds, "Calendar remainder");
   assertNonNegativeSafeInteger(elapsedRealMilliseconds, "Elapsed real milliseconds");
+  if (!Number.isSafeInteger(gameMinutesPerRealMinute) || gameMinutesPerRealMinute <= 0) {
+    throw new Error("Game minutes per real minute must be a positive safe integer.");
+  }
   if (calendar.remainderMilliseconds >= 60_000) throw new Error("Calendar remainder must be below one game minute.");
 
-  const scaledMilliseconds = BigInt(elapsedRealMilliseconds) * BigInt(GAME_TIME_SCALE) + BigInt(calendar.remainderMilliseconds);
+  const scaledMilliseconds = BigInt(elapsedRealMilliseconds) * BigInt(gameMinutesPerRealMinute) + BigInt(calendar.remainderMilliseconds);
   const addedMinutes = scaledMilliseconds / BigInt(60_000);
   const remainderMilliseconds = Number(scaledMilliseconds % BigInt(60_000));
   const gameMinute = BigInt(calendar.gameMinute) + addedMinutes;

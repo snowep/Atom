@@ -331,6 +331,3 @@ export function paintPixelCharacter(context: PaintContext, options: PixelCharact
   }
 }
 
-export function paintPixelCharacterPortrait(context: PaintContext, parts?: Partial<CharacterParts>): void {
-  paintPixelCharacter(context, { parts, pose: "standing", includeBackdrop: true });
-}

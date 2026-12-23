@@ -25,6 +25,7 @@ import { type PlayerClassId, type ProfessionId } from "@/jianghu/player-content"
 import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
+import { GAME_TIME_SCALE } from "@/jianghu/character-lifecycle";
 import { catchUpLivingWorld, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc } from "@/jianghu/living-world";
 import { advanceLivingWorldTick, applyLivingWorldState } from "@/jianghu/world-tick";
 import { useSound } from "@/components/SoundProvider";
@@ -189,7 +190,7 @@ const run=(r:{save:Save;message:string})=>{if(campaignActive){setNotice("Shared 
   const missingMinutes=Math.max(0,targetMinute-world.worldMinute);
   if(missingMinutes>0){
     const simulated={...world,lastRealTimeMs:now,combat:null};
-    const syntheticMs=Math.ceil(missingMinutes*60000/3);
+    const syntheticMs=Math.ceil(missingMinutes*60000/GAME_TIME_SCALE);
     world=catchUpLivingWorld(simulated,now+syntheticMs,{}, {flags:r.save.flags});
     world.lastRealTimeMs=now;
   }
