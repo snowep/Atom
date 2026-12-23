@@ -15,7 +15,7 @@ test("first visit creates a character and persists it across reloads",async({pag
   await page.getByLabel("Character name").fill("E2E Wanderer");
   await completeDefaultCreation(page);
   await expect(page.getByText("E2E Wanderer",{exact:true}).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng (Dongjing / Bianjing)", level: 1 })).toBeVisible();
   await page.reload();
   await expect(page.getByText("E2E Wanderer",{exact:true}).first()).toBeVisible();
   await expect(page.getByRole("heading",{name:"A life before the Jianghu"})).toHaveCount(0);
@@ -31,11 +31,11 @@ test("background and martial path choices can be selected before creation",async
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Starting class")).toBeVisible();
   await page.getByRole("button",{name:"Continue"}).click();
-  await page.getByText("Azure Mountain Sect",{exact:true}).first().click();
+  await page.getByText("Shaolin Monastery · Dengfeng",{exact:true}).first().click();
   await page.getByRole("button",{name:"Continue"}).click();
   await page.getByRole("button",{name:"Continue"}).click();
   await expect(page.getByText("Iron Body",{exact:true}).first()).toBeVisible();
-  await expect(page.getByText("Azure Mountain Sect",{exact:true}).first()).toBeVisible();
+  await expect(page.getByText("Shaolin Monastery · Dengfeng",{exact:true}).first()).toBeVisible();
   await page.getByRole("button",{name:"Begin your journey"}).click();
   await expect(page.getByText("Sect Initiate",{exact:true}).first()).toBeVisible();
   await openNavigation(page);
