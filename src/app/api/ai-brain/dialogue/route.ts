@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/../auth";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import { isFaithfulNpcDialogueRewrite } from "@/jianghu/npc-dialogue-guard";
 import type { NpcId } from "@/jianghu/engine";
 import { buildNpcMemoryContext } from "@/jianghu/npc-memory";
 import { loadNpcMemoryEvents } from "@/lib/db/npc-memory-repository";
+import { endpointFromProviderBase } from "@/lib/ai-brain/provider-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,20 +26,6 @@ type DialogueRequest = {
   recentTurns?: RecentTurn[];
 };
 
-function endpointFromBase(raw: string): URL {
-  const url = new URL(raw);
-  const localHost = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && localHost)) {
-    throw new Error("Use HTTPS for hosted providers. HTTP is allowed only for a local model server.");
-  }
-  if (url.username || url.password || url.search || url.hash) {
-    throw new Error("The provider URL cannot contain credentials, query parameters or fragments.");
-  }
-  const path = url.pathname.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
-  url.pathname = path.endsWith("/v1") ? `${path}/chat/completions` : `${path}/v1/chat/completions`;
-  return url;
-}
-
 function parseDialogue(raw: string): string | null {
   try {
     const parsed = JSON.parse(raw) as { dialogue?: unknown };
@@ -51,6 +39,9 @@ function parseDialogue(raw: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+
   let body: DialogueRequest;
   try {
     body = await request.json() as DialogueRequest;
@@ -73,7 +64,7 @@ export async function POST(request: Request) {
 
   let endpoint: URL;
   try {
-    endpoint = endpointFromBase(body.baseUrl.trim());
+    endpoint = endpointFromProviderBase(body.baseUrl.trim());
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid provider URL." }, { status: 400 });
   }

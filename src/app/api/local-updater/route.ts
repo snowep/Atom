@@ -10,10 +10,13 @@ const statusPath = join(localDir, "update-status.json");
 const requestPath = join(localDir, "update-request.json");
 
 function isLoopbackRequest(request: NextRequest) {
+  // x-forwarded-host is supplied by the client unless a trusted proxy strips
+  // and rewrites it. Do not use it as an authorization signal.
   const host = request.headers.get("host")?.toLowerCase() ?? "";
-  const forwardedHost = request.headers.get("x-forwarded-host")?.toLowerCase();
-  const allowed = (value: string) => value === "localhost" || value.startsWith("localhost:") || value === "127.0.0.1" || value.startsWith("127.0.0.1:") || value === "[::1]" || value.startsWith("[::1]:");
-  return allowed(host) && (!forwardedHost || allowed(forwardedHost));
+  const hostname = host.startsWith("[")
+    ? host.slice(1, host.indexOf("]"))
+    : host.split(":")[0];
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
 }
 export async function GET(request: NextRequest) {
   if (!isLoopbackRequest(request)) return NextResponse.json({ error: "The local updater is only available from this computer." }, { status: 403 });
