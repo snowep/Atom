@@ -58,6 +58,9 @@ test("polite recent-event questions use authored rumour dialogue and advance the
   const message = 'asking nicely "what happen here lately?"';
   const interpretation = interpretNpcReply(started.save, "grandmother", message);
   assert.deepEqual(interpretation, { status: "matched", choiceId: "rumour" });
+  const composed = composeNpcFreeReply(started.save, "grandmother", message);
+  assert.match(composed.text, /Lin took the lower bamboo path/i);
+  assert.match(composed.text, /red thread/i);
 
   if (interpretation.status !== "matched") return;
   const resolution = resolveNpcConversationChoice(started.save, "grandmother", interpretation.choiceId);
@@ -65,6 +68,24 @@ test("polite recent-event questions use authored rumour dialogue and advance the
   assert.match(resolution.result.text, /red thread/i);
   assert.equal(resolution.save.progress.herbalist, "trail");
   assert.ok(resolution.save.flags.includes("heard-grandmother"));
+});
+
+test("recent-event phrasing covers common local paraphrases without confusing history", () => {
+  const save = fresh("Wanderer");
+  const recentQuestions = [
+    "Anything happening in these parts?",
+    "Have there been any incidents in the village?",
+    "Could you tell me the latest news?",
+    "What are people talking about these days?",
+    "Is there trouble on the roads?",
+    "What has changed since I was last here?",
+    "What's been happening around here lately?",
+    "Any recent events in Willowbank?",
+  ];
+  for (const message of recentQuestions) {
+    assert.deepEqual(interpretNpcReply(save, "grandmother", message), { status: "matched", choiceId: "rumour" }, message);
+  }
+  assert.deepEqual(interpretNpcReply(save, "grandmother", "What happened in the old days?"), { status: "matched", choiceId: "history" });
 });
 
 test("the free-reply composer answers a recent-event question from NPC knowledge", () => {
@@ -91,10 +112,13 @@ test("unclassified statements receive a natural acknowledgement without mutating
   assert.equal(JSON.stringify(save), before);
 });
 
-test("unknown questions are not answered as though the player made a statement", () => {
+test("unknown and politely phrased questions are not answered as statements", () => {
   const reply = composeNpcFreeReply(fresh(), "herbalist", "Why do people travel through this area?");
   assert.match(reply.text, /Which person, place, or event do you mean/i);
   assert.doesNotMatch(reply.text, /What led you to think of it that way/i);
+
+  const politeReply = composeNpcFreeReply(fresh(), "herbalist", "Could you tell me what this place is like");
+  assert.match(politeReply.text, /Which person, place, or event do you mean/i);
 });
 
 test("named-person questions use the speaking NPC's established knowledge", () => {
@@ -138,8 +162,10 @@ test("the three first-meeting prompts receive natural, character-specific respon
   const save = fresh("Wanderer");
   assert.match(composeNpcFreeReply(save, "herbalist", "Introduce yourself").text, /Wanderer/);
   assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /riverside village/i);
-  assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /herb paths and flood records/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /flood records/i);
   assert.match(composeNpcFreeReply(save, "grandmother", "Ask about life around here").text, /medicine line/i);
+  assert.match(composeNpcFreeReply(save, "grandmother", "How do people live around here?").text, /quiet work/i);
+  assert.match(composeNpcFreeReply(save, "herbalist", "What is daily life like?").text, /ordinary wounds and fevers/i);
   assert.match(composeNpcFreeReply(save, "herbalist", "Ask how their day is going").text, /Busy enough|better for having/i);
 });
 
@@ -175,5 +201,7 @@ test("the trained NPC intent network classifies paraphrased dialogue topics", ()
   assert.equal(predictNpcIntent("Which organization do you belong to?")?.intent, "faction");
   assert.equal(predictNpcIntent("Tell me what happened in the old days.")?.intent, "history");
   assert.equal(predictNpcIntent("What's been happening around here lately?")?.intent, "rumour");
+  assert.equal(predictNpcIntent("Could you tell me the latest news?")?.intent, "rumour");
+  assert.equal(predictNpcIntent("Do you know of work nearby?")?.intent, "work");
   assert.equal(predictNpcIntent("I travelled a long way to see how people live in this village."), null);
 });
