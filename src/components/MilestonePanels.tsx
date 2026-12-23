@@ -233,6 +233,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const [aiPending, setAiPending] = useState(false);
   const sendPendingRef = useRef(false);
+  const lastSubmissionRef = useRef<{ message: string; at: number } | null>(null);
   const onActionRef = useRef(onAction);
   useEffect(() => { onActionRef.current = onAction; }, [onAction]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
@@ -265,6 +266,9 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (!message) { setReplyError("Write a message before sending it."); return; }
     if (message.length > 240) { setReplyError("Keep the message to 240 characters or fewer."); return; }
     if (aiPending || sendPendingRef.current) return;
+    const now = Date.now();
+    if (lastSubmissionRef.current?.message === message && now - lastSubmissionRef.current.at < 600) return;
+    lastSubmissionRef.current = { message, at: now };
     sendPendingRef.current = true;
     const interpretation = preparedChoiceId ? { status: "matched" as const, choiceId: preparedChoiceId } : interpretNpcReply(save, npcId, message);
     let choiceId: ConversationChoiceId | undefined;
