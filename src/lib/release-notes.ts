@@ -48,7 +48,7 @@ export function parseReleaseNotes(markdown: string, version: string): ReleaseNot
   if (!isValidReleaseVersion(version)) return [];
 
   const lines = markdown.split(/\r?\n/);
-  const headingPattern = /^##\s+\[((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.[1-9]\d*)?)\](?:\s+-\s+.*)?$/;
+  const headingPattern = /^##\s+\[((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?)\](?:\s+-\s+.*)?$/;
   const start = lines.findIndex(line => {
     const match = headingPattern.exec(line.trim());
     return match !== null && match[1] === version;
