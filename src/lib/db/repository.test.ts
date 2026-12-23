@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { action, craftItem, fresh } from "../../jianghu/engine";
 import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, LocalSaveRecoveryError, persistLocalSave } from "./repository";
+import { appendNpcMemoryEvent, loadNpcMemoryEvents } from "./npc-memory-repository";
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
 
@@ -109,9 +110,35 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
       Date.now(),
     );
 
+    const memoryBase = {
+      npcId: "lin-yueqin",
+      scope: "personally-witnessed" as const,
+      day: 2,
+      place: "village",
+      trustDelta: 0,
+      affinityDelta: 0,
+    };
+    appendNpcMemoryEvent({
+      ...memoryBase,
+      kind: "conversation",
+      summary: 'Heard the player say: "Hello". Replied: "Welcome back.".',
+      playerText: "Hello",
+      npcText: "Welcome back.",
+      sourceEventId: "previous-journey-conversation",
+    });
+    appendNpcMemoryEvent({
+      ...memoryBase,
+      kind: "promise-made",
+      summary: 'The player made a commitment: "Return tomorrow.".',
+      promiseStatus: "open",
+      sourceEventId: "previous-journey-promise",
+    });
+    assert.equal(loadNpcMemoryEvents("lin-yueqin").length, 2);
+
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
     assert.equal(loadWorldEventsAfter(0).length, 0);
+    assert.deepEqual(loadNpcMemoryEvents("lin-yueqin"), []);
 
     const freshJourney = fresh("Fresh Start Wanderer");
     persistLocalSave(freshJourney);

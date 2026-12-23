@@ -4,7 +4,7 @@ import { places, restore, type Save } from "@/jianghu/engine";
 import { getLocalDatabase } from "./database";
 import { checksumSerialized } from "@/lib/checksum";
 import { invalidateWorldStateCache } from "./world-state-cache";
-import { characterSaves, characters, chronicleEntries, worldEventLog } from "./schema";
+import { characterSaves, characters, chronicleEntries, npcMemoryEvents, worldEventLog } from "./schema";
 import type { WorldEvent } from "@/jianghu/world-simulation";
 
 const LOCAL_CHARACTER_ID = "local-player";
@@ -327,6 +327,10 @@ export function persistLocalSave(save: Save): void {
 export function clearLocalSave(): void {
   const { orm } = getLocalDatabase();
   orm.transaction((transaction) => {
+    // NPC conversation and witnessed-memory rows are journey history too.
+    // Clear them atomically so a new local character cannot recall the prior journey.
+    transaction.delete(npcMemoryEvents).run();
+
     // Local territory-capture events use the simulation actor, but retain
     // the local-* event ID namespace so a new journey cannot replay them.
     transaction
