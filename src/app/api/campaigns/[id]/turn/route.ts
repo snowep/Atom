@@ -47,7 +47,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
     return NextResponse.json(result);
-  } catch {
+  } catch (error) {
+    console.error("[campaigns/turn] Request failed:", error);
     return NextResponse.json({ error: "Turn ownership could not be changed." }, { status: 503 });
   }
 }
