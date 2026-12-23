@@ -28,8 +28,7 @@
   --atom-art-landscape-vignette: linear-gradient(90deg, rgba(8,12,14,.72) 0%, transparent 48%);
   --atom-art-character-glow: rgba(196,160,106,.12);
   --atom-art-character-frame: radial-gradient(ellipse at 50% 20%, var(--atom-art-character-glow), transparent 45%), linear-gradient(155deg, var(--atom-art-mid) 0%, var(--atom-surface) 58%, var(--atom-art-deep) 100%);
-  --atom-art-route: rgba(247,231,190,.82);
-  --atom-art-route-muted: rgba(247,231,190,.7);
+  --atom-art-world-route-muted: rgba(247,231,190,.7);
   --atom-art-route-shadow: rgba(0,0,0,.9);
   --atom-art-marker-surface: rgba(24,27,23,.9);
   --atom-art-quest-border: rgba(196,160,106,.48);
