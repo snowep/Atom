@@ -116,6 +116,7 @@ export default function DungeonMasterPanel({
   const currentStory = stories.find((story) => story.id === "herbalist");
   const currentNode = currentStory?.nodes.find((node) => node.id === save.progress.herbalist);
   const applyResult = (result: Result) => {
+    if (disabled) return;
     if (result.ok === false) {
       setFeedback(result.message);
       setFeedbackError(true);
@@ -162,6 +163,7 @@ export default function DungeonMasterPanel({
   };
 
   const identifyNpc = (person: DungeonMasterNpc, field: "name" | "occupation") => {
+    if (disabled) return;
     const skill = field === "name" ? "persuasion" : "insight";
     const difficulty = field === "name" ? 12 : 15;
     const attemptedFlag = "npc-" + field + "-attempted:" + person.id + ":" + save.day;
@@ -182,6 +184,7 @@ export default function DungeonMasterPanel({
   };
 
   const runCombat = (move: "attack" | "technique" | "guard" | "dodge" | "use-healing-pill" | "use-qi-pill" | "flee" | "death-save") => {
+    if (disabled) return;
     const result = combatTurn(save, move);
     applyResult(result);
     if ("attack" in result && result.attack) {
@@ -242,6 +245,7 @@ export default function DungeonMasterPanel({
   };
 
   const runCombatMove = (direction: "toward" | "away") => {
+    if (disabled) return;
     const result = moveInCombat(save, 5, direction);
     applyResult(result);
     if (result.opportunityAttack) {
@@ -263,6 +267,7 @@ export default function DungeonMasterPanel({
   };
 
   const chooseStory = (choiceId: string) => {
+    if (disabled) return;
     if (choiceId === "ask" && save.progress.herbalist === "start") {
       const grandmother = scene.visibleNpcs.find((person) => person.id === "grandmother");
       if (grandmother) {
@@ -369,7 +374,7 @@ export default function DungeonMasterPanel({
   };
 
   const submitCommand = () => {
-    if (!command.trim()) return;
+    if (disabled || !command.trim()) return;
     const parsed = parseDungeonMasterCommand(save, command);
     if (parsed.status === "unmatched" || parsed.status === "unavailable-npc") {
       setFeedback(parsed.message);
@@ -516,18 +521,18 @@ export default function DungeonMasterPanel({
           )}
           <Stack direction="row" sx={{ flexWrap: "wrap" }} gap={1} mt={1.5}>
             {save.health <= 0 ? (
-              <Button color="error" variant="contained" onClick={() => runCombat("death-save")}>Roll death save</Button>
+              <Button color="error" variant="contained" disabled={disabled} onClick={() => runCombat("death-save")}>Roll death save</Button>
             ) : (
               <>
-                <Button variant="contained" disabled={(save.combat.distanceFt ?? 5) > 5} onClick={() => runCombat("attack")}>Attack · 6 stamina</Button>
-                <Button variant="outlined" disabled={(save.combat.distanceFt ?? 5) > 5 || !save.techniques.includes(save.activeTechnique)} onClick={() => runCombat("technique")}>{save.activeTechnique}</Button>
-                <Button variant="outlined" onClick={() => runCombat("guard")}>Guard</Button>
-                <Button variant="outlined" onClick={() => runCombat("dodge")}>Dodge</Button>
-                <Button variant="outlined" disabled={(save.combat.movementRemaining ?? 30) < 5 || (save.combat.distanceFt ?? 5) <= 5} onClick={() => runCombatMove("toward")}>Advance 5 ft</Button>
-                <Button variant="outlined" disabled={(save.combat.movementRemaining ?? 30) < 5} onClick={() => runCombatMove("away")}>Step back 5 ft</Button>
-                {save.inventory.healingPill > 0 && <Button variant="outlined" color="success" onClick={() => runCombat("use-healing-pill")}>Healing Pill</Button>}
-                {save.inventory.qiPill > 0 && <Button variant="outlined" color="info" onClick={() => runCombat("use-qi-pill")}>Qi Pill</Button>}
-                <Button color="inherit" variant="text" onClick={() => runCombat("flee")}>Retreat</Button>
+                <Button variant="contained" disabled={disabled || (save.combat.distanceFt ?? 5) > 5} onClick={() => runCombat("attack")}>Attack · 6 stamina</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.distanceFt ?? 5) > 5 || !save.techniques.includes(save.activeTechnique)} onClick={() => runCombat("technique")}>{save.activeTechnique}</Button>
+                <Button variant="outlined" disabled={disabled} onClick={() => runCombat("guard")}>Guard</Button>
+                <Button variant="outlined" disabled={disabled} onClick={() => runCombat("dodge")}>Dodge</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.movementRemaining ?? 30) < 5 || (save.combat.distanceFt ?? 5) <= 5} onClick={() => runCombatMove("toward")}>Advance 5 ft</Button>
+                <Button variant="outlined" disabled={disabled || (save.combat.movementRemaining ?? 30) < 5} onClick={() => runCombatMove("away")}>Step back 5 ft</Button>
+                {save.inventory.healingPill > 0 && <Button variant="outlined" color="success" disabled={disabled} onClick={() => runCombat("use-healing-pill")}>Healing Pill</Button>}
+                {save.inventory.qiPill > 0 && <Button variant="outlined" color="info" disabled={disabled} onClick={() => runCombat("use-qi-pill")}>Qi Pill</Button>}
+                <Button color="inherit" variant="text" disabled={disabled} onClick={() => runCombat("flee")}>Retreat</Button>
               </>
             )}
           </Stack>
@@ -584,6 +589,7 @@ export default function DungeonMasterPanel({
             <Chip
               key={suggestion}
               clickable
+              disabled={disabled}
               variant="outlined"
               label={suggestion}
               onClick={() => {
