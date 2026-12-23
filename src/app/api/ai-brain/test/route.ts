@@ -1,24 +1,16 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/../auth";
+import { endpointFromProviderBase } from "@/lib/ai-brain/provider-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type TestRequest = { baseUrl?: string; apiKey?: string; model?: string };
 
-function endpointFromBase(raw: string): URL {
-  const url = new URL(raw);
-  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
-    throw new Error("Use HTTPS for hosted providers. HTTP is allowed only for localhost model servers.");
-  }
-  if (url.username || url.password) throw new Error("Credentials must be entered in the API key field, not embedded in the URL.");
-  const path = url.pathname.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
-  url.pathname = path.endsWith("/v1") ? `${path}/chat/completions` : `${path}/v1/chat/completions`;
-  url.search = "";
-  url.hash = "";
-  return url;
-}
-
 export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return NextResponse.json({ ok: false, message: "Sign in required." }, { status: 401 });
+
   let body: TestRequest;
   try { body = await request.json() as TestRequest; }
   catch { return NextResponse.json({ ok: false, message: "Invalid request body." }, { status: 400 }); }
@@ -31,7 +23,7 @@ export async function POST(request: Request) {
   }
 
   let endpoint: URL;
-  try { endpoint = endpointFromBase(body.baseUrl.trim()); }
+  try { endpoint = endpointFromProviderBase(body.baseUrl.trim()); }
   catch (error) {
     return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Invalid provider URL." }, { status: 400 });
   }
