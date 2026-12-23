@@ -48,7 +48,7 @@ test("map and character studio remain usable on a mobile viewport", async ({ pag
   await beginJourney(page);
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "World map" }).click();
-  await expect(page.getByRole("heading", { name: "Jianghu Map" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Regional Map" })).toBeVisible();
   await page.getByRole("button", { name: "Travel to Zhongmu County" }).click();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "Character" }).click();
