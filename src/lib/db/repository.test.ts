@@ -305,6 +305,21 @@ test("local database recovers when an existing NPC memory table is missing its m
       "SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1",
     ).get() as { created_at: number } | undefined;
     assert.ok(latestMigration);
+    sqlite.prepare(
+      `INSERT INTO npc_memory_events (
+        id, npc_id, kind, scope, day, place, summary, source_event_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      "existing-memory",
+      "npc-lin-yueqin",
+      "conversation",
+      "personal",
+      12,
+      "village",
+      "Remembered the player's promise",
+      "event-existing-memory",
+      123456789,
+    );
 
     // Simulate a prior interrupted/partially recorded migration: the table exists,
     // but Drizzle has no record that the migration completed, and one index is absent.
@@ -324,6 +339,10 @@ test("local database recovers when an existing NPC memory table is missing its m
     ).all() as Array<{ name: string }>;
 
     assert.equal(table?.name, "npc_memory_events");
+    const preservedMemory = sqlite.prepare(
+      "SELECT summary FROM npc_memory_events WHERE id = ?",
+    ).get("existing-memory") as { summary: string } | undefined;
+    assert.equal(preservedMemory?.summary, "Remembered the player's promise");
     assert.ok(indexes.some((index) => index.name === "npc_memory_source_kind_unique"));
     assert.ok(indexes.some((index) => index.name === "npc_memory_npc_day_idx"));
     const appliedMigrations = sqlite.prepare(
