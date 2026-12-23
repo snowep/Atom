@@ -1,3 +1,12 @@
+## [0.3.2.1] - 2026-12-23
+
+### Journey reset
+- Clearing or replacing a local journey now also deletes persisted NPC conversation history and related memories from the previous session, so a new character starts with a clean NPC chat history.
+- Added regression coverage for clearing both NPC conversations and derived promise memories during the local database reset.
+
+### Compatibility
+- No save-format or gameplay-rule changes. Existing character save structure remains compatible.
+
 ## [0.3.2.0] - 2026-12-23
 
 ### Accessibility and responsive behavior
