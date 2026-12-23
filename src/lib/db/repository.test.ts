@@ -326,10 +326,10 @@ test("local database recovers when an existing NPC memory table is missing its m
     assert.equal(table?.name, "npc_memory_events");
     assert.ok(indexes.some((index) => index.name === "npc_memory_source_kind_unique"));
     assert.ok(indexes.some((index) => index.name === "npc_memory_npc_day_idx"));
-    assert.equal(
-      sqlite.prepare("SELECT COUNT(*) AS count FROM __drizzle_migrations").get()?.count,
-      3,
-    );
+    const appliedMigrations = sqlite.prepare(
+      "SELECT COUNT(*) AS count FROM __drizzle_migrations",
+    ).get() as { count: number };
+    assert.equal(appliedMigrations.count, 3);
   } finally {
     closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
