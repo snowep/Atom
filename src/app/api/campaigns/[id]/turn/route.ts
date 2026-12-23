@@ -18,25 +18,35 @@ export async function POST(request: Request, { params }: RouteContext) {
     const body = await request.json() as { userId?: string };
     if (!body.userId) return NextResponse.json({ error: "A target party member is required." }, { status: 400 });
     const { db } = getCloudDatabase();
-    const [owner] = await db
-      .select({ role: campaignMembers.role })
-      .from(campaignMembers)
-      .where(and(eq(campaignMembers.campaignId, id), eq(campaignMembers.userId, session.user.id)))
-      .limit(1);
-    if (owner?.role !== "owner") return NextResponse.json({ error: "Only the campaign owner can assign turns." }, { status: 403 });
-    const [target] = await db
-      .select({ role: campaignMembers.role })
-      .from(campaignMembers)
-      .where(and(eq(campaignMembers.campaignId, id), eq(campaignMembers.userId, body.userId)))
-      .limit(1);
-    if (!target || target.role === "spectator") return NextResponse.json({ error: "Turn owner must be an active party member." }, { status: 404 });
-    const [updated] = await db
-      .update(campaigns)
-      .set({ currentTurnUserId: body.userId, stateVersion: sql`${campaigns.stateVersion} + 1`, updatedAt: new Date() })
-      .where(eq(campaigns.id, id))
-      .returning({ stateVersion: campaigns.stateVersion });
-    if (!updated) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
-    return NextResponse.json({ currentTurnUserId: body.userId, stateVersion: updated.stateVersion });
+    const result = await db.transaction(async (tx) => {
+      // Serialize turn changes with all other campaign state mutations.
+      const [campaign] = await tx.select().from(campaigns).where(eq(campaigns.id, id)).for("update").limit(1);
+      if (!campaign) return { ok: false as const, status: 404, error: "Campaign not found." };
+
+      const [owner] = await tx
+        .select({ role: campaignMembers.role })
+        .from(campaignMembers)
+        .where(and(eq(campaignMembers.campaignId, id), eq(campaignMembers.userId, session.user.id)))
+        .limit(1);
+      if (owner?.role !== "owner") return { ok: false as const, status: 403, error: "Only the campaign owner can assign turns." };
+
+      const [target] = await tx
+        .select({ role: campaignMembers.role })
+        .from(campaignMembers)
+        .where(and(eq(campaignMembers.campaignId, id), eq(campaignMembers.userId, body.userId!)))
+        .limit(1);
+      if (!target || target.role === "spectator") return { ok: false as const, status: 404, error: "Turn owner must be an active party member." };
+
+      const [updated] = await tx
+        .update(campaigns)
+        .set({ currentTurnUserId: body.userId!, stateVersion: sql`${campaigns.stateVersion} + 1`, updatedAt: new Date() })
+        .where(eq(campaigns.id, id))
+        .returning({ stateVersion: campaigns.stateVersion });
+      if (!updated) return { ok: false as const, status: 404, error: "Campaign not found." };
+      return { ok: true as const, currentTurnUserId: body.userId!, stateVersion: updated.stateVersion };
+    });
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: "Turn ownership could not be changed." }, { status: 503 });
   }
