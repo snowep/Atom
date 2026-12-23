@@ -42,12 +42,12 @@ const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:
 
 const EVERYDAY_CONVERSATION_PATTERNS = [
   /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/i,
-  /\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/i,
+  /\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what this place is like|what this village is like|what this town is like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/i,
   /\b(?:how is your day|how is their day|how are you|how is your day going|day going)\b/i,
   /\b(?:introduce yourself|introduce myself|let me introduce|my name is|call me)\b/i,
   /\b(?:thank you|thanks|much obliged|i appreciate|sorry|apologize|apologies|my mistake)\b/i,
   /\b(?:what is your name|your name|who are you|what do you do|your occupation|your profession|what is your work)\b/i,
-  /\b(?:where are we|what is this place|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
+  /\b(?:where are we|what is this place|what this place is like|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
   /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
   /\b(?:where|which|what)\b.{0,60}\b(?:path|paths|road|route|trail|direction|way)\b|\b(?:which way|directions?)\b/i,
   /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/i,
@@ -246,7 +246,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
     text: occupationKnown ? "“My work is " + npc.role.toLocaleLowerCase() + ". It keeps me close to this part of the Jianghu.”"
       : "“I have responsibilities here, as most people do. What matters is whether they are done well.”", tone,
   };
-  if (/\b(where are we|what is this place|what is this place like|what is this town like|what is this village like|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
+  if (/\b(where are we|what is this place|what this place is like|what is this place like|what is this town like|what is this village like|tell me about this place|describe this place|what kind of place)\b/.test(message)) return { text: currentPlace.description, tone };
   const nearbyPlaces = [save.place, ...currentPlace.links];
   const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
   const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
