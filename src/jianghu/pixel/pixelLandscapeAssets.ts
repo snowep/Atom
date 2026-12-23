@@ -246,7 +246,7 @@ function paintWater(context: CanvasRenderingContext2D, preset: LandscapePreset, 
   px(context, "#d7d1b8", 0, 221, 480, 1);
 }
 
-function paintWaterfall(context: CanvasRenderingContext2D) {
+function paintWaterfall(context: CanvasRenderingContext2D, preset: LandscapePreset) {
   if (!preset.waterfall) return;
   const x = 432;
   px(context, "#475d65", x - 7, 115, 24, 93);
@@ -298,7 +298,7 @@ export function paintDetailedLandscape(context: CanvasRenderingContext2D, place:
   mountainRange(context, 202, 104, preset.middle, "#405d5c", random, 2.8);
   mountainRange(context, 224, 72, preset.near, "#2e4a43", random, 3.2);
   paintWater(context, preset, random);
-  paintWaterfall(context);
+  paintWaterfall(context, preset);
   paintForest(context, place, random);
   paintMist(context, random);
   paintGround(context, preset, random);
