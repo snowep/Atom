@@ -136,7 +136,8 @@ test("all reusable environment pieces render with a stable pixel scale", () => {
     assert.ok(context.rects.length >= 20, kind + " should contain multiple architectural details");
     assert.deepEqual(context.scales, [[0.5, 0.5]]);
     assert.deepEqual(context.translations, [[80, 110]]);
-    assert.equal(context.imageSmoothingEnabled, false);
+    // The painter disables smoothing only within its saved Canvas state.
+    assert.equal(context.imageSmoothingEnabled, true);
   }
 });
 
