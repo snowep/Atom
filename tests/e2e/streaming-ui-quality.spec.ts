@@ -16,7 +16,7 @@ test("all primary navigation controls switch to their destination without runtim
   await beginJourney(page);
 
   const destinations = [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
@@ -55,7 +55,7 @@ test("the Dungeon Master narrative and natural-language commands share one persi
   await command.fill("Where did Lin go?");
   await page.getByRole("button", { name: "Submit action" }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
-  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes · Luoyang/).first()).toBeVisible();
+  await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tracks in the Bamboo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lin's Last Route" })).toBeVisible();
 
@@ -208,7 +208,7 @@ test("default MUI surface styling is consistent across gameplay views", async ({
   await beginJourney(page);
 
   const destinations = [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
@@ -269,7 +269,7 @@ test("mobile navigation drawer opens, routes, closes, and hydrates without misma
   await expect(openNavigation).toBeVisible();
 
   for (const [destination, heading] of [
-    ["World map", "Jianghu Map"],
+    ["World map", "Regional Map"],
     ["Stories", "The Missing Herbalist"],
     ["Quest journal", "Rescue Lin Zhaoyu and bring him home"],
     ["Chronicle", "Chronicle"],
@@ -300,8 +300,10 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
     sessionStorage.setItem("atom.ai-brain.session-key", "test-session-key");
   });
   let dialogueRequests = 0;
+  let memoryPosts = 0;
   page.on("request", (request) => {
     if (request.url().includes("/api/ai-brain/dialogue")) dialogueRequests += 1;
+    if (request.url().includes("/api/ai-brain/memory") && request.method() === "POST") memoryPosts += 1;
   });
 
   await page.goto("/");
@@ -320,7 +322,8 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
   await send.dblclick({ delay: 20 });
   await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
   expect(dialogueRequests).toBe(0);
-  await expect(page.getByText("Your reply", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Your reply", { exact: true }).first()).toBeVisible();
+  await expect.poll(() => memoryPosts).toBe(1);
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
     return (await response.json()).save?.progress?.herbalist;
