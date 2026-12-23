@@ -76,3 +76,7 @@ The save stores stable part IDs, not image data or generated composites. Changin
 - Clothing layers must preserve the base silhouette and should not bake unrelated equipment, poses or backdrops into another slot.
 - Use consistent light direction, authored palettes, readable silhouettes and restrained highlights.
 - Keep all artwork project-owned. Third-party art requires explicit redistribution permission.
+
+## Release version compatibility
+
+Atom's application updater reads the four-part `atomVersion` from `package.json`; package managers continue to use the strict three-part `version`. For example, the v0.3.0.1 feature release pairs package `0.3.0` with application `0.3.0.1`. Keep both values aligned when cutting a release. The updater accepts three-part historical versions and all four-part application versions, including a zero patch component.
