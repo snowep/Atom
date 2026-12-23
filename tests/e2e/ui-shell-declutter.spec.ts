@@ -23,7 +23,7 @@ test("contextual character stats appear on the world dashboard, not every page",
   await page.getByLabel("Character name").fill("Focused Layout Tester");
   await beginJourney(page);
 
-  await expect(page.getByRole("heading", { name: "Willowbank Village", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Kaifeng/, level: 1 })).toBeVisible();
   await openNavigation(page);
   await page.getByRole("button", { name: "Stories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "The Missing Herbalist", level: 1 })).toBeVisible();
