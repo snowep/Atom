@@ -22,7 +22,17 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) return NextResponse.json({ error: "Cross-origin update requests are not allowed." }, { status: 403 });
+  if (origin) {
+    let originHost: string;
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      return NextResponse.json({ error: "Invalid Origin header." }, { status: 400 });
+    }
+    if (originHost !== request.headers.get("host")) {
+      return NextResponse.json({ error: "Cross-origin update requests are not allowed." }, { status: 403 });
+    }
+  }
   let action: unknown;
   try { ({ action } = await request.json() as { action?: unknown }); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   if (action !== "check" && action !== "apply") return NextResponse.json({ error: "Unsupported update action." }, { status: 400 });
