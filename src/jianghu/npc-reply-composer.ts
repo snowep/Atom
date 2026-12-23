@@ -28,7 +28,7 @@ function normalize(value: string): string {
 }
 
 const RECENT_EVENT_PATTERNS = [
-  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|taken place)\b/i,
+  /\bwhat(?:'s|s| has| have| is| was| did| are)?\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|change|new|news|trouble|unusual|incident|event|development|occur(?:red)?|taken place|talk(?:ing)?|whisper(?:ing)?)\b/i,
   /\b(?:anything|something|any news|any trouble|any recent events|any developments|have there been|has there been|did anything|have you heard)\b.{0,90}\b(?:happen(?:s|ed|ing)?|go(?:ing)? on|changed|new|news|trouble|unusual|incident|event|development|recent)\b/i,
   /\b(?:what(?:'s|s)?\s+(?:new|going on)|latest news|recent events|recent developments)\b/i,
   /\b(?:any|some)\s+(?:new\s+|recent\s+)?(?:news|trouble|events|incidents|developments)\b/i,
