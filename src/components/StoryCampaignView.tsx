@@ -4,8 +4,7 @@ import { Alert, Box, Button, Chip, Paper, Stack, Typography } from "@mui/materia
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
 import JianghuArtwork from "@/components/JianghuArtwork";
 import GamePageHeader from "@/components/GamePageHeader";
-import { places, stories, type Save } from "@/jianghu/engine";
-import type { npcsAtLocation } from "@/jianghu/engine";
+import { npcsAtLocation, places, stories, type Save } from "@/jianghu/engine";
 
 type Story = (typeof stories)[number];
 type Npc = ReturnType<typeof npcsAtLocation>[number];
