@@ -437,8 +437,8 @@ export default function DungeonMasterPanel({
           {scene.combatNarrative && <Alert severity="warning" variant="outlined" sx={{ mt: 2 }}>{scene.combatNarrative}</Alert>}
           {!scene.campaignStarted && (
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} sx={{ mt: 2 }}>
-              <Button variant="contained" onClick={() => dispatch({ type: "begin-campaign" })}>Begin the Missing Herbalist</Button>
-              <Button variant="outlined" color="inherit" onClick={() => dispatch({ type: "look" })}>Look around first</Button>
+              <Button variant="contained" disabled={disabled} onClick={() => dispatch({ type: "begin-campaign" })}>Begin the Missing Herbalist</Button>
+              <Button variant="outlined" color="inherit" disabled={disabled} onClick={() => dispatch({ type: "look" })}>Look around first</Button>
             </Stack>
           )}
           {scene.campaignCompleted && <Chip color="success" label="Campaign completed · Lin is home" sx={{ mt: 2 }} />
@@ -572,6 +572,7 @@ export default function DungeonMasterPanel({
           label="Describe your action"
           placeholder="e.g. Ask Lin Yueqin where Lin went, follow the red thread, or draw the boar away."
           value={command}
+          disabled={disabled}
           onChange={(event) => setCommand(event.target.value.slice(0, 240))}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
