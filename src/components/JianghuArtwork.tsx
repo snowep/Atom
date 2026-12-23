@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Box, Typography } from "@mui/material";
 import { places, type Place } from "@/jianghu/engine";
-import { H, W, paintScene } from "@/jianghu/pixel/pixelScene";
+import { LANDSCAPE_HEIGHT, LANDSCAPE_WIDTH, paintDetailedLandscape } from "@/jianghu/pixel/pixelLandscapeAssets";
 
 export default function JianghuArtwork({ place, height = 190 }: { place: Place; height?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -11,7 +11,7 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
   useEffect(() => {
     const canvas = ref.current;
     const context = canvas?.getContext("2d");
-    if (context) paintScene(context, place);
+    if (context) paintDetailedLandscape(context, place);
   }, [place]);
 
   return (
@@ -22,8 +22,8 @@ export default function JianghuArtwork({ place, height = 190 }: { place: Place; 
     >
       <canvas
         ref={ref}
-        width={W}
-        height={H}
+        width={LANDSCAPE_WIDTH}
+        height={LANDSCAPE_HEIGHT}
         aria-hidden="true"
         style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center bottom", imageRendering: "pixelated", display: "block" }}
       />
