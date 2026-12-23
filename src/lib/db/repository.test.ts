@@ -89,6 +89,26 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     assert.equal(recovered?.save.name, save.name);
     assert.equal(recovered?.save.coins, progressed.coins);
 
+    sqlite.prepare(`
+      INSERT INTO world_event_log (
+        id, sequence, scope, scope_id, actor_id, event_type, tick, payload, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      "local-territory-capture:test-record", 99999, "regional", "north",
+      "world-simulation", "territory.captured", 999,
+      JSON.stringify({
+        id: "local-territory-capture:test-record",
+        sequence: 99999,
+        scope: "regional",
+        scopeId: "north",
+        actorId: "world-simulation",
+        tick: 999,
+        type: "territory.captured",
+        data: { regionId: "north", factionId: "local-faction" },
+      }),
+      Date.now(),
+    );
+
     clearLocalSave();
     assert.equal(loadLocalSave(), null);
     assert.equal(loadWorldEventsAfter(0).length, 0);
