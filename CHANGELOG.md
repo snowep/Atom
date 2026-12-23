@@ -1,3 +1,15 @@
+## [0.2.0.1] - 2026-12-23
+
+### Presentation
+- Replaced the saved-journey restore skeleton with original Canvas pixel artwork drawn entirely from TypeScript primitives.
+- Added a dusk-lit Jianghu mountain valley with a distant monastery, bridge, river, bamboo, pine trees and a lone wandering swordsman.
+- Added gently drifting mist and a lantern shimmer; animation automatically stops when the device requests reduced motion.
+- Kept the loading scene local, deterministic and independent of external image assets or network requests.
+
+### Compatibility
+- No save schema, gameplay rules, character assets or progression data changed.
+- The package manager version remains three-part at 0.2.0; Atom's player-facing application version is 0.2.0.1.
+
 ## [0.2.0] - 2026-12-23
 
 ### Living world

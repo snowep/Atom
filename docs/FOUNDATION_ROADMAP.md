@@ -14,6 +14,21 @@ This is the canonical development plan. Update it whenever scope, implementation
 - All permanent progression, death, succession and world events must be deterministic, testable and auditable.
 - Art assets are a separate gradual workstream; gameplay must remain playable with approved placeholders.
 
+## v0.2.0.1 — Procedural loading artwork (release candidate)
+
+A focused presentation hotfix on top of v0.2.0. All scene artwork is painted from TypeScript Canvas primitives using the same local pixel-art approach as the Jianghu location scenes.
+
+- [x] Add a 320×120 pixel-art loading scene with layered mountains, moonlit dusk sky, river reflections, monastery, bridge, bamboo, pines and a lone traveler.
+- [x] Add restrained drifting-mist and lantern animation; respect `prefers-reduced-motion`.
+- [x] Replace the saved-journey restore skeleton with the new artwork and accessible loading status.
+- [x] Add painter tests for layered output, fixed-phase determinism and animation-phase changes.
+- [x] Add the loading artwork suite to the standard unit-test command.
+- [x] Set the player-facing app version to `0.2.0.1`; preserve the three-part package version and existing save format.
+- [ ] Pass lint, typecheck, unit tests, all four browser E2E shards and production build on the exact release PR head.
+- [ ] Merge the release PR and publish the `v0.2.0.1` tag only after all release gates pass.
+
+No save migration, gameplay rule, character creator portrait or external image dependency is introduced.
+
 ## v0.2.0 delivery track — merged to main
 
 The v0.2.0 release was squash-merged into [main in PR #210](https://github.com/snowep/Atom/pull/210) at commit `016981f`. The exact release head passed lint, typecheck, unit tests, all four browser E2E shards and production build.
