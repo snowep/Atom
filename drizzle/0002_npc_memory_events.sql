@@ -1,4 +1,4 @@
-CREATE TABLE `npc_memory_events` (
+CREATE TABLE IF NOT EXISTS `npc_memory_events` (
   `id` text PRIMARY KEY NOT NULL,
   `npc_id` text NOT NULL,
   `kind` text NOT NULL,
@@ -15,6 +15,6 @@ CREATE TABLE `npc_memory_events` (
   `created_at` integer NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `npc_memory_source_kind_unique` ON `npc_memory_events` (`npc_id`,`source_event_id`,`kind`);
+CREATE UNIQUE INDEX IF NOT EXISTS `npc_memory_source_kind_unique` ON `npc_memory_events` (`npc_id`,`source_event_id`,`kind`);
 --> statement-breakpoint
-CREATE INDEX `npc_memory_npc_day_idx` ON `npc_memory_events` (`npc_id`,`day`,`created_at`);
+CREATE INDEX IF NOT EXISTS `npc_memory_npc_day_idx` ON `npc_memory_events` (`npc_id`,`day`,`created_at`);
