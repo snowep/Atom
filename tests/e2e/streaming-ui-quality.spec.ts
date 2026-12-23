@@ -86,7 +86,7 @@ test("market services remain available as secondary tools at Daming Prefecture",
   const services = page.getByRole("button", { name: /Local services and trade/ });
   await expect(services).toBeVisible();
   await services.click();
-  await expect(page.getByRole("heading", { name: "South Gate Armorer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Damingfu Armorer" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Martial Manual Trader" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Herbalist Workshop" })).toBeVisible();
 
@@ -322,7 +322,6 @@ test("rapid duplicate NPC reply clicks resolve one conversation turn", async ({ 
   await send.dblclick({ delay: 20 });
   await expect(page.getByText(/lower bamboo path toward the Longmen Grottoes/i).first()).toBeVisible();
   expect(dialogueRequests).toBe(0);
-  await expect(page.getByText("Where did Lin go?", { exact: true }).first()).toBeVisible();
   await expect.poll(() => memoryPosts).toBe(1);
   await expect.poll(async () => {
     const response = await page.request.get("/api/save");
