@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fresh } from "./engine";
+import { begin, decide, fresh, stories } from "./engine";
 import { resolveFreeActivity } from "./free-activities";
 import { applyDialogueResult, auditNarrativeStories, npcDialogueLines, resolveNpcDialogue, validateNpcNarrativeRegistry } from "./narrative-registry";
 
@@ -157,4 +157,71 @@ test("Missing Herbalist aftermath dialogue remains unavailable to NPCs who are n
   const result = resolveNpcDialogue(save, "lin", { topic: "personal", intent: "ask" });
   assert.equal(result.ok, false);
   assert.match(result.text, /not here at this time/);
+});
+
+
+test("every authored story starts when its prerequisites are met and every choice branch resolves", () => {
+  const prerequisiteFlags = (story: (typeof stories)[number]) => {
+    const flags = [...(story.requiresFlags ?? [])];
+    if (story.requiresAnyFlags?.length) flags.push(story.requiresAnyFlags[0]);
+    if (story.id === "willowbank-aftermath") flags.push("world-quest-branch:herbalist:willowbank-attacked");
+    if (story.id === "herbalist") flags.push("boar-king-defeated", "boar-evaded");
+    return [...new Set(flags)];
+  };
+
+  for (const story of stories) {
+    const entry = fresh("Story entry audit");
+    entry.place = story.place;
+    entry.flags = [...new Set([...entry.flags, ...prerequisiteFlags(story)])];
+    entry.completed = [...entry.completed, ...(story.requiresCompleted ?? [])];
+    assert.equal(begin(entry, story.id).ok, true, "Story entry should be valid: " + story.id);
+
+    for (const node of story.nodes) {
+      for (const choice of node.choices) {
+        const makeSave = (seed: number) => {
+          const save = fresh("Story choice audit");
+          save.place = node.requiredPlace ?? story.place;
+          save.flags = [...new Set([...save.flags, ...prerequisiteFlags(story)])];
+          save.completed = [...save.completed, ...(story.requiresCompleted ?? [])];
+          save.progress = { ...save.progress, [story.id]: node.id };
+          save.coins = 10_000;
+          save.inventory.herb = 50;
+          save.inventory.spiritGrass = 50;
+          save.health = 100;
+          save.stamina = 100;
+          save.seed = seed;
+          return save;
+        };
+        const assertDestination = (result: ReturnType<typeof decide>, next: string | null | undefined, label: string) => {
+          assert.equal(result.ok, true, label + " should resolve");
+          if (next) {
+            assert.equal(result.save.progress[story.id], next, label + " should reach its authored next scene");
+          } else {
+            assert.equal(result.save.progress[story.id], undefined, label + " should close the active scene");
+            assert.ok(result.save.completed.includes(story.id), label + " should complete the story");
+          }
+        };
+
+        const label = story.id + "/" + node.id + "/" + choice.id;
+        if (choice.check) {
+          for (const expectedSuccess of [true, false]) {
+            let resolved: ReturnType<typeof decide> | undefined;
+            for (let seed = 1; seed <= 5000; seed += 1) {
+              const candidate = decide(makeSave(seed), story.id, choice.id);
+              if (candidate.ok && candidate.success === expectedSuccess) {
+                resolved = candidate;
+                break;
+              }
+            }
+            assert.ok(resolved, label + " must have a deterministic " + (expectedSuccess ? "success" : "failure") + " sample");
+            const outcome = expectedSuccess ? choice.check.success : choice.check.failure;
+            assertDestination(resolved!, outcome.next, label + " (" + (expectedSuccess ? "success" : "failure") + ")");
+          }
+        } else {
+          const result = decide(makeSave(739391), story.id, choice.id);
+          assertDestination(result, choice.next, label);
+        }
+      }
+    }
+  }
 });

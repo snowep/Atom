@@ -225,17 +225,44 @@ export function persistLocalSave(save: Save, expectedUpdatedAt?: number): number
       const previousJournalIds = new Set(previousSave.journal.map((entry) => entry.id));
       const newJournalEntries = save.journal.filter((entry) => !previousJournalIds.has(entry.id));
       for (const entry of newJournalEntries) {
-        const actionType = entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gameplay";
+        const normalizedTitle = entry.title.trim().toLowerCase();
+        const actionType = normalizedTitle === "journey continued"
+          ? "travel"
+          : normalizedTitle === "foraging"
+            ? "gather"
+            : normalizedTitle.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gameplay";
+        const actionPlace = entry.place && places[entry.place] ? entry.place : save.place;
+        const eventTick = Math.max(0,
+          (entry.day - 1) * 1440 + (entry.hour ?? 0) * 60 + (entry.minute ?? 0),
+        );
         pendingEvents.push({
           id: `local-player-action:${entry.id}`,
           sequence: 0,
           scope: "personal",
           scopeId: LOCAL_CHARACTER_ID,
           actorId: LOCAL_CHARACTER_ID,
-          tick: Math.max(0, (entry.day - 1) * 1440),
+          tick: eventTick,
           type: "player.action",
-          data: { journalEntryId: entry.id, actionType, title: entry.title, summary: entry.text, placeId: save.place },
+          data: { journalEntryId: entry.id, actionType, title: entry.title, summary: entry.text, placeId: actionPlace },
         });
+
+        if (entry.title === "Foraging") {
+          const item = places[actionPlace].resources.find((resource) =>
+            entry.text.startsWith(`Gathered 1 ${resource}.`),
+          );
+          if (item) {
+            pendingEvents.push({
+              id: `local-resource-harvest:${entry.id}`,
+              sequence: 0,
+              scope: "regional",
+              scopeId: places[actionPlace].region,
+              actorId: LOCAL_CHARACTER_ID,
+              tick: eventTick,
+              type: "resource.harvested",
+              data: { nodeId: `${actionPlace}:${item}`, quantity: 1 },
+            });
+          }
+        }
       }
 
       const previousRecordIds = new Set(previousSave.worldEvents.map((event) => event.id));

@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { action, fresh } from "../../jianghu/engine";
+import { action, fresh, places } from "../../jianghu/engine";
 import { readWorldProjection, type WorldEvent } from "../../jianghu/world-simulation";
 import {
   appendWorldEvents,
@@ -79,19 +79,19 @@ test("foraging, territory changes and regional world state survive restart and r
     const resourceProjection = rebuildPersistedWorldState();
     const regionalAudience = readWorldProjection(resourceProjection.state, {
       playerId: "visitor",
-      regionId: "Eastern Wilds",
+      regionId: places.forest.region,
     });
     const otherRegionAudience = readWorldProjection(resourceProjection.state, {
       playerId: "visitor",
-      regionId: "Far West",
+      regionId: places.valley.region,
     });
     const ownerAudience = readWorldProjection(resourceProjection.state, {
       playerId: "local-player",
-      regionId: "Eastern Wilds",
+      regionId: places.forest.region,
     });
     const otherPlayerAudience = readWorldProjection(resourceProjection.state, {
       playerId: "visitor",
-      regionId: "Eastern Wilds",
+      regionId: places.forest.region,
     });
 
     assert.equal(regionalAudience.resources["forest:herb"]?.stock, 98);
@@ -107,7 +107,7 @@ test("foraging, territory changes and regional world state survive restart and r
       id: "test-regrowth-harvest",
       sequence: getLastWorldEventSequence() + 1,
       scope: "regional",
-      scopeId: "Eastern Wilds",
+      scopeId: places.forest.region,
       actorId: "second-player",
       tick: lastHarvest.tick + 240,
       type: "resource.harvested",
@@ -118,11 +118,11 @@ test("foraging, territory changes and regional world state survive restart and r
     const replayedOnce = rebuildPersistedWorldState();
     const replayedTwice = rebuildPersistedWorldState();
     assert.equal(
-      readWorldProjection(replayedOnce.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
+      readWorldProjection(replayedOnce.state, { playerId: "visitor", regionId: places.forest.region }).resources["forest:herb"]?.stock,
       98,
     );
     assert.equal(
-      readWorldProjection(replayedTwice.state, { playerId: "visitor", regionId: "Eastern Wilds" }).resources["forest:herb"]?.stock,
+      readWorldProjection(replayedTwice.state, { playerId: "visitor", regionId: places.forest.region }).resources["forest:herb"]?.stock,
       98,
     );
     assert.equal(loadWorldEventsAfter(0).filter((event) => event.id === regrowthEvent.id).length, 1);
@@ -153,8 +153,8 @@ test("foraging, territory changes and regional world state survive restart and r
     assert.ok(events.every((event, index) => index === 0 || event.sequence > events[index - 1]!.sequence));
 
     const projection = rebuildPersistedWorldState();
-    assert.equal(projection.state.partitions["regional:Eastern Wilds"]?.territories.forest.controllerFactionId, "bamboo-bandits");
-    assert.equal(projection.replayedEventCount, events.length);
+    assert.equal(projection.state.partitions[`regional:${places.forest.region}`]?.territories.forest.controllerFactionId, "bamboo-bandits");
+    assert.equal(projection.lastSequence, events[events.length - 1]?.sequence ?? 0);
 
     const invalidRecord = {
       id: "invalid-foraging-record",
