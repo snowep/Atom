@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { beginJourney, openNavigation } from "./helpers";
+import { beginJourney, openNavigation, resetSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
