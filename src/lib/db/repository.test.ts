@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { action, craftItem, fresh } from "../../jianghu/engine";
-import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, LocalSaveRecoveryError, persistLocalSave } from "./repository";
+import { clearLocalSave, loadLocalSave, loadLocalSaveRecord, loadWorldEventsAfter, LocalSaveConflictError, LocalSaveRecoveryError, persistLocalSave } from "./repository";
 import { appendNpcMemoryEvent, loadNpcMemoryEvents } from "./npc-memory-repository";
 import { rebuildPersistedWorldState } from "./world-state-repository";
 import { getLocalDatabase } from "./database";
@@ -500,6 +500,38 @@ test("importing an older save and then a newer save does not replay duplicate wo
     assert.equal(forestDiscoveries.length, 1);
     assert.equal(forestDiscoveries[0]?.type, "location.discovered");
     assert.equal(loadLocalSave()?.place, "forest");
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("conditional save writes reject stale tabs without replacing newer progress", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-conflict-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const initial = fresh("Concurrent Save Tester");
+    const firstUpdatedAt = persistLocalSave(initial, 0);
+    assert.ok(firstUpdatedAt > 0);
+
+    const latest = { ...initial, coins: initial.coins + 50 };
+    const latestUpdatedAt = persistLocalSave(latest, firstUpdatedAt);
+    assert.ok(latestUpdatedAt > firstUpdatedAt);
+
+    const stale = { ...initial, coins: initial.coins + 1 };
+    assert.throws(
+      () => persistLocalSave(stale, firstUpdatedAt),
+      (error: unknown) => error instanceof LocalSaveConflictError
+        && error.expectedUpdatedAt === firstUpdatedAt
+        && error.actualUpdatedAt === latestUpdatedAt,
+    );
+    assert.equal(loadLocalSaveRecord()?.save.coins, latest.coins);
+    assert.equal(loadLocalSaveRecord()?.updatedAt, latestUpdatedAt);
   } finally {
     closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });

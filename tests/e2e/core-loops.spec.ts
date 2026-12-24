@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { combatTurn, fresh, startCombat } from "../../src/jianghu/engine";
-import { openNavigation } from "./helpers";
+import { openNavigation, seedSave, resetSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
@@ -36,8 +36,9 @@ test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the res
     }
   }
   expect(seeded).not.toBeNull();
+  if (!seeded) throw new Error("Could not seed the Boar King combat encounter.");
 
-  const saved = await page.request.put("/api/save", { data: seeded });
+  const saved = await seedSave(page.request, seeded);
   expect(saved.ok()).toBeTruthy();
   await page.goto("/");
 
@@ -60,7 +61,7 @@ test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the res
 
 test("desktop slide-out navigation switches campaign, journal, and codex sections", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.request.put("/api/save", { data: fresh("Navigation Tester") });
+  await seedSave(page.request, fresh("Navigation Tester"));
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await openNavigation(page);
@@ -80,7 +81,7 @@ test("desktop slide-out navigation switches campaign, journal, and codex section
 
 test("mobile navigation opens as a drawer and closes after section selection", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.request.put("/api/save", { data: fresh("Mobile Navigation Tester") });
+  await seedSave(page.request, fresh("Mobile Navigation Tester"));
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney, openNavigation } from "./helpers";
+import { beginJourney, openNavigation, resetSave } from "./helpers";
 import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 

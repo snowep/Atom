@@ -1,6 +1,6 @@
 import {expect,test} from "@playwright/test";
-import { openNavigation } from "./helpers";
-test.beforeEach(async({request})=>{const response=await request.delete("/api/save");if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
+import { openNavigation, resetSave } from "./helpers";
+test.beforeEach(async({request})=>{const response=await resetSave(request);if(!response.ok())throw new Error("Failed to reset the local database for this browser test.");});
 
 async function completeDefaultCreation(page: import("@playwright/test").Page) {
   for (let index = 0; index < 6; index += 1) {

@@ -1,16 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fresh } from "../../src/jianghu/engine";
-import { openNavigation } from "./helpers";
+import { openNavigation, seedSave, resetSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
 async function triggerScoutingRoll(page: Page) {
   const initial = fresh("Dice Test Wanderer");
   const save = { ...initial, place: "forest" as const, progress: { ...initial.progress, herbalist: "trail" } };
-  const seeded = await page.request.put("/api/save", { data: save });
+  const seeded = await seedSave(page.request, save);
   if (!seeded.ok()) throw new Error("Failed to seed the local database for the D20 browser test.");
 
   await page.goto("/");

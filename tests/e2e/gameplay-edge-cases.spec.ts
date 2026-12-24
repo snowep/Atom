@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney } from "./helpers";
+import { beginJourney, seedSave, resetSave } from "./helpers";
 import { fresh } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
@@ -29,7 +29,7 @@ test("asking the present clue-giver advances the one campaign and writes the Chr
 
 test("the focused campaign rejects an unsupported action without starting unrelated combat", async ({ page }) => {
   const save = { ...fresh("Focused Campaign Tester"), place: "forest" as const };
-  await page.request.put("/api/save", { data: save });
+  await seedSave(page.request, save);
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 
@@ -50,7 +50,7 @@ test("secondary medicine crafting persists and rejects missing ingredients", asy
     place: "market" as const,
     inventory: { ...base.inventory, herb: 0, spiritGrass: 0 },
   };
-  await page.request.put("/api/save", { data: save });
+  await seedSave(page.request, save);
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
   await page.getByRole("button", { name: /Local services and trade/ }).click();
