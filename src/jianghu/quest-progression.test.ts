@@ -56,7 +56,7 @@ function winSparring(save: Save): Save {
 
 test("all six quest contracts progress through gameplay actions and rewards", () => {
   let save = fresh("Quest Progression Audit");
-  save.seed = 13353;
+  save.seed = 5339;
   save = acceptAtBoard(save, "herbalist-supply");
   save.place = "forest";
 
