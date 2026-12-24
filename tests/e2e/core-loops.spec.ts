@@ -36,6 +36,7 @@ test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the res
     }
   }
   expect(seeded).not.toBeNull();
+  if (!seeded) throw new Error("Could not seed the Boar King combat encounter.");
 
   const saved = await seedSave(page.request, seeded);
   expect(saved.ok()).toBeTruthy();
