@@ -137,7 +137,7 @@ test("all six quest contracts progress through gameplay actions and rewards", ()
 
 test("both Longmen inscription choices advance and reward the inscription contract", () => {
   for (const choice of ["study", "copy"] as const) {
-    let save = fresh("Inscription " + choice);
+    const save = fresh("Inscription " + choice);
     save.place = "market";
     save.quests["shrine-survey"] = { accepted: true, progress: 1, claimed: true };
     const accepted = acceptQuest(save, "shrine-inscription");
