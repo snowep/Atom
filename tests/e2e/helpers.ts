@@ -20,6 +20,21 @@ export async function openNavigation(page: Page): Promise<void> {
 }
 
 
+/** Clear the local database with the snapshot version read immediately before deletion. */
+export async function resetSave(request: APIRequestContext) {
+  const current = await request.get("/api/save");
+  let updatedAt = 0;
+  if (current.ok()) {
+    const payload = await current.json() as { updatedAt?: number };
+    updatedAt = payload.updatedAt ?? 0;
+  } else if (current.status() !== 409) {
+    throw new Error("Failed to read the database version before clearing test data.");
+  }
+  return request.delete("/api/save", {
+    headers: { "If-Match": String(updatedAt) },
+  });
+}
+
 /** Persist a test save with the current database snapshot version. */
 export async function seedSave(request: APIRequestContext, save: Save) {
   const current = await request.get("/api/save");

@@ -1,9 +1,9 @@
-import { seedSave } from "./helpers";
+import { resetSave, seedSave } from "./helpers";
 import { expect, test } from "@playwright/test";
 import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
-  const response = await request.delete("/api/save");
+  const response = await resetSave(request);
   if (!response.ok()) throw new Error("Failed to reset the local database for this browser test.");
 });
 
@@ -128,4 +128,11 @@ test("a stale gameplay tab stops autosaving and can reload the latest journey", 
     return raw ? JSON.parse(raw) as { coins: number } : null;
   }, SAVE_KEY);
   expect(browserCopy?.coins).toBe(latest.coins);
+});
+
+
+test("clearing a save without its snapshot version is rejected", async ({ request }) => {
+  const rejected = await request.delete("/api/save");
+  expect(rejected.status()).toBe(428);
+  expect((await (await request.get("/api/save")).json()).save).toBeNull();
 });
