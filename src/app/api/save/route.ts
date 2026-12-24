@@ -50,11 +50,30 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const expectedHeader = request.headers.get("if-match");
+  if (expectedHeader === null) {
+    return NextResponse.json({ error: "If-Match is required to clear a save." }, { status: 428 });
+  }
+  const normalizedHeader = expectedHeader.replace(/^"|"$/g, "");
+  if (!/^\d+$/.test(normalizedHeader)) {
+    return NextResponse.json({ error: "If-Match must contain a non-negative save timestamp." }, { status: 400 });
+  }
+  const expectedUpdatedAt = Number(normalizedHeader);
+  if (!Number.isSafeInteger(expectedUpdatedAt)) {
+    return NextResponse.json({ error: "If-Match must contain a safe save timestamp." }, { status: 400 });
+  }
   try {
-    clearLocalSave();
+    clearLocalSave(expectedUpdatedAt);
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof LocalSaveConflictError) {
+      return NextResponse.json({
+        error: error.message,
+        expectedUpdatedAt: error.expectedUpdatedAt,
+        actualUpdatedAt: error.actualUpdatedAt,
+      }, { status: 409 });
+    }
     return NextResponse.json({ error: "The local database could not clear the save." }, { status: 503 });
   }
 }

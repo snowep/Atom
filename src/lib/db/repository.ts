@@ -341,9 +341,27 @@ export function persistLocalSave(save: Save, expectedUpdatedAt?: number): number
   return updatedAt;
 }
 
-export function clearLocalSave(): void {
+export function clearLocalSave(expectedUpdatedAt?: number): void {
   const { orm } = getLocalDatabase();
   orm.transaction((transaction) => {
+    if (expectedUpdatedAt !== undefined) {
+      const snapshots = transaction
+        .select()
+        .from(characterSaves)
+        .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
+        .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
+        .all();
+      let actualUpdatedAt = 0;
+      for (const snapshot of snapshots) {
+        const inspected = inspectSnapshot(snapshot);
+        if ("reason" in inspected) continue;
+        actualUpdatedAt = snapshot.createdAt.getTime();
+        break;
+      }
+      if (expectedUpdatedAt !== actualUpdatedAt) {
+        throw new LocalSaveConflictError(expectedUpdatedAt, actualUpdatedAt);
+      }
+    }
     // NPC conversation and witnessed-memory rows are journey history too.
     // Clear them atomically so a new local character cannot recall the prior journey.
     transaction.delete(npcMemoryEvents).run();
