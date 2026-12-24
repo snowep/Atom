@@ -24,9 +24,13 @@ export async function PUT(request: Request) {
     if (expectedHeader === null) {
       return NextResponse.json({ error: "If-Match is required for save writes." }, { status: 428 });
     }
-    const expectedUpdatedAt = Number(expectedHeader.replace(/^"|"$/g, ""));
-    if (!Number.isSafeInteger(expectedUpdatedAt) || expectedUpdatedAt < 0) {
+    const normalizedHeader = expectedHeader.replace(/^"|"$/g, "");
+    if (!/^\d+$/.test(normalizedHeader)) {
       return NextResponse.json({ error: "If-Match must contain a non-negative save timestamp." }, { status: 400 });
+    }
+    const expectedUpdatedAt = Number(normalizedHeader);
+    if (!Number.isSafeInteger(expectedUpdatedAt)) {
+      return NextResponse.json({ error: "If-Match must contain a safe save timestamp." }, { status: 400 });
     }
 
     const payload: unknown = await request.json();
