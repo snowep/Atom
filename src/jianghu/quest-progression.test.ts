@@ -60,14 +60,14 @@ test("all six quest contracts progress through gameplay actions and rewards", ()
   save = acceptAtBoard(save, "herbalist-supply");
   save.place = "forest";
 
-  // Four deterministic successful foraging actions: three satisfy the contract,
-  // and the fourth supplies the two Healing Pills required by the next contract.
-  for (let index = 0; index < 4; index += 1) {
+  // The fresh character starts with three herbs; three harvests complete the
+  // supply contract and leave enough ingredients for the two Healing Pills.
+  for (let index = 0; index < 3; index += 1) {
     const gathered = action(save, { type: "gather", item: "herb" });
     assert.equal(gathered.ok, true, "Herb gathering should succeed on attempt " + (index + 1));
     save = gathered.save;
   }
-  assert.equal(save.inventory.herb, 4);
+  assert.equal(save.inventory.herb, 6);
   assert.equal(save.quests["herbalist-supply"].progress, questDefinitions["herbalist-supply"].target);
   save = finishQuest(save, "herbalist-supply");
 

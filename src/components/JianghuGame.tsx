@@ -156,7 +156,7 @@ function ReferenceSidebar({save,location,npcs,onTalk,onMap}:{save:Save;location:
   return <MuiBox component="aside" aria-label="Nearby world details" sx={{width:{lg:"clamp(240px, 22vw, 286px)"},position:{lg:"sticky"},top:92,alignSelf:"start",mt:{xs:2,lg:0}}}>
     {compact
       ? <MuiAccordion disableGutters sx={{border:1,borderColor:"divider","&:before":{display:"none"}}}>
-          <MuiAccordionSummary expandIcon={<ExpandMoreRounded/>}><Typography variant="overline">Nearby details</Typography></MuiAccordionSummary>
+          <MuiAccordionSummary expandIcon={<ExpandMoreRounded/>} sx={{ minHeight: 48, "&.Mui-expanded": { minHeight: 48 }, "& .MuiAccordionSummary-content": { my: 1.5 }, "& .MuiAccordionSummary-content.Mui-expanded": { my: 1.5 } }}><Typography variant="overline">Nearby details</Typography></MuiAccordionSummary>
           <MuiAccordionDetails sx={{pt:0}}>{details}</MuiAccordionDetails>
         </MuiAccordion>
       : details}
