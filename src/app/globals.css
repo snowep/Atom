@@ -110,3 +110,132 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Programmatic focus on the main landmark is silent; keyboard navigation still gets a visible cue. */
 #main-content:focus { outline: none; }
 #main-content:focus-visible { outline: 2px solid var(--atom-focus-ring); outline-offset: 3px; }
+
+
+/* Jianghu UI elevation: a restrained ink-and-jade visual language shared by every screen. */
+:root {
+  --atom-bg: #0b100e;
+  --atom-surface: #131a16;
+  --atom-surface-raised: #1a241e;
+  --atom-border: rgba(226, 220, 198, .13);
+  --atom-border-strong: rgba(211, 177, 119, .32);
+  --atom-text: #f0ecdf;
+  --atom-text-muted: #aeb8aa;
+  --atom-accent: #c9a66b;
+  --atom-jade: #819b88;
+  --atom-ink-shadow: rgba(0, 0, 0, .32);
+}
+body {
+  background-image:
+    radial-gradient(ellipse at 15% -8%, rgba(196, 160, 106, .09), transparent 38%),
+    radial-gradient(ellipse at 92% 28%, rgba(86, 119, 101, .055), transparent 32%);
+}
+.MuiAppBar-root {
+  background: linear-gradient(180deg, rgba(20, 27, 23, .98), rgba(13, 18, 15, .96)) !important;
+  border-bottom: 1px solid var(--atom-border-strong);
+  box-shadow: 0 8px 30px rgba(0,0,0,.18);
+}
+.MuiDrawer-paper {
+  background:
+    linear-gradient(180deg, rgba(21, 30, 25, .98), rgba(13, 19, 16, .99)) !important;
+  border-right-color: var(--atom-border-strong) !important;
+}
+.MuiPaper-root {
+  background-image: linear-gradient(145deg, rgba(255,255,255,.018), transparent 55%);
+}
+.MuiPaper-outlined {
+  box-shadow: 0 12px 28px rgba(0,0,0,.10);
+}
+.MuiButton-containedPrimary {
+  box-shadow: 0 5px 18px rgba(196,160,106,.14) !important;
+}
+.MuiButton-outlined {
+  border-color: rgba(201,166,107,.30);
+}
+.MuiButton-outlined:hover {
+  border-color: rgba(201,166,107,.65);
+  background: rgba(201,166,107,.07);
+}
+.MuiChip-root {
+  border: 1px solid rgba(201,166,107,.16);
+}
+.atom-streaming-shell {
+  max-width: 1680px !important;
+}
+.atom-page-heading {
+  position: relative;
+  isolation: isolate;
+}
+.atom-page-heading::after {
+  content: "";
+  display: block;
+  width: min(100%, 180px);
+  height: 1px;
+  margin-top: 14px;
+  background: linear-gradient(90deg, var(--atom-accent), transparent);
+  opacity: .65;
+}
+.atom-nav-section {
+  color: var(--atom-accent);
+}
+.atom-world-surface {
+  border-color: rgba(201,166,107,.22) !important;
+  background:
+    linear-gradient(145deg, rgba(30,43,35,.32), rgba(14,20,16,.94)) !important;
+}
+.MuiBottomNavigation-root {
+  background: rgba(16, 23, 19, .97) !important;
+  backdrop-filter: blur(18px);
+}
+.MuiBottomNavigationAction-root.Mui-selected {
+  color: var(--atom-accent) !important;
+}
+@media (min-width: 1200px) {
+  .atom-streaming-shell { padding-left: 32px !important; padding-right: 32px !important; }
+}
+@media (max-width: 899px) {
+  .atom-streaming-shell { padding-top: 16px !important; }
+  .MuiDrawer-paper { border-right: 1px solid var(--atom-border-strong) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .MuiButton-root, .MuiListItemButton-root, .MuiIconButton-root {
+    transition-duration: 180ms;
+  }
+  .MuiPaper-outlined {
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+  .MuiPaper-outlined:hover {
+    border-color: rgba(201,166,107,.24);
+  }
+}
+
+
+/* Consistent component finish across character, story, journal, market and codex views. */
+.MuiTableContainer-root, .MuiAccordion-root, .MuiDialog-paper {
+  border: 1px solid var(--atom-border);
+  background: linear-gradient(150deg, rgba(27,38,31,.92), rgba(15,21,17,.98));
+}
+.MuiDialogTitle-root {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  letter-spacing: -.015em;
+}
+.MuiInputLabel-root { color: var(--atom-text-muted); }
+.MuiFormHelperText-root { line-height: 1.5; }
+.MuiTooltip-tooltip {
+  background: #202a23 !important;
+  color: var(--atom-text) !important;
+}
+.MuiAlert-outlined {
+  background: rgba(255,255,255,.018);
+}
+.MuiLinearProgress-root {
+  overflow: hidden;
+}
+.MuiListItemButton-root:focus-visible,
+.MuiButton-root:focus-visible,
+.MuiIconButton-root:focus-visible {
+  outline: 2px solid var(--atom-focus-ring);
+  outline-offset: 2px;
+}
+.MuiTabs-root { border-bottom: 1px solid var(--atom-border); }
+.MuiTab-root { min-height: 48px; }

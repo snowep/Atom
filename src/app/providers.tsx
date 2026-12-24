@@ -12,19 +12,19 @@ const theme = createTheme({
   shape: { borderRadius: 12 },
   palette: {
     mode: "dark",
-    background: { default: "#0d100e", paper: "#151a16" },
+    background: { default: "#0b100e", paper: "#131a16" },
     primary: {
-      main: "#c4a06a",
-      light: "#e5c58f",
-      dark: "#8b6d42",
+      main: "#c9a66b",
+      light: "#e8cb98",
+      dark: "#927448",
       contrastText: "#1c1913",
     },
-    secondary: { main: "#91a28f" },
+    secondary: { main: "#91aa98" },
     success: { main: "#83aa8a" },
     warning: { main: "#d5a45c" },
     error: { main: "#c8796a" },
     info: { main: "#91a5a0" },
-    text: { primary: "#eeeade", secondary: "#adb2a6" },
+    text: { primary: "#f0ecdf", secondary: "#aeb8aa" },
     divider: "rgba(224, 226, 209, 0.12)",
   },
   typography: {
@@ -71,7 +71,7 @@ const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          backgroundColor: "#0d100e",
+          backgroundColor: "#0b100e",
           backgroundImage: "radial-gradient(ellipse at 12% 0%, rgba(196,160,106,.065), transparent 34%)",
           backgroundAttachment: "fixed",
         },
@@ -123,6 +123,9 @@ const theme = createTheme({
         },
       },
     },
+    MuiCard: { styleOverrides: { root: { border: "1px solid rgba(226,220,198,.10)", backgroundImage: "linear-gradient(145deg, rgba(255,255,255,.02), transparent 60%)" } } },
+    MuiDivider: { styleOverrides: { root: { borderColor: "rgba(226,220,198,.12)" } } },
+    MuiMenu: { styleOverrides: { paper: { border: "1px solid rgba(201,166,107,.22)", backgroundImage: "none", boxShadow: "0 18px 48px rgba(0,0,0,.38)" } } },
     MuiChip: {
       styleOverrides: {
         root: { height: 26, borderRadius: 8, fontWeight: 650 },
