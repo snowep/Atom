@@ -472,3 +472,36 @@ test("local database recovers when an existing NPC memory table is missing its m
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("importing an older save and then a newer save does not replay duplicate world events", () => {
+  resetDatabaseCache();
+  const directory = mkdtempSync(join(tmpdir(), "jianghu-save-import-events-"));
+  process.env.JIANGHU_DB_PATH = join(directory, "jianghu.db");
+  let sqlite: ReturnType<typeof getLocalDatabase>["sqlite"] | undefined;
+
+  try {
+    sqlite = getLocalDatabase().sqlite;
+    const olderSave = fresh("Import Identity Wanderer");
+    const newerSave = action(olderSave, { type: "travel", place: "forest" }).save;
+
+    // The newer save is imported first, so its discovery event is already in the
+    // append-only event log when the older save is imported afterwards.
+    persistLocalSave(newerSave);
+    persistLocalSave(olderSave);
+
+    // Importing the newer save again must recognize the existing event as the
+    // same logical event instead of aborting the whole save transaction.
+    assert.doesNotThrow(() => persistLocalSave(newerSave));
+
+    const forestDiscoveries = loadWorldEventsAfter(0).filter(
+      (event) => event.id === "local-discovery:forest",
+    );
+    assert.equal(forestDiscoveries.length, 1);
+    assert.equal(forestDiscoveries[0]?.type, "location.discovered");
+    assert.equal(loadLocalSave()?.place, "forest");
+  } finally {
+    closeTestDatabase(sqlite);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
