@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fresh } from "@/jianghu/engine";
+import { fresh, startCombat } from "@/jianghu/engine";
 import { advanceLivingWorldTick } from "@/jianghu/world-tick";
 import { GAME_MINUTES_PER_YEAR, getCharacterAgeYears } from "@/jianghu/character-lifecycle";
 
@@ -46,4 +46,22 @@ test("life-stage transition is recorded once when the canonical world clock cros
   const repeated = advanceLivingWorldTick(advanced, 61_000);
   assert.equal(repeated.journal.filter((entry) => entry.id === entries[0]?.id).length, 1);
   assert.equal(repeated.lifeStage, "adult");
+});
+
+
+test("unattended combat deals one persistent strike after ten real minutes and does not duplicate it", () => {
+  const started = startCombat(fresh("Ten Minute AFK Tester"), "Bamboo Bandit");
+  assert.equal(started.ok, true);
+  const initialized = advanceLivingWorldTick(started.save, 1_000);
+  assert.equal(initialized.livingWorld.combat?.active, true);
+  assert.equal(initialized.livingWorld.combat?.nextIdleDamageAtMs, 601_000);
+  assert.equal(initialized.health, started.save.health);
+
+  const afterTenMinutes = advanceLivingWorldTick(initialized, 601_000);
+  assert.ok(afterTenMinutes.health < initialized.health);
+  assert.equal(afterTenMinutes.livingWorld.events.filter((event) => event.kind === "combat.idle-damage").length, 1);
+
+  const repeated = advanceLivingWorldTick(afterTenMinutes, 601_000);
+  assert.equal(repeated.health, afterTenMinutes.health);
+  assert.equal(repeated.livingWorld.events.filter((event) => event.kind === "combat.idle-damage").length, 1);
 });

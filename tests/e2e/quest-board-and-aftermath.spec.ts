@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh } from "../../src/jianghu/engine";
+import { fresh, questDefinitions } from "../../src/jianghu/engine";
 import { beginJourney, openNavigation, seedSave, resetSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
@@ -133,4 +133,69 @@ test("AFK aftermath keeps the normal gameplay action controls available", async 
   await submit.click();
   await page.getByRole("button", { name: "Rest", exact: true }).click();
   await expect(page.getByText(/You recover|Rest and recovery/).first()).toBeVisible();
+});
+
+
+test("quest board renders all six contracts and persists every available acceptance", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("All Contracts Tester");
+  await beginJourney(page);
+  await openNavigation(page);
+  await page.getByRole("button", { name: "Quest journal", exact: true }).click();
+
+  const available = ["herbalist-supply", "disciple-training", "shrine-survey"] as const;
+  const locked = ["herbalist-brew", "sect-duel", "shrine-inscription"] as const;
+  await expect(page.locator('[data-testid^="quest-"]')).toHaveCount(6);
+
+  for (const id of available) {
+    const card = page.getByTestId("quest-" + id);
+    await expect(card).toContainText(questDefinitions[id].title);
+    await expect(card).toContainText("Available");
+    const accept = card.getByRole("button", { name: "Accept quest" });
+    await expect(accept).toBeEnabled();
+    await accept.click();
+    await expect(card).toContainText("In progress");
+  }
+  for (const id of locked) {
+    const card = page.getByTestId("quest-" + id);
+    await expect(card).toContainText(questDefinitions[id].title);
+    await expect(card).toContainText("Locked");
+    await expect(card.getByRole("button", { name: "Accept quest" })).toBeDisabled();
+  }
+
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    const stored = (await response.json()).save;
+    return available.map(id => stored?.quests?.[id]?.accepted === true);
+  }).toEqual([true, true, true]);
+});
+
+test("each of the six quest reward buttons can be claimed once and persists its result", async ({ page }) => {
+  const save = fresh("All Quest Rewards Tester");
+  const ids = ["herbalist-supply", "herbalist-brew", "disciple-training", "sect-duel", "shrine-survey", "shrine-inscription"] as const;
+  for (const id of ids) {
+    save.quests[id] = { accepted: true, progress: questDefinitions[id].target, claimed: false };
+  }
+  const write = await seedSave(page.request, save);
+  expect(write.ok()).toBeTruthy();
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+  await openNavigation(page);
+  await page.getByRole("button", { name: "Quest journal", exact: true }).click();
+
+  for (const id of ids) {
+    const card = page.getByTestId("quest-" + id);
+    await expect(card).toContainText("Ready to claim");
+    const claim = card.getByRole("button", { name: "Claim reward" });
+    await expect(claim).toBeEnabled();
+    await claim.click();
+    await expect(card).toContainText("Reward claimed");
+    await expect(card.getByRole("button", { name: "Completed" })).toBeDisabled();
+  }
+
+  await expect.poll(async () => {
+    const response = await page.request.get("/api/save");
+    const stored = (await response.json()).save;
+    return ids.every(id => stored?.quests?.[id]?.claimed === true);
+  }, { timeout: 20_000 }).toBe(true);
 });

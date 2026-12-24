@@ -81,13 +81,35 @@ jobs:
       - name: Browser dependencies
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser E2E
-        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4 --grep-invert "ten minutes AFK in combat"
+
+  afk-soak:
+    name: 10-minute AFK gameplay soak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      JIANGHU_DB_PATH: data/jianghu-afk-soak.db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Browser dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Ten-minute unattended gameplay
+        run: pnpm exec playwright test tests/e2e/afk-soak.spec.ts
 
   production-build:
     name: Production build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [quality, e2e]
+    needs: [quality, e2e, afk-soak]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
