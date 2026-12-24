@@ -77,3 +77,55 @@ test("a stale save version returns 409 and preserves the newer snapshot", async 
   expect(stored.save.coins).toBe(newer.coins);
   expect(stored.updatedAt).toBe(conflict.actualUpdatedAt);
 });
+
+
+test("save writes without a snapshot version are rejected", async ({ request }) => {
+  const rejected = await request.put("/api/save", { data: fresh("Unversioned Write") });
+  expect(rejected.status()).toBe(428);
+  const current = await request.get("/api/save");
+  expect((await current.json()).save).toBeNull();
+});
+
+test("a stale gameplay tab stops autosaving and can reload the latest journey", async ({ page, request }) => {
+  const save = fresh("Stale Tab UI Tester");
+  save.livingWorld.questBranches.herbalist = "willowbank-attacked";
+  save.livingWorld.npcStatus.lin = "dead";
+  save.livingWorld.actors.lin.status = "dead";
+  save.livingWorld.actors.lin.health = 0;
+  save.livingWorld.actors.lin.present = false;
+  save.livingWorld.npcStatus.herbalist = "missing";
+  save.livingWorld.actors.herbalist.status = "missing";
+  save.livingWorld.actors.herbalist.present = false;
+  save.flags = [...new Set([...save.flags, "world-quest-branch:herbalist:willowbank-attacked"])];
+  const seeded = await seedSave(request, save);
+  expect(seeded.ok()).toBeTruthy();
+
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Willowbank aftermath" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rest", exact: true })).toBeEnabled();
+  await page.waitForTimeout(800);
+
+  const current = await request.get("/api/save");
+  const currentPayload = await current.json();
+  const expectedVersion = currentPayload.updatedAt as number;
+  const latest = { ...currentPayload.save, coins: currentPayload.save.coins + 50 };
+  const externalWrite = await request.put("/api/save", {
+    data: latest,
+    headers: { "If-Match": String(expectedVersion) },
+  });
+  expect(externalWrite.ok()).toBeTruthy();
+
+  await page.getByRole("button", { name: "Rest", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reload latest save" })).toBeVisible({ timeout: 15_000 });
+  const protectedSave = await request.get("/api/save");
+  expect((await protectedSave.json()).save.coins).toBe(latest.coins);
+
+  await page.getByRole("button", { name: "Reload latest save" }).click();
+  await expect(page.getByText("Latest saved journey reloaded.")).toBeVisible();
+  const browserCopy = await page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) as { coins: number } : null;
+  }, SAVE_KEY);
+  expect(browserCopy?.coins).toBe(latest.coins);
+});
