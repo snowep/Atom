@@ -43,6 +43,16 @@ export type LocalSaveRecoveryDetails = {
   skippedSnapshots: Array<Pick<SaveSnapshotDiagnostic, "id" | "version" | "createdAt" | "reason">>;
 };
 
+export class LocalSaveConflictError extends Error {
+  constructor(
+    readonly expectedUpdatedAt: number,
+    readonly actualUpdatedAt: number,
+  ) {
+    super("The save changed in another tab. Reload the latest save before continuing.");
+    this.name = "LocalSaveConflictError";
+  }
+}
+
 export class LocalSaveRecoveryError extends Error {
   readonly rawSnapshots: SaveSnapshotDiagnostic[];
 
@@ -133,32 +143,29 @@ export function loadLocalSave(): Save | null {
   return loadLocalSaveRecord()?.save ?? null;
 }
 
-export function persistLocalSave(save: Save): void {
+export function persistLocalSave(save: Save, expectedUpdatedAt?: number): number {
   const { orm } = getLocalDatabase();
   const payload = JSON.stringify(save);
 
-  orm.transaction((transaction) => {
+  const updatedAt = orm.transaction((transaction) => {
     const previousSnapshots = transaction
-      .select({
-        id: characterSaves.id,
-        createdAt: characterSaves.createdAt,
-        payload: characterSaves.payload,
-        checksum: characterSaves.checksum,
-      })
+      .select()
       .from(characterSaves)
       .where(eq(characterSaves.characterId, LOCAL_CHARACTER_ID))
       .orderBy(desc(characterSaves.createdAt), desc(characterSaves.id))
-      .limit(MAX_SAVE_SNAPSHOTS)
       .all();
     const latestTimestamp = previousSnapshots[0]?.createdAt.getTime() ?? 0;
     let previousSave: Save | null = null;
+    let actualUpdatedAt = 0;
     for (const snapshot of previousSnapshots) {
-      if (checksumSerialized(snapshot.payload) !== snapshot.checksum) continue;
-      const candidate = restore(snapshot.payload);
-      if (candidate) {
-        previousSave = candidate;
-        break;
-      }
+      const inspected = inspectSnapshot(snapshot);
+      if ("reason" in inspected) continue;
+      previousSave = inspected.save;
+      actualUpdatedAt = snapshot.createdAt.getTime();
+      break;
+    }
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== actualUpdatedAt) {
+      throw new LocalSaveConflictError(expectedUpdatedAt, actualUpdatedAt);
     }
     const now = new Date(Math.max(Date.now(), latestTimestamp + 1));
 
@@ -329,7 +336,9 @@ export function persistLocalSave(save: Save): void {
     if (obsolete.length > 0) {
       transaction.delete(characterSaves).where(inArray(characterSaves.id, obsolete)).run();
     }
+    return now.getTime();
   });
+  return updatedAt;
 }
 
 export function clearLocalSave(): void {
