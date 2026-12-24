@@ -41,7 +41,7 @@ test("ten minutes AFK in combat persist the unattended strike and leave gameplay
   expect(after.livingWorld.events.filter((event: { kind: string }) => event.kind === "combat.idle-damage").length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 
-  const guard = page.getByRole("button", { name: "Guard", exact: true });
+  const guard = page.getByTestId("ambient-encounter-card").getByRole("button", { name: "Guard", exact: true });
   await expect(guard).toBeVisible();
   await expect(guard).toBeEnabled();
   await guard.click();
