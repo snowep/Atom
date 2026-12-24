@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { beginJourney, openNavigation } from "./helpers";
+import { beginJourney, openNavigation, seedSave } from "./helpers";
 import { fresh, SAVE_KEY } from "../../src/jianghu/engine";
 
 test.beforeEach(async ({ request }) => {
@@ -79,7 +79,7 @@ test("market services remain available as secondary tools at Daming Prefecture",
     coins: 5000,
     inventory: { ...base.inventory, herb: 4, spiritGrass: 2 },
   };
-  await page.request.put("/api/save", { data: save });
+  await seedSave(page.request, save);
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 

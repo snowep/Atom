@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fresh } from "../../src/jianghu/engine";
-import { beginJourney, openNavigation } from "./helpers";
+import { beginJourney, openNavigation, seedSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -31,7 +31,7 @@ test("quest board claims a completed contract and persists its reward", async ({
   const ready = fresh("Reward Claim Tester");
   ready.quests["herbalist-supply"] = { accepted: true, progress: 3, claimed: false };
   const startingCoins = ready.coins;
-  const write = await page.request.put("/api/save", { data: ready });
+  const write = await seedSave(page.request, ready);
   expect(write.ok()).toBeTruthy();
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
@@ -66,7 +66,7 @@ test("Willowbank attack opens the consequence story instead of the original resc
     ...save.flags,
     "world-quest-branch:herbalist:willowbank-attacked",
   ])];
-  const write = await page.request.put("/api/save", { data: save });
+  const write = await seedSave(page.request, save);
   expect(write.ok()).toBeTruthy();
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
@@ -118,7 +118,7 @@ test("AFK aftermath keeps the normal gameplay action controls available", async 
   save.livingWorld.actors.herbalist.status = "missing";
   save.livingWorld.actors.herbalist.present = false;
   save.flags = [...new Set([...save.flags, "world-quest-branch:herbalist:willowbank-attacked"])];
-  await page.request.put("/api/save", { data: save });
+  await seedSave(page.request, save);
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
 

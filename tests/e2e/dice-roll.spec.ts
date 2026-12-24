@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fresh } from "../../src/jianghu/engine";
-import { openNavigation } from "./helpers";
+import { openNavigation, seedSave } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   const response = await request.delete("/api/save");
@@ -10,7 +10,7 @@ test.beforeEach(async ({ request }) => {
 async function triggerScoutingRoll(page: Page) {
   const initial = fresh("Dice Test Wanderer");
   const save = { ...initial, place: "forest" as const, progress: { ...initial.progress, herbalist: "trail" } };
-  const seeded = await page.request.put("/api/save", { data: save });
+  const seeded = await seedSave(page.request, save);
   if (!seeded.ok()) throw new Error("Failed to seed the local database for the D20 browser test.");
 
   await page.goto("/");
