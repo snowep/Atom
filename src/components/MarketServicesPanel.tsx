@@ -83,7 +83,7 @@ export default function MarketServicesPanel({
 
   return (
     <Accordion disableGutters elevation={0} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}>
-      <AccordionSummary expandIcon={<ExpandMoreRounded />}>
+      <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ minHeight: 48, "&.Mui-expanded": { minHeight: 48 }, "& .MuiAccordionSummary-content": { my: 1.5 }, "& .MuiAccordionSummary-content.Mui-expanded": { my: 1.5 } }}>
         <Box>
           <MuiTypography component="h2" variant="h6">Local services and trade</MuiTypography>
           <Typography variant="caption" color="text.secondary">Equipment, martial manuals and medicine crafting · Daming Prefecture</Typography>
