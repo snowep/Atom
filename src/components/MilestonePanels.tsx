@@ -299,11 +299,19 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (role === "Occupation unknown") responseText = responseText.replaceAll(profile.publicIdentity, "the traveler");
     const trustDelta = (nextSave.npcStates[npcId]?.trust ?? 0) - (save.npcStates[npcId]?.trust ?? 0);
     const affinityDelta = (nextSave.npcStates[npcId]?.affinity ?? 0) - (save.npcStates[npcId]?.affinity ?? 0);
-    void fetch("/api/ai-brain/memory", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ npcId, playerMessage: message, npcReply: responseText, place: save.place, day: save.day, trustDelta, affinityDelta }),
-    }).catch(() => undefined);
+    let memorySaveFailed = false;
+    try {
+      const memoryResponse = await fetch("/api/ai-brain/memory", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ npcId, playerMessage: message, npcReply: responseText, place: save.place, day: save.day, trustDelta, affinityDelta }),
+      });
+      memorySaveFailed = !memoryResponse.ok;
+    } catch {
+      memorySaveFailed = true;
+    }
 
-    setReplyDraft(""); setReplyError("");
+    setReplyDraft(""); setReplyError(memorySaveFailed
+      ? "NPC memory could not be saved. This conversation is still visible, but may not return after reload."
+      : "");
     const finalText = responseText;
 
     if (interpretation.status !== "matched") {
@@ -324,7 +332,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         { id: nextId + 1, speaker: npcName, text: finalText, topic, tone: responseTone, check }].slice(-16);
     });
     if (choiceId) setLastChoiceId(choiceId);
-    if (!resultOk) setReplyError("");
+    if (!resultOk && !memorySaveFailed) setReplyError("");
     sendPendingRef.current = false;
   }, [save, npcId, npcName, role, messages]);
 
