@@ -260,7 +260,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     return () => { active = false; };
   }, [npcId, npcName]);
 
-  const sendReply = useCallback(async (rawMessage: string, preparedChoiceId?: ConversationChoiceId) => {
+  const sendReply = useCallback(async (rawMessage: string, preparedChoiceId?: ConversationChoiceId, preparedSuggestionId?: string) => {
     const message = rawMessage.trim();
     if (!message) { setReplyError("Write a message before sending it."); return; }
     if (message.length > 240) { setReplyError("Keep the message to 240 characters or fewer."); return; }
@@ -290,7 +290,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         + " vs DC " + resolution.check.difficulty + " — " + (resolution.check.success ? "success" : "failure") + "." : undefined;
       onActionRef.current({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
     } else {
-      const freeReply = composeNpcFreeReply(save, npcId, message);
+      const freeReply = composeNpcFreeReply(save, npcId, message, preparedSuggestionId);
       responseText = freeReply.text; responseTone = freeReply.tone;
     }
 
@@ -299,11 +299,19 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (role === "Occupation unknown") responseText = responseText.replaceAll(profile.publicIdentity, "the traveler");
     const trustDelta = (nextSave.npcStates[npcId]?.trust ?? 0) - (save.npcStates[npcId]?.trust ?? 0);
     const affinityDelta = (nextSave.npcStates[npcId]?.affinity ?? 0) - (save.npcStates[npcId]?.affinity ?? 0);
-    void fetch("/api/ai-brain/memory", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ npcId, playerMessage: message, npcReply: responseText, place: save.place, day: save.day, trustDelta, affinityDelta }),
-    }).catch(() => undefined);
+    let memorySaveFailed = false;
+    try {
+      const memoryResponse = await fetch("/api/ai-brain/memory", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ npcId, playerMessage: message, npcReply: responseText, place: save.place, day: save.day, trustDelta, affinityDelta }),
+      });
+      memorySaveFailed = !memoryResponse.ok;
+    } catch {
+      memorySaveFailed = true;
+    }
 
-    setReplyDraft(""); setReplyError("");
+    setReplyDraft(""); setReplyError(memorySaveFailed
+      ? "NPC memory could not be saved. This conversation is still visible, but may not return after reload."
+      : "");
     const finalText = responseText;
 
     if (interpretation.status !== "matched") {
@@ -324,7 +332,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         { id: nextId + 1, speaker: npcName, text: finalText, topic, tone: responseTone, check }].slice(-16);
     });
     if (choiceId) setLastChoiceId(choiceId);
-    if (!resultOk) setReplyError("");
+    if (!resultOk && !memorySaveFailed) setReplyError("");
     sendPendingRef.current = false;
   }, [save, npcId, npcName, role, messages]);
 
@@ -360,7 +368,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Typography variant="subtitle2" fontWeight={700}>You could ask…</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
         {suggestions.map((suggestion) => <Chip key={suggestion.id} clickable variant="outlined" label={suggestion.message}
-          onClick={() => void sendReply(suggestion.message, suggestion.choiceId)} />)}
+          onClick={() => void sendReply(suggestion.message, suggestion.choiceId, suggestion.id)} />)}
       </Stack>
       <TextField fullWidth size="small" multiline minRows={2} maxRows={4} value={replyDraft}
         onChange={(event) => { setReplyDraft(event.target.value.slice(0, 240)); setReplyError(""); }}

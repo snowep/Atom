@@ -61,10 +61,6 @@ const MAP_POSITIONS: Record<Place, { x: number; y: number; short: string }> = {
   "hidden-grove": { x: 86, y: 89, short: "Yingtianfu" },
 };
 
-function npcDisplay(person: DungeonMasterNpc) {
-  return { name: person.name, occupation: person.occupation, faction: person.faction.replaceAll("-", " ") };
-}
-
 function buildRoll(
   result: {
     roll: number;
@@ -538,24 +534,14 @@ export default function DungeonMasterPanel({
           </Stack>
         </Paper>
       )}
-      {diceResult && <DiceRoll result={diceResult} />}
+      {!save.combat && diceResult && <DiceRoll result={diceResult} />}
 
+      {!save.combat && (
 <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "var(--atom-art-actions-border)" }}>
         <Typography variant="overline" color="primary.main">ACTIONS</Typography>
         <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</MuiTypography>
         <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mb: 1.5 }}>
           <Button size="small" variant="outlined" disabled={disabled || !!save.combat} onClick={onOpenMap}>Travel</Button>
-          {scene.visibleNpcs.map((person) => (
-            <Button
-              key={person.id}
-              size="small"
-              variant="outlined"
-              disabled={disabled || !!save.combat}
-              onClick={() => openDialogue(person)}
-            >
-              Talk · {person.knownName ? person.name : "Unknown traveler"}
-            </Button>
-          ))}
           {!save.combat && places[save.place].resources.slice(0, 2).map((item) => (
             <Button key={item} size="small" variant="outlined" disabled={disabled} onClick={() => applyResult(action(save, { type: "gather", item }))}>
               Gather · {item === "herb" ? "herbs" : item === "spiritGrass" ? "spirit grass" : item}
@@ -608,6 +594,7 @@ export default function DungeonMasterPanel({
         </Stack>
         {feedback && <Alert severity={feedbackError ? "warning" : "info"} variant="outlined" sx={{ mt: 1.5 }}>{feedback}</Alert>}
       </Paper>
+      )}
 
       {!save.combat && (
       <Grid container spacing={2}>
@@ -692,57 +679,7 @@ export default function DungeonMasterPanel({
             )}
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12 }}>
-          <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2 } }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <MuiTypography component="h2" variant="h6">People here</MuiTypography>
-              <Chip size="small" label={scene.visibleNpcs.length + " present"} />
-            </Stack>
-            {scene.visibleNpcs.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>No one is close enough to speak with at this hour.</Typography>
-            ) : (
-              <Stack spacing={1} sx={{ mt: 1.5 }}>
-                {scene.visibleNpcs.map((person) => {
-                  const display = npcDisplay(person);
-                  return (
-                    <Box key={person.id} sx={{ py: 1, borderTop: "1px solid", borderColor: "divider" }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography fontWeight={700}>{display.name}</Typography>
-                          <Typography variant="caption" color="text.secondary">{display.occupation} · {display.faction}</Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Affinity {person.affinity} · Trust {person.trust} · Mood {person.mood}</Typography>
-                        </Box>
-                        <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "flex-end" }} gap={0.5}>
-                          <Button size="small" variant="contained" disabled={disabled || !!save.combat} onClick={() => openDialogue(person)}>Talk</Button>
-                          {!person.knownName && (
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              disabled={disabled || !!save.combat || save.flags.includes("npc-name-attempted:" + person.id + ":" + save.day)}
-                              onClick={() => identifyNpc(person, "name")}
-                            >
-                              Learn name · Persuasion
-                            </Button>
-                          )}
-                          {!person.knownOccupation && (
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              disabled={disabled || !!save.combat || save.flags.includes("npc-occupation-attempted:" + person.id + ":" + save.day)}
-                              onClick={() => identifyNpc(person, "occupation")}
-                            >
-                              Discover occupation · Insight
-                            </Button>
-                          )}
-                        </Stack>
-                      </Stack>
-                    </Box>
-                  );
-                })}
-              </Stack>
-            )}
-          </Paper>
-        </Grid>
+
       </Grid>
       )}
 

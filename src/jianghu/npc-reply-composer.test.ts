@@ -11,6 +11,16 @@ import {
   NPC_REPLY_MAX_LENGTH,
 } from "./npc-reply-composer";
 
+
+test("cold-start intent prediction stays within the first-message budget", () => {
+  const startedAt = performance.now();
+  const prediction = predictNpcIntent("I owe you an apology for speaking harshly.");
+  const elapsedMs = performance.now() - startedAt;
+  assert.equal(prediction?.intent, "apology");
+  assert.ok(elapsedMs < 3000, "cold-start prediction should complete within three seconds");
+});
+
+
 test("first-meeting prompts are broad and do not reveal local opportunities", () => {
   const suggestions = getNpcReplySuggestions(fresh(), "herbalist");
   assert.equal(suggestions.length, 3);
@@ -222,7 +232,8 @@ test("the local NPC intent network is trained with backpropagation and remains o
   assert.equal(stats.localOnly, true);
   assert.equal(stats.algorithm, "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization");
   assert.equal(stats.epochs, 120);
-  assert.ok(stats.examples >= 90);
+  assert.ok(stats.examples >= 180);
+  assert.equal(stats.inputFeatures, 256);
   assert.ok(Number.isFinite(stats.finalTrainingLoss));
   assert.ok(stats.finalTrainingLoss < 0.2);
 });
@@ -236,4 +247,56 @@ test("the trained NPC intent network classifies paraphrased dialogue topics", ()
   assert.equal(predictNpcIntent("Could you tell me the latest news?")?.intent, "rumour");
   assert.equal(predictNpcIntent("Do you know of work nearby?")?.intent, "work");
   assert.equal(predictNpcIntent("I travelled a long way to see how people live in this village."), null);
+});
+
+
+test("apologies, farewells, statements and plant warnings are not misclassified", () => {
+  const save = fresh("Wanderer");
+  const apology = composeNpcFreeReply(save, "herbalist", "I'm sorry");
+  assert.match(apology.text, /considers your apology/i);
+  const farewell = composeNpcFreeReply(save, "herbalist", "Goodbye");
+  assert.match(farewell.text, /road be safe|Until we meet again/i);
+  const money = composeNpcFreeReply(save, "herbalist", "I have no money");
+  assert.doesNotMatch(money.text, /acknowledges your answer/i);
+  const warning = composeNpcFreeReply(save, "herbalist", "Don't eat that plant");
+  assert.doesNotMatch(warning.text, /useful plants beyond|easiest ground for finding/i);
+});
+
+test("each contextual NPC suggestion ID receives its own follow-up answer", () => {
+  const save = fresh();
+  const plant = composeNpcFreeReply(save, "herbalist", "Ask where those plants are usually found", "plant-follow-up");
+  const route = composeNpcFreeReply(save, "herbalist", "Ask them to explain the route", "route-follow-up");
+  const work = composeNpcFreeReply(save, "herbalist", "Ask what needs attention first", "work-follow-up");
+  assert.match(plant.text, /identify each leaf/i);
+  assert.match(route.text, /landmark/i);
+  assert.match(work.text, /gathering, carrying/i);
+  assert.notEqual(plant.text, route.text);
+  assert.notEqual(route.text, work.text);
+});
+
+
+test("everyday intent network recognizes unseen apologies, farewells and requests for help", () => {
+  const startedAt = performance.now();
+  const first = predictNpcIntent("I owe you an apology for speaking harshly.");
+  const firstPredictionMs = performance.now() - startedAt;
+  assert.equal(first?.intent, "apology");
+  assert.ok(firstPredictionMs < 1500, "first prediction should finish promptly");
+  assert.equal(predictNpcIntent("Our paths must part here; I will take my leave.")?.intent, "farewell");
+  assert.equal(predictNpcIntent("I am lost and could use your guidance.")?.intent, "help");
+  assert.equal(predictNpcIntent("You have my gratitude for your kindness.")?.intent, "gratitude");
+  assert.equal(predictNpcIntent("I see your point and can accept that.")?.intent, "agreement");
+  assert.equal(predictNpcIntent("I must respectfully disagree with that claim.")?.intent, "disagreement");
+});
+
+test("everyday neural intents remain free conversation and never become quest actions", () => {
+  const save = fresh();
+  for (const message of [
+    "I owe you an apology for speaking harshly.",
+    "Our paths must part here; I will take my leave.",
+    "I am lost and could use your guidance.",
+    "You have my gratitude for your kindness.",
+  ]) {
+    assert.deepEqual(interpretNpcReply(save, "herbalist", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.ok(composeNpcFreeReply(save, "herbalist", message).text.length > 0);
+  }
 });

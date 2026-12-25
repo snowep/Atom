@@ -1,10 +1,12 @@
 import type { ConversationChoiceId } from "./milestone-systems";
 
-export type NpcIntentExample = { text: string; intent: ConversationChoiceId };
-export type NpcIntentPrediction = { intent: ConversationChoiceId; confidence: number };
+export type EverydayNpcIntent = "apology" | "farewell" | "help" | "gratitude" | "agreement" | "disagreement";
+export type NpcIntent = ConversationChoiceId | EverydayNpcIntent;
+export type NpcIntentExample = { text: string; intent: NpcIntent };
+export type NpcIntentPrediction = { intent: NpcIntent; confidence: number };
 
-const INTENTS: ConversationChoiceId[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate"];
-const INPUTS = 64;
+const INTENTS: NpcIntent[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate", "apology", "farewell", "help", "gratitude", "agreement", "disagreement"];
+const INPUTS = 256;
 const HIDDEN = 16;
 const EXAMPLES: NpcIntentExample[] = [
   ...[
@@ -55,6 +57,24 @@ const EXAMPLES: NpcIntentExample[] = [
   ...[
     "Do as I say, or there will be trouble.", "Stop resisting me.", "Answer me before you regret it.", "You had better cooperate.", "I will make you talk.", "Do not make me repeat myself.",
   ].map((text) => ({ text, intent: "intimidate" as const })),
+  ...[
+    "I owe you an apology.", "Please forgive my mistake.", "I should not have spoken that way.", "That was my fault.", "I regret what I said.", "I did not mean to offend you.", "I spoke without thinking.", "I am sorry for the trouble.", "I was wrong to accuse you.", "Let me make amends for that.", "I should ask your pardon.", "I did you a disservice.", "I take responsibility for my words.", "I hope you can forgive me.", "I did not handle that well.",
+  ].map((text) => ({ text, intent: "apology" as const })),
+  ...[
+    "I must be on my way.", "Until our paths cross again.", "I will leave you to your duties.", "Farewell for now.", "May we meet again.", "I should get going.", "I will take my leave.", "It was good speaking with you.", "I have somewhere else to be.", "I will not keep you any longer.", "Safe travels to you.", "I shall see you another time.", "That is all I wished to ask.", "I will be going now.", "Take care of yourself.",
+  ].map((text) => ({ text, intent: "farewell" as const })),
+  ...[
+    "Could you lend me a hand?", "I need some assistance.", "Would you help me with this?", "I could use your guidance.", "Can you show me how to do it?", "I am not sure what to do next.", "Please point me in the right direction.", "I need someone to help me.", "Could you give me a little advice?", "I am having trouble with this.", "Would you guide me through it?", "I need a favour if you can spare one.", "Can I ask for your help?", "I could use some support.", "What should I do?",
+  ].map((text) => ({ text, intent: "help" as const })),
+  ...[
+    "I am grateful for your kindness.", "That means a great deal to me.", "You have my thanks.", "I appreciate what you have done.", "I am in your debt.", "That was generous of you.", "You have been very helpful.", "I will remember your kindness.", "I cannot thank you enough.", "Your help is appreciated.", "I am thankful for your time.", "That was kind of you.", "I owe you one.", "You have my gratitude.", "I value your assistance.",
+  ].map((text) => ({ text, intent: "gratitude" as const })),
+  ...[
+    "That sounds reasonable.", "I see your point.", "You make a fair argument.", "I can accept that.", "We are in agreement.", "That seems right to me.", "I will go along with that.", "You have convinced me.", "I think we understand each other.", "I can agree to those terms.", "That is acceptable.", "I share your view.", "I have no objection.", "You are right about that.", "I will consider it agreed.",
+  ].map((text) => ({ text, intent: "agreement" as const })),
+  ...[
+    "I do not see it that way.", "I cannot agree with you.", "That does not sound right.", "I have a different opinion.", "I must respectfully disagree.", "You have misunderstood me.", "I am not convinced.", "That is not what I meant.", "I see things differently.", "I cannot accept those terms.", "I doubt that is true.", "I think you are mistaken.", "We are not in agreement.", "I would challenge that claim.", "I do not believe so.",
+  ].map((text) => ({ text, intent: "disagreement" as const })),
 ];
 
 function normalize(text: string): string {
@@ -197,7 +217,7 @@ export function predictNpcIntent(text: string): NpcIntentPrediction | null {
   if (!normalized) return null;
   const input = encode(normalized);
   let nearestSimilarity = 0;
-  let nearestIntent: ConversationChoiceId | null = null;
+  let nearestIntent: NpcIntent | null = null;
   for (const example of TRAINING_VECTORS) {
     let similarity = 0;
     for (let index = 0; index < INPUTS; index += 1) similarity += input[index] * example.features[index];
@@ -207,7 +227,7 @@ export function predictNpcIntent(text: string): NpcIntentPrediction | null {
     }
   }
   // Reject out-of-distribution messages and neural predictions that disagree with the closest authored example.
-  if (nearestSimilarity < 0.72) return null;
+  if (nearestSimilarity < 0.68) return null;
   const { probabilities } = forward(getTrainedModel().model, input);
   const ranked = probabilities.map((confidence, index) => ({ intent: INTENTS[index], confidence })).sort((a, b) => b.confidence - a.confidence);
   const best = ranked[0];

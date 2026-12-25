@@ -68,8 +68,8 @@ test("recent local-event questions receive an authored village rumour before a c
   await beginJourney(page);
   await page.getByRole("heading", { name: "People here" }).waitFor();
 
-  const peoplePanel = page.getByRole("heading", { name: "People here" }).locator("xpath=../..");
-  const grandmother = peoplePanel.getByText("Lin Yueqin", { exact: true }).locator("xpath=../../..");
+  const grandmother = page.getByTestId("nearby-npc-grandmother");
+  await expect(grandmother.getByText("Lin Yueqin", { exact: true })).toBeVisible();
   await grandmother.getByRole("button", { name: "Talk", exact: true }).click();
 
   const message = page.getByRole("textbox", { name: "Search prepared replies or write a custom NPC reply" });

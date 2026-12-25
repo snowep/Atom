@@ -12,8 +12,16 @@ export const dynamic = "force-dynamic";
 const validPlaces = new Set<Place>(["village","forest","valley","sect","shrine","market","river-town","mountain-pass","abandoned-mine","hidden-grove"]);
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const host = request.headers.get("host") ?? "";
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+  const origin = request.headers.get("origin");
+  if (origin && origin !== `http://${host}` && origin !== `https://${host}`) {
+    return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
+  }
+  if (!local) {
+    const session = await auth();
+    if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
 
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
