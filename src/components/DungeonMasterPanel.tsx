@@ -13,6 +13,7 @@ import {
 } from "@/jianghu/engine";
 import { buildDungeonMasterScene, type DungeonMasterNpc } from "@/jianghu/dungeon-master";
 import { parseDungeonMasterCommand, type DungeonMasterIntent } from "@/jianghu/dungeon-master-command";
+import { getNpcDisplayIdentity } from "@/jianghu/npc-display";
 
 type ResponsiveValue = string | Record<string, string>;
 
@@ -149,11 +150,11 @@ export default function DungeonMasterPanel({
   };
 
   const openDialogue = (person: DungeonMasterNpc, initialMessage?: string) => {
-    const canonical = npcCatalog[person.id];
+    const identity = getNpcDisplayIdentity(save, { id: person.id, name: person.name, role: person.occupation });
     setDialogue({
       npcId: person.id,
-      name: person.knownName ? canonical.name : "Unknown traveler",
-      occupation: person.knownOccupation ? canonical.role : "Occupation unknown",
+      name: identity.name,
+      occupation: identity.role,
       initialMessage,
     });
   };
