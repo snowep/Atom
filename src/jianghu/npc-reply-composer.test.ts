@@ -237,3 +237,28 @@ test("the trained NPC intent network classifies paraphrased dialogue topics", ()
   assert.equal(predictNpcIntent("Do you know of work nearby?")?.intent, "work");
   assert.equal(predictNpcIntent("I travelled a long way to see how people live in this village."), null);
 });
+
+
+test("apologies, farewells, statements and plant warnings are not misclassified", () => {
+  const save = fresh("Wanderer");
+  const apology = composeNpcFreeReply(save, "herbalist", "I'm sorry");
+  assert.match(apology.text, /considers your apology/i);
+  const farewell = composeNpcFreeReply(save, "herbalist", "Goodbye");
+  assert.match(farewell.text, /road be safe|Until we meet again/i);
+  const money = composeNpcFreeReply(save, "herbalist", "I have no money");
+  assert.doesNotMatch(money.text, /acknowledges your answer/i);
+  const warning = composeNpcFreeReply(save, "herbalist", "Don't eat that plant");
+  assert.doesNotMatch(warning.text, /useful plants beyond|easiest ground for finding/i);
+});
+
+test("each contextual NPC suggestion ID receives its own follow-up answer", () => {
+  const save = fresh();
+  const plant = composeNpcFreeReply(save, "herbalist", "Ask where those plants are usually found", "plant-follow-up");
+  const route = composeNpcFreeReply(save, "herbalist", "Ask them to explain the route", "route-follow-up");
+  const work = composeNpcFreeReply(save, "herbalist", "Ask what needs attention first", "work-follow-up");
+  assert.match(plant.text, /identify each leaf/i);
+  assert.match(route.text, /landmark/i);
+  assert.match(work.text, /gathering, carrying/i);
+  assert.notEqual(plant.text, route.text);
+  assert.notEqual(route.text, work.text);
+});
