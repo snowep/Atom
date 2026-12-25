@@ -41,7 +41,7 @@ const RECENT_EVENT_PATTERNS = [
 const RECENT_CONTEXT_PATTERN = /\b(?:here|around here|nearby|in (?:this|the) (?:village|town|area|place)|around (?:the )?(?:village|town|area)|in town|around town|these parts|this neck of the woods|our village|our town|around us|on (?:the )?(?:road|roads|path|paths|trail|trails)|lately|recently|recent|latest|updates?|these days|this week|last few days|past few days|while i was away|since i (?:left|was last here)|since last time|as of late)\b/i;
 
 const EVERYDAY_CONVERSATION_PATTERNS = [
-  /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/i,
+  /^(?:hi|hello|greetings|good morning|good afternoon|good evening|hey|well met)\b/i,
   /\b(?:life around here|people around here|how is life|what is life like|how do (?:people|folks) live here|how do (?:people|folks) live around here|what is daily life like|what's daily life like|what is this village like|what is this town like|what this place is like|what this village is like|what this town is like|what is it like living here|what are people like here|what is life like in (?:this|the) (?:village|town|area))\b/i,
   /\b(?:how is your day|how is their day|how are you|how is your day going|day going)\b/i,
   /\b(?:introduce yourself|introduce myself|let me introduce|my name is|call me)\b/i,
@@ -221,7 +221,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
       tone: answer.tone === "hostile" ? "guarded" : answer.tone,
     };
   }
-  if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey)\b/.test(message)) {
+  if (/^(hi|hello|greetings|good morning|good afternoon|good evening|hey|well met)\b/.test(message)) {
     return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
   }
   if (/\b(introduce yourself|introduce myself|let me introduce)\b/.test(message)) return {
