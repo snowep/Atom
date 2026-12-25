@@ -63,7 +63,7 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
       data-dice-count={dice.length}
       variant="outlined"
       sx={{ p: 2, overflow: "hidden", borderColor: settled ? (result.success ? "success.main" : "error.main") : "divider" }}>
-      <D20Stage values={dice} kept={result.roll} success={result.success} animate={!reduced} duration={DURATION} />
+      <D20Stage values={dice} kept={result.roll} mode={mode} success={result.success} animate={!reduced} duration={DURATION} />
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, visibility: settled ? "visible" : "hidden" }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography variant="overline" color="text.secondary">
