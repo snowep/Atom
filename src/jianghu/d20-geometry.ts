@@ -55,3 +55,13 @@ export function faceIndexForValue(value: number): number {
   }
   return D20_FACE_VALUES.indexOf(value);
 }
+
+export type D20RollMode = "normal" | "advantage" | "disadvantage";
+
+export function keptDieIndex(values: readonly number[], kept: number, mode: D20RollMode): number {
+  if (values.length === 0) return -1;
+  const selected = mode === "advantage" ? Math.max(...values)
+    : mode === "disadvantage" ? Math.min(...values) : kept;
+  if (selected !== kept) throw new Error(`Kept D20 result ${kept} does not match ${mode} selection ${selected}`);
+  return values.indexOf(kept);
+}
