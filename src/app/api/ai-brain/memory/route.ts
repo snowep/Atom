@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "@/../auth";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import { buildNpcMemoryContext, detectPlayerPromise } from "@/jianghu/npc-memory";
 import { appendNpcMemoryEvent, loadNpcMemoryEvents } from "@/lib/db/npc-memory-repository";
@@ -11,17 +10,38 @@ export const dynamic = "force-dynamic";
 
 const validPlaces = new Set<Place>(["village","forest","valley","sect","shrine","market","river-town","mountain-pass","abandoned-mine","hidden-grove"]);
 
-export async function POST(request: Request) {
-  const host = request.headers.get("host") ?? "";
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1";
+}
+
+function isLoopbackRequest(request: Request): boolean {
+  return isLoopbackHostname(new URL(request.url).hostname);
+}
+
+function hasSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (origin && origin !== `http://${host}` && origin !== `https://${host}`) {
-    return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
+  if (!origin) return true;
+  try {
+    const originUrl = new URL(origin);
+    const requestUrl = new URL(request.url);
+    if (originUrl.origin === requestUrl.origin) return true;
+    // Local dev/test servers may use localhost and 127.0.0.1 interchangeably.
+    // Treat only same-scheme, same-port loopback aliases as equivalent.
+    return isLoopbackHostname(originUrl.hostname)
+      && isLoopbackHostname(requestUrl.hostname)
+      && originUrl.protocol === requestUrl.protocol
+      && originUrl.port === requestUrl.port;
+  } catch {
+    return false;
   }
-  if (!local) {
-    const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  }
+}
+
+// Memory rows are keyed by NPC, not player. Keep this API local-only until the
+// database schema and every query are scoped to a stable player identity.
+export async function POST(request: Request) {
+  if (!isLoopbackRequest(request)) return NextResponse.json({ error: "NPC memory is available only in the local game." }, { status: 403 });
+  if (!hasSameOrigin(request)) return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
 
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
@@ -90,6 +110,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  if (!isLoopbackRequest(request)) return NextResponse.json({ error: "NPC memory is available only in the local game." }, { status: 403 });
+  if (!hasSameOrigin(request)) return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
   const { searchParams } = new URL(request.url);
   const npcId = searchParams.get("npcId");
   if (!npcId || !Object.hasOwn(npcNarrativeRegistry, npcId)) {
