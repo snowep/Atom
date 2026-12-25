@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { D20_FACE_VALUES, D20_FACES, D20_VERTICES, faceCenter, faceIndexForValue } from "./d20-geometry";
+import { D20_FACE_VALUES, D20_FACES, D20_VERTICES, faceCenter, faceIndexForValue, keptDieIndex } from "./d20-geometry";
 
 test("D20 geometry is a closed icosahedron with twelve vertices and twenty triangular faces", () => {
   assert.equal(D20_VERTICES.length, 12);
@@ -41,4 +41,12 @@ test("every legal D20 result maps to exactly one physical face", () => {
   }
   assert.throws(() => faceIndexForValue(0), RangeError);
   assert.throws(() => faceIndexForValue(21), RangeError);
+});
+
+test("advantage keeps the higher physical die and disadvantage keeps the lower", () => {
+  assert.equal(keptDieIndex([4, 17], 17, "advantage"), 1);
+  assert.equal(keptDieIndex([4, 17], 4, "disadvantage"), 0);
+  assert.equal(keptDieIndex([8], 8, "normal"), 0);
+  assert.equal(keptDieIndex([12, 12], 12, "advantage"), 0);
+  assert.throws(() => keptDieIndex([4, 17], 4, "advantage"), /does not match/);
 });
