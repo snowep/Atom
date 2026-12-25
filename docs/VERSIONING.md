@@ -18,10 +18,10 @@ Version ordering compares all four numeric components directly. Examples:
 
 | Version | Meaning | Relative order |
 |---|---|---|
-| `0.1.6` | Feature baseline | Before `0.1.6.1` |
-| `0.1.6.1` | First hotfix | After `0.1.6` |
-| `0.1.6.2` | Second hotfix | After `0.1.6.1` |
-| `0.1.7` | Next feature release | After every `0.1.6.x` release |
+| `0.3.3.0` | Previous release | Before `0.3.4.0` |
+| `0.3.4.0` | Current release | After `0.3.3.0` |
+| `0.3.4.1` | Next hotfix | After `0.3.4.0` |
+| `0.4.0.0` | Next feature release | After `0.3.99.99` |
 
 Use exactly four non-negative integer components with no leading zeros. A zero fourth component is valid for a baseline release (for example `0.3.4.0`).
 
