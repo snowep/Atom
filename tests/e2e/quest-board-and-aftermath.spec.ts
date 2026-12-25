@@ -199,3 +199,27 @@ test("each of the six quest reward buttons can be claimed once and persists its 
     return ids.every(id => stored?.quests?.[id]?.claimed === true);
   }, { timeout: 20_000 }).toBe(true);
 });
+
+
+test("world dashboard exposes the tracked quest banner", async ({ page }) => {
+  const save = fresh("Tracked Quest Banner Tester");
+  const write = await page.request.put("/api/save", { data: save });
+  expect(write.ok()).toBeTruthy();
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+
+  await expect(page.getByText("AVAILABLE REQUEST", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept request", exact: true })).toBeVisible();
+});
+
+test("world dashboard exposes the ambient encounter at remote regions", async ({ page }) => {
+  const save = fresh("Ambient Encounter Tester");
+  save.place = "forest";
+  const write = await page.request.put("/api/save", { data: save });
+  expect(write.ok()).toBeTruthy();
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+
+  await expect(page.getByText("Bamboo bandit activity", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Begin encounter", exact: true })).toBeVisible();
+});
