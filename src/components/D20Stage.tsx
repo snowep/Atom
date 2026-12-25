@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { D20_FACES, D20_FACE_VALUES, D20_VERTICES, cross3, dot3, faceCenter, faceIndexForValue, normalize, type Vec3 } from "@/jianghu/d20-geometry";
+import { D20_FACES, D20_FACE_VALUES, D20_VERTICES, cross3, dot3, faceCenter, faceIndexForValue, keptDieIndex, normalize, type D20RollMode, type Vec3 } from "@/jianghu/d20-geometry";
 
-type Props = { values: number[]; kept: number; success: boolean; animate: boolean; duration?: number };
+type Props = { values: number[]; kept: number; mode?: D20RollMode; success: boolean; animate: boolean; duration?: number };
 const WIDTH = 340;
 const HEIGHT = 176;
 const FRONT: Vec3 = [0, 0, 1];
@@ -33,7 +33,7 @@ function seededAxis(value: number, index: number): Vec3 {
   return normalize([component(0), component(10), component(20)]);
 }
 
-export default function D20Stage({ values, kept, success, animate, duration = 1400 }: Props) {
+export default function D20Stage({ values, kept, mode = "normal", success, animate, duration = 1400 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const valuesKey = values.join(",");
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function D20Stage({ values, kept, success, animate, duration = 14
     canvas.height = Math.round(HEIGHT * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     const dieValues = valuesKey.split(",").map(Number);
-    const keptIndex = dieValues.findIndex((value) => value === kept);
+    const keptIndex = keptDieIndex(dieValues, kept, mode);
     const axes = dieValues.map(seededAxis);
     const faces = D20_FACES.map((face, index) => ({ face, index, normal: faceCenter(index) }));
     const start = performance.now();
@@ -113,7 +113,7 @@ export default function D20Stage({ values, kept, success, animate, duration = 14
       cancelled = true;
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [valuesKey, kept, success, animate, duration]);
+  }, [valuesKey, kept, mode, success, animate, duration]);
 
   return <canvas ref={canvasRef} aria-hidden="true" data-testid="d20-canvas" data-animated={animate ? "true" : "false"}
     style={{ width: "100%", maxWidth: WIDTH, aspectRatio: `${WIDTH} / ${HEIGHT}`, display: "block", margin: "0 auto" }} />;
