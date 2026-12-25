@@ -31,6 +31,7 @@ import { applyWorldAction } from "@/jianghu/world-action-runtime";
 import { useSound } from "@/components/SoundProvider";
 import { MessageLog, StatusBar } from "@/components/JianghuHud";
 import { ReferenceSidebar } from "@/components/JianghuWorldSidebar";
+import { getNpcDisplayIdentity } from "@/jianghu/npc-display";
 const StoryCampaignView = dynamic(() => import("@/components/StoryCampaignView"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 240, p: 2 }}>Loading story journal…</Paper> });
 const WorldAftermathPanel = dynamic(() => import("@/components/WorldAftermathPanel"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}>Loading world aftermath…</Paper> });
 const QuestBoard = dynamic(() => import("@/components/QuestBoard"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}><Typography color="text.secondary">Loading quest objectives…</Typography></Paper> });
