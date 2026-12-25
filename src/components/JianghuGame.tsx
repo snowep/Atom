@@ -25,9 +25,9 @@ import { type PlayerClassId, type ProfessionId } from "@/jianghu/player-content"
 import { resolveFreeActivity } from "@/jianghu/free-activities";
 import { getFactionActionsForPlace, resolveFactionAction, type FactionActionId } from "@/jianghu/faction-governance";
 import type { ConversationChoiceId } from "@/jianghu/milestone-systems";
-import { GAME_TIME_SCALE } from "@/jianghu/character-lifecycle";
-import { catchUpLivingWorld, defeatLivingThreat, engageLivingThreat, recordLivingPlayerAction, releaseLivingThreat, returnMissingNpc } from "@/jianghu/living-world";
+import { catchUpLivingWorld } from "@/jianghu/living-world";
 import { advanceLivingWorldTick, applyLivingWorldState } from "@/jianghu/world-tick";
+import { applyWorldAction } from "@/jianghu/world-action-runtime";
 import { useSound } from "@/components/SoundProvider";
 const StoryCampaignView = dynamic(() => import("@/components/StoryCampaignView"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 240, p: 2 }}>Loading story journal…</Paper> });
 const WorldAftermathPanel = dynamic(() => import("@/components/WorldAftermathPanel"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}>Loading world aftermath…</Paper> });
@@ -198,27 +198,7 @@ const availableQuestId=!activeQuestId&&(save.place==="village"||save.place==="ma
 const trackedQuestId=activeQuestId??availableQuestId;
 const trackedQuestState=trackedQuestId?save.quests[trackedQuestId]:null;
 const trackedQuestDefinition=trackedQuestId?questDefinitions[trackedQuestId]:null;
-const run=(r:{save:Save;message:string;ok?:boolean})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.ok===false){setNotice(r.message);return;}const dedupeNow=Date.now();const fingerprint=r.message+"|"+JSON.stringify(r.save);if(lastRunRef.current?.fingerprint===fingerprint&&dedupeNow-lastRunRef.current.at<600)return;lastRunRef.current={fingerprint,at:dedupeNow};if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");const now=readWallClockMs();let world=catchUpLivingWorld(save.livingWorld,now,{}, {flags:r.save.flags});const idleDamage=Math.max(0,save.health-world.playerHealth);world.playerHealth=Math.max(0,r.save.health-idleDamage);const targetMinute=(r.save.day-1)*1440+r.save.hour*60+r.save.minute;
-  const missingMinutes=Math.max(0,targetMinute-world.worldMinute);
-  if(missingMinutes>0){
-    const simulated={...world,lastRealTimeMs:now,combat:null};
-    const syntheticMs=Math.ceil(missingMinutes*60000/GAME_TIME_SCALE);
-    world=catchUpLivingWorld(simulated,now+syntheticMs,{}, {flags:r.save.flags});
-    world.lastRealTimeMs=now;
-  }
-  const previousBossCombat=save.combat?.enemy==="Iron-Tusk Boar King";
-  const bossActor=world.actors["iron-tusk-boar-king"];
-  if(r.save.combat?.enemy==="Iron-Tusk Boar King"&&bossActor?.status==="alive"){
-    bossActor.health=Math.min(bossActor.health,r.save.combat.enemyHealth);
-    world=engageLivingThreat(world,"iron-tusk-boar-king");
-  }
-  if(previousBossCombat&&!r.save.combat){
-    if(r.save.flags.includes("boar-king-defeated"))world=defeatLivingThreat(world,"iron-tusk-boar-king",now);
-    else{
-      if(bossActor?.status==="alive")bossActor.health=Math.min(bossActor.health,save.combat!.enemyHealth);
-      world=releaseLivingThreat(world,"iron-tusk-boar-king");
-    }
-  }if(!save.flags.includes("mei-returned")&&r.save.flags.includes("mei-returned"))world=returnMissingNpc(world,"herbalist","Mei Qinglan","disciple-training","mentor-returned",now);if(r.save.combat){const enemy=r.save.combat.enemies?.find(item=>item.id===r.save.combat?.targetId&&item.health>0)??r.save.combat.enemies?.find(item=>item.health>0);if(!world.combat?.active)world={...world,combat:{active:true,enemyId:enemy?.id??r.save.combat.enemy,enemyName:enemy?.name??r.save.combat.enemy,enemyDamage:Math.max(1,Math.floor((enemy?.attack??r.save.combat.enemyAttack)/2)),lastPlayerActionAtMs:now,nextIdleDamageAtMs:now+600000}};world=recordLivingPlayerAction(world,now);}else world={...world,combat:null};world.playerDead=world.playerHealth<=0&&!!r.save.combat;setSave(applyLivingWorldState(r.save,world,save.livingWorld));setNotice(r.message);};
+const run=(r:{save:Save;message:string;ok?:boolean})=>{if(campaignActive){setNotice("Shared campaign is active. Use the Party panel to submit server-validated actions.");return;}if(r.ok===false){setNotice(r.message);return;}const dedupeNow=Date.now();const fingerprint=r.message+"|"+JSON.stringify(r.save);if(lastRunRef.current?.fingerprint===fingerprint&&dedupeNow-lastRunRef.current.at<600)return;lastRunRef.current={fingerprint,at:dedupeNow};if(r.save.place!==save.place){setDialoguePanel(null);play("arrive");}if(r.save.completed.length>save.completed.length)play("quest_done");setSave(applyWorldAction(save,r.save,readWallClockMs()));setNotice(r.message);};
 const runFactionAction=(id:FactionActionId)=>{
   const result=resolveFactionAction(save,id);
   if(!result.ok){setNotice(result.message);return;}
