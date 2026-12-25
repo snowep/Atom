@@ -9,7 +9,6 @@ import PixelItemIcon from "@/components/PixelItemIcon";
 import type { PixelItemKind } from "@/jianghu/pixel/pixelItemAssets";
 import GamePageHeader from "@/components/GamePageHeader";
 import { characterPartOptions, type CharacterPartSlot } from "@/jianghu/character-assets";
-import { CHARACTER_RASTER_ASSET_MANIFEST } from "@/jianghu/character-raster-assets";
 import { CULTIVATION_REALMS, FACTIONS, PLAYER_CLASSES, PROFESSIONS, SECTS, getAvailableClasses, getAvailableProfessions } from "@/jianghu/player-content";
 import { playerContentProfileFromSave } from "@/jianghu/player-content-profile";
 
@@ -88,7 +87,8 @@ export default function CharacterStudio({ save, onSaveChange, disabled = false }
   };
   const editablePartSlots = characterPartOptions.flatMap((slot) => {
     if (["outfit", "hair", "accessory", "weapon"].includes(slot.id)) return [];
-    const options = slot.options.filter((option) => Boolean(CHARACTER_RASTER_ASSET_MANIFEST[slot.id]?.[option.id]));
+    // Keep part controls available with the built-in pixel renderer; raster layers are optional overrides.
+    const options = slot.options;
     return options.length > 1 && options.some((option) => option.id === save.appearance.parts[slot.id])
       ? [{ ...slot, options }]
       : [];
