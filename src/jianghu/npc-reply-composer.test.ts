@@ -222,7 +222,8 @@ test("the local NPC intent network is trained with backpropagation and remains o
   assert.equal(stats.localOnly, true);
   assert.equal(stats.algorithm, "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization");
   assert.equal(stats.epochs, 120);
-  assert.ok(stats.examples >= 90);
+  assert.ok(stats.examples >= 180);
+  assert.equal(stats.inputFeatures, 256);
   assert.ok(Number.isFinite(stats.finalTrainingLoss));
   assert.ok(stats.finalTrainingLoss < 0.2);
 });
@@ -261,4 +262,31 @@ test("each contextual NPC suggestion ID receives its own follow-up answer", () =
   assert.match(work.text, /gathering, carrying/i);
   assert.notEqual(plant.text, route.text);
   assert.notEqual(route.text, work.text);
+});
+
+
+test("everyday intent network recognizes unseen apologies, farewells and requests for help", () => {
+  const startedAt = performance.now();
+  const first = predictNpcIntent("I owe you an apology for speaking harshly.");
+  const firstPredictionMs = performance.now() - startedAt;
+  assert.equal(first?.intent, "apology");
+  assert.ok(firstPredictionMs < 1500, "first prediction should finish promptly");
+  assert.equal(predictNpcIntent("Our paths must part here; I will take my leave.")?.intent, "farewell");
+  assert.equal(predictNpcIntent("I am lost and could use your guidance.")?.intent, "help");
+  assert.equal(predictNpcIntent("You have my gratitude for your kindness.")?.intent, "gratitude");
+  assert.equal(predictNpcIntent("I see your point and can accept that.")?.intent, "agreement");
+  assert.equal(predictNpcIntent("I must respectfully disagree with that claim.")?.intent, "disagreement");
+});
+
+test("everyday neural intents remain free conversation and never become quest actions", () => {
+  const save = fresh();
+  for (const message of [
+    "I owe you an apology for speaking harshly.",
+    "Our paths must part here; I will take my leave.",
+    "I am lost and could use your guidance.",
+    "You have my gratitude for your kindness.",
+  ]) {
+    assert.deepEqual(interpretNpcReply(save, "herbalist", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.ok(composeNpcFreeReply(save, "herbalist", message).text.length > 0);
+  }
 });
