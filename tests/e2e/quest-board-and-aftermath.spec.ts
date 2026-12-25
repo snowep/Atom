@@ -203,7 +203,7 @@ test("each of the six quest reward buttons can be claimed once and persists its 
 
 test("world dashboard exposes the tracked quest banner", async ({ page }) => {
   const save = fresh("Tracked Quest Banner Tester");
-  const write = await page.request.put("/api/save", { data: save });
+  const write = await seedSave(page.request, save);
   expect(write.ok()).toBeTruthy();
   await page.addInitScript(() => localStorage.clear());
   await page.goto("/");
