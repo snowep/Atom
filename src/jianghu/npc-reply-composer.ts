@@ -245,7 +245,7 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/\b(how is your day|how their day is going|how are you|how is your day going|day going)\b/.test(message)) return {
     text: tone === "warm" ? "“A little better for having someone stop to speak. And how fares your road?”" : "“Busy enough. There is always something that needs doing.”", tone,
   };
-  if (/\b(my name is|i am |i'm |call me )\b/.test(message)) return {
+  if (/\b(?:my name is|call me)\b/.test(message)) return {
     text: npcSpeaker + " listens, then gives a courteous nod. “A pleasure to meet you. What brings you through " + currentPlace.name + "?”", tone,
   };
   if (/\b(thank you|thanks|much obliged|i appreciate)\b/.test(message)) return {
