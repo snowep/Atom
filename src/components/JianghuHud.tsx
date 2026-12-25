@@ -12,6 +12,10 @@ import {
 } from "@mui/material";
 import { deriveStats, places, type Place, type Save } from "@/jianghu/engine";
 
+function Box({ textAlign, sx, ...props }: ComponentProps<typeof MuiBox> & { textAlign?: string }) {
+  return <MuiBox {...props} sx={{ ...(sx as object), ...(textAlign ? { textAlign } : {}) }} />;
+}
+
 function Typography({ fontWeight, letterSpacing, fontSize, sx, ...props }: ComponentProps<typeof MuiTypography> & {
   fontWeight?: number;
   letterSpacing?: string;
