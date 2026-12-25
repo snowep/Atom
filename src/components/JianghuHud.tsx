@@ -12,16 +12,6 @@ import {
 } from "@mui/material";
 import { deriveStats, places, type Place, type Save } from "@/jianghu/engine";
 
-type ResponsiveValue = string | Record<string, string>;
-function Box({ textAlign, sx, ...props }: ComponentProps<typeof MuiBox> & { textAlign?: string }) {
-  return <MuiBox {...props} sx={{ ...(sx as object), ...(textAlign ? { textAlign } : {}) }} />;
-}
-function Stack({ justifyContent, alignItems, sx, ...props }: ComponentProps<typeof MuiStack> & {
-  justifyContent?: ResponsiveValue;
-  alignItems?: ResponsiveValue;
-}) {
-  return <MuiStack {...props} sx={{ ...(sx as object), ...(justifyContent ? { justifyContent } : {}), ...(alignItems ? { alignItems } : {}) }} />;
-}
 function Typography({ fontWeight, letterSpacing, fontSize, sx, ...props }: ComponentProps<typeof MuiTypography> & {
   fontWeight?: number;
   letterSpacing?: string;
