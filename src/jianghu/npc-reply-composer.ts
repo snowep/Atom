@@ -170,9 +170,11 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   const matches = [...new Set(INTENT_PATTERNS.filter(([, pattern]) => pattern.test(normalized)).map(([choiceId]) => choiceId))];
   if (matches.length === 0) {
     const neuralIntent = predictNpcIntent(normalized);
-    if (neuralIntent && neuralIntent.confidence >= 0.78) {
-      const unlocked = getNpcConversationChoices(save, npcId).some((choice) => choice.id === neuralIntent.intent);
-      if (unlocked) return { status: "matched", choiceId: neuralIntent.intent };
+    const questIntentIds: ConversationChoiceId[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate"];
+    if (neuralIntent && neuralIntent.confidence >= 0.78 && questIntentIds.includes(neuralIntent.intent as ConversationChoiceId)) {
+      const choiceId = neuralIntent.intent as ConversationChoiceId;
+      const unlocked = getNpcConversationChoices(save, npcId).some((choice) => choice.id === choiceId);
+      if (unlocked) return { status: "matched", choiceId };
     }
     return { status: "unmatched", message: "Open conversation." };
   }
@@ -272,6 +274,15 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   if (/^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)$/.test(message)) return {
     text: npcSpeaker + " acknowledges your answer. “Then we understand one another, at least for now.”", tone,
   };
+  const everydayIntent = predictNpcIntent(rawMessage);
+  if (everydayIntent && everydayIntent.confidence >= 0.78) {
+    if (everydayIntent.intent === "apology") return { text: npcSpeaker + " considers your apology. “An honest word is a reasonable place to begin.”", tone };
+    if (everydayIntent.intent === "farewell") return { text: npcSpeaker + " inclines their head. “May your road be safe. Until we meet again.”", tone };
+    if (everydayIntent.intent === "help") return { text: "“Tell me what troubles you, and I will offer what guidance I can.”", tone };
+    if (everydayIntent.intent === "gratitude") return { text: tone === "warm" ? "“You need not thank me for a simple kindness. We all depend on one another.”" : "“There is no need. I have done no more than answer you.”", tone };
+    if (everydayIntent.intent === "agreement") return { text: npcSpeaker + " acknowledges your agreement. “Then we understand one another, at least for now.”", tone };
+    if (everydayIntent.intent === "disagreement") return { text: npcSpeaker + " listens to your objection. “Then tell me where our views differ.”", tone };
+  }
   if (isQuestionLike(rawMessage, message)) return {
     text: npcSpeaker + " considers the question. “I can speak only to what I know. Which person, place, or event do you mean?”", tone,
   };
