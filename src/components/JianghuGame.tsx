@@ -145,7 +145,7 @@ function ReferenceSidebar({save,location,npcs,onTalk,onIdentify,onMap}:{save:Sav
         <Typography variant="caption" color="text.secondary">{npcs.length}</Typography>
       </MuiBox>
       {npcs.length===0?<Typography variant="body2" color="text.secondary" sx={{mt:1}}>No known residents are nearby.</Typography>:<MuiStack spacing={1.25} sx={{mt:1}}>
-        {npcs.map(person=><MuiBox key={person.id}>
+        {npcs.map(person=><MuiBox key={person.id} data-testid={"nearby-npc-" + person.id}>
           <Typography variant="body2" fontWeight={700}>{getNpcDisplayIdentity(save,person).name}</Typography>
           <Typography variant="caption" color="text.secondary">{getNpcDisplayIdentity(save,person).role}</Typography>
           <MuiStack direction="row" spacing={1} sx={{flexWrap:"wrap",alignItems:"center"}}>
