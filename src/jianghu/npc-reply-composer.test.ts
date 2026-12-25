@@ -300,3 +300,19 @@ test("everyday neural intents remain free conversation and never become quest ac
     assert.ok(composeNpcFreeReply(save, "herbalist", message).text.length > 0);
   }
 });
+
+
+test("the local intent network recognizes natural greetings as free conversation", () => {
+  for (const message of ["A fine day to you.", "Peace be with you.", "How do you fare?"]) {
+    assert.equal(predictNpcIntent(message)?.intent, "greeting", message);
+    assert.equal(interpretNpcReply(fresh(), "herbalist", message).status, "unmatched", message);
+  }
+  assert.match(composeNpcFreeReply(fresh(), "herbalist", "Well met.").text, /What brings you here/i);
+});
+
+test("intent training exposes cold-start duration for regression monitoring", () => {
+  const stats = getNpcIntentTrainingStats();
+  assert.ok(Number.isFinite(stats.trainingDurationMs));
+  assert.ok(stats.trainingDurationMs >= 0);
+  assert.ok(stats.trainingDurationMs < 5_000, "local intent training should remain below five seconds");
+});
