@@ -1,3 +1,25 @@
+## [0.3.4.0] - 2026-12-25
+
+### Player experience
+- **Combat feedback:** Dice rolls now show their final result consistently, including when combat resolves from the World view.
+- **Character controls:** Improved touch-target sizing and interaction coverage across Character Studio, settings and market controls.
+- **Game interface:** Refined the Jianghu game shell and navigation structure while preserving existing gameplay flows.
+
+### World and NPCs
+- **NPC conversations:** Improved dialogue replies, intent handling and memory behavior so conversations better reflect the active character and world context.
+- **Living world:** Centralized NPC identity across the world simulation to reduce duplicate or conflicting actor records.
+- **Developer simulation:** Added deterministic, seeded headless NPC simulation and JSONL trace export for reproducible balancing and future policy evaluation.
+
+### Combat
+- **D20 rolls:** Corrected D20 geometry and resting-face orientation, with reliable advantage/disadvantage selection, reduced-motion behavior and roll audio feedback.
+
+### Performance and reliability
+- **Accessibility and performance:** Improved responsive controls, deferred secondary interface modules and strengthened browser-level regression coverage.
+- **Save diagnostics:** Added save-read logging to improve diagnosis of local persistence issues.
+
+### Compatibility
+- No save-format migration is introduced by this release. Existing player saves remain on their current schema.
+
 ## [0.3.3.0] - 2026-12-23
 
 ### Player age and life stages
