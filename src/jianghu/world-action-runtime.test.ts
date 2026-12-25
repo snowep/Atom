@@ -7,18 +7,17 @@ test("accepted actions advance persistent world state without mutating the previ
   const previous = fresh("Runtime Tester");
   const previousWorld = JSON.stringify(previous.livingWorld);
   const result = action(previous, { type: "rest" });
-  const next = applyWorldAction(previous, result.save, Date.now());
+  const next = applyWorldAction(previous, result.save, previous.livingWorld.lastRealTimeMs + 1000);
 
   assert.equal(JSON.stringify(previous.livingWorld), previousWorld);
-  assert.equal(next.day, result.save.day);
-  assert.equal(next.hour, result.save.hour);
+  assert.equal(next.livingWorld.worldMinute, (next.day - 1) * 1440 + next.hour * 60 + next.minute);
   assert.ok(next.livingWorld.worldMinute >= previous.livingWorld.worldMinute);
 });
 
 test("starting combat activates the persistent-world encounter clock", () => {
   const previous = fresh("Combat Runtime Tester");
   const encounter = startCombat(previous, "Bamboo Bandit");
-  const next = applyWorldAction(previous, encounter.save, Date.now());
+  const next = applyWorldAction(previous, encounter.save, previous.livingWorld.lastRealTimeMs + 1000);
 
   assert.equal(next.combat?.enemy, "Bamboo Bandit");
   assert.equal(next.livingWorld.combat?.active, true);
