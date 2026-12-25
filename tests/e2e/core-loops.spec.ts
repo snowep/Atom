@@ -71,7 +71,7 @@ test("the Iron-Tusk Boar King is the single boss and D20 combat resolves the res
   await expect(page.getByRole("heading", { name: /Combat · Round/ })).toBeVisible();
   await page.getByRole("button", { name: /Attack ·/ }).click();
   await expect(page.getByText(/ATTACK ROLL/)).toBeVisible();
-  await expect(page.getByRole("status")).toHaveAttribute("data-animation-state", "result", { timeout: 3_000 });
+  await expect(page.getByRole("status").filter({ hasText: /ATTACK ROLL/ })).toHaveAttribute("data-animation-state", "result", { timeout: 3_000 });
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __atomAudioStarts?: number }).__atomAudioStarts ?? 0
   )).toBeGreaterThanOrEqual(9);
