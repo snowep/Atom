@@ -276,7 +276,6 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   };
   const everydayIntent = predictNpcIntent(rawMessage);
   if (everydayIntent && everydayIntent.confidence >= 0.78) {
-    if (everydayIntent.intent === "greeting") return { text: npcDialogueLines[npcId]?.greeting ?? "The person returns your greeting with a small nod. “What brings you here?”", tone };
     if (everydayIntent.intent === "apology") return { text: npcSpeaker + " considers your apology. “An honest word is a reasonable place to begin.”", tone };
     if (everydayIntent.intent === "farewell") return { text: npcSpeaker + " inclines their head. “May your road be safe. Until we meet again.”", tone };
     if (everydayIntent.intent === "help") return { text: "“Tell me what troubles you, and I will offer what guidance I can.”", tone };
