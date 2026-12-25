@@ -1,20 +1,20 @@
 # Release versioning
 
-Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and supports `MAJOR.MINOR.PATCH` plus an optional fourth hotfix component (`MAJOR.MINOR.PATCH.HOTFIX`). The current application release baseline is `0.1.19`.
+Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and uses the four-part Atom release format `W.X.Y.Z` (major, feature, improvement, hotfix/patch). The current application release baseline is `0.1.19`.
 
-The optional fourth component is an Atom-specific release extension, not strict Semantic Versioning. It allows fixes to ship on an existing feature release line without pretending that a new feature release has been delivered.
+The four-part Atom release format is an application-specific version scheme, not strict Semantic Versioning. `package.json.version` remains three-part SemVer for Node tooling and must match the first three components; `package.json.atomVersion` carries the complete four-part player-facing version.
 
 **Legacy updater compatibility:** Atom v0.1.5 and earlier read only `package.json.version`; they do not read `atomVersion`. The v0.1.6.1 bootstrap therefore keeps `package.json.version` at `0.1.6` while setting `atomVersion` to `0.1.6.1`. This lets those installations recognize the three-part `0.1.6` release and install the updater that understands `atomVersion`. Keep the package version aligned with the first three components for feature releases; four-part hotfixes may keep the same package version once the compatible updater is installed.
 
 ## Version policy
 
-- **Hotfix / patch** (`0.1.6.x`): compatible bug fixes, security fixes, crash fixes, updater fixes, balance corrections and small adjustments to the current `0.1.6` feature release. Start at `0.1.6.1` and increment the fourth component for each subsequent hotfix. Existing saves must remain compatible unless a separately reviewed migration is unavoidable.
-- **Feature release** (`0.1.7`): the next planned playable feature/content milestone. It sorts after every `0.1.6.x` hotfix, including `0.1.6.99`.
-- **Minor release** (`0.x.0`): substantial playable features, major content drops, new systems or meaningful expansions when the release plan calls for a minor increment.
-- **Major release** (`1.0.0`): the first production-ready public release. Move to 1.0.0 only when character progression, core story loops, persistence and recovery, combat, exploration and the player-facing update process have passed release acceptance testing. It is not triggered by a date or feature count.
-- After 1.0.0, use standard SemVer for the three-component release line; the optional fourth component remains reserved for an explicitly published Atom hotfix train when needed.
+- **Hotfix / patch** (`W.X.Y.Z`): compatible bug fixes, security fixes, crash fixes, updater fixes and small adjustments. Increment only the fourth component. Existing saves must remain compatible unless a separately reviewed migration is unavoidable.
+- **Improvement release**: increment the third component for meaningful refinements, content improvements or smaller gameplay/system upgrades.
+- **Feature release**: increment the second component for substantial playable features, major content drops, new systems or meaningful expansions.
+- **Major release**: increment the first component for a full release milestone. The first production-ready public release should only be marked when character progression, core story loops, persistence and recovery, combat, exploration and the player-facing update process pass release acceptance testing.
+- Continue using all four components consistently; do not silently drop the fourth component.
 
-Version ordering compares all four numeric components, treating an omitted hotfix component as zero. Examples:
+Version ordering compares all four numeric components directly. Examples:
 
 | Version | Meaning | Relative order |
 |---|---|---|
@@ -23,7 +23,7 @@ Version ordering compares all four numeric components, treating an omitted hotfi
 | `0.1.6.2` | Second hotfix | After `0.1.6.1` |
 | `0.1.7` | Next feature release | After every `0.1.6.x` release |
 
-Do not publish a fourth component of zero or use leading zeros. Examples such as `0.1.6.0`, `0.1.6.01` and `0.1.6.1.1` are invalid.
+Use exactly four non-negative integer components with no leading zeros. A zero fourth component is valid for a baseline release (for example `0.3.4.0`).
 
 ## Required release workflow
 
