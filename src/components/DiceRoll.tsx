@@ -42,17 +42,17 @@ function DiceRollPresentation({ result }: { result: DiceRollResult }) {
   }, [result.sequence]);
 
   useEffect(() => {
-    setDone(reduced);
-    const timer = window.setTimeout(() => setDone(true), reduced ? 0 : DURATION);
+    if (reduced) return;
+    const timer = window.setTimeout(() => setDone(true), DURATION);
     return () => window.clearTimeout(timer);
   }, [reduced, result.sequence]);
 
   useEffect(() => {
     const combat = /ATTACK|STRIKE|FEINT/i.test(result.label ?? "");
-    if (!combat || !done || outcomePlayed.current) return;
+    if (!combat || !(reduced || done) || outcomePlayed.current) return;
     outcomePlayed.current = true;
     play(result.success ? "hit" : "miss");
-  }, [done, play, result.label, result.success]);
+  }, [done, reduced, play, result.label, result.success]);
 
   const settled = reduced || done;
   const mode = result.mode ?? "normal";
