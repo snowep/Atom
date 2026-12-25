@@ -53,7 +53,7 @@ export function faceIndexForValue(value: number): number {
   if (!Number.isInteger(value) || value < 1 || value > 20) {
     throw new RangeError(`D20 value must be an integer from 1 to 20; received ${value}`);
   }
-  return D20_FACE_VALUES.indexOf(value);
+  return D20_FACE_VALUES.findIndex((faceValue: number) => faceValue === value);
 }
 
 export type D20RollMode = "normal" | "advantage" | "disadvantage";
