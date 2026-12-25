@@ -534,8 +534,9 @@ export default function DungeonMasterPanel({
           </Stack>
         </Paper>
       )}
-      {diceResult && <DiceRoll result={diceResult} />}
+      {!save.combat && diceResult && <DiceRoll result={diceResult} />}
 
+      {!save.combat && (
 <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderColor: "var(--atom-art-actions-border)" }}>
         <Typography variant="overline" color="primary.main">ACTIONS</Typography>
         <MuiTypography component="h2" variant="h5" sx={{ mb: 1 }}>What do you do?</MuiTypography>
@@ -593,6 +594,7 @@ export default function DungeonMasterPanel({
         </Stack>
         {feedback && <Alert severity={feedbackError ? "warning" : "info"} variant="outlined" sx={{ mt: 1.5 }}>{feedback}</Alert>}
       </Paper>
+      )}
 
       {!save.combat && (
       <Grid container spacing={2}>
