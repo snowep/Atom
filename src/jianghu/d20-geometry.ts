@@ -18,9 +18,9 @@ export const D20_FACES: readonly (readonly number[])[] = [
 ];
 
 // Opposite faces sum to 21, as on a conventional twenty-sided die.
-export const D20_FACE_VALUES = [
+export const D20_FACE_VALUES: readonly number[] = [
   1,2,3,4,5,6,7,8,9,10,17,18,19,20,16,12,11,15,14,13,
-] as const;
+];
 
 export function normalize(v: Vec3): Vec3 {
   const length = Math.hypot(v[0], v[1], v[2]) || 1;
