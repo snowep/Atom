@@ -11,6 +11,16 @@ import {
   NPC_REPLY_MAX_LENGTH,
 } from "./npc-reply-composer";
 
+
+test("cold-start intent prediction stays within the first-message budget", () => {
+  const startedAt = performance.now();
+  const prediction = predictNpcIntent("I owe you an apology for speaking harshly.");
+  const elapsedMs = performance.now() - startedAt;
+  assert.equal(prediction?.intent, "apology");
+  assert.ok(elapsedMs < 3000, "cold-start prediction should complete within three seconds");
+});
+
+
 test("first-meeting prompts are broad and do not reveal local opportunities", () => {
   const suggestions = getNpcReplySuggestions(fresh(), "herbalist");
   assert.equal(suggestions.length, 3);
