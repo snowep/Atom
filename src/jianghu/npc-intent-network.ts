@@ -1,11 +1,11 @@
 import type { ConversationChoiceId } from "./milestone-systems";
 
-export type EverydayNpcIntent = "apology" | "farewell" | "help" | "gratitude" | "agreement" | "disagreement";
+export type EverydayNpcIntent = "apology" | "farewell" | "help" | "greeting" | "gratitude" | "agreement" | "disagreement";
 export type NpcIntent = ConversationChoiceId | EverydayNpcIntent;
 export type NpcIntentExample = { text: string; intent: NpcIntent };
 export type NpcIntentPrediction = { intent: NpcIntent; confidence: number };
 
-const INTENTS: NpcIntent[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate", "apology", "farewell", "help", "gratitude", "agreement", "disagreement"];
+const INTENTS: NpcIntent[] = ["work", "rumour", "faction", "history", "personal", "persuade", "insight", "intimidate", "apology", "farewell", "help", "greeting", "gratitude", "agreement", "disagreement"];
 const INPUTS = 256;
 const HIDDEN = 16;
 const EXAMPLES: NpcIntentExample[] = [
@@ -75,6 +75,12 @@ const EXAMPLES: NpcIntentExample[] = [
   ...[
     "I do not see it that way.", "I cannot agree with you.", "That does not sound right.", "I have a different opinion.", "I must respectfully disagree.", "You have misunderstood me.", "I am not convinced.", "That is not what I meant.", "I see things differently.", "I cannot accept those terms.", "I doubt that is true.", "I think you are mistaken.", "We are not in agreement.", "I would challenge that claim.", "I do not believe so.",
   ].map((text) => ({ text, intent: "disagreement" as const })),
+  ...[
+    "Hello there.", "Good morning to you.", "Good afternoon.", "Good evening, friend.", "Well met.",
+    "Greetings, traveler.", "A fine day to you.", "Peace be with you.", "How do you fare?",
+    "It is good to see you.", "I hope your day is going well.", "I greet you respectfully.",
+    "Pleased to meet you.", "Ah, there you are.", "How are things today?",
+  ].map((text) => ({ text, intent: "greeting" as const })),
 ];
 
 function normalize(text: string): string {
@@ -204,9 +210,13 @@ function train(examples: readonly NpcIntentExample[], epochs: number): { model: 
   return { model, loss };
 }
 
-let trained: { model: Model; loss: number } | null = null;
+let trained: { model: Model; loss: number; trainingDurationMs: number } | null = null;
 function getTrainedModel() {
-  if (!trained) trained = train(EXAMPLES, 120);
+  if (!trained) {
+    const startedAt = Date.now();
+    const result = train(EXAMPLES, 120);
+    trained = { ...result, trainingDurationMs: Math.max(0, Date.now() - startedAt) };
+  }
   return trained;
 }
 const TRAINING_VECTORS = EXAMPLES.map((example) => ({ intent: example.intent, features: encode(example.text) }));
@@ -236,5 +246,5 @@ export function predictNpcIntent(text: string): NpcIntentPrediction | null {
 }
 
 export function getNpcIntentTrainingStats() {
-  return { algorithm: "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization", examples: EXAMPLES.length, epochs: 120, finalTrainingLoss: getTrainedModel().loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, localOnly: true as const };
+  return { algorithm: "two-layer tanh MLP with softmax cross-entropy, batch backpropagation and Adam optimization", examples: EXAMPLES.length, epochs: 120, finalTrainingLoss: getTrainedModel().loss, hiddenUnits: HIDDEN, inputFeatures: INPUTS, trainingDurationMs: getTrainedModel().trainingDurationMs, localOnly: true as const };
 }
