@@ -217,7 +217,7 @@ export function predictNpcIntent(text: string): NpcIntentPrediction | null {
   if (!normalized) return null;
   const input = encode(normalized);
   let nearestSimilarity = 0;
-  let nearestIntent: ConversationChoiceId | null = null;
+  let nearestIntent: NpcIntent | null = null;
   for (const example of TRAINING_VECTORS) {
     let similarity = 0;
     for (let index = 0; index < INPUTS; index += 1) similarity += input[index] * example.features[index];
