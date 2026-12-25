@@ -3,10 +3,10 @@ import {useEffect,useMemo,useRef,useState,type ComponentProps} from "react";
 import dynamic from "next/dynamic";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useRouter } from "next/navigation";
-import {AssignmentTurnedInRounded,AutoStoriesRounded,ExploreRounded,MapRounded,MenuBookRounded,LibraryBooksRounded,MenuRounded,PersonRounded,ExpandMoreRounded} from "@mui/icons-material";
-import {Accordion as MuiAccordion,AccordionDetails as MuiAccordionDetails,AccordionSummary as MuiAccordionSummary,Alert,AppBar,Avatar,BottomNavigation,BottomNavigationAction,Box as MuiBox,Button,Chip,Container,Divider,Drawer,IconButton,List,ListItem,ListItemButton,ListItemIcon,ListItemText,LinearProgress,Paper,Stack as MuiStack,Toolbar,Typography as MuiTypography} from "@mui/material";
+import {AssignmentTurnedInRounded,AutoStoriesRounded,ExploreRounded,MapRounded,MenuBookRounded,LibraryBooksRounded,MenuRounded,PersonRounded} from "@mui/icons-material";
+import {Alert,AppBar,Avatar,BottomNavigation,BottomNavigationAction,Box as MuiBox,Button,Chip,Container,Divider,Drawer,IconButton,List,ListItem,ListItemButton,ListItemIcon,ListItemText,LinearProgress,Paper,Stack as MuiStack,Toolbar,Typography as MuiTypography} from "@mui/material";
 import DiceRoll, { type DiceRollResult } from "@/components/DiceRoll";
-import {acceptQuest,action,attemptSkillCheck,begin,claimQuest,combatTurn,craftItem,decide,equipEquipment,equipmentCatalog,equipmentRepairCost,repairEquipment,manualCatalog,purchaseManual,learnManual,conditionCatalog,enemyCatalog,fresh,places,purchaseEquipment,questDefinitions,restore,SAVE_KEY,startCombat,stories,consumeMedicine,createCharacter,moveInCombat,selectCombatTarget,deriveStats,worldPhase,npcsAtLocation,gatherStockRemaining,npcIdentityKnown} from "@/jianghu/engine";
+import {acceptQuest,action,attemptSkillCheck,begin,claimQuest,combatTurn,craftItem,decide,equipEquipment,equipmentCatalog,equipmentRepairCost,repairEquipment,manualCatalog,purchaseManual,learnManual,conditionCatalog,enemyCatalog,fresh,places,purchaseEquipment,questDefinitions,restore,SAVE_KEY,startCombat,stories,consumeMedicine,createCharacter,moveInCombat,selectCombatTarget,deriveStats,worldPhase,npcsAtLocation,gatherStockRemaining} from "@/jianghu/engine";
 import type {Attribute,EquipmentId,Item,MartialPathId,OriginId,Place,QuestId,Save,ManualId,NpcId} from "@/jianghu/engine";
 import AppVersion from "@/components/AppVersion";
 import AccountMenu from "@/components/AccountMenu";
@@ -29,6 +29,8 @@ import { catchUpLivingWorld } from "@/jianghu/living-world";
 import { advanceLivingWorldTick, applyLivingWorldState } from "@/jianghu/world-tick";
 import { applyWorldAction } from "@/jianghu/world-action-runtime";
 import { useSound } from "@/components/SoundProvider";
+import { MessageLog, StatusBar } from "@/components/JianghuHud";
+import { ReferenceSidebar } from "@/components/JianghuWorldSidebar";
 const StoryCampaignView = dynamic(() => import("@/components/StoryCampaignView"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 240, p: 2 }}>Loading story journal…</Paper> });
 const WorldAftermathPanel = dynamic(() => import("@/components/WorldAftermathPanel"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}>Loading world aftermath…</Paper> });
 const QuestBoard = dynamic(() => import("@/components/QuestBoard"), { loading: () => <Paper variant="outlined" sx={{ minHeight: 180, p: 2 }}><Typography color="text.secondary">Loading quest objectives…</Typography></Paper> });
@@ -51,129 +53,9 @@ function Typography({fontWeight,letterSpacing,fontSize,sx,...props}:ComponentPro
 }
 
 const SAVE_UPDATED_AT_KEY=`${SAVE_KEY}:updated-at`;
-const hiddenNpcNames=new Set<NpcId>(["caravan-scout","grove-hermit","mu-qing","black-veil-envoy"]);
-const hiddenNpcOccupations=new Set<NpcId>(["shen-yue","abbess-lian","black-veil-envoy"]);
-
-function getNpcDisplayIdentity(save: Save, person: ReturnType<typeof npcsAtLocation>[number]) {
-  return {
-    name: hiddenNpcNames.has(person.id) && !npcIdentityKnown(save, person.id, "name") ? "Unknown traveler" : person.name,
-    role: hiddenNpcOccupations.has(person.id) && !npcIdentityKnown(save, person.id, "occupation") ? "Occupation unknown" : person.role,
-  };
-}
 const itemNames:Record<Item,string>={herb:"Healing herb",spiritGrass:"Spirit grass",ore:"Iron ore",wood:"Wood",healingPill:"Healing Pill",qiPill:"Qi Pill"};
 const symbols:Record<Place,string>={village:"⌂",forest:"竹",valley:"草",sect:"山",shrine:"月",market:"市","river-town":"舟","mountain-pass":"峰","abandoned-mine":"矿","hidden-grove":"林"};
 
-function StatusBar({save,location,derived}:{save:Save;location:typeof places[Place];derived:ReturnType<typeof deriveStats>}) {
- const bars=[{label:"Health",value:save.health,max:derived.maxHealth},{label:"Stamina",value:save.stamina,max:derived.maxStamina},{label:"Qi",value:save.qi,max:derived.maxQi}];
- const time=String(save.hour).padStart(2,"0")+":"+String(save.minute).padStart(2,"0");
- return <MuiBox component="section" aria-label="Character status" sx={{position:"sticky",top:0,zIndex:10,borderBottom:1,borderColor:"rgba(201,166,107,.20)",bgcolor:"rgba(17,24,19,.96)",backgroundImage:"linear-gradient(90deg, rgba(201,166,107,.045), transparent 55%)",backdropFilter:"blur(14px)"}}>
-  <Container maxWidth="xl" sx={{py:1.5}}>
-   <MuiStack direction="row" sx={{flexWrap:"wrap",alignItems:"center",gap:2}}>
-    <MuiStack direction="row" sx={{minWidth:145,alignItems:"baseline",gap:1}}>
-     <Typography fontWeight={750}>{save.name}</Typography><Typography variant="caption" color="text.secondary">Lv {save.level}</Typography>
-    </MuiStack>
-    {save.combat&&<MuiBox sx={{display:"flex",alignItems:"center",gap:.75,minWidth:0,flex:{xs:"1 1 100%",sm:"0 1 auto"},px:1,py:.5,border:1,borderColor:"warning.main",borderRadius:1}}>
-      <Chip size="small" color="warning" label="Combat"/>
-      <MuiTypography variant="caption" sx={{minWidth:0,fontVariantNumeric:"tabular-nums"}}>{save.combat.enemy} · {save.combat.enemyHealth}/{save.combat.enemyMaxHealth} HP · Round {save.combat.round}</MuiTypography>
-    </MuiBox>}
-    {bars.map((bar)=><Box key={bar.label} sx={{width:{xs:"calc(33.33% - 12px)",sm:132},minWidth:76,p:1,border:"1px solid rgba(226,220,198,.08)",borderRadius:2,backgroundColor:"rgba(255,255,255,.018)"}}>
-     <MuiStack direction="row" sx={{justifyContent:"space-between",gap:0.5}}>
-      <Typography variant="caption" color="text.secondary">{bar.label}</Typography>
-      <Typography variant="caption" sx={{fontVariantNumeric:"tabular-nums"}}>{bar.value}/{bar.max}</Typography>
-     </MuiStack>
-     <LinearProgress aria-label={bar.label} color={bar.label==="Health"?"error":bar.label==="Qi"?"info":"success"} variant="determinate" value={Math.max(0,Math.min(100,bar.value/Math.max(1,bar.max)*100))} sx={{height:6,borderRadius:4,mt:.65}}/>
-    </Box>)}
-    <Box sx={{flex:1,minWidth:180,ml:{sm:"auto"},textAlign:{xs:"left",sm:"right"}}}>
-     <Typography variant="caption" color="text.secondary">Day {save.day} · {time} · {location.name}</Typography>
-    </Box>
-   </MuiStack>
-  </Container>
- </MuiBox>;
-}
-
-function MessageLog({save}:{save:Save}) {
- const scrollRef=useRef<HTMLDivElement>(null);
- const entries=save.journal.slice(-12);
- const latest=entries[entries.length-1];
- const latestId=latest?.id;
- const latestTitle=latest?.title;
- const latestText=latest?.text;
- const [announcement,setAnnouncement]=useState("");
- const latestIdRef=useRef<string|null>(null);
- const mountedRef=useRef(false);
- useEffect(()=>{
-  if(!mountedRef.current){mountedRef.current=true;latestIdRef.current=latestId??null;return;}
-  if(!latestId||latestId===latestIdRef.current)return;
-  latestIdRef.current=latestId;
-  setAnnouncement((latestTitle??"")+". "+(latestText??""));
- },[latestId,latestTitle,latestText]);
- useEffect(()=>{const node=scrollRef.current;if(node)node.scrollTop=node.scrollHeight;},[entries.length,latest?.id]);
- return <Paper component="section" aria-label="Recent events" variant="outlined" sx={{mb:2.5,p:{xs:1.5,md:2},borderColor:"divider"}}>
-  <MuiStack direction="row" sx={{justifyContent:"space-between",alignItems:"baseline",mb:1}}>
-   <Typography variant="overline" color="text.secondary">Recent events</Typography>
-   <Typography variant="caption" color="text.secondary">Last {entries.length} entries</Typography>
-  </MuiStack>
-  <MuiBox ref={scrollRef} role="region" aria-label="Event history" aria-live="off" sx={{maxHeight:190,overflowY:"auto",pr:1,overscrollBehavior:"contain"}}>
-   {entries.length===0?<Typography variant="body2" color="text.secondary">Your journey&apos;s events will appear here.</Typography>:entries.map((entry,index)=>
-    <MuiStack key={entry.id+"-"+index} direction="row" sx={{py:.5,alignItems:"baseline",gap:1.25}}>
-     <Typography variant="caption" color="text.secondary" sx={{minWidth:46,flexShrink:0}}>Day {entry.day}</Typography>
-     <Typography variant="body2" sx={{fontWeight:600,minWidth:0}}>{entry.title}</Typography>
-     <Typography variant="body2" color="text.secondary" sx={{minWidth:0,flex:1}}>{entry.text}</Typography>
-    </MuiStack>
-   )}
-  </MuiBox>
-  <MuiBox aria-live="polite" aria-atomic="true" sx={{position:"absolute",width:"1px",height:"1px",padding:0,margin:"-1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap",border:0}}>
-   {announcement}
-  </MuiBox>
- </Paper>;
-}
-
-
-function ReferenceSidebar({save,location,npcs,onTalk,onIdentify,onMap}:{save:Save;location:typeof places[Place];npcs:ReturnType<typeof npcsAtLocation>;onTalk:(person:ReturnType<typeof npcsAtLocation>[number])=>void;onIdentify:(id:NpcId,field:"name"|"occupation",truth:string)=>void;onMap:()=>void}) {
-  const compact=useMediaQuery("(max-width:1199px)");
-  const details=<MuiStack spacing={1.5}>
-    <Paper variant="outlined" sx={{p:2,borderColor:"rgba(201,166,107,.16)",backgroundColor:"rgba(19,27,22,.82)"}}>
-      <Typography variant="overline" color="primary.main">CURRENT LOCATION</Typography>
-      <MuiBox component="p" sx={{m:0,fontSize:"1rem",fontWeight:750,lineHeight:1.75}}>{location.name}</MuiBox>
-      <Typography variant="caption" color="text.secondary">{location.region}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{mt:1}}>{location.description}</Typography>
-      <Button size="small" disabled={!!save.combat} onClick={onMap} sx={{mt:1,px:0}}>Open map</Button>
-    </Paper>
-    <Paper variant="outlined" sx={{p:1.75}}>
-      <MuiBox sx={{display:"flex",alignItems:"baseline",gap:1}}>
-        <MuiBox component="h2" sx={{m:0,fontSize:"0.68rem",fontWeight:700,letterSpacing:"0.13em",lineHeight:1.5,color:"primary.main"}}>People here</MuiBox>
-        <Typography variant="caption" color="text.secondary">{npcs.length}</Typography>
-      </MuiBox>
-      {npcs.length===0?<Typography variant="body2" color="text.secondary" sx={{mt:1}}>No known residents are nearby.</Typography>:<MuiStack spacing={1.25} sx={{mt:1}}>
-        {npcs.map(person=><MuiBox key={person.id} data-testid={"nearby-npc-" + person.id}>
-          <Typography variant="body2" fontWeight={700}>{getNpcDisplayIdentity(save,person).name}</Typography>
-          <Typography variant="caption" color="text.secondary">{getNpcDisplayIdentity(save,person).role}</Typography>
-          <MuiStack direction="row" spacing={1} sx={{flexWrap:"wrap",alignItems:"center"}}>
-            <Button size="small" disabled={!!save.combat} onClick={()=>onTalk(person)} sx={{mt:.25,px:0,minHeight:44}}>Talk</Button>
-            {!npcIdentityKnown(save,person.id,"name")&&<Button size="small" disabled={!!save.combat||save.flags.includes("npc-name-attempted:"+person.id+":"+save.day)} onClick={()=>onIdentify(person.id,"name",person.name)}>Learn name</Button>}
-            {!npcIdentityKnown(save,person.id,"occupation")&&<Button size="small" disabled={!!save.combat||save.flags.includes("npc-occupation-attempted:"+person.id+":"+save.day)} onClick={()=>onIdentify(person.id,"occupation",person.role)}>Learn role</Button>}
-          </MuiStack>
-        </MuiBox>)}
-      </MuiStack>}
-    </Paper>
-    <Paper variant="outlined" sx={{p:1.75}}>
-      <Typography variant="overline" color="primary.main">QUICK SUPPLIES</Typography>
-      <MuiStack spacing={.75} sx={{mt:1}}>
-        <MuiStack direction="row" sx={{justifyContent:"space-between"}}><Typography variant="body2">Healing Pills</Typography><Typography variant="body2" fontWeight={700}>{save.inventory.healingPill}</Typography></MuiStack>
-        <MuiStack direction="row" sx={{justifyContent:"space-between"}}><Typography variant="body2">Qi Pills</Typography><Typography variant="body2" fontWeight={700}>{save.inventory.qiPill}</Typography></MuiStack>
-        <MuiStack direction="row" sx={{justifyContent:"space-between"}}><Typography variant="body2">Coins</Typography><Typography variant="body2" fontWeight={700}>{save.coins}</Typography></MuiStack>
-      </MuiStack>
-    </Paper>
-  </MuiStack>;
-  return <MuiBox component="aside" aria-label="Nearby world details" sx={{width:{lg:"clamp(240px, 22vw, 286px)"},position:{lg:"sticky"},top:92,alignSelf:"start",mt:{xs:2,lg:0}}}>
-    {compact
-      ? <MuiAccordion disableGutters sx={{border:1,borderColor:"divider","&:before":{display:"none"}}}>
-          <MuiAccordionSummary expandIcon={<ExpandMoreRounded/>} sx={{ minHeight: 48, "&.Mui-expanded": { minHeight: 48 }, "& .MuiAccordionSummary-content": { my: 1.5 }, "& .MuiAccordionSummary-content.Mui-expanded": { my: 1.5 } }}><Typography variant="overline">Nearby details</Typography></MuiAccordionSummary>
-          <MuiAccordionDetails sx={{pt:0}}>{details}</MuiAccordionDetails>
-        </MuiAccordion>
-      : details}
-  </MuiBox>;
-}
 function readWallClockMs(): number { return Date.now(); }
 
 export default function JianghuGame({authEnabled=false}:{authEnabled?:boolean}){const router=useRouter();const isMobile=useMediaQuery("(max-width:899px)");const {play,setAmbience}=useSound();const [save,setSave]=useState<Save>(()=>fresh()),[diceResult,setDiceResult]=useState<DiceRollResult|null>(null),[dialoguePanel,setDialoguePanel]=useState<{npcId:NpcId;npc:string;role:string;initialChoiceId?:ConversationChoiceId}|null>(null),[campaignActive,setCampaignActive]=useState(false),[ready,setReady]=useState(false),[creating,setCreating]=useState(false),[recovering,setRecovering]=useState(false),[corruptRaw,setCorruptRaw]=useState(""),[browserBackup,setBrowserBackup]=useState<Save|null>(null),[databaseUnavailable,setDatabaseUnavailable]=useState(false),[view,setView]=useState<View>("world"),[notice,setNotice]=useState("Your journey begins in Willowbank Village."),[saveConflict,setSaveConflict]=useState(false),[draftName,setDraftName]=useState(""),[draftOrigin,setDraftOrigin]=useState<OriginId>("wandering-orphan"),[draftPath,setDraftPath]=useState<MartialPathId>("balanced-sword"),[draftClass,setDraftClass]=useState<PlayerClassId>("sword-disciple"),[draftProfession,setDraftProfession]=useState<ProfessionId>("herbalist"),[draftSect,setDraftSect]=useState("none"),[draftFaction,setDraftFaction]=useState("independent"),[draftAttributes,setDraftAttributes]=useState<Record<Attribute,number>>({strength:1,agility:1,constitution:1,perception:1,spirit:1,charisma:1});const importInput=useRef<HTMLInputElement>(null),recoveryInput=useRef<HTMLInputElement>(null),saveQueue=useRef<Promise<void>>(Promise.resolve()),databaseUpdatedAtRef=useRef(0),offlineBackupUpdatedAtRef=useRef(0),lastRunRef=useRef<{fingerprint:string;at:number}|null>(null);const [mobileNavOpen,setMobileNavOpen]=useState(false),[toolsExpanded,setToolsExpanded]=useState(false);
