@@ -73,3 +73,20 @@ Export a versioned model (initially ONNX is a candidate format) behind the score
 - No separate neural network per NPC.
 - No online continual learning in the player's active world.
 - No claim that a learned policy creates consciousness or literal free will; player agency is provided by meaningful actions and consequential world rules.
+
+
+## ML-02 — Headless simulation and trace export
+
+The headless runner is a thin orchestration layer over `advanceLivingWorld`, not a second world simulator. Each episode creates a fresh canonical actor roster, assigns an explicit 32-bit seed, and advances the production reducer in accelerated 30-game-minute steps.
+
+The runner captures each new trace before it can leave the living world's rolling 512-entry trace buffer. JSONL decision rows use schema `atom-npc-decision-v1` and carry episode index, world seed and the complete actor-local policy trace. Episode summary rows use `atom-npc-episode-v1` and record the simulated clock range, population status totals, active threats, event-kind totals, total exported decisions and final in-world trace-buffer size.
+
+Run the CLI locally and redirect standard output to a dataset file:
+
+```bash
+pnpm sim:npc -- --episodes 8 --days 30 --seed 1200 > npc-traces.jsonl
+```
+
+Only `jsonl` output is accepted in this version. The CLI validates options and writes progress/data nowhere except stdout; invalid options and usage errors go to stderr. The episode runner accepts optional typed actor seeds for deterministic tests and custom simulation fixtures. It does not invoke a model trainer, change weights, access a database, or mutate the live player's save.
+
+The export schema is versioned independently from save data. ML-03 can consume it for imitation-learning datasets and held-out evaluation without binding training tooling to the game's runtime.

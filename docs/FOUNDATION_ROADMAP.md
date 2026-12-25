@@ -66,6 +66,20 @@ Tracking: [ML-01 issue #211](https://github.com/snowep/Atom/issues/211) · [impl
 
 Follow-on milestones: ML-02 accelerated headless simulation and trace export; ML-03 imitation-trained shared policy and offline evaluation; ML-04 audited multi-agent RL; ML-05 versioned ONNX inference.
 
+## ML-02 — Headless NPC Simulation and Trace Export (in progress)
+
+Build a reproducible dataset pipeline using the production living-world reducer. It is a developer tool only; it does not run in the player's live game session.
+
+- [x] Export the canonical NPC, faction-agent and wildlife actor seed factory for reuse by simulations.
+- [x] Add isolated, seeded headless episodes driven by `advanceLivingWorld` in accelerated half-hour steps.
+- [x] Capture policy traces incrementally before the 512-entry world trace buffer rolls over.
+- [x] Define versioned JSONL decision and episode-summary records with seed and episode provenance.
+- [x] Add a stdout-only CLI with validation for episode count, day horizon, unsigned 32-bit seed and JSONL format.
+- [x] Add regressions for deterministic replay, seed separation, actor ID validation, actor-local dataset provenance and trace capture beyond 512 rows.
+- [ ] Pass lint, typecheck, unit tests, all E2E shards and production build on the exact ML-02 PR head.
+
+Tracking: [ML-02 issue #214](https://github.com/snowep/Atom/issues/214).
+
 ## Procedural pixel-art asset workstream — complete
 
 This workstream advances independently of simulation and UI implementation. All current assets are drawn with TypeScript Canvas primitives; no remote images or external image files are required.
