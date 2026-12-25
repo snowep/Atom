@@ -30,7 +30,7 @@ function Typography({ fontWeight, letterSpacing, fontSize, sx, ...props }: Compo
   return <MuiTypography {...props} sx={{ ...(sx as object), ...(fontWeight !== undefined ? { fontWeight } : {}), ...(letterSpacing ? { letterSpacing } : {}), ...(fontSize !== undefined ? { fontSize } : {}) }} />;
 }
 
-function StatusBar({save,location,derived}:{save:Save;location:typeof places[Place];derived:ReturnType<typeof deriveStats>}) {
+export function StatusBar({save,location,derived}:{save:Save;location:typeof places[Place];derived:ReturnType<typeof deriveStats>}) {
  const bars=[{label:"Health",value:save.health,max:derived.maxHealth},{label:"Stamina",value:save.stamina,max:derived.maxStamina},{label:"Qi",value:save.qi,max:derived.maxQi}];
  const time=String(save.hour).padStart(2,"0")+":"+String(save.minute).padStart(2,"0");
  return <MuiBox component="section" aria-label="Character status" sx={{position:"sticky",top:0,zIndex:10,borderBottom:1,borderColor:"rgba(201,166,107,.20)",bgcolor:"rgba(17,24,19,.96)",backgroundImage:"linear-gradient(90deg, rgba(201,166,107,.045), transparent 55%)",backdropFilter:"blur(14px)"}}>
@@ -58,7 +58,7 @@ function StatusBar({save,location,derived}:{save:Save;location:typeof places[Pla
  </MuiBox>;
 }
 
-function MessageLog({save}:{save:Save}) {
+export function MessageLog({save}:{save:Save}) {
  const scrollRef=useRef<HTMLDivElement>(null);
  const entries=save.journal.slice(-12);
  const latest=entries[entries.length-1];
