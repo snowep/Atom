@@ -26,9 +26,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isLoopbackRequest(request)) return NextResponse.json({ error: "The local updater is only available from this computer." }, { status: 403 });
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host") ?? "";
-  if (origin && origin !== `http://${host}`) {
-    return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
+  if (origin) {
+    let sameOrigin = false;
+    try { sameOrigin = new URL(origin).origin === new URL(request.url).origin; } catch { /* malformed origin */ }
+    if (!sameOrigin) return NextResponse.json({ error: "Cross-site request." }, { status: 403 });
   }
   const body = await request.json().catch(() => null) as { action?: string } | null;
   if (body?.action !== "check" && body?.action !== "apply") return NextResponse.json({ error: "Unsupported updater action." }, { status: 400 });
