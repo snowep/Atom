@@ -187,7 +187,7 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
 }
 
 /** Ordinary conversation has no authoritative gameplay side effects. */
-export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string): NpcFreeReply {
+export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string, suggestionId?: string): NpcFreeReply {
   const message = normalize(rawMessage);
   const profile = npcNarrativeRegistry[npcId];
   const npc = npcCatalog[npcId];
@@ -199,6 +199,18 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
   const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
   if (personInquiry) return personInquiry;
+  if (/^(?:goodbye|good bye|bye|farewell|see you|take care|until we meet again)[.! ]*$/i.test(rawMessage.trim())) {
+    return { text: npcSpeaker + " inclines their head. “May your road be safe. Until we meet again.”", tone };
+  }
+  if (suggestionId === "plant-follow-up") return { text: "“Look for damp ground and healthy growth, but identify each leaf before gathering it. A familiar path is no guarantee that every plant is safe.”", tone };
+  if (suggestionId === "route-follow-up") return { text: "“Tell me the landmark you are trying to reach. I would rather give you a useful direction than guess at your destination.”", tone };
+  if (suggestionId === "work-follow-up") return { text: "“First tell me what you can manage: gathering, carrying, keeping watch, or speaking with someone. The right task depends on your skills.”", tone };
+  if (suggestionId === "nearby-plants") return { text: "“Useful plants grow beyond the settled paths. Take only what you can identify, and leave enough for the next season.”", tone };
+  if (suggestionId === "nearby-paths") return { text: "“There are paths between the nearby settlements, but the safest choice depends on your destination. Which landmark are you seeking?”", tone };
+  if (suggestionId === "local-changes") {
+    const answer = resolveNpcDialogue(save, npcId, { topic: "rumour", intent: "ask" });
+    return { text: answer.text, tone: answer.tone === "hostile" ? "guarded" : answer.tone };
+  }
   const localContextNames = [profile.publicIdentity, profile.publicIdentity.split(/\s+/)[0], currentPlace.name];
   if (isRecentEventQuestion(message, localContextNames)) {
     const answer = resolveNpcDialogue(save, npcId, { topic: "rumour", intent: "ask" });
@@ -250,14 +262,14 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const nearbyPlaces = [save.place, ...currentPlace.links];
   const hasUsefulPlants = nearbyPlaces.some((place) => places[place].resources.some((resource) => resource === "herb" || resource === "spiritGrass"));
   const knowsPlants = profile.knowledge.some((item) => /\b(herbs?|plants?|medicine|remed|forag)\b/i.test(item));
-  if (/\b(herb|herbs|plant|plants|grow|grows|forage|gather)\b/.test(message) && knowsPlants) return {
+  if (isQuestionLike(rawMessage, message) && /\b(herb|herbs|plant|plants|grow|grows|forage|gather)\b/.test(message) && knowsPlants) return {
     text: hasUsefulPlants ? "“There are useful plants beyond the settled paths. The ground and season matter; do not take anything you cannot identify.”"
       : "“A few useful plants grow in these parts, but this is not the easiest ground for finding them.”", tone,
   };
   if (/\b(path|paths|road|route|trail|direction|nearby)\b/.test(message)) return {
     text: "“The safest way depends on where you mean to go. Tell me the place or landmark, and I will tell you what I know.”", tone,
   };
-  if (/\b(yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/.test(message)) return {
+  if (/^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)$/.test(message)) return {
     text: npcSpeaker + " acknowledges your answer. “Then we understand one another, at least for now.”", tone,
   };
   if (isQuestionLike(rawMessage, message)) return {
