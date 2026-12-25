@@ -10,16 +10,31 @@ export const dynamic = "force-dynamic";
 
 const validPlaces = new Set<Place>(["village","forest","valley","sect","shrine","market","river-town","mountain-pass","abandoned-mine","hidden-grove"]);
 
+function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1";
+}
+
 function isLoopbackRequest(request: Request): boolean {
-  const hostname = new URL(request.url).hostname.toLowerCase();
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  return isLoopbackHostname(new URL(request.url).hostname);
 }
 
 function hasSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
-  try { return new URL(origin).origin === new URL(request.url).origin; }
-  catch { return false; }
+  try {
+    const originUrl = new URL(origin);
+    const requestUrl = new URL(request.url);
+    if (originUrl.origin === requestUrl.origin) return true;
+    // Local dev/test servers may use localhost and 127.0.0.1 interchangeably.
+    // Treat only same-scheme, same-port loopback aliases as equivalent.
+    return isLoopbackHostname(originUrl.hostname)
+      && isLoopbackHostname(requestUrl.hostname)
+      && originUrl.protocol === requestUrl.protocol
+      && originUrl.port === requestUrl.port;
+  } catch {
+    return false;
+  }
 }
 
 // Memory rows are keyed by NPC, not player. Keep this API local-only until the
