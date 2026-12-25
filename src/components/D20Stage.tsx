@@ -115,6 +115,6 @@ export default function D20Stage({ values, kept, success, animate, duration = 14
     };
   }, [valuesKey, kept, success, animate, duration]);
 
-  return <canvas ref={canvasRef} aria-hidden="true" data-testid="d20-canvas"
+  return <canvas ref={canvasRef} aria-hidden="true" data-testid="d20-canvas" data-animated={animate ? "true" : "false"}
     style={{ width: "100%", maxWidth: WIDTH, aspectRatio: `${WIDTH} / ${HEIGHT}`, display: "block", margin: "0 auto" }} />;
 }
