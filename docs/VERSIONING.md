@@ -1,6 +1,6 @@
 # Release versioning
 
-Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and uses the four-part Atom release format `W.X.Y.Z` (major, feature, improvement, hotfix/patch). The current application release baseline is `0.1.19`.
+Atom has two version identifiers: `package.json.version` remains a standard three-part SemVer version for Node tooling, while `package.json.atomVersion` is the player-facing game version and uses the four-part Atom release format `W.X.Y.Z` (major, feature, improvement, hotfix/patch). The current application release baseline is `0.3.4.1`.
 
 The four-part Atom release format is an application-specific version scheme, not strict Semantic Versioning. `package.json.version` remains three-part SemVer for Node tooling and must match the first three components; `package.json.atomVersion` carries the complete four-part player-facing version.
 
@@ -18,9 +18,9 @@ Version ordering compares all four numeric components directly. Examples:
 
 | Version | Meaning | Relative order |
 |---|---|---|
-| `0.3.3.0` | Previous release | Before `0.3.4.0` |
-| `0.3.4.0` | Current release | After `0.3.3.0` |
-| `0.3.4.1` | Next hotfix | After `0.3.4.0` |
+| `0.3.4.0` | Previous release | Before `0.3.4.1` |
+| `0.3.4.1` | Current release | After `0.3.4.0` |
+| `0.3.4.2` | Next hotfix | After `0.3.4.1` |
 | `0.4.0.0` | Next feature release | After `0.3.99.99` |
 
 Use exactly four non-negative integer components with no leading zeros. A zero fourth component is valid for a baseline release (for example `0.3.4.0`).
