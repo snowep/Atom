@@ -72,5 +72,5 @@ test("legacy browser save migrates without losing the character", async ({ page 
   await page.evaluate((raw) => localStorage.setItem("jianghu-local-save-v1", raw), JSON.stringify(legacy));
   await page.reload();
   await expect(page.getByText("Legacy Wanderer", { exact: true }).first()).toBeVisible();
-  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("jianghu-local-save-v1") || "{}").version)).toBe(18);
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("jianghu-local-save-v1") || "{}").version)).toBe(19);
 });
