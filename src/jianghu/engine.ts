@@ -272,7 +272,7 @@ export function restore(raw:string|null):Save|null {
       ...defaults,
       ...s,
       version:19,
-      journalSequence:Number.isSafeInteger(s.journalSequence)&&s.journalSequence>=1?s.journalSequence:(Array.isArray(s.journal)?s.journal.length+1:1),
+      journalSequence:Math.max(Array.isArray(s.journal)?s.journal.length+1:1,Number.isSafeInteger(s.journalSequence)&&s.journalSequence>=1?s.journalSequence:1),
       birthGameMinute,
       lifeStage:getLifeStage(ageYears),
       livingWorld,
