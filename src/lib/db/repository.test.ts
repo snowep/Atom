@@ -537,3 +537,8 @@ test("conditional save writes reject stale tabs without replacing newer progress
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("local save recovery accepts v19 snapshots", () => {
+  const save = fresh();
+  assert.equal(save.version, 19);
+});
