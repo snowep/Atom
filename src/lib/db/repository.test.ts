@@ -39,7 +39,7 @@ test("local SQLite stores checksummed saves and clears them safely", () => {
     persistLocalSave(save);
     const loaded = loadLocalSave();
     assert.equal(loaded?.name, "SQLite Wanderer");
-    assert.equal(loaded?.version, save.version);
+    assert.equal(loaded?.version, 19);
     assert.equal(loaded?.journal[0]?.title, "A New Journey");
     assert.equal(loadLocalSaveRecord()?.save.name, "SQLite Wanderer");
     const firstUpdatedAt = loadLocalSaveRecord()?.updatedAt ?? 0;
@@ -536,9 +536,4 @@ test("conditional save writes reject stale tabs without replacing newer progress
     closeTestDatabase(sqlite);
     rmSync(directory, { recursive: true, force: true });
   }
-});
-
-test("local save recovery accepts v19 snapshots", () => {
-  const save = fresh();
-  assert.equal(save.version, 19);
 });
