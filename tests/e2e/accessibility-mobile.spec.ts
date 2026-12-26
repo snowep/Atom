@@ -38,5 +38,6 @@ test("mobile navigation and character sheet pass WCAG 2.2 AA scans", async ({ pa
   await expectNoViolations(page, "Mobile navigation");
 
   await page.getByRole("button", { name: "Character", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Character", exact: true })).toBeHidden();
   await expectNoViolations(page, "Mobile character sheet");
 });
