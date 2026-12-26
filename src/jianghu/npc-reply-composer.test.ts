@@ -374,3 +374,23 @@ test("work phrasing is not mistaken for history and social work questions stay c
   assert.deepEqual(interpretNpcReply(save, "herbalist", "How did this school begin?"), { status: "matched", choiceId: "history" });
   assert.deepEqual(interpretNpcReply(save, "herbalist", "Do you enjoy your work?"), { status: "unmatched", message: "Open conversation." });
 });
+
+test("agreement shorthand only matches complete standalone replies", () => {
+  const save = fresh("Agreement Boundary Tester");
+  for (const message of ["yes", "no", "perhaps", "maybe", "I agree", "I understand", "that makes sense"]) {
+    assert.deepEqual(interpretNpcReply(save, "herbalist", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.match(composeNpcFreeReply(save, "herbalist", message).text, /acknowledges your answer/i);
+  }
+
+  for (const message of [
+    "Yes, I understand your concern.",
+    "No, because I have another question.",
+    "Perhaps we should discuss the matter first.",
+    "I agree that the road is dangerous.",
+    "I understand what you mean, but I disagree.",
+    "That makes sense given what happened.",
+  ]) {
+    assert.deepEqual(interpretNpcReply(save, "herbalist", message), { status: "unmatched", message: "Open conversation." }, message);
+    assert.doesNotMatch(composeNpcFreeReply(save, "herbalist", message).text, /acknowledges your answer/i, message);
+  }
+});
