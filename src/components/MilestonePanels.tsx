@@ -244,7 +244,6 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
 
   useEffect(() => {
     let active = true;
-    setMemoryLoaded(false);
     void fetch("/api/ai-brain/memory?npcId=" + encodeURIComponent(npcId), { cache: "no-store" })
       .then((response) => response.ok ? response.json() as Promise<NpcMemoryContext> : null)
       .then((memory) => {
