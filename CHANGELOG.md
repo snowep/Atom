@@ -1,3 +1,11 @@
+## [0.3.4.1] - 2026-12-26
+
+### Release compatibility
+- **Version reporting:** Atom now identifies this build as v0.3.4.1 while retaining package version 0.3.4 for Node tooling and older update-discovery compatibility.
+
+### Save compatibility
+- No gameplay, balance, database migration or save-format changes are included. Existing journeys remain compatible.
+
 ## [0.3.4.0] - 2026-12-25
 
 ### Player experience
