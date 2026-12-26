@@ -3,26 +3,42 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { GET, POST } from "./route";
 
-test("local NPC memory stores and recalls conversations without authentication", async () => {
+test("local NPC memory preserves exact conversation text and makes retry writes idempotent", async () => {
   const marker = "local-memory-regression-" + randomUUID();
-  const response = await POST(new Request("http://localhost:3000/api/ai-brain/memory", {
+  const sourceEventId = "conversation-" + randomUUID();
+  const playerMessage = 'Please remember the phrase "red lantern at dusk": ' + marker;
+  const npcReply = 'I heard you say "red lantern at dusk."\\nI will keep it in mind.';
+  const payload = {
+    npcId: "herbalist",
+    sourceEventId,
+    playerMessage,
+    npcReply,
+    place: "village",
+    day: 1,
+    trustDelta: 0,
+    affinityDelta: 0,
+  };
+  const request = () => new Request("http://localhost:3000/api/ai-brain/memory", {
     method: "POST",
     headers: { origin: "http://localhost:3000", "content-type": "application/json" },
-    body: JSON.stringify({
-      npcId: "herbalist",
-      playerMessage: marker,
-      npcReply: "I will remember this conversation.",
-      place: "village",
-      day: 1,
-      trustDelta: 0,
-      affinityDelta: 0,
-    }),
-  }));
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).stored, true);
+    body: JSON.stringify(payload),
+  });
+
+  const first = await POST(request());
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).sourceEventId, sourceEventId);
+
+  const retry = await POST(request());
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).sourceEventId, sourceEventId);
+
   const recalled = await GET(new Request("http://localhost:3000/api/ai-brain/memory?npcId=herbalist"));
   assert.equal(recalled.status, 200);
   const memory = await recalled.json();
+  const matching = memory.conversations.filter((event: { sourceEventId: string }) => event.sourceEventId === sourceEventId);
+  assert.equal(matching.length, 1);
+  assert.equal(matching[0].playerText, playerMessage);
+  assert.equal(matching[0].npcText, npcReply);
   assert.ok(memory.witnessedEvents.some((event: { summary: string }) => event.summary.includes(marker)));
 });
 
