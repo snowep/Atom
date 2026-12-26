@@ -7,7 +7,7 @@ test("local NPC memory preserves exact conversation text and makes retry writes 
   const marker = "local-memory-regression-" + randomUUID();
   const sourceEventId = "conversation-" + randomUUID();
   const playerMessage = 'Please remember the phrase "red lantern at dusk": ' + marker;
-  const npcReply = 'I heard you say "red lantern at dusk."\\nI will keep it in mind.';
+  const npcReply = 'I heard you say "red lantern at dusk."\nI will keep it in mind.';
   const payload = {
     npcId: "herbalist",
     sourceEventId,
@@ -31,6 +31,13 @@ test("local NPC memory preserves exact conversation text and makes retry writes 
   const retry = await POST(request());
   assert.equal(retry.status, 200);
   assert.equal((await retry.json()).sourceEventId, sourceEventId);
+
+  const conflicting = await POST(new Request("http://localhost:3000/api/ai-brain/memory", {
+    method: "POST",
+    headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+    body: JSON.stringify({ ...payload, playerMessage: "A different message with the same event key." }),
+  }));
+  assert.equal(conflicting.status, 409);
 
   const recalled = await GET(new Request("http://localhost:3000/api/ai-brain/memory?npcId=herbalist"));
   assert.equal(recalled.status, 200);
