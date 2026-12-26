@@ -166,7 +166,6 @@ export function CharacterProgressionPanel({ save, onAction, disabled = false }: 
               <Button size="small" variant="outlined" disabled={disabled} onClick={() => onAction(unlockPlayerPath(save, "class", entry.id))}>Adopt path</Button>
             </Stack>
           ))}
-          <Box ref={messagesEndRef} />
         </Stack>
       )}
       <Divider sx={{ my: 2 }} />
@@ -385,6 +384,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
               </Paper>
             </Box>
           ))}
+          <Box ref={messagesEndRef} />
         </Stack>
       )}
       <Divider sx={{ my: 1.5 }} />
