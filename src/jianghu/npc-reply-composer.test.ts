@@ -3,6 +3,7 @@ import test from "node:test";
 import { begin, fresh, action } from "./engine";
 import { resolveNpcConversationChoice } from "./milestone-systems";
 import { isFaithfulNpcDialogueRewrite } from "./npc-dialogue-guard";
+import { buildNpcMemoryContext, type NpcMemoryEvent } from "./npc-memory";
 import { getNpcIntentTrainingStats, predictNpcIntent } from "./npc-intent-network";
 import {
   composeNpcFreeReply,
@@ -315,4 +316,61 @@ test("intent training exposes cold-start duration for regression monitoring", ()
   assert.ok(Number.isFinite(stats.trainingDurationMs));
   assert.ok(stats.trainingDurationMs >= 0);
   assert.ok(stats.trainingDurationMs < 5_000, "local intent training should remain below five seconds");
+});
+
+
+test("memory questions remain free conversation and use the exact last persisted exchange", () => {
+  const save = fresh("Memory Tester");
+  const playerText = 'Please remember "the red lantern at dusk".';
+  const npcText = 'I heard you say "the red lantern at dusk".';
+  const memoryEvent: NpcMemoryEvent = {
+    id: "memory-conversation-1",
+    npcId: "herbalist",
+    kind: "conversation",
+    scope: "personally-witnessed",
+    day: 3,
+    place: "village",
+    summary: "A remembered exchange.",
+    playerText,
+    npcText,
+    sourceEventId: "memory-source-event-1",
+    createdAt: 100,
+  };
+  const memory = buildNpcMemoryContext([memoryEvent]);
+
+  for (const message of ["What did I tell you last time?", "Do you remember me?", "What do you remember about me?"]) {
+    assert.deepEqual(interpretNpcReply(save, "herbalist", message), { status: "unmatched", message: "Open conversation." }, message);
+    const reply = composeNpcFreeReply(save, "herbalist", message, undefined, memory);
+    assert.match(reply.text, /the red lantern at dusk/i);
+    assert.match(reply.text, /last exchange/i);
+  }
+});
+
+test("NPC memory replies keep commitments open until a separate event resolves them", () => {
+  const save = fresh("Promise Memory Tester");
+  const promise: NpcMemoryEvent = {
+    id: "promise-memory-1",
+    npcId: "herbalist",
+    kind: "promise-made",
+    scope: "personally-witnessed",
+    day: 3,
+    place: "village",
+    summary: "Open promise.",
+    playerText: "I promise to return the medicine.",
+    promiseStatus: "open",
+    sourceEventId: "promise-source-event-1",
+    createdAt: 100,
+  };
+  const memory = buildNpcMemoryContext([promise]);
+  const reply = composeNpcFreeReply(save, "herbalist", "What did I promise?", undefined, memory);
+  assert.match(reply.text, /return the medicine/i);
+  assert.match(reply.text, /open commitment/i);
+  assert.equal(memory.promises[0]?.status, "open");
+});
+
+test("work phrasing is not mistaken for history and social work questions stay conversational", () => {
+  const save = fresh("Reply Matching Tester");
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "I started looking for work nearby."), { status: "matched", choiceId: "work" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "How did this school begin?"), { status: "matched", choiceId: "history" });
+  assert.deepEqual(interpretNpcReply(save, "herbalist", "Do you enjoy your work?"), { status: "unmatched", message: "Open conversation." });
 });
