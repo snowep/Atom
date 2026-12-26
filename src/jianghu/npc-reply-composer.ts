@@ -2,6 +2,7 @@ import { npcCatalog, npcIdentityKnown, npcsAtLocation, places, type NpcId, type 
 import { npcDialogueLines, npcNarrativeRegistry, resolveNpcDialogue } from "./narrative-registry";
 import { getNpcConversationChoices, type ConversationChoiceId } from "./milestone-systems";
 import { predictNpcIntent } from "./npc-intent-network";
+import type { NpcMemoryContext } from "./npc-memory";
 
 export const NPC_REPLY_MAX_LENGTH = 240;
 export type NpcReplySuggestion = { id: string; message: string; choiceId?: ConversationChoiceId };
@@ -60,6 +61,32 @@ function isRecentEventQuestion(message: string, contextNames: readonly string[] 
       return normalizedName.length > 2 && message.includes(normalizedName);
     });
   return hasLocalOrRecentContext && RECENT_EVENT_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+const MEMORY_INQUIRY_PATTERN = /\\b(?:do you remember|remember me|what do you remember about me|what did i (?:say|tell you)|what have i told you|what did we (?:discuss|talk about)|our last conversation|last time we spoke|what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\\b/i;
+
+function composeNpcMemoryReply(
+  message: string,
+  memory: NpcMemoryContext | undefined,
+  tone: NpcFreeReply["tone"],
+): NpcFreeReply | undefined {
+  if (!MEMORY_INQUIRY_PATTERN.test(message)) return undefined;
+
+  const asksAboutPromises = /\\b(?:what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\\b/i.test(message);
+  if (asksAboutPromises) {
+    const openPromises = memory?.promises.filter((promise) => promise.status === "open") ?? [];
+    const latestPromise = openPromises.at(-1);
+    return latestPromise
+      ? { text: "“You promised: ‘" + latestPromise.statement + "’ I still regard that as an open commitment.”", tone }
+      : { text: "“I have no outstanding promise from you recorded in this journey.”", tone };
+  }
+
+  const latest = memory?.conversations.at(-1);
+  if (!latest) return { text: "“I do not recall an earlier conversation with you in this journey.”", tone };
+  return {
+    text: "“I remember our last exchange. You said: ‘" + latest.playerText + "’ I answered: ‘" + latest.npcText + "’.”",
+    tone,
+  };
 }
 
 function isQuestionLike(rawMessage: string, normalizedMessage: string): boolean {
@@ -154,6 +181,7 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
   if (message.length > NPC_REPLY_MAX_LENGTH) return { status: "invalid", message: "Keep the message to " + NPC_REPLY_MAX_LENGTH + " characters or fewer." };
   if (!npcsAtLocation(save).some((person) => person.id === npcId)) return { status: "invalid", message: "This person is not available for conversation here." };
   const normalized = normalize(message);
+  if (MEMORY_INQUIRY_PATTERN.test(normalized)) return { status: "unmatched", message: "Open conversation." };
   if (npcId === "grandmother" && /\blin\b/.test(normalized) && /\b(where|went|gone|missing|last route|last seen|whereabouts|what happened|disappeared|vanished)\b/.test(normalized)) {
     return { status: "matched", choiceId: "rumour" };
   }
@@ -189,7 +217,7 @@ export function interpretNpcReply(save: Save, npcId: NpcId, rawMessage: string):
 }
 
 /** Ordinary conversation has no authoritative gameplay side effects. */
-export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string, suggestionId?: string): NpcFreeReply {
+export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string, suggestionId?: string, memoryContext?: NpcMemoryContext): NpcFreeReply {
   const message = normalize(rawMessage);
   const profile = npcNarrativeRegistry[npcId];
   const npc = npcCatalog[npcId];
@@ -199,6 +227,8 @@ export function composeNpcFreeReply(save: Save, npcId: NpcId, rawMessage: string
   const occupationKnown = npcIdentityKnown(save, npcId, "occupation");
   const currentPlace = places[save.place];
   const npcSpeaker = nameKnown ? profile.canonicalName : "The person";
+  const memoryReply = composeNpcMemoryReply(message, memoryContext, tone);
+  if (memoryReply) return memoryReply;
   const personInquiry = resolveKnownPersonInquiry(npcId, message, tone);
   if (personInquiry) return personInquiry;
   if (/^(?:goodbye|good bye|bye|farewell|see you|take care|until we meet again)[.! ]*$/i.test(rawMessage.trim())) {
