@@ -39,8 +39,8 @@ test("promise commitments are not silently treated as fulfilled", () => {
 
 
 test("structured conversation context preserves quotes and multiline exchanges exactly", () => {
-  const playerText = 'I said, "the red lantern is mine."\\nPlease remember it.';
-  const npcText = '“I heard you say "the red lantern is mine."”\\nI will remember.';
+  const playerText = 'I said, "the red lantern is mine."\nPlease remember it.';
+  const npcText = '“I heard you say "the red lantern is mine."”\nI will remember.';
   const context = buildNpcMemoryContext([
     event({
       id: "quoted-conversation",
