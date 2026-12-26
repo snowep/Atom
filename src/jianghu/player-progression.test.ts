@@ -66,7 +66,7 @@ test("sect membership is not granted without the correct background and explicit
   assert.equal(independent.save.sectId, null);
 });
 
-test("version 14 saves migrate safely into the version 18 player progression and living-world shape", () => {
+test("version 14 saves migrate safely into the version 19 player progression and living-world shape", () => {
   const legacy = { ...fresh("Legacy Save"), version: 14 } as unknown as Record<string, unknown>;
   delete legacy.classId;
   delete legacy.professionIds;
@@ -80,7 +80,7 @@ test("version 14 saves migrate safely into the version 18 player progression and
   delete legacy.knownHerbs;
   const restored = restore(JSON.stringify(legacy));
   assert.ok(restored);
-  assert.equal(restored.version, 18);
+  assert.equal(restored.version, 19);
   assert.equal(restored.classId, "sword-disciple");
   assert.deepEqual(restored.professionIds, ["herbalist"]);
   assert.equal(restored.sectId, null);

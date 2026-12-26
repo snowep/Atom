@@ -223,8 +223,9 @@ export function DynamicQuestBoard({ save, onAction, disabled = false }: { save: 
   );
 }
 
-export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, initialChoiceId, initialMessage }: {
+export function NpcConversation({ save, npcId, npcName, role, onAction, onClose, onJournalEntry, initialChoiceId, initialMessage }: {
   save: Save; npcId: NpcId; npcName: string; role: string; onAction: ActionHandler; onClose: () => void;
+  onJournalEntry?: (entry: { npcId: NpcId; npcName: string; text: string; day: number }) => void;
   initialChoiceId?: ConversationChoiceId; initialMessage?: string;
 }) {
   type ConversationMessage = { id: number; speaker: string; text: string; topic?: string; tone?: string; check?: string };
@@ -234,10 +235,14 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? (initialChoiceId ? starterMessages[initialChoiceId] : ""));
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const conversationPanelRef = useRef<HTMLDivElement | null>(null);
   const sendPendingRef = useRef(false);
   const lastSubmissionRef = useRef<{ message: string; at: number } | null>(null);
   const onActionRef = useRef(onAction);
   useEffect(() => { onActionRef.current = onAction; }, [onAction]);
+  useEffect(() => { conversationPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, []);
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, memoryLoaded]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
   const conversationTurns = messages.filter((message) => message.speaker === "You").length;
   const suggestions = getNpcReplySuggestions(save, npcId, "", lastChoiceId, lastNpcResponse, conversationTurns);
@@ -335,14 +340,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     const finalText = responseText;
 
     if (interpretation.status !== "matched") {
-      const conversationSave = structuredClone(save);
-      conversationSave.journal = [...conversationSave.journal, {
-        id: "npc-chat-" + npcId + "-" + save.day + "-" + save.journal.length,
-        day: save.day,
-        title: "Conversation with " + npcName,
-        text: "You: " + message + " · " + npcName + ": " + finalText,
-      }].slice(-200);
-      onActionRef.current({ save: conversationSave, ok: resultOk, message: finalText });
+      onJournalEntry?.({ npcId, npcName, day: save.day, text: "You: " + message + " · " + npcName + ": " + finalText });
     }
 
     setMessages((current) => {
@@ -361,7 +359,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   }, [save, npcId, npcName, role, messages, memoryContext]);
 
   return (
-    <Paper variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
+    <Paper ref={conversationPanelRef} variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="overline" color="primary.main">Conversation</Typography>
@@ -386,6 +384,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
               </Paper>
             </Box>
           ))}
+          <Box ref={messagesEndRef} />
         </Stack>
       )}
       <Divider sx={{ my: 1.5 }} />

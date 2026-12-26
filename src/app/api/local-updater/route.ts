@@ -26,7 +26,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!isLoopbackRequest(request)) return NextResponse.json({ error: "The local updater is only available from this computer." }, { status: 403 });
   const origin = request.headers.get("origin");
-  if (origin) {
+  if (!origin) return NextResponse.json({ error: "An Origin header is required." }, { status: 403 });
+  {
     let sameOrigin = false;
     try { sameOrigin = new URL(origin).origin === new URL(request.url).origin; } catch { /* malformed origin */ }
     if (!sameOrigin) return NextResponse.json({ error: "Cross-site request." }, { status: 403 });

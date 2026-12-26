@@ -22,3 +22,13 @@ test("local updater rejects non-loopback requests", async () => {
   const response = await POST(request);
   assert.equal(response.status, 403);
 });
+
+test("local updater rejects POST requests without an Origin header", async () => {
+  const request = new NextRequest("http://localhost:3000/api/local-updater", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "check" }),
+  });
+  const response = await POST(request);
+  assert.equal(response.status, 403);
+});
