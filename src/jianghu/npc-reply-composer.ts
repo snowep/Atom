@@ -52,7 +52,7 @@ const EVERYDAY_CONVERSATION_PATTERNS = [
   /\b(?:where are we|what is this place|what this place is like|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
   /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
   /\b(?:where|which|what)\b.{0,60}\b(?:path|paths|road|route|trail|direction|way)\b|\b(?:which way|directions?)\b/i,
-  /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)\b/i,
+  /^(?:yes|no|perhaps|maybe|i agree|i understand|that makes sense)$/i,
 ];
 
 function isRecentEventQuestion(message: string, contextNames: readonly string[] = []): boolean {
