@@ -20,6 +20,15 @@ export type NpcMemoryEvent = {
 
 export type NpcMemoryContext = {
   witnessedEvents: Array<{ day: number; place: string; summary: string }>;
+  conversations: Array<{
+    id: string;
+    sourceEventId: string;
+    day: number;
+    place: string;
+    playerText: string;
+    npcText: string;
+    createdAt: number;
+  }>;
   promises: Array<{ day: number; statement: string; status: "open" | "kept" | "broken" }>;
   relationship: { trustDelta: number; affinityDelta: number; interactionCount: number };
   knowledgeBoundaries: string[];
@@ -48,6 +57,21 @@ export function buildNpcMemoryContext(events: NpcMemoryEvent[], maxEvents = 12):
   return {
     witnessedEvents: witnessed.slice(-maxEvents).map((event) => ({
       day: event.day, place: event.place, summary: event.summary,
+    })),
+    // Keep transcripts structured: parsing display summaries breaks when either
+    // speaker uses quotes, punctuation, or multiple lines.
+    conversations: witnessed.filter((event) =>
+      event.kind === "conversation"
+      && typeof event.playerText === "string"
+      && typeof event.npcText === "string",
+    ).slice(-4).map((event) => ({
+      id: event.id,
+      sourceEventId: event.sourceEventId,
+      day: event.day,
+      place: event.place,
+      playerText: event.playerText!,
+      npcText: event.npcText!,
+      createdAt: event.createdAt,
     })),
     promises: promises.slice(-20),
     relationship: {

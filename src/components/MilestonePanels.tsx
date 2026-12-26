@@ -5,6 +5,7 @@ import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack as MuiS
 import type { NpcId, Save } from "@/jianghu/engine";
 import { getCharacterAgeYears, getLifeStage } from "@/jianghu/character-lifecycle";
 import { composeNpcFreeReply, getNpcReplySuggestions, interpretNpcReply } from "@/jianghu/npc-reply-composer";
+import type { NpcMemoryContext } from "@/jianghu/npc-memory";
 import { npcNarrativeRegistry } from "@/jianghu/narrative-registry";
 import {
   acceptDynamicQuest,
@@ -228,6 +229,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
 }) {
   type ConversationMessage = { id: number; speaker: string; text: string; topic?: string; tone?: string; check?: string };
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [memoryContext, setMemoryContext] = useState<NpcMemoryContext | null>(null);
+  const [memoryLoaded, setMemoryLoaded] = useState(false);
   const [replyDraft, setReplyDraft] = useState(() => initialMessage ?? (initialChoiceId ? starterMessages[initialChoiceId] : ""));
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
@@ -242,21 +245,21 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   useEffect(() => {
     let active = true;
     void fetch("/api/ai-brain/memory?npcId=" + encodeURIComponent(npcId), { cache: "no-store" })
-      .then((response) => response.ok ? response.json() as Promise<{ witnessedEvents?: Array<{ day: number; summary: string }> }> : null)
+      .then((response) => response.ok ? response.json() as Promise<NpcMemoryContext> : null)
       .then((memory) => {
-        if (!active || !memory?.witnessedEvents) return;
-        const recalled = memory.witnessedEvents.filter((event) => event.summary.startsWith("Heard the player say:"))
-          .slice(-4).flatMap((event, index) => {
-            const exchange = event.summary.match(/^Heard the player say: "([\s\S]*?)"\. Replied: "([\s\S]*?)"\.$/);
-            if (!exchange) return [];
-            const firstId = index * 2;
-            return [
-              { id: firstId, speaker: "You", text: exchange[1], topic: "Earlier conversation" },
-              { id: firstId + 1, speaker: npcName, text: exchange[2], topic: "Day " + event.day },
-            ];
-          });
+        if (!active || !memory) return;
+        setMemoryContext(memory);
+        const recalled = (memory.conversations ?? []).slice(-4).flatMap((event, index) => {
+          const firstId = index * 2;
+          return [
+            { id: firstId, speaker: "You", text: event.playerText, topic: "Earlier conversation" },
+            { id: firstId + 1, speaker: npcName, text: event.npcText, topic: "Day " + event.day },
+          ];
+        });
         if (recalled.length) setMessages((current) => current.length ? current : recalled);
-      }).catch(() => undefined);
+      })
+      .catch(() => undefined)
+      .finally(() => { if (active) setMemoryLoaded(true); });
     return () => { active = false; };
   }, [npcId, npcName]);
 
@@ -269,6 +272,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     if (lastSubmissionRef.current?.message === message && now - lastSubmissionRef.current.at < 600) return;
     lastSubmissionRef.current = { message, at: now };
     sendPendingRef.current = true;
+    try {
     const interpretation = preparedChoiceId ? { status: "matched" as const, choiceId: preparedChoiceId } : interpretNpcReply(save, npcId, message);
     let choiceId: ConversationChoiceId | undefined;
     let responseText: string;
@@ -277,9 +281,8 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     let nextSave = save;
     let resultOk = true;
 
-    if (interpretation.status === "invalid") { sendPendingRef.current = false; setReplyError(interpretation.message); return; }
+    if (interpretation.status === "invalid") { setReplyError(interpretation.message); return; }
     if (interpretation.status === "locked") {
-      sendPendingRef.current = false;
       responseText = interpretation.message; responseTone = "guarded"; resultOk = false;
     } else if (interpretation.status === "matched") {
       choiceId = interpretation.choiceId;
@@ -290,7 +293,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         + " vs DC " + resolution.check.difficulty + " — " + (resolution.check.success ? "success" : "failure") + "." : undefined;
       onActionRef.current({ save: resolution.save, ok: resolution.result.ok, message: resolution.result.text });
     } else {
-      const freeReply = composeNpcFreeReply(save, npcId, message, preparedSuggestionId);
+      const freeReply = composeNpcFreeReply(save, npcId, message, preparedSuggestionId, memoryContext ?? undefined);
       responseText = freeReply.text; responseTone = freeReply.tone;
     }
 
@@ -300,11 +303,28 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     const trustDelta = (nextSave.npcStates[npcId]?.trust ?? 0) - (save.npcStates[npcId]?.trust ?? 0);
     const affinityDelta = (nextSave.npcStates[npcId]?.affinity ?? 0) - (save.npcStates[npcId]?.affinity ?? 0);
     let memorySaveFailed = false;
+    const memoryPayload = {
+      sourceEventId: globalThis.crypto.randomUUID(),
+      npcId,
+      playerMessage: message,
+      npcReply: responseText,
+      place: save.place,
+      day: save.day,
+      trustDelta,
+      affinityDelta,
+    };
     try {
-      const memoryResponse = await fetch("/api/ai-brain/memory", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ npcId, playerMessage: message, npcReply: responseText, place: save.place, day: save.day, trustDelta, affinityDelta }),
+      const memoryResponse = await fetch("/api/ai-brain/memory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(memoryPayload),
       });
-      memorySaveFailed = !memoryResponse.ok;
+      if (!memoryResponse.ok) {
+        memorySaveFailed = true;
+      } else {
+        const savedMemory = await memoryResponse.json() as NpcMemoryContext;
+        setMemoryContext(savedMemory);
+      }
     } catch {
       memorySaveFailed = true;
     }
@@ -333,8 +353,12 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
     });
     if (choiceId) setLastChoiceId(choiceId);
     if (!resultOk && !memorySaveFailed) setReplyError("");
-    sendPendingRef.current = false;
-  }, [save, npcId, npcName, role, messages]);
+    } catch {
+      setReplyError("The conversation could not be completed. Please try again.");
+    } finally {
+      sendPendingRef.current = false;
+    }
+  }, [save, npcId, npcName, role, messages, memoryContext]);
 
   return (
     <Paper variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
@@ -367,10 +391,10 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
       <Divider sx={{ my: 1.5 }} />
       <Typography variant="subtitle2" fontWeight={700}>You could ask…</Typography>
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
-        {suggestions.map((suggestion) => <Chip key={suggestion.id} clickable variant="outlined" label={suggestion.message}
+        {suggestions.map((suggestion) => <Chip key={suggestion.id} clickable disabled={!memoryLoaded} variant="outlined" label={suggestion.message}
           onClick={() => void sendReply(suggestion.message, suggestion.choiceId, suggestion.id)} />)}
       </Stack>
-      <TextField fullWidth size="small" multiline minRows={2} maxRows={4} value={replyDraft}
+      <TextField fullWidth disabled={!memoryLoaded} size="small" multiline minRows={2} maxRows={4} value={replyDraft}
         onChange={(event) => { setReplyDraft(event.target.value.slice(0, 240)); setReplyError(""); }}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendReply(replyDraft); } }}
         placeholder="Write anything you want to say. Suggestions are optional."
@@ -378,7 +402,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
         helperText={replyDraft.length + "/240 · Enter to send · Shift+Enter for a new line"} sx={{ mt: 1.5 }} />
       {replyError && <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>{replyError}</Alert>}
       <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
-        <Button variant="contained" size="small" disabled={!replyDraft.trim()} onClick={() => void sendReply(replyDraft)}>Send reply</Button>
+        <Button variant="contained" size="small" disabled={!memoryLoaded || !replyDraft.trim()} onClick={() => void sendReply(replyDraft)}>Send reply</Button>
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
         Atom handles D20 checks and world effects. Ordinary conversation never changes character or world state by itself.

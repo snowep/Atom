@@ -54,10 +54,13 @@ export async function POST(request: Request) {
   const day = body.day;
   const trustDelta = body.trustDelta;
   const affinityDelta = body.affinityDelta;
+  const requestedSourceEventId = body.sourceEventId;
 
   if (typeof npcId !== "string" || !Object.hasOwn(npcNarrativeRegistry, npcId)
-    || typeof playerMessage !== "string" || playerMessage.length < 1 || playerMessage.length > 240
-    || typeof npcReply !== "string" || npcReply.length < 1 || npcReply.length > 1200
+    || typeof playerMessage !== "string" || playerMessage.trim().length < 1 || playerMessage.length > 240
+    || typeof npcReply !== "string" || npcReply.trim().length < 1 || npcReply.length > 1200
+    || (requestedSourceEventId !== undefined && (typeof requestedSourceEventId !== "string"
+      || !/^[A-Za-z0-9._:-]{8,128}$/.test(requestedSourceEventId)))
     || typeof place !== "string" || !validPlaces.has(place as Place)
     || !Number.isSafeInteger(day) || (day as number) < 1
     || !Number.isSafeInteger(trustDelta) || Math.abs(trustDelta as number) > 20
@@ -65,7 +68,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid NPC memory fields." }, { status: 400 });
   }
 
-  const sourceEventId = randomUUID();
+  // Reuse a client key on retries. The repository's unique constraint makes all
+  // event kinds for this conversation idempotent without losing exact message text.
+  const sourceEventId = typeof requestedSourceEventId === "string" ? requestedSourceEventId : randomUUID();
   const common = {
     npcId: npcId as NpcId,
     scope: "personally-witnessed" as const,
@@ -77,11 +82,19 @@ export async function POST(request: Request) {
     affinityDelta: affinityDelta as number,
     sourceEventId,
   };
-  appendNpcMemoryEvent({
+  const conversation = appendNpcMemoryEvent({
     ...common,
     kind: "conversation",
     summary: `Heard the player say: "${playerMessage.trim()}". Replied: "${npcReply.trim()}".`.slice(0, 1500),
   });
+  if (conversation.playerText !== playerMessage.trim()
+    || conversation.npcText !== npcReply.trim()
+    || conversation.day !== day
+    || conversation.place !== place
+    || conversation.trustDelta !== trustDelta
+    || conversation.affinityDelta !== affinityDelta) {
+    return NextResponse.json({ error: "This memory event ID was already used for a different conversation." }, { status: 409 });
+  }
 
   const promise = detectPlayerPromise(playerMessage);
   if (promise) {
@@ -106,7 +119,13 @@ export async function POST(request: Request) {
   }
 
   const context = buildNpcMemoryContext(loadNpcMemoryEvents(npcId as string));
-  return NextResponse.json({ stored: true, memoryCount: context.witnessedEvents.length, openPromises: context.promises.filter((item) => item.status === "open").length }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({
+    stored: true,
+    sourceEventId,
+    memoryCount: context.witnessedEvents.length,
+    openPromises: context.promises.filter((item) => item.status === "open").length,
+    ...context,
+  }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function GET(request: Request) {
