@@ -36,3 +36,23 @@ test("promise commitments are not silently treated as fulfilled", () => {
   ]);
   assert.equal(context.promises[0].status, "open");
 });
+
+
+test("structured conversation context preserves quotes and multiline exchanges exactly", () => {
+  const playerText = 'I said, "the red lantern is mine."\\nPlease remember it.';
+  const npcText = '“I heard you say "the red lantern is mine."”\\nI will remember.';
+  const context = buildNpcMemoryContext([
+    event({
+      id: "quoted-conversation",
+      sourceEventId: "quoted-source-event",
+      playerText,
+      npcText,
+      summary: "Human-readable summary only.",
+    }),
+  ]);
+
+  assert.equal(context.conversations.length, 1);
+  assert.equal(context.conversations[0]?.sourceEventId, "quoted-source-event");
+  assert.equal(context.conversations[0]?.playerText, playerText);
+  assert.equal(context.conversations[0]?.npcText, npcText);
+});
