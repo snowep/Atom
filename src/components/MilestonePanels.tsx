@@ -237,10 +237,12 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   const [replyError, setReplyError] = useState("");
   const [lastChoiceId, setLastChoiceId] = useState<ConversationChoiceId | undefined>(undefined);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const conversationPanelRef = useRef<HTMLDivElement | null>(null);
   const sendPendingRef = useRef(false);
   const lastSubmissionRef = useRef<{ message: string; at: number } | null>(null);
   const onActionRef = useRef(onAction);
   useEffect(() => { onActionRef.current = onAction; }, [onAction]);
+  useEffect(() => { conversationPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, []);
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, memoryLoaded]);
   const lastNpcResponse = [...messages].reverse().find((message) => message.speaker !== "You")?.text ?? "";
   const conversationTurns = messages.filter((message) => message.speaker === "You").length;
@@ -358,7 +360,7 @@ export function NpcConversation({ save, npcId, npcName, role, onAction, onClose,
   }, [save, npcId, npcName, role, messages, memoryContext]);
 
   return (
-    <Paper variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
+    <Paper ref={conversationPanelRef} variant="outlined" sx={{ mt: 2.25, p: { xs: 2, md: 2.5 }, borderColor: "rgba(196,160,106,.3)", backgroundColor: "rgba(196,160,106,.025)" }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="overline" color="primary.main">Conversation</Typography>
