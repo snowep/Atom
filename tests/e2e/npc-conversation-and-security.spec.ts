@@ -60,3 +60,29 @@ test("signed-out local NPC memory persists and foreign origins are rejected", as
   });
   expect(rejectedUpdater.status()).toBe(403);
 });
+
+
+test("NPC conversation restores a quote-sensitive transcript and answers from persisted memory", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Character name").fill("NPC Memory Recall Tester");
+  await beginJourney(page);
+
+  const talkButton = page.getByRole("button", { name: "Talk", exact: true }).first();
+  await talkButton.click();
+  const composer = page.getByRole("textbox", { name: "Search prepared replies or write a custom NPC reply" });
+  await expect(composer).toBeEnabled();
+
+  const rememberedPhrase = "red lantern at dusk";
+  await composer.fill('Please remember the phrase "' + rememberedPhrase + '".');
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText(new RegExp(rememberedPhrase, "i")).last()).toBeVisible();
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await talkButton.click();
+  await expect(page.getByText(new RegExp(rememberedPhrase, "i")).first()).toBeVisible();
+
+  await composer.fill("What did I tell you last time?");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText(/I remember our last exchange/i).last()).toBeVisible();
+  await expect(page.getByText(new RegExp(rememberedPhrase, "i")).last()).toBeVisible();
+});
