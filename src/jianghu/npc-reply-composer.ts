@@ -18,7 +18,7 @@ const INTENT_PATTERNS: Array<[ConversationChoiceId, RegExp]> = [
   ["work", /\b(work|job|task|errand|hire|employment|paid work|what needs doing|need help|help me with|earn a little coin|earn some coin|earn money|extra pair of hands|lend a hand)\b/i],
   ["rumour", /\b(rumou?r|gossip|news|updates?|happenings|anything unusual|strange sight|did you hear|heard any|last seen|last route|whereabouts|footprints|red thread|recent events|latest news|local trouble)\b/i],
   ["faction", /\b(faction|sect|clan|house|alliance|organization|organisation|leader|members|affiliation|rivals|which group|what group|who do you serve|which banner|which order)\b/i],
-  ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|begin|began|started|founded|established|old story|legend|great conflict|war|battle)\b/i],
+  ["history", /\b(history|historical|origin|founding|ancient|long ago|old days|in the past|generations ago|earlier times|old story|legend|great conflict|war|battle)\b|\b(?:how did .{1,50} begin|who founded .{1,50}|when was .{1,50} established)\b/i],
   ["personal", /\b(yourself|about you|your past|your family|your childhood|where did you come from|where are you from|what brought you here|personal story|your story|your secret)\b/i],
   ["persuade", /\b(persuade|convince|will you agree|accept my request|make an exception|trust me|hear me out|reconsider|consider helping|consider my request|give me a chance)\b/i],
   ["insight", /\b(are you hiding|what are you afraid of|you seem troubled|you look troubled|what is troubling you|read your expression|is something wrong|not telling me|whole truth)\b/i],
@@ -48,6 +48,7 @@ const EVERYDAY_CONVERSATION_PATTERNS = [
   /\b(?:introduce yourself|introduce myself|let me introduce|my name is|call me)\b/i,
   /\b(?:thank you|thanks|much obliged|i appreciate|sorry|apologize|apologies|my mistake)\b/i,
   /\b(?:what is your name|your name|who are you|what do you do|your occupation|your profession|what is your work)\b/i,
+  /\b(?:how is your work going|do you enjoy your work|what is your work like|is your work difficult|do you like your job)\b/i,
   /\b(?:where are we|what is this place|what this place is like|tell me about this place|describe this place|what kind of place|what is this place like)\b/i,
   /\b(?:herb|herbs|plant|plants|grow|grows|forage|gather)\b/i,
   /\b(?:where|which|what)\b.{0,60}\b(?:path|paths|road|route|trail|direction|way)\b|\b(?:which way|directions?)\b/i,
@@ -63,7 +64,7 @@ function isRecentEventQuestion(message: string, contextNames: readonly string[] 
   return hasLocalOrRecentContext && RECENT_EVENT_PATTERNS.some((pattern) => pattern.test(message));
 }
 
-const MEMORY_INQUIRY_PATTERN = /\\b(?:do you remember|remember me|what do you remember about me|what did i (?:say|tell you)|what have i told you|what did we (?:discuss|talk about)|our last conversation|last time we spoke|what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\\b/i;
+const MEMORY_INQUIRY_PATTERN = /\b(?:do you remember|remember me|what do you remember about me|what did i (?:say|tell you)|what have i told you|what did we (?:discuss|talk about)|our last conversation|last time we spoke|what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\b/i;
 
 function composeNpcMemoryReply(
   message: string,
@@ -72,7 +73,7 @@ function composeNpcMemoryReply(
 ): NpcFreeReply | undefined {
   if (!MEMORY_INQUIRY_PATTERN.test(message)) return undefined;
 
-  const asksAboutPromises = /\\b(?:what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\\b/i.test(message);
+  const asksAboutPromises = /\b(?:what did i promise|what was my promise|what promises? did i make|what did i swear|what am i supposed to (?:do|bring|return))\b/i.test(message);
   if (asksAboutPromises) {
     const openPromises = memory?.promises.filter((promise) => promise.status === "open") ?? [];
     const latestPromise = openPromises.at(-1);
