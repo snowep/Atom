@@ -3,13 +3,15 @@ $ErrorActionPreference = "Stop"
 if (!(Test-Path $InstallerPath)) { throw "Installer not found: $InstallerPath" }
 
 $TestRoot = Join-Path $env:RUNNER_TEMP "Atom-M0-Installer-Test"
-$InstallDirectory = Join-Path $TestRoot "Installed"
+$InstallDirectory = Join-Path $env:LOCALAPPDATA "Programs\Atom"
 $DataRoot = Join-Path $TestRoot "PersistentData"
 Remove-Item $TestRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $InstallDirectory -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $TestRoot, $DataRoot | Out-Null
 $env:ATOM_DATA_ROOT = $DataRoot
 
-$Install = Start-Process -FilePath $InstallerPath -ArgumentList @("/S", "/D=" + $InstallDirectory) -Wait -PassThru
+# Exercise the installer's actual default per-user path; do not override it with NSIS /D.
+$Install = Start-Process -FilePath $InstallerPath -ArgumentList "/S" -Wait -PassThru
 if ($Install.ExitCode -ne 0) { throw "Installer failed with exit code $($Install.ExitCode)." }
 
 $Launcher = Join-Path $InstallDirectory "launcher\Start-Atom.ps1"

@@ -2,7 +2,6 @@ Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
 !include "MUI2.nsh"
-!insertmacro MUI_LANGUAGE "English"
 
 !ifndef PRODUCT_VERSION
   !define PRODUCT_VERSION "0.1.0.0"
@@ -37,6 +36,7 @@ VIAddVersionKey "FileDescription" "Atom local Wuxia/Murim game"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 
 Function LaunchAtom
   Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Start-Atom.ps1"'
