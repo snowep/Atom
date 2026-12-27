@@ -30,6 +30,13 @@ export type ConditionEffects = {
   rollMode: D20Mode;
 };
 
+export type TargetAttackEffects = {
+  rollMode: D20Mode;
+  criticalHitOnHit: boolean;
+};
+
+export type ConditionSource = Pick<CharacterCondition, "condition" | "sourceActorId">;
+
 const INCAPACITATING: ReadonlySet<CharacterConditionId> = new Set([
   "incapacitated", "paralyzed", "petrified", "stunned", "unconscious",
 ]);
@@ -76,4 +83,51 @@ export function getConditionEffects(
     automaticFailure,
     rollMode: combineModes(requestedMode, conditionMode),
   };
+}
+
+/**
+ * Resolves the attack-roll effects caused by a target's conditions.
+ * Distance is measured in feet from attacker to target. A target within 5 feet
+ * is close enough for the Prone rule and for close-range critical hits.
+ */
+export function getTargetAttackEffects(input: {
+  conditions: readonly CharacterConditionId[];
+  attackRangeFeet: number;
+  requestedMode?: D20Mode;
+}): TargetAttackEffects {
+  if (!Number.isSafeInteger(input.attackRangeFeet) || input.attackRangeFeet < 0 || input.attackRangeFeet > 10_000) {
+    throw new RangeError("Attack range must be an integer between 0 and 10,000 feet.");
+  }
+
+  const active = new Set(input.conditions);
+  const withinFiveFeet = input.attackRangeFeet <= 5;
+  const hasAdvantage =
+    active.has("blinded") ||
+    active.has("paralyzed") ||
+    active.has("petrified") ||
+    active.has("restrained") ||
+    active.has("stunned") ||
+    active.has("unconscious") ||
+    (active.has("prone") && withinFiveFeet);
+  const hasDisadvantage =
+    active.has("invisible") ||
+    (active.has("prone") && !withinFiveFeet);
+  const targetMode: D20Mode = hasAdvantage === hasDisadvantage
+    ? "normal"
+    : hasAdvantage ? "advantage" : "disadvantage";
+
+  return {
+    rollMode: combineModes(input.requestedMode ?? "normal", targetMode),
+    criticalHitOnHit: withinFiveFeet && (active.has("paralyzed") || active.has("unconscious")),
+  };
+}
+
+/** A charmed actor cannot use a harmful action against the creature that charmed it. */
+export function canUseHarmfulActionAgainstTarget(
+  activeConditions: readonly ConditionSource[],
+  targetActorId: string,
+): boolean {
+  return !activeConditions.some(
+    (condition) => condition.condition === "charmed" && condition.sourceActorId === targetActorId,
+  );
 }
