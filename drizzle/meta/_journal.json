@@ -43,6 +43,13 @@
       "when": 1798718400000,
       "tag": "0005_m1_character_conditions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798804800000,
+      "tag": "0006_m1_character_health",
+      "breakpoints": true
     }
   ]
 }

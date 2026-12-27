@@ -65,7 +65,7 @@ const SkillProficiencySchema = z.array(z.enum(SKILL_KEYS)).max(SKILL_KEYS.length
 const SaveProficiencySchema = z.array(z.enum(ABILITY_KEYS)).max(ABILITY_KEYS.length);
 const WeaponProficiencySchema = z.array(z.string().trim().min(1).max(60)).max(100);
 
-const proficiencyFields = {
+export const proficiencyFields = {
   skillProficiencies: SkillProficiencySchema.default([]),
   expertiseSkills: SkillProficiencySchema.default([]),
   savingThrowProficiencies: SaveProficiencySchema.default([]),
@@ -101,6 +101,7 @@ export const CharacterCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(40),
   martialPath: z.string().trim().min(2).max(40).default("Wanderer"),
   abilityScores: StartingAbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
+  hitDie: z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]).default(8),
   ...proficiencyFields,
 }).strict().superRefine((value, context) => {
   validateExpertise(value, context);

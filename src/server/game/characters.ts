@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { CharacterCreateInputSchema, CharacterRecordSchema, type CharacterCreateInput, type CharacterRecord } from "@/game/character/types";
+import { calculateMaxHitPoints } from "@/game/character/health";
 import { getDatabase } from "@/server/db";
-import { characters } from "@/server/db/schema";
+import { characterHealth, characters } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -40,14 +41,31 @@ export function createCharacter(
     updatedAt: now.toISOString(),
   });
 
-  db.insert(characters).values({
-    id: character.id,
-    name: character.name,
-    martialPath: character.martialPath,
-    payload: JSON.stringify(character),
-    createdAt: now,
-    updatedAt: now,
-  }).run();
+  const maxHitPoints = calculateMaxHitPoints({
+    hitDie: validInput.hitDie,
+    vitalityScore: character.abilityScores.vitality,
+    level: character.level,
+  });
+
+  db.transaction((tx) => {
+    tx.insert(characters).values({
+      id: character.id,
+      name: character.name,
+      martialPath: character.martialPath,
+      payload: JSON.stringify(character),
+      createdAt: now,
+      updatedAt: now,
+    }).run();
+
+    tx.insert(characterHealth).values({
+      characterId: character.id,
+      hitDie: validInput.hitDie,
+      maxHitPoints,
+      currentHitPoints: maxHitPoints,
+      hitDiceRemaining: character.level,
+      updatedAt: now,
+    }).run();
+  });
 
   return character;
 }

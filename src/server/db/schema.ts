@@ -102,3 +102,34 @@ export const characterConditions = sqliteTable(
     index("character_conditions_character_applied_at_idx").on(table.characterId, table.appliedAt),
   ],
 );
+export const characterHealth = sqliteTable(
+  "character_health",
+  {
+    characterId: text("character_id").primaryKey().references(() => characters.id, { onDelete: "cascade" }),
+    hitDie: integer("hit_die").notNull(),
+    maxHitPoints: integer("max_hit_points").notNull(),
+    currentHitPoints: integer("current_hit_points").notNull(),
+    hitDiceRemaining: integer("hit_dice_remaining").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+);
+
+export const characterHealthEvents = sqliteTable(
+  "character_health_events",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    amount: integer("amount").notNull(),
+    appliedHpChange: integer("applied_hp_change").notNull(),
+    previousHitPoints: integer("previous_hit_points").notNull(),
+    currentHitPoints: integer("current_hit_points").notNull(),
+    hitDiceDelta: integer("hit_dice_delta").notNull(),
+    remainingHitDice: integer("remaining_hit_dice").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("character_health_events_character_created_at_idx").on(table.characterId, table.createdAt),
+  ],
+);
