@@ -65,7 +65,7 @@ const SkillProficiencySchema = z.array(z.enum(SKILL_KEYS)).max(SKILL_KEYS.length
 const SaveProficiencySchema = z.array(z.enum(ABILITY_KEYS)).max(ABILITY_KEYS.length);
 const WeaponProficiencySchema = z.array(z.string().trim().min(1).max(60)).max(100);
 
-export const proficiencyFields = {
+const proficiencyFields = {
   skillProficiencies: SkillProficiencySchema.default([]),
   expertiseSkills: SkillProficiencySchema.default([]),
   savingThrowProficiencies: SaveProficiencySchema.default([]),

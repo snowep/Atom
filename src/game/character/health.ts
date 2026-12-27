@@ -27,7 +27,6 @@ export function calculateMaxHitPoints(input: {
   }
   const vitalityModifier = getAbilityModifier(input.vitalityScore);
   const firstLevel = Math.max(1, input.hitDie + vitalityModifier);
-  const laterLevels = Math.max(1, input.level - 1) - 1 + 1;
   const perAdditionalLevel = getHitPointsPerLevel(input.hitDie, input.vitalityScore);
   return firstLevel + (input.level - 1) * perAdditionalLevel;
 }
