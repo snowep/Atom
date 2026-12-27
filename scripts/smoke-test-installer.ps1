@@ -8,7 +8,7 @@ $DataRoot = Join-Path $TestRoot "PersistentData"
 if (Test-Path $InstallDirectory) {
   throw "A pre-existing Atom installation was found at $InstallDirectory. Refusing to delete or overwrite an existing installation during the clean-install smoke test."
 }
-$AtomInstallSettings = Get-ItemProperty -Path "HKCU:\\Software\\Atom" -ErrorAction SilentlyContinue
+$AtomInstallSettings = Get-ItemProperty -Path "HKCU:\Software\Atom" -ErrorAction SilentlyContinue
 $RegisteredInstallDirectory = if ($AtomInstallSettings) { [string]$AtomInstallSettings.InstallDir } else { "" }
 if ($RegisteredInstallDirectory -and (Test-Path -LiteralPath $RegisteredInstallDirectory)) {
   throw "A pre-existing Atom installation was found at $RegisteredInstallDirectory. Refusing to overwrite an existing custom installation during the clean-install smoke test."
