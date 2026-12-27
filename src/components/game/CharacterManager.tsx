@@ -898,6 +898,29 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 ABILITY_LABELS[key] + " " + formatModifier(getAbilityModifiers(activeCharacter.abilityScores)[key])
               ).join(" · ")}
             </Typography>
+            <Divider />
+            <Typography variant="subtitle2">Skill modifiers</Typography>
+            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              {SKILL_KEYS.map((skill) => (
+                <Chip
+                  key={skill}
+                  size="small"
+                  variant="outlined"
+                  label={SKILL_LABELS[skill] + " " + formatModifier(deriveCharacterStats(activeCharacter).skillModifiers[skill])}
+                />
+              ))}
+            </Stack>
+            <Typography variant="subtitle2">Saving throw modifiers</Typography>
+            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              {ABILITY_KEYS.map((ability) => (
+                <Chip
+                  key={ability}
+                  size="small"
+                  variant="outlined"
+                  label={ABILITY_LABELS[ability] + " " + formatModifier(deriveCharacterStats(activeCharacter).savingThrowModifiers[ability])}
+                />
+              ))}
+            </Stack>
           </Stack>
         </Paper>
       ) : null}
