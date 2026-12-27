@@ -42,6 +42,7 @@ import type { D20TestRecord } from "@/game/rules/d20/schema";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
 import { CHARACTER_CONDITION_IDS, getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
 import { HIT_DICE, type HitDie } from "@/game/character/health";
+import { EquipmentManager } from "@/components/game/EquipmentManager";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -902,6 +903,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       ) : null}
 
       <Divider />
+
+      {activeCharacter ? <EquipmentManager key={activeCharacter.id} characterId={activeCharacter.id} /> : null}
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>

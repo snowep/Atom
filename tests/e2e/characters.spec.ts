@@ -27,6 +27,13 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Heal" }).click();
   await expect(page.getByText("HP: 10 / 10")).toBeVisible();
 
+  await page.getByRole("combobox", { name: "Equipment item" }).click();
+  await page.getByRole("option", { name: "Chain Shirt" }).click();
+  await page.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByText("Chain Shirt × 1")).toBeVisible();
+  await page.getByRole("button", { name: "Equip Chain Shirt" }).click();
+  await expect(page.getByText("AC 13")).toBeVisible();
+
   await page.getByRole("textbox", { name: "Dice expression" }).fill("4d6kh3");
   await page.getByRole("button", { name: "Roll dice" }).click();
   await expect(page.getByText(/Total: (?:[3-9]|1[0-8])/)).toBeVisible();
@@ -57,4 +64,6 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
   await expect(page.getByText(/total .* vs 12/).last()).toBeVisible();
   await expect(page.getByText(/Attack .* vs 12/)).toBeVisible();
+  await expect(page.getByText("Chain Shirt × 1")).toBeVisible();
+  await expect(page.getByText("AC 13")).toBeVisible();
 });

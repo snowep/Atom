@@ -1,4 +1,5 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const appMetadata = sqliteTable("app_metadata", {
   key: text("key").primaryKey(),
@@ -131,5 +132,26 @@ export const characterHealthEvents = sqliteTable(
   },
   (table) => [
     index("character_health_events_character_created_at_idx").on(table.characterId, table.createdAt),
+  ],
+);
+
+  
+export const characterInventory = sqliteTable(
+  "character_inventory",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    quantity: integer("quantity").notNull(),
+    equippedSlot: text("equipped_slot"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("character_inventory_quantity_positive", sql.raw('"quantity" >= 1 AND "quantity" <= 9999')),
+    check("character_inventory_slot_valid", sql.raw('"equipped_slot" IS NULL OR "equipped_slot" IN (''main-hand'', ''body'', ''off-hand'')')),
+    uniqueIndex("character_inventory_character_item_uq").on(table.characterId, table.itemId),
+    uniqueIndex("character_inventory_character_slot_uq").on(table.characterId, table.equippedSlot),
+    index("character_inventory_character_updated_at_idx").on(table.characterId, table.updatedAt),
   ],
 );
