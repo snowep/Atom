@@ -72,7 +72,7 @@ describe("SRD 5.2.1 rest rules", () => {
       abilityScores: {
         physicalPower: 10,
         agility: 10,
-        vitality: 6,
+        vitality: 8,
         comprehension: 10,
         perception: 10,
         presence: 10,
@@ -83,19 +83,19 @@ describe("SRD 5.2.1 rest rules", () => {
     grantExperience({
       characterId: character.id,
       eventId: "short-rest-level-up",
-      amount: 300,
+      amount: 900,
       source: "integration-test",
     }, getDatabase());
 
     applyCharacterDamage(character.id, 2, "combat", getDatabase());
     const shortRest = takeShortRest(
       character.id,
-      2,
+      3,
       getDatabase(),
-      new SequenceRandomSource([1, 1]),
+      new SequenceRandomSource([1, 1, 1]),
     );
 
-    expect(shortRest.event.roll?.total).toBe(2);
+    expect(shortRest.event.roll?.total).toBe(3);
     expect(shortRest.event.amount).toBe(1);
   });
 });
