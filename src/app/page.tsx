@@ -23,7 +23,12 @@ export default function HomePage() {
           <Typography color="text.secondary">
             A persistent Wuxia/Murim world, built to run locally in your browser.
           </Typography>
-          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ flexWrap: "wrap" }}
+          >
             <Chip label={"Version " + buildInfo.version} />
             <Chip label={"Branch " + buildInfo.branch} variant="outlined" />
           </Stack>

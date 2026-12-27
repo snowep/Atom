@@ -72,7 +72,7 @@ export function UpdateChecker() {
         : "success";
 
   return (
-    <Stack spacing={2} alignItems="flex-start">
+    <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
       <Button
         variant="outlined"
         onClick={() => void check()}
