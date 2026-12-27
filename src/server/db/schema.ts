@@ -86,3 +86,19 @@ export const combatEvents = sqliteTable(
     index("combat_events_attack_roll_id_idx").on(table.attackRollId),
   ],
 );
+
+export const characterConditions = sqliteTable(
+  "character_conditions",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    condition: text("condition").notNull(),
+    sourceActorId: text("source_actor_id"),
+    remainingTurns: integer("remaining_turns"),
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("character_conditions_character_condition_uq").on(table.characterId, table.condition),
+    index("character_conditions_character_applied_at_idx").on(table.characterId, table.appliedAt),
+  ],
+);
