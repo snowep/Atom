@@ -395,7 +395,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         <Stack spacing={2}>
           <Typography variant="h5" component="h2">Rules checks</Typography>
           <Typography color="text.secondary" variant="body2">
-            Ability checks, saving throws and attacks use the active character's saved ability scores and proficiencies.
+            Ability checks, saving throws and attacks use the active character&apos;s saved ability scores and proficiencies.
             The server calculates the modifier and records the full roll and outcome in SQLite.
           </Typography>
           {!activeCharacter ? (

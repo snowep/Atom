@@ -1,4 +1,4 @@
-import type { AbilityKey, SkillKey } from "@/game/character/types";
+import type { AbilityKey } from "@/game/character/types";
 import type { D20CheckMode, DiceRollContext, DiceRollRecord } from "@/game/rules/dice/types";
 
 export type D20TestKind = "ability-check" | "saving-throw" | "attack-roll";
