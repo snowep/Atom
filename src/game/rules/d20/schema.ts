@@ -14,6 +14,7 @@ const D20TestResultSchema = z.object({
   roll: DiceRollRecordSchema,
   naturalRoll: z.number().int().min(1).max(20).optional(),
   criticalHit: z.boolean().optional(),
+  automaticFailure: z.boolean().optional(),
   total: z.number().int(),
   success: z.boolean(),
 });

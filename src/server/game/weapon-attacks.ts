@@ -15,6 +15,8 @@ import {
 import { getDatabase } from "@/server/db";
 import { combatEvents, diceRolls, ruleChecks } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
+import { getConditionEffects } from "@/game/rules/conditions";
+import { listCharacterConditions } from "@/server/game/conditions";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -24,6 +26,13 @@ export type WeaponAttackInput = {
   targetDefense: number;
   mode?: "normal" | "advantage" | "disadvantage";
 };
+
+export class WeaponAttackCannotActError extends Error {
+  constructor() {
+    super("This character cannot attack while incapacitated.");
+    this.name = "WeaponAttackCannotActError";
+  }
+}
 
 export class WeaponAttackCharacterNotFoundError extends Error {
   constructor() {
@@ -49,6 +58,15 @@ export function performWeaponAttack(
   const eventId = randomUUID();
   const createdAt = new Date().toISOString();
 
+  const conditions = listCharacterConditions(character.id, db);
+  const conditionEffects = getConditionEffects(
+    conditions.map((condition) => condition.condition),
+    "attack-roll",
+    weapon.attackAbility,
+    input.mode ?? "normal",
+  );
+  if (!conditionEffects.canAct) throw new WeaponAttackCannotActError();
+
   const result = resolveD20Test({
     kind: "attack-roll",
     ability: weapon.attackAbility,
@@ -56,7 +74,7 @@ export function performWeaponAttack(
     level: character.level,
     proficient,
     targetNumber: input.targetDefense,
-    mode: input.mode ?? "normal",
+    mode: conditionEffects.rollMode,
     context: {
       actorId: character.id,
       eventId,

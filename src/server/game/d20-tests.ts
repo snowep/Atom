@@ -6,6 +6,8 @@ import { getDatabase } from "@/server/db";
 import { diceRolls, ruleChecks } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { D20TestRecordSchema, type D20TestRecord } from "@/game/rules/d20/schema";
+import { getConditionEffects } from "@/game/rules/conditions";
+import { listCharacterConditions } from "@/server/game/conditions";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -19,6 +21,13 @@ export type D20TestRequest = {
   mode?: "normal" | "advantage" | "disadvantage";
   otherModifier?: number;
 };
+
+export class CharacterCannotActError extends Error {
+  constructor() {
+    super("This character cannot take actions while incapacitated.");
+    this.name = "CharacterCannotActError";
+  }
+}
 
 export class CharacterNotFoundError extends Error {
   constructor() {
@@ -55,6 +64,17 @@ export function createD20Test(request: D20TestRequest, db: GameDatabase = getDat
     proficient = character.weaponProficiencies.includes(request.weaponKey);
   }
 
+  const conditions = listCharacterConditions(character.id, db);
+  const conditionEffects = getConditionEffects(
+    conditions.map((condition) => condition.condition),
+    request.kind,
+    ability,
+    request.mode ?? "normal",
+  );
+  if (!conditionEffects.canAct && request.kind === "attack-roll") {
+    throw new CharacterCannotActError();
+  }
+
   const result = resolveD20Test({
     kind: request.kind,
     ability,
@@ -64,7 +84,8 @@ export function createD20Test(request: D20TestRequest, db: GameDatabase = getDat
     expertise,
     otherModifier: request.otherModifier ?? 0,
     targetNumber: request.targetNumber,
-    mode: request.mode ?? "normal",
+    mode: conditionEffects.rollMode,
+    automaticFailure: conditionEffects.automaticFailure,
     context: {
       actorId: character.id,
       purpose: request.kind,

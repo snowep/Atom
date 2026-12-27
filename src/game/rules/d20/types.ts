@@ -13,6 +13,7 @@ export type D20TestInput = {
   otherModifier?: number;
   targetNumber: number;
   mode?: D20CheckMode;
+  automaticFailure?: boolean;
   context?: DiceRollContext;
 };
 
@@ -28,6 +29,7 @@ export type D20TestResult = {
   roll: DiceRollRecord;
   naturalRoll: number;
   criticalHit: boolean;
+  automaticFailure?: boolean;
   total: number;
   success: boolean;
 };

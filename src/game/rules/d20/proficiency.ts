@@ -104,9 +104,12 @@ export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource)
   const naturalRoll = roll.total;
   const criticalHit = input.kind === "attack-roll" && naturalRoll === 20;
   const automaticMiss = input.kind === "attack-roll" && naturalRoll === 1;
-  const success = input.kind === "attack-roll"
-    ? criticalHit || (!automaticMiss && total >= input.targetNumber)
-    : total >= input.targetNumber;
+  const automaticFailure = input.automaticFailure ?? false;
+  const success = automaticFailure
+    ? false
+    : input.kind === "attack-roll"
+      ? criticalHit || (!automaticMiss && total >= input.targetNumber)
+      : total >= input.targetNumber;
 
   return {
     kind: input.kind,
@@ -120,6 +123,7 @@ export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource)
     roll,
     naturalRoll,
     criticalHit,
+    ...(automaticFailure ? { automaticFailure: true } : {}),
     total,
     success,
   };
