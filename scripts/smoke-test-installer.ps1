@@ -8,6 +8,11 @@ $DataRoot = Join-Path $TestRoot "PersistentData"
 if (Test-Path $InstallDirectory) {
   throw "A pre-existing Atom installation was found at $InstallDirectory. Refusing to delete or overwrite an existing installation during the clean-install smoke test."
 }
+$AtomInstallSettings = Get-ItemProperty -Path "HKCU:\\Software\\Atom" -ErrorAction SilentlyContinue
+$RegisteredInstallDirectory = if ($AtomInstallSettings) { [string]$AtomInstallSettings.InstallDir } else { "" }
+if ($RegisteredInstallDirectory -and (Test-Path -LiteralPath $RegisteredInstallDirectory)) {
+  throw "A pre-existing Atom installation was found at $RegisteredInstallDirectory. Refusing to overwrite an existing custom installation during the clean-install smoke test."
+}
 Remove-Item $TestRoot -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $TestRoot, $DataRoot | Out-Null
 $env:ATOM_DATA_ROOT = $DataRoot
@@ -136,15 +141,15 @@ if (!(Test-Path $DatabaseFile)) { throw "Uninstall removed player data. This is 
 $LegacyInstallDirectory = Join-Path $TestRoot "SharedDataRoot"
 $LegacyDataRoot = $LegacyInstallDirectory
 New-Item -ItemType Directory -Force -Path $LegacyInstallDirectory | Out-Null
-New-Item -Path "HKCU:\\Software\\Atom" -Force | Out-Null
-New-ItemProperty -Path "HKCU:\\Software\\Atom" -Name "InstallDir" -Value $LegacyInstallDirectory -PropertyType String -Force | Out-Null
+New-Item -Path "HKCU:\Software\Atom" -Force | Out-Null
+New-ItemProperty -Path "HKCU:\Software\Atom" -Name "InstallDir" -Value $LegacyInstallDirectory -PropertyType String -Force | Out-Null
 $env:ATOM_DATA_ROOT = $LegacyDataRoot
 
 $LegacyInstall = Start-Process -FilePath $InstallerPath -ArgumentList "/S" -Wait -PassThru
 if ($LegacyInstall.ExitCode -ne 0) { throw "Legacy-overlap install failed with exit code $($LegacyInstall.ExitCode)." }
-$LegacyLauncher = Join-Path $LegacyInstallDirectory "launcher\\Start-Atom.ps1"
-$LegacyStopper = Join-Path $LegacyInstallDirectory "launcher\\Stop-Atom.ps1"
-$LegacyDatabaseFile = Join-Path $LegacyDataRoot "data\\atom.db"
+$LegacyLauncher = Join-Path $LegacyInstallDirectory "launcher\Start-Atom.ps1"
+$LegacyStopper = Join-Path $LegacyInstallDirectory "launcher\Stop-Atom.ps1"
+$LegacyDatabaseFile = Join-Path $LegacyDataRoot "data\atom.db"
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LegacyLauncher -NoBrowser -Port $Port
 if ($LASTEXITCODE -ne 0) { throw "Atom did not launch from the overlapping legacy install/data root." }
 $LegacyHealth = Invoke-RestMethod -Uri ($BaseUrl + "/api/health") -TimeoutSec 15
