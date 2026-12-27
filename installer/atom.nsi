@@ -2,6 +2,7 @@ Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
 !include "MUI2.nsh"
+!insertmacro MUI_LANGUAGE "English"
 
 !ifndef PRODUCT_VERSION
   !define PRODUCT_VERSION "0.1.0.0"
@@ -18,10 +19,11 @@ Caption "Atom Setup"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Atom"
 InstallDirRegKey HKCU "Software\Atom" "InstallDir"
-
 VIProductVersion "${PRODUCT_VERSION}"
 VIAddVersionKey "ProductName" "Atom"
 VIAddVersionKey "ProductVersion" "${PRODUCT_VERSION}"
+VIAddVersionKey "FileVersion" "${PRODUCT_VERSION}"
+VIAddVersionKey "LegalCopyright" "Copyright 2026 Atom contributors"
 VIAddVersionKey "FileDescription" "Atom local Wuxia/Murim game"
 
 !define MUI_ABORTWARNING
@@ -41,13 +43,20 @@ Function LaunchAtom
 FunctionEnd
 
 Function un.onInit
-  ; Stop the local server before application files are removed.
-  ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"'
+  IfFileExists "$INSTDIR\launcher\Stop-Atom.ps1" 0 +2
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"'
 FunctionEnd
 
 Section "Install"
-  SetOutPath "$INSTDIR"
-  File /r "${STAGING_DIR}\*"
+  SetOutPath "$INSTDIR\app"
+  File /r "${STAGING_DIR}\app\*"
+
+  SetOutPath "$INSTDIR\runtime"
+  File /r "${STAGING_DIR}\runtime\*"
+
+  SetOutPath "$INSTDIR\launcher"
+  File "${STAGING_DIR}\launcher\Start-Atom.ps1"
+  File "${STAGING_DIR}\launcher\Stop-Atom.ps1"
 
   CreateDirectory "$LOCALAPPDATA\Atom\data"
   CreateDirectory "$LOCALAPPDATA\Atom\backups"
@@ -77,5 +86,5 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Atom"
   DeleteRegKey HKCU "Software\Atom"
   RMDir /r "$INSTDIR"
-  ; Persistent player data is intentionally preserved.
+  ; Player data is outside the install directory and is preserved.
 SectionEnd
