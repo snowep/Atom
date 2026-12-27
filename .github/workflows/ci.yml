@@ -11,10 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: atom-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   NEXT_TELEMETRY_DISABLED: "1"
 
