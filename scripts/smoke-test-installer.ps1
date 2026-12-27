@@ -102,7 +102,7 @@ if ($Upgrade.ExitCode -ne 0) { throw "Upgrade installer failed with exit code $(
 foreach ($StaleFile in $StaleFiles) {
   if (Test-Path $StaleFile) { throw "Upgrade left stale application files behind: $StaleFile" }
 }
-if (Test-Path $PidFile -or Test-Path $PortFile) {
+if ((Test-Path $PidFile) -or (Test-Path $PortFile)) {
   throw "Upgrade did not stop Atom and clear its runtime process markers before replacing files."
 }
 if (Get-Process -Id $OldPid -ErrorAction SilentlyContinue) {
