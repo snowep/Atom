@@ -158,7 +158,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 onChange={(event) => setCharacterName(event.target.value)}
                 required
                 fullWidth
-                inputProps={{ maxLength: 40 }}
+                slotProps={{ htmlInput: { maxLength: 40 } }}
               />
               <TextField
                 label="Martial path"
@@ -166,7 +166,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 onChange={(event) => setMartialPath(event.target.value)}
                 required
                 fullWidth
-                inputProps={{ maxLength: 40 }}
+                slotProps={{ htmlInput: { maxLength: 40 } }}
               />
             </Stack>
             <Typography variant="subtitle2">Attributes</Typography>
@@ -181,13 +181,13 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                     const value = Number(event.target.value);
                     setAbilityScores((current) => ({ ...current, [key]: value }));
                   }}
-                  inputProps={{ min: 1, max: 30, step: 1 }}
+                  slotProps={{ htmlInput: { min: 1, max: 30, step: 1 } }}
                   size="small"
                   sx={{ minWidth: 145, flex: "1 1 145px" }}
                 />
               ))}
             </Stack>
-            <Stack direction="row" justifyContent="flex-end">
+            <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
               <Button type="submit" variant="contained" disabled={savingCharacter || loadingCharacters}>
                 {savingCharacter ? "Saving..." : "Create character"}
               </Button>
@@ -200,9 +200,9 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
             <Typography variant="h5" component="h2">Saved characters</Typography>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
               <Chip size="small" label={String(characters.length) + " saved"} />
               <Button size="small" onClick={() => void refreshCharacters()} disabled={loadingCharacters}>
                 Refresh
@@ -216,7 +216,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
             <Card key={character.id} variant="outlined" component="article">
               <CardContent>
                 <Stack spacing={1}>
-                  <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between" }}>
                     <Stack spacing={0.5}>
                       <Typography variant="h6" component="h3">{character.name}</Typography>
                       <Typography variant="body2" color="text.secondary">
@@ -280,7 +280,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
           {diceResult ? (
             <Alert severity="success">
               <Stack spacing={0.5}>
-                <Typography fontWeight={700}>Total: {diceResult.total}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>Total: {diceResult.total}</Typography>
                 <Typography variant="body2">
                   {diceResult.terms.map(formatRollTerm).join(" · ")}
                 </Typography>
