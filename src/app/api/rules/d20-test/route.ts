@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ABILITY_KEYS, SKILL_KEYS } from "@/game/character/types";
-import { CharacterNotFoundError, createD20Test, listD20Tests } from "@/server/game/d20-tests";
+import { CharacterCannotActError, CharacterNotFoundError, createD20Test, listD20Tests } from "@/server/game/d20-tests";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
