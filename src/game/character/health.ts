@@ -31,9 +31,10 @@ export function calculateMaxHitPoints(input: {
   return firstLevel + (input.level - 1) * perAdditionalLevel;
 }
 
+/** SRD 5.2.1 restores all spent Hit Dice after a Long Rest. */
 export function getHitDiceRecoveredOnLongRest(level: number): number {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new RangeError("Character level must be between 1 and 20.");
   }
-  return Math.max(1, Math.ceil(level / 2));
+  return level;
 }
