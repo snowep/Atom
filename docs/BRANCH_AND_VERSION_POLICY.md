@@ -145,10 +145,13 @@ Keep milestone, scope, status, blockers, branch/PR links, and acceptance evidenc
 
 ## 9. Current baseline
 
-- main contains the minimal repository initialization commit.
-- docs/atom-master-plan is the active planning-documentation branch.
-- No application code, installer, application release, or version tag exists at this baseline.
-- The approved technical/game plan is docs/MASTER_PLAN.md.
-- Approved architecture and policy corrections are recorded in docs/DECISIONS.md.
+- `main` remains the minimal repository bootstrap and integration target.
+- `docs/atom-master-plan` contains the approved planning baseline and is retained as a separate planning branch.
+- `chore/m0-foundation` is the active implementation branch, based on the planning branch's verified head.
+- The M0 branch contains the initial Next.js/MUI v9 application shell, SQLite/Drizzle setup, update-notification code, Windows installer/launcher scripts, automated tests, and GitHub Actions CI.
+- M0 is still in progress until the final CI gate is green and the installer is manually installed and tested on the user's local Windows machine.
+- No application release, installer release, or version tag has been published. The application version baseline is `v0.1.0.0`, not a released build.
+- The approved technical/game plan is `docs/MASTER_PLAN.md`; current M0 acceptance detail is `docs/M0_IMPLEMENTATION.md`.
+- Approved architecture and policy decisions are recorded in `docs/DECISIONS.md`.
 
 At the end of each work session, report the active branch, base/head commit, files changed, CI/test state, merge status, and application version/release status. Do not claim a merge, passing test, release, or clean branch that has not been verified on GitHub.
