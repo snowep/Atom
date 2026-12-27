@@ -1,6 +1,7 @@
-import { mkdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -13,6 +14,7 @@ type AtomDatabase = {
 };
 
 type AtomGlobal = typeof globalThis & { __atomDatabase?: AtomDatabase };
+type MigrationJournal = { entries: Array<{ when: number; tag: string }> };
 const atomGlobal = globalThis as AtomGlobal;
 
 export function resolveDataDirectory(): string {
@@ -21,8 +23,86 @@ export function resolveDataDirectory(): string {
   return join(homedir(), ".local", "share", "atom", "data");
 }
 
+export function resolveBackupDirectory(): string {
+  if (process.env.ATOM_BACKUP_DIR) return process.env.ATOM_BACKUP_DIR;
+  return join(dirname(resolveDataDirectory()), "backups");
+}
+
 export function getDatabasePath(): string {
   return join(resolveDataDirectory(), "atom.db");
+}
+
+/**
+ * Make a standalone, integrity-checked SQLite snapshot before Drizzle applies
+ * any migration that is newer than the latest recorded migration timestamp.
+ * VACUUM INTO includes a consistent view of the database even when WAL mode is
+ * enabled, so the backup does not depend on sidecar WAL files.
+ */
+function backupBeforePendingMigrations(
+  client: InstanceType<typeof Database>,
+  filePath: string,
+  dataDirectory: string,
+  migrationsFolder: string,
+  databaseExisted: boolean,
+): string | null {
+  if (!databaseExisted || statSync(filePath).size === 0) return null;
+
+  const journalPath = join(migrationsFolder, "meta", "_journal.json");
+  const journalValue: unknown = JSON.parse(readFileSync(journalPath, "utf8"));
+  if (
+    typeof journalValue !== "object" ||
+    journalValue === null ||
+    !("entries" in journalValue) ||
+    !Array.isArray(journalValue.entries)
+  ) {
+    throw new Error("Drizzle migration journal is missing or invalid; refusing to migrate without a verifiable backup check.");
+  }
+
+  const entries = (journalValue as MigrationJournal).entries;
+  if (entries.length === 0) return null;
+  for (const entry of entries) {
+    if (!Number.isFinite(entry.when) || typeof entry.tag !== "string" || entry.tag.length === 0) {
+      throw new Error("Drizzle migration journal contains an invalid entry.");
+    }
+  }
+
+  const latestMigrationTime = Math.max(...entries.map((entry) => entry.when));
+  const migrationTable = client.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+  ).get("__drizzle_migrations") as { name: string } | undefined;
+
+  let lastAppliedMigrationTime = 0;
+  if (migrationTable) {
+    const migrationState = client.prepare(
+      'SELECT MAX("created_at") AS "lastAppliedAt" FROM "__drizzle_migrations"',
+    ).get() as { lastAppliedAt: number | null };
+    lastAppliedMigrationTime = Number(migrationState.lastAppliedAt ?? 0);
+  }
+
+  if (lastAppliedMigrationTime >= latestMigrationTime) return null;
+
+  const backupDirectory = process.env.ATOM_BACKUP_DIR ?? join(dirname(dataDirectory), "backups");
+  mkdirSync(backupDirectory, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const backupPath = join(
+    backupDirectory,
+    "atom-pre-migration-" + stamp + "-" + randomUUID().slice(0, 8) + ".db",
+  );
+  const escapedBackupPath = backupPath.replace(/'/g, "''");
+
+  client.exec("VACUUM INTO '" + escapedBackupPath + "'");
+
+  const backupClient = new Database(backupPath, { readonly: true, fileMustExist: true });
+  try {
+    const integrity = backupClient.pragma("quick_check") as Array<{ quick_check: string }>;
+    if (integrity.length !== 1 || integrity[0].quick_check !== "ok") {
+      throw new Error("Pre-migration database backup failed its SQLite integrity check.");
+    }
+  } finally {
+    backupClient.close();
+  }
+
+  return backupPath;
 }
 
 export function getDatabase(): BetterSQLite3Database<typeof schema> {
@@ -32,6 +112,7 @@ export function getDatabase(): BetterSQLite3Database<typeof schema> {
   mkdirSync(dataDirectory, { recursive: true });
 
   const filePath = join(dataDirectory, "atom.db");
+  const databaseExisted = existsSync(filePath) && statSync(filePath).size > 0;
   const client = new Database(filePath);
   client.pragma("journal_mode = WAL");
   client.pragma("foreign_keys = ON");
@@ -41,9 +122,21 @@ export function getDatabase(): BetterSQLite3Database<typeof schema> {
   const migrationsFolder =
     process.env.ATOM_MIGRATIONS_DIR ?? join(process.cwd(), "drizzle");
 
-  migrate(db, { migrationsFolder });
-  atomGlobal.__atomDatabase = { client, db, filePath };
-  return db;
+  try {
+    backupBeforePendingMigrations(
+      client,
+      filePath,
+      dataDirectory,
+      migrationsFolder,
+      databaseExisted,
+    );
+    migrate(db, { migrationsFolder });
+    atomGlobal.__atomDatabase = { client, db, filePath };
+    return db;
+  } catch (error) {
+    client.close();
+    throw error;
+  }
 }
 
 export function closeDatabase(): void {
