@@ -21,7 +21,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 Requires the pinned Node.js LTS runtime listed in `.nvmrc`.
 
-1. `npm ci`
+1. `npm install` (generates the first local lockfile; subsequent clean installs can use `npm ci` once that lockfile is committed)
 2. `npm run db:migrate`
 3. `npm run dev`
 4. Open http://127.0.0.1:3000.

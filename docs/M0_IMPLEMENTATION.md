@@ -22,7 +22,7 @@
 
 Use the pinned Node.js version in `.nvmrc`.
 
-- `npm ci`
+- `npm install` on the first checkout when no lockfile is present; `npm ci` for subsequent clean installs when package-lock.json is available. CI generates and shares a resolved lockfile artifact for all jobs.
 - `npm run db:migrate`
 - `npm run dev`
 - Open `http://127.0.0.1:3000`
@@ -37,7 +37,7 @@ Checks:
 - `npm run test:e2e` after a production build
 - `npm run db:check`
 
-Use `ATOM_DATA_DIR` to point tests at a temporary database directory. Real player data must never be placed in the Git working tree.
+NPM install scripts are explicitly approved only for the pinned better-sqlite3 and esbuild versions required for native SQLite and bundling. A scoped override keeps the deprecated Drizzle Kit transitive esbuild dependency on patched 0.25.12. Use `ATOM_DATA_DIR` to point tests at a temporary database directory. Real player data must never be placed in the Git working tree.
 
 ## Windows installer
 
