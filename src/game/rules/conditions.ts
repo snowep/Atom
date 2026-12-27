@@ -37,6 +37,14 @@ export type TargetAttackEffects = {
 
 export type ConditionSource = Pick<CharacterCondition, "condition" | "sourceActorId">;
 
+export type ConditionResolutionContext = {
+  fearSourceInLineOfSight?: boolean;
+  targetActorId?: string;
+  grapplerActorId?: string | null;
+  checkRequiresSight?: boolean;
+  checkRequiresHearing?: boolean;
+};
+
 const INCAPACITATING: ReadonlySet<CharacterConditionId> = new Set([
   "incapacitated", "paralyzed", "petrified", "stunned", "unconscious",
 ]);
@@ -56,31 +64,40 @@ export function getConditionEffects(
   kind: D20TestKind,
   ability?: "physicalPower" | "agility" | "vitality" | "comprehension" | "perception" | "presence",
   requestedMode: D20Mode = "normal",
+  context: ConditionResolutionContext = {},
 ): ConditionEffects {
   const active = new Set(conditions);
   const canAct = !conditions.some((condition) => INCAPACITATING.has(condition));
   const canMove = !conditions.some((condition) => IMMOBILIZING.has(condition));
   const movementMode = !canMove ? "none" : active.has("prone") ? "crawl" : "normal";
+  const frightenedPenalty = active.has("frightened") && context.fearSourceInLineOfSight === true;
+  const grappledPenalty = active.has("grappled") &&
+    context.targetActorId !== undefined &&
+    context.targetActorId !== context.grapplerActorId;
 
   const hasAdvantage = kind === "attack-roll" && active.has("invisible");
   const hasDisadvantage = kind === "attack-roll"
-    ? ["blinded", "frightened", "poisoned", "prone", "restrained"].some((c) => active.has(c as CharacterConditionId))
+    ? active.has("blinded") || frightenedPenalty || active.has("poisoned") ||
+      active.has("prone") || active.has("restrained") || grappledPenalty
     : kind === "ability-check"
-      ? active.has("frightened") || active.has("poisoned")
+      ? frightenedPenalty || active.has("poisoned")
       : active.has("restrained") && ability === "agility";
 
   const conditionMode: D20Mode = hasAdvantage === hasDisadvantage
     ? "normal"
     : hasAdvantage ? "advantage" : "disadvantage";
-  const automaticFailure = kind === "saving-throw" &&
+  const physicalSaveAutomaticallyFails = kind === "saving-throw" &&
     (ability === "physicalPower" || ability === "agility") &&
     ["paralyzed", "petrified", "stunned", "unconscious"].some((c) => active.has(c as CharacterConditionId));
+  const senseCheckAutomaticallyFails = kind === "ability-check" &&
+    ((active.has("blinded") && context.checkRequiresSight === true) ||
+      (active.has("deafened") && context.checkRequiresHearing === true));
 
   return {
     canAct,
     canMove,
     movementMode,
-    automaticFailure,
+    automaticFailure: physicalSaveAutomaticallyFails || senseCheckAutomaticallyFails,
     rollMode: combineModes(requestedMode, conditionMode),
   };
 }
@@ -130,4 +147,26 @@ export function canUseHarmfulActionAgainstTarget(
   return !activeConditions.some(
     (condition) => condition.condition === "charmed" && condition.sourceActorId === targetActorId,
   );
+}
+
+/** A frightened actor cannot willingly move closer to the source of its fear. */
+export function canMoveCloserToTarget(
+  activeConditions: readonly ConditionSource[],
+  targetActorId: string,
+): boolean {
+  return !activeConditions.some(
+    (condition) => condition.condition === "frightened" && condition.sourceActorId === targetActorId,
+  );
+}
+
+/** The charmer has advantage on ability checks to interact socially with the charmed creature. */
+export function getSocialInteractionMode(
+  targetConditions: readonly ConditionSource[],
+  actingActorId: string,
+  requestedMode: D20Mode = "normal",
+): D20Mode {
+  const hasSocialAdvantage = targetConditions.some(
+    (condition) => condition.condition === "charmed" && condition.sourceActorId === actingActorId,
+  );
+  return combineModes(requestedMode, hasSocialAdvantage ? "advantage" : "normal");
 }
