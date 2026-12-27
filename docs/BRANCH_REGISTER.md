@@ -11,7 +11,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | main | Default integration and release branch | M0 squash merge fd3feb7086ab4da14963ed957102c978b154b725 | Active/default | M0 PR #1 merged |
 | docs/atom-master-plan | Approved Atom master plan, M0–M6 roadmap, architecture decisions and version policy | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Retained planning branch; not merged | None |
 | chore/m0-foundation | M0 application, SQLite, update notifications, Windows installer and CI | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Merged into main through PR #1 on 2026-12-27 | [PR #1](https://github.com/snowep/Atom/pull/1) |
-| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main at fd3feb7086ab4da14963ed957102c978b154b725 | Active; M1 implementation and CI validation in progress; 60 commits ahead of main as of 4f5a0eff8e78c5a1d45372491712d3b228aaa329 | Not opened yet |
+| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main at fd3feb7086ab4da14963ed957102c978b154b725 | Active; M1 implementation and CI validation in progress | Not opened yet |
 
 ## Version baseline
 
