@@ -92,3 +92,15 @@ The original M0 implementation is merged and its installer was confirmed locally
 - Character creation and gameplay systems beyond the current M1 branch.
 - Custom machine learning experiments (M4).
 - Multiplayer server implementation.
+
+## Additional approved UI direction
+
+- Use vanilla MUI v9 components by default.
+- Keep custom CSS to an absolute minimum; use MUI props, slots, theme and sx API.
+- Do not introduce Tailwind or a competing component framework.
+- Do not prioritize artwork, illustrations, decorative backgrounds or visual polish in M0.
+- Prioritize story, progression, usability, functionality, stability and playability.
+
+## Local acceptance
+
+See docs/M0_LOCAL_TEST_GUIDE.md and scripts/Test-Installed-Atom.ps1. M0 local acceptance was confirmed by the user on 2026-12-27: the Windows installer works on their machine. The hardening follow-up adds CI coverage for the safety issues identified in the M0 source review.

@@ -41,7 +41,6 @@ export function getDatabasePath(): string {
 function backupBeforePendingMigrations(
   client: InstanceType<typeof Database>,
   filePath: string,
-  dataDirectory: string,
   migrationsFolder: string,
   databaseExisted: boolean,
 ): string | null {
@@ -81,7 +80,7 @@ function backupBeforePendingMigrations(
 
   if (lastAppliedMigrationTime >= latestMigrationTime) return null;
 
-  const backupDirectory = process.env.ATOM_BACKUP_DIR ?? join(dirname(dataDirectory), "backups");
+  const backupDirectory = resolveBackupDirectory();
   mkdirSync(backupDirectory, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const backupPath = join(
@@ -126,7 +125,6 @@ export function getDatabase(): BetterSQLite3Database<typeof schema> {
     backupBeforePendingMigrations(
       client,
       filePath,
-      dataDirectory,
       migrationsFolder,
       databaseExisted,
     );

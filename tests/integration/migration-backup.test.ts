@@ -54,7 +54,7 @@ afterAll(() => {
 
 describe("pre-migration SQLite backups", () => {
   it("creates an integrity-checked save snapshot before applying a pending migration", () => {
-    const firstDatabase = getDatabase();
+    getDatabase();
     const seed = new Database(join(dataDirectory, "atom.db"));
     seed.prepare("INSERT INTO migration_backup_probe (id, value) VALUES (?, ?)").run("save-1", "player-progress-before-upgrade");
     seed.close();
@@ -69,7 +69,7 @@ describe("pre-migration SQLite backups", () => {
       { idx: 1, when: 2_000, tag: "0001_add_marker" },
     ]);
 
-    const migratedDatabase = getDatabase();
+    getDatabase();
     const liveDatabase = new Database(join(dataDirectory, "atom.db"), { readonly: true });
     try {
       const liveRow = liveDatabase.prepare(
@@ -111,7 +111,5 @@ describe("pre-migration SQLite backups", () => {
     getDatabase();
     expect(readdirSync(backupDirectory).filter((file) => file.endsWith(".db"))).toHaveLength(1);
     closeDatabase();
-    void firstDatabase;
-    void migratedDatabase;
   });
 });
