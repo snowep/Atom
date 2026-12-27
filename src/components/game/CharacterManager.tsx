@@ -35,7 +35,7 @@ import {
 } from "@/game/character/types";
 import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
-import { calculateArmorClass } from "@/game/rules/combat";
+import { deriveCharacterStats } from "@/game/character/derived-stats";
 import { getExperienceProgress } from "@/game/character/progression";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
@@ -886,9 +886,12 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 aria-label="Experience progress"
               />
             </Stack>
-            <Typography variant="body2">
-              Unarmored Armor Class: {calculateArmorClass({ agilityScore: activeCharacter.abilityScores.agility }).total}
-            </Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Chip label={"AC " + deriveCharacterStats(activeCharacter).armorClass} />
+              <Chip label={"Initiative " + formatModifier(deriveCharacterStats(activeCharacter).initiativeModifier)} variant="outlined" />
+              <Chip label={"Passive Perception " + deriveCharacterStats(activeCharacter).passivePerception} variant="outlined" />
+              <Chip label={"Proficiency +" + deriveCharacterStats(activeCharacter).proficiencyBonus} variant="outlined" />
+            </Stack>
             <Typography variant="body2">
               Modifiers: {ABILITY_KEYS.map((key) =>
                 ABILITY_LABELS[key] + " " + formatModifier(getAbilityModifiers(activeCharacter.abilityScores)[key])
