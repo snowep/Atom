@@ -8,32 +8,30 @@ Status: In progress
 
 Deliver a tested, authoritative rules foundation and persistent player-character record. The rules layer must remain independent of the React/MUI interface, use the approved SRD-derived procedures where selected, and preserve enough roll detail to explain historical outcomes.
 
-## Implemented first slice
+## Implemented
 
-- Character records with six adapted attributes, ability modifiers, point-buy validation and proficiency selections.
-- Character creation, list and load through local SQLite/Drizzle.
-- Dice-expression parsing without dynamic evaluation, length/term/dice-count limits, signed terms and keep-high/keep-low.
-- d3 by d6-based conversion; d4, d6, d8, d10, d12, d20, and percentile d100.
-- Injected cryptographic RNG for authoritative player rolls and seeded RNG for replayable world/test streams.
-- Full individual die-face records and persisted dice audit records.
-- D20 ability checks, saving throws and attack rolls; advantage/disadvantage; proficiency and expertise.
-- Ability-score modifiers, proficiency progression and SRD-style XP thresholds.
-- Idempotent experience reward events.
-- Armor Class calculation, critical damage dice handling and turn resource/Dash calculation.
-- MUI v9 character, proficiency, rules-check, dice, weapon-combat and condition-management workspace with persistent histories; no artwork dependency.
-- Persistent conditions with timed expiration, actor-side roll modifiers, incapacitation and automatic-failure handling for specified saves.
+- Character records with six adapted attributes, point-buy validation, proficiency selections, character creation, local SQLite persistence and save/load.
+- Dice-expression parsing without dynamic evaluation; d3 conversion; d4, d6, d8, d10, d12, d20 and percentile d100; injected cryptographic RNG; deterministic test/world RNG; individual die-face audit records.
+- D20 ability checks, saving throws and attack rolls with proficiency, expertise, advantage/disadvantage and persisted result history.
+- Ability modifiers, proficiency progression, XP thresholds, idempotent experience reward events and level-up health/Hit-Dice updates.
+- Derived initiative, passive Perception, Armor Class, proficiency bonus, skill modifiers and saving-throw modifiers.
+- Authoritative HP services: bounded damage and healing, Unconscious condition synchronization, Short Rest healing, Long Rest recovery and persisted health events.
+- SRD 5.2.1 rest corrections: a character at 0 HP cannot begin a rest; Long Rest restores the full Hit-Dice pool; Short Rest applies the minimum healing to the total recovery amount.
+- Weapon attacks with attack ability, proficiency, damage expressions, critical-hit dice handling and persistent combat history. A weapon must be owned and equipped in the main-hand slot before it can be used.
+- Persistent conditions, timed expiration, actor-side roll modifiers, incapacitation, specified automatic-failure rules, and pure target-side/contextual helpers for Prone, fear, charm and target conditions.
+- Persistent character inventory in SQLite with a catalog of starter weapons, armor, shields and stackable supplies; quantity validation; mutually exclusive equipment slots; add/equip/unequip/remove operations; equipped armor/shield AC recalculation.
+- MUI v9 character and rules workspace with dice, combat, conditions, recovery, equipment, inventory and persisted history. No artwork, cloud or AI dependency.
 
 ## Remaining M1 scope
 
-The first slice is not the entire milestone. Continue against the approved M1 acceptance list in docs/MASTER_PLAN.md:
+The milestone is not complete. Continue against the approved M1 acceptance list in docs/MASTER_PLAN.md:
 
-- Expand the rules catalogue with rule-traceable checks, saving throw definitions and martial-path training.
-- Add complete character combat statistics and derived values, with the selected martial-path/Hit-Dice rule source explicit.
-- Add damage application, current/max vitality (HP), healing and rest/recovery as authoritative domain services.
-- Complete target-side and contextual condition effects (for example, effects on attacks made against an affected target and source-dependent frightened/charmed rules).
-- Starter weapons are connected to attack ability, proficiency, damage expressions, critical hits and persistent combat event history.
-- Add rule-history retrieval in the interface.
-- Add integration and browser coverage for actual progression and rule-service workflows.
+- Formalize the martial-path/training catalogue and its explicit Hit Die, proficiency and progression source; character creation currently allows a chosen path and Hit Die.
+- Expand the rules catalogue with traceable source references for each implemented check, save, weapon and condition rule.
+- Integrate target-side condition helpers with real target actors and encounter context when the M2/M3 world/actor model exists; do not trust client-supplied target condition state.
+- Expand the equipment/weapon definitions with complete properties (for example, handedness, range and weapon tags) and keep attack selection aligned with equipped gear.
+- Present the full derived skill and saving-throw breakdown in the character UI, not only their calculated domain values.
+- Complete acceptance-level integration/browser coverage for training, progression, equipment and rule histories.
 - Keep the world fully offline-capable. Do not introduce AI, cloud dependencies or art as an M1 prerequisite.
 
 ## Verification
