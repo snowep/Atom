@@ -31,11 +31,11 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Resolve check" }).click();
   await expect(page.getByText(/Check ID:/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
-  await expect(page.getByText(/total .* vs 12/)).toBeVisible();
+  await expect(page.getByText(/total .* vs 12/).last()).toBeVisible();
 
   await page.reload();
   await page.getByRole("button", { name: "Load character" }).first().click();
   await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
-  await expect(page.getByText(/total .* vs 12/)).toBeVisible();
+  await expect(page.getByText(/total .* vs 12/).last()).toBeVisible();
   await expect(page.getByText(/Attack .* vs 12/)).toBeVisible();
 });
