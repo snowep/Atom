@@ -17,6 +17,7 @@ import { combatEvents, diceRolls, ruleChecks } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { getConditionEffects } from "@/game/rules/conditions";
 import { listCharacterConditions } from "@/server/game/conditions";
+import { getCharacterInventory } from "@/server/game/inventory";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -38,6 +39,13 @@ export class WeaponAttackCharacterNotFoundError extends Error {
   constructor() {
     super("Character was not found.");
     this.name = "WeaponAttackCharacterNotFoundError";
+  }
+}
+
+export class WeaponAttackWeaponNotEquippedError extends Error {
+  constructor() {
+    super("The selected weapon must be owned and equipped in the main hand.");
+    this.name = "WeaponAttackWeaponNotEquippedError";
   }
 }
 
@@ -66,6 +74,12 @@ export function performWeaponAttack(
     input.mode ?? "normal",
   );
   if (!conditionEffects.canAct) throw new WeaponAttackCannotActError();
+
+  const inventory = getCharacterInventory(character.id, db);
+  const hasEquippedWeapon = inventory.items.some(
+    (item) => item.equippedSlot === "main-hand" && item.item.weaponId === weapon.id,
+  );
+  if (!hasEquippedWeapon) throw new WeaponAttackWeaponNotEquippedError();
 
   const result = resolveD20Test({
     kind: "attack-roll",

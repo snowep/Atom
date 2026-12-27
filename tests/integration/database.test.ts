@@ -177,6 +177,12 @@ describe("idempotent XP reward grants", () => {
 });
 
 
+async function equipTestStraightSword(characterId: string): Promise<void> {
+  const { addInventoryItem, equipInventoryItem } = await import("../../src/server/game/inventory");
+  addInventoryItem(characterId, "straight-sword", 1, getDatabase());
+  equipInventoryItem(characterId, "straight-sword", getDatabase());
+}
+
 describe("persistent weapon attacks", () => {
   it("resolves and reloads a proficient weapon hit with damage", async () => {
     const { createCharacter } = await import("../../src/server/game/characters");
@@ -194,6 +200,7 @@ describe("persistent weapon attacks", () => {
       },
       weaponProficiencies: ["straight-sword"],
     }, getDatabase());
+    await equipTestStraightSword(character.id);
     const attack = performWeaponAttack({
       characterId: character.id,
       weaponId: "straight-sword",
@@ -222,6 +229,7 @@ describe("persistent weapon attacks", () => {
         presence: 10,
       },
     }, getDatabase());
+    await equipTestStraightSword(character.id);
     const attack = performWeaponAttack({
       characterId: character.id,
       weaponId: "straight-sword",
@@ -239,6 +247,7 @@ describe("persistent weapon attacks", () => {
     const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
     const { SequenceRandomSource } = await import("../helpers/sequence-random");
     const character = createCharacter({ name: "Miss Tester" }, getDatabase());
+    await equipTestStraightSword(character.id);
     const attack = performWeaponAttack({
       characterId: character.id,
       weaponId: "straight-sword",
@@ -247,6 +256,35 @@ describe("persistent weapon attacks", () => {
 
     expect(attack.attack.result.success).toBe(false);
     expect(attack.damage).toBeNull();
+  });
+
+  it("requires the selected weapon to be owned and equipped", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { WeaponAttackWeaponNotEquippedError, performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { addInventoryItem, equipInventoryItem } = await import("../../src/server/game/inventory");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({ name: "Unarmed Weapon Tester" }, getDatabase());
+
+    expect(() => performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 1,
+    }, getDatabase())).toThrow(WeaponAttackWeaponNotEquippedError);
+
+    addInventoryItem(character.id, "straight-sword", 1, getDatabase());
+    expect(() => performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 1,
+    }, getDatabase())).toThrow(WeaponAttackWeaponNotEquippedError);
+
+    equipInventoryItem(character.id, "straight-sword", getDatabase());
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 1,
+    }, getDatabase(), new SequenceRandomSource([10, 1]));
+    expect(attack.attack.result.success).toBe(true);
   });
 });
 
@@ -401,6 +439,7 @@ describe("condition-aware D20 and weapon rules", () => {
       remainingTurns: 2,
     }, getDatabase());
 
+    await equipTestStraightSword(character.id);
     const attack = performWeaponAttack({
       characterId: character.id,
       weaponId: "straight-sword",
