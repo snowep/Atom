@@ -32,7 +32,10 @@ describe("damage rolls", () => {
     expect(result.rolledExpression).toBe("2d8+4");
     expect(result.roll.total).toBe(13);
     const diceTerm = result.roll.terms.find((term) => term.kind === "dice");
-    expect(diceTerm?.kind === "dice" ? diceTerm.dice).toHaveLength(2);
+    if (!diceTerm || diceTerm.kind !== "dice") {
+      throw new Error("Expected the critical damage roll to contain a dice term.");
+    }
+    expect(diceTerm.dice).toHaveLength(2);
   });
 
   it("doubles every dice term and preserves signed flat modifiers", () => {

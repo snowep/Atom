@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DiceExpressionError, parseDiceExpression, rollD20Check, rollDiceExpression } from "@/game/rules/dice";
+import { SeededRandomSource } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice";
 
 class SequenceRandomSource implements RandomSource {
@@ -84,6 +85,31 @@ describe("DiceEngine", () => {
     expect(advantage.checkMode).toBe("advantage");
     expect(disadvantage.total).toBe(3);
     expect(disadvantage.checkMode).toBe("disadvantage");
+  });
+
+  it("replays seeded random streams exactly across reconstructed instances", () => {
+    const first = rollDiceExpression("12d20+3", {
+      randomSource: new SeededRandomSource("kaifeng:world-tick:0042"),
+    });
+    const replay = rollDiceExpression("12d20+3", {
+      randomSource: new SeededRandomSource("kaifeng:world-tick:0042"),
+    });
+
+    expect(replay.total).toBe(first.total);
+    expect(replay.terms).toEqual(first.terms);
+    const diceTerm = first.terms.find((term) => term.kind === "dice");
+    if (!diceTerm || diceTerm.kind !== "dice") {
+      throw new Error("Expected the seeded roll to contain a dice term.");
+    }
+    expect(diceTerm.dice).toHaveLength(12);
+    expect(diceTerm.dice.every((die) => die.face >= 1 && die.face <= 20)).toBe(true);
+  });
+
+  it("rejects invalid seeded random stream inputs and ranges", () => {
+    expect(() => new SeededRandomSource("")).toThrow(RangeError);
+    expect(() => new SeededRandomSource("x".repeat(257))).toThrow(RangeError);
+    expect(() => new SeededRandomSource("seed").nextInt(2, 2)).toThrow(RangeError);
+    expect(() => new SeededRandomSource("seed").nextInt(0, 0x1_0000_0001)).toThrow(RangeError);
   });
 
   it("supports an ordinary d20 check", () => {
