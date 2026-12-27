@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateD20Modifier,
+  getAbilityForSkill,
+  getAppliedProficiencyBonus,
+  getProficiencyBonus,
+  resolveD20Test,
+} from "@/game/rules/d20";
+import type { RandomSource } from "@/game/rules/dice";
+
+class FixedRandomSource implements RandomSource {
+  constructor(private readonly values: number[]) {}
+  nextInt(minInclusive: number, maxExclusive: number): number {
+    const value = this.values.shift();
+    if (value === undefined) throw new Error("No deterministic random value remains.");
+    if (value < minInclusive || value >= maxExclusive) {
+      throw new Error("Deterministic random value outside requested range.");
+    }
+    return value;
+  }
+}
+
+describe("SRD-derived D20 rules", () => {
+  it("maps SRD abilities to Atom's adapted attribute vocabulary", () => {
+    expect(getAbilityForSkill("athletics")).toBe("physicalPower");
+    expect(getAbilityForSkill("acrobatics")).toBe("agility");
+    expect(getAbilityForSkill("animalHandling")).toBe("perception");
+    expect(getAbilityForSkill("arcana")).toBe("comprehension");
+    expect(getAbilityForSkill("persuasion")).toBe("presence");
+  });
+
+  it("uses the proficiency bonus table at all level boundaries", () => {
+    expect([1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29, 30].map(getProficiencyBonus))
+      .toEqual([2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9]);
+    expect(() => getProficiencyBonus(0)).toThrow(RangeError);
+    expect(() => getProficiencyBonus(31)).toThrow(RangeError);
+  });
+
+  it("does not stack duplicate proficiency sources and supports Expertise", () => {
+    expect(getAppliedProficiencyBonus(5, false)).toBe(0);
+    expect(getAppliedProficiencyBonus(5, true)).toBe(3);
+    expect(getAppliedProficiencyBonus(5, true, true)).toBe(6);
+    expect(() => getAppliedProficiencyBonus(5, false, true)).toThrow(RangeError);
+  });
+
+  it("calculates an ability modifier, proficiency and circumstantial modifier", () => {
+    expect(calculateD20Modifier({
+      abilityScore: 15,
+      level: 5,
+      proficient: true,
+      otherModifier: -1,
+    })).toEqual({
+      abilityModifier: 2,
+      proficiencyBonus: 3,
+      proficiencyApplied: 3,
+      otherModifier: -1,
+      totalModifier: 4,
+    });
+  });
+
+  it("resolves an ability check against a DC using the two-d20 advantage procedure", () => {
+    const result = resolveD20Test({
+      kind: "ability-check",
+      ability: "agility",
+      abilityScore: 14,
+      level: 1,
+      proficient: true,
+      targetNumber: 15,
+      mode: "advantage",
+    }, new FixedRandomSource([3, 14]));
+
+    expect(result.roll.total).toBe(15);
+    expect(result.abilityModifier).toBe(2);
+    expect(result.proficiencyApplied).toBe(2);
+    expect(result.total).toBe(19);
+    expect(result.success).toBe(true);
+    expect(result.roll.checkMode).toBe("advantage");
+  });
+
+  it("resolves a saving throw without proficiency when it is not trained", () => {
+    const result = resolveD20Test({
+      kind: "saving-throw",
+      ability: "vitality",
+      abilityScore: 8,
+      level: 9,
+      proficient: false,
+      targetNumber: 12,
+    }, new FixedRandomSource([12]));
+
+    expect(result.total).toBe(11);
+    expect(result.success).toBe(false);
+    expect(result.proficiencyBonus).toBe(4);
+    expect(result.proficiencyApplied).toBe(0);
+  });
+
+  it("resolves a proficient attack roll against a target defense", () => {
+    const result = resolveD20Test({
+      kind: "attack-roll",
+      ability: "physicalPower",
+      abilityScore: 18,
+      level: 5,
+      proficient: true,
+      targetNumber: 16,
+      otherModifier: 1,
+      mode: "normal",
+    }, new FixedRandomSource([8]));
+
+    expect(result.total).toBe(16);
+    expect(result.success).toBe(true);
+  });
+});

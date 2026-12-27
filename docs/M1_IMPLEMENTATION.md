@@ -20,10 +20,11 @@
 - Create persistent character records with versioned payloads, initial level/experience, martial path and six ability scores.
 - Expose local API endpoints and a minimal vanilla-MUI workspace to exercise the systems.
 
-### M1.2 — SRD-derived core rules
+### M1.2 — SRD-derived core rules (in progress)
 
 - Write traceable rule specifications with SRD 5.2.1 section references and Atom adaptation notes.
-- Implement checks, saving throws, attacks, training/proficiency, advantage/disadvantage, defense, action economy, damage and healing.
+- Implemented: adapted ability-to-skill mapping, level-based Proficiency Bonus table, non-stacking proficiency/Expertise calculation, and pure ability-check/saving-throw/attack-roll resolution with DC/AC comparison and d20 advantage/disadvantage.
+- Next: persist complete D20 test audit records, bind skill/saving-throw/weapon proficiency to character data, then add defense, action economy, damage and healing.
 - Implement conditions, rests, recovery and resources where defined by the selected SRD rule.
 - Narrative output may report calculated results but must never alter them.
 
@@ -65,3 +66,8 @@
 ## Deferred within M1
 
 Full SRD rule coverage, skill checks, combat actions, conditions, equipment, martial path build options and cultivation remain subsequent M1 slices. They must have rule-specific tests; UI placeholders do not count as completion.
+
+
+### M1.2 rule reference
+
+The implementation references the SRD 5.2.1 D20 Test procedure, ability modifier table, Proficiency Bonus table and proficiency non-stacking rule. Atom maps Strength/Dexterity/Constitution/Intelligence/Wisdom/Charisma to Physical Power/Agility/Vitality/Comprehension/Perception/Presence, respectively. Skill-to-ability mapping is data-driven and can be overridden by an applicable rule.
