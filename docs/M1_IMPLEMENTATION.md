@@ -20,7 +20,7 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 - Weapon attacks with attack ability, proficiency, damage expressions, critical-hit dice handling and persistent combat history. A weapon must be owned and equipped in the main-hand slot before it can be used.
 - Persistent conditions, timed expiration, actor-side roll modifiers, incapacitation, specified automatic-failure rules, and pure target-side/contextual helpers for Prone, fear, charm and target conditions.
 - Persistent character inventory in SQLite with a catalog of starter weapons, armor, shields and stackable supplies; quantity validation; mutually exclusive equipment slots; add/equip/unequip/remove operations; equipped armor/shield AC recalculation.
-- MUI v9 character and rules workspace with dice, combat, conditions, recovery, equipment, inventory and persisted history. No artwork, cloud or AI dependency.
+- MUI v9 character and rules workspace with full skill/save modifier breakdowns, dice, combat, conditions, recovery, equipment, inventory and persisted history. No artwork, cloud or AI dependency.
 
 ## Remaining M1 scope
 
@@ -30,7 +30,6 @@ The milestone is not complete. Continue against the approved M1 acceptance list 
 - Expand the rules catalogue with traceable source references for each implemented check, save, weapon and condition rule.
 - Integrate target-side condition helpers with real target actors and encounter context when the M2/M3 world/actor model exists; do not trust client-supplied target condition state.
 - Expand the equipment/weapon definitions with complete properties (for example, handedness, range and weapon tags) and keep attack selection aligned with equipped gear.
-- Present the full derived skill and saving-throw breakdown in the character UI, not only their calculated domain values.
 - Complete acceptance-level integration/browser coverage for training, progression, equipment and rule histories.
 - Keep the world fully offline-capable. Do not introduce AI, cloud dependencies or art as an M1 prerequisite.
 
