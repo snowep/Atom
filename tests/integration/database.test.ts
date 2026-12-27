@@ -54,8 +54,8 @@ describe("M1 character and dice persistence", () => {
         agility: 14,
         vitality: 10,
         comprehension: 13,
-        perception: 15,
-        presence: 12,
+        perception: 14,
+        presence: 11,
       },
     }, getDatabase());
 
