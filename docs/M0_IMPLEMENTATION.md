@@ -93,3 +93,16 @@ CI evidence is necessary but does not replace the user's local installation test
 - Character creation and actual gameplay systems (M1–M3).
 - Custom machine learning experiments (M4).
 - Multiplayer server implementation.
+
+
+## Additional approved UI direction
+
+- Use vanilla MUI v9 components by default.
+- Keep custom CSS to an absolute minimum; use MUI props, slots, theme and sx API.
+- Do not introduce Tailwind or a competing component framework.
+- Do not prioritize artwork, illustrations, decorative backgrounds or visual polish in M0.
+- Prioritize story, progression, usability, functionality, stability and playability.
+
+## Local acceptance
+
+See docs/M0_LOCAL_TEST_GUIDE.md and scripts/Test-Installed-Atom.ps1. M0 remains incomplete until the user installs and tests the generated installer locally on Windows.

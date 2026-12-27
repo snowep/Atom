@@ -42,3 +42,12 @@ The Windows installer is built and smoke-tested by CI. M0 is not complete until 
 ## Versioning
 
 Atom uses `vW.X.Y.Z`. `0.1.0.0` is the initial development baseline, not a released version until a validated installer has been produced and the release process completed.
+
+
+## UI and gameplay priorities
+
+Use vanilla MUI v9 components by default. Keep custom CSS minimal; configure components through supported props, slots, theme and sx API. Do not add Tailwind or another component framework. Prioritize story, progression, functionality, stability and playability over artwork or decorative visual polish.
+
+## Local Windows acceptance
+
+See docs/M0_LOCAL_TEST_GUIDE.md. M0 is not complete until the Windows installer is installed and tested locally by the user.
