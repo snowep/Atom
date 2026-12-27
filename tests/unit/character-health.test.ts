@@ -18,9 +18,9 @@ describe("character health progression", () => {
     expect(calculateMaxHitPoints({ hitDie: 6, vitalityScore: 1, level: 3 })).toBe(3);
   });
 
-  it("recovers at least one and otherwise half the character's Hit Dice on a long rest", () => {
+  it("restores all spent Hit Dice after a Long Rest under SRD 5.2.1", () => {
     expect(getHitDiceRecoveredOnLongRest(1)).toBe(1);
-    expect(getHitDiceRecoveredOnLongRest(4)).toBe(2);
-    expect(getHitDiceRecoveredOnLongRest(5)).toBe(3);
+    expect(getHitDiceRecoveredOnLongRest(4)).toBe(4);
+    expect(getHitDiceRecoveredOnLongRest(5)).toBe(5);
   });
 });
