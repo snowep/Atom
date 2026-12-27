@@ -6,6 +6,9 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
 
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
   await page.getByRole("textbox", { name: "Martial path" }).fill("Wanderer");
+  await page.getByRole("combobox", { name: "Weapon proficiencies" }).click();
+  await page.getByRole("option", { name: /Straight Sword/ }).click();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Create character" }).click();
 
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
@@ -20,6 +23,11 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Roll dice" }).click();
   await expect(page.getByText(/Total: (?:[3-9]|1[0-8])/)).toBeVisible();
 
+  await page.getByRole("button", { name: "Make weapon attack" }).click();
+  await expect(page.getByText(/Combat event ID:/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent combat history" })).toBeVisible();
+  await expect(page.getByText(/Attack .* vs 12/)).toBeVisible();
+
   await page.getByRole("button", { name: "Resolve check" }).click();
   await expect(page.getByText(/Check ID:/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
@@ -29,4 +37,5 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Load character" }).first().click();
   await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
   await expect(page.getByText(/total .* vs 12/)).toBeVisible();
+  await expect(page.getByText(/Attack .* vs 12/)).toBeVisible();
 });

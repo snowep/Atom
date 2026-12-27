@@ -30,7 +30,7 @@ The first slice is not the entire milestone. Continue against the approved M1 ac
 - Add complete character combat statistics and derived values, with the selected martial-path/Hit-Dice rule source explicit.
 - Add damage application, current/max vitality (HP), healing and rest/recovery as authoritative domain services.
 - Add conditions and duration/expiration rules.
-- Connect equipment and weapon definitions to attack ability, proficiency and damage expressions.
+- Starter weapons are connected to attack ability, proficiency, damage expressions, critical hits and persistent combat event history.
 - Add rule-history retrieval in the interface.
 - Add integration and browser coverage for actual progression and rule-service workflows.
 - Keep the world fully offline-capable. Do not introduce AI, cloud dependencies or art as an M1 prerequisite.

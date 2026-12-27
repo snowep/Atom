@@ -39,12 +39,15 @@ import { calculateArmorClass } from "@/game/rules/combat";
 import { getExperienceProgress } from "@/game/character/progression";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
+import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
 type RollResponse = { roll?: DiceRollRecord; error?: string };
 type D20TestResponse = { check?: D20TestRecord; error?: string };
 type D20TestListResponse = { checks: D20TestRecord[]; error?: string };
+type WeaponAttackResponse = { attack?: WeaponAttackRecord; error?: string };
+type WeaponAttackListResponse = { attacks: WeaponAttackRecord[]; error?: string };
 
 function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
@@ -85,6 +88,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([]);
   const [expertiseSkills, setExpertiseSkills] = useState<SkillKey[]>([]);
   const [savingThrowProficiencies, setSavingThrowProficiencies] = useState<AbilityKey[]>([]);
+  const [weaponProficiencies, setWeaponProficiencies] = useState<WeaponId[]>([]);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [savingCharacter, setSavingCharacter] = useState(false);
   const [characterError, setCharacterError] = useState("");
@@ -112,6 +116,13 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     characterId: string;
     message: string;
   } | null>(null);
+  const [weaponAttackPending, setWeaponAttackPending] = useState(false);
+  const [weaponAttackError, setWeaponAttackError] = useState("");
+  const [weaponAttackResult, setWeaponAttackResult] = useState<WeaponAttackRecord | null>(null);
+  const [selectedWeapon, setSelectedWeapon] = useState<WeaponId>("straight-sword");
+  const [weaponTargetDefense, setWeaponTargetDefense] = useState("12");
+  const [weaponAttackHistoryState, setWeaponAttackHistoryState] = useState<{ characterId: string; attacks: WeaponAttackRecord[] } | null>(null);
+  const [weaponHistoryErrorState, setWeaponHistoryErrorState] = useState<{ characterId: string; message: string } | null>(null);
   const activeCharacterId = activeCharacter?.id;
   const testHistory = activeCharacterId && testHistoryState?.characterId === activeCharacterId
     ? testHistoryState.checks
@@ -124,6 +135,13 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     testHistoryState?.characterId !== activeCharacterId &&
     historyErrorState?.characterId !== activeCharacterId,
   );
+  const weaponAttackHistory = activeCharacterId && weaponAttackHistoryState?.characterId === activeCharacterId
+    ? weaponAttackHistoryState.attacks
+    : [];
+  const weaponHistoryError = activeCharacterId && weaponHistoryErrorState?.characterId === activeCharacterId
+    ? weaponHistoryErrorState.message
+    : "";
+  const weaponHistoryLoading = Boolean(activeCharacterId && weaponAttackHistoryState?.characterId !== activeCharacterId && weaponHistoryErrorState?.characterId !== activeCharacterId);
 
   useEffect(() => {
     if (!activeCharacterId) return;
@@ -153,6 +171,32 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       }
     })();
 
+    return () => controller.abort();
+  }, [activeCharacterId]);
+
+  useEffect(() => {
+    if (!activeCharacterId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(
+          "/api/combat/weapon-attack?characterId=" + encodeURIComponent(activeCharacterId),
+          { cache: "no-store", signal: controller.signal },
+        );
+        const body = (await response.json()) as WeaponAttackListResponse;
+        if (!response.ok) throw new Error(body.error ?? "Unable to load combat history.");
+        setWeaponAttackHistoryState({ characterId: activeCharacterId, attacks: body.attacks });
+        setWeaponHistoryErrorState((current) =>
+          current?.characterId === activeCharacterId ? null : current,
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setWeaponHistoryErrorState({
+          characterId: activeCharacterId,
+          message: error instanceof Error ? error.message : "Unable to load combat history.",
+        });
+      }
+    })();
     return () => controller.abort();
   }, [activeCharacterId]);
 
@@ -187,6 +231,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
           skillProficiencies,
           expertiseSkills,
           savingThrowProficiencies,
+          weaponProficiencies,
         }),
       });
       const body = (await response.json()) as CharacterResponse;
@@ -242,6 +287,49 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       setDiceError(error instanceof Error ? error.message : "Dice expression could not be rolled.");
     } finally {
       setRolling(false);
+    }
+  }
+
+  async function handleWeaponAttack(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeCharacter) {
+      setWeaponAttackError("Load or create a character before attacking.");
+      return;
+    }
+    const targetDefense = Number(weaponTargetDefense);
+    if (!Number.isInteger(targetDefense) || targetDefense < 1 || targetDefense > 1_000_000) {
+      setWeaponAttackError("Target defense must be a whole number of at least 1.");
+      return;
+    }
+    setWeaponAttackPending(true);
+    setWeaponAttackError("");
+    setWeaponAttackResult(null);
+    try {
+      const response = await fetch("/api/combat/weapon-attack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          characterId: activeCharacter.id,
+          weaponId: selectedWeapon,
+          targetDefense,
+          mode: testMode,
+        }),
+      });
+      const body = (await response.json()) as WeaponAttackResponse;
+      if (!response.ok || !body.attack) throw new Error(body.error ?? "Weapon attack could not be resolved.");
+      setWeaponAttackResult(body.attack);
+      setWeaponAttackHistoryState((current) => ({
+        characterId: activeCharacter.id,
+        attacks: [body.attack!, ...(current?.characterId === activeCharacter.id ? current.attacks : [])
+          .filter((entry) => entry.id !== body.attack!.id)].slice(0, 20),
+      }));
+      setWeaponHistoryErrorState((current) =>
+        current?.characterId === activeCharacter.id ? null : current,
+      );
+    } catch (error) {
+      setWeaponAttackError(error instanceof Error ? error.message : "Weapon attack could not be resolved.");
+    } finally {
+      setWeaponAttackPending(false);
     }
   }
 
@@ -386,6 +474,24 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 ))}
               </Select>
             </FormControl>
+            <FormControl fullWidth size="small">
+              <InputLabel id="weapon-proficiency-label">Weapon proficiencies</InputLabel>
+              <Select
+                labelId="weapon-proficiency-label"
+                multiple
+                value={weaponProficiencies}
+                label="Weapon proficiencies"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setWeaponProficiencies((typeof value === "string" ? value.split(",") : value) as WeaponId[]);
+                }}
+                renderValue={(selected) => selected.map((id) => WEAPON_CATALOG[id as WeaponId].name).join(", ")}
+              >
+                {WEAPON_IDS.map((id) => (
+                  <MenuItem key={id} value={id}>{WEAPON_CATALOG[id].name}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
               <Typography variant="subtitle2">Attributes · Point buy</Typography>
               <Chip
@@ -504,6 +610,117 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       ) : null}
 
       <Divider />
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Weapon combat</Typography>
+          <Typography color="text.secondary" variant="body2">
+            Resolve an attack using the active character's attributes and saved weapon proficiency.
+            Hits roll weapon damage automatically. Critical hits double damage dice, not flat modifiers.
+          </Typography>
+          {!activeCharacter ? (
+            <Alert severity="info">Load or create a character to use weapon combat.</Alert>
+          ) : (
+            <Stack component="form" spacing={2} onSubmit={handleWeaponAttack}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="weapon-choice-label">Weapon</InputLabel>
+                  <Select
+                    labelId="weapon-choice-label"
+                    label="Weapon"
+                    value={selectedWeapon}
+                    onChange={(event) => setSelectedWeapon(event.target.value as WeaponId)}
+                  >
+                    {WEAPON_IDS.map((id) => (
+                      <MenuItem key={id} value={id}>
+                        {WEAPON_CATALOG[id].name} · {WEAPON_CATALOG[id].damageExpression}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <TextField
+                  label="Target defense"
+                  type="number"
+                  value={weaponTargetDefense}
+                  onChange={(event) => setWeaponTargetDefense(event.target.value)}
+                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
+                  size="small"
+                  fullWidth
+                />
+                <FormControl fullWidth size="small">
+                  <InputLabel id="weapon-roll-mode-label">Roll mode</InputLabel>
+                  <Select
+                    labelId="weapon-roll-mode-label"
+                    label="Roll mode"
+                    value={testMode}
+                    onChange={(event) => setTestMode(event.target.value as "normal" | "advantage" | "disadvantage")}
+                  >
+                    <MenuItem value="normal">Normal</MenuItem>
+                    <MenuItem value="advantage">Advantage</MenuItem>
+                    <MenuItem value="disadvantage">Disadvantage</MenuItem>
+                  </Select>
+                </FormControl>
+              </Stack>
+              <Button type="submit" variant="contained" disabled={weaponAttackPending} sx={{ alignSelf: "flex-start" }}>
+                {weaponAttackPending ? "Resolving attack..." : "Make weapon attack"}
+              </Button>
+              {weaponAttackError ? <Alert severity="error">{weaponAttackError}</Alert> : null}
+              {weaponAttackResult ? (
+                <Alert severity={weaponAttackResult.attack.result.success ? "success" : "warning"}>
+                  <Stack spacing={0.5}>
+                    <Typography sx={{ fontWeight: 700 }}>
+                      {weaponAttackResult.attack.result.criticalHit
+                        ? "Critical hit"
+                        : weaponAttackResult.attack.result.success
+                          ? "Hit"
+                          : "Miss"} · {weaponAttackResult.weaponName}
+                    </Typography>
+                    <Typography variant="body2">
+                      Attack total {weaponAttackResult.attack.result.total} vs defense {weaponAttackResult.targetDefense}
+                      {" · "}d20 {weaponAttackResult.attack.result.naturalRoll}
+                    </Typography>
+                    {weaponAttackResult.damage ? (
+                      <Typography variant="body2">
+                        Damage: {weaponAttackResult.damage.rolledExpression} = {weaponAttackResult.damage.roll.total}
+                        {" · "}{WEAPON_CATALOG[weaponAttackResult.weaponId].damageType}
+                      </Typography>
+                    ) : null}
+                    <Typography variant="caption" color="text.secondary">Combat event ID: {weaponAttackResult.id}</Typography>
+                  </Stack>
+                </Alert>
+              ) : null}
+            </Stack>
+          )}
+        </Stack>
+      </Paper>
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Recent combat history</Typography>
+          {weaponHistoryLoading ? <Typography color="text.secondary" variant="body2">Loading combat history…</Typography> : null}
+          {weaponHistoryError ? <Alert severity="error">{weaponHistoryError}</Alert> : null}
+          {!weaponHistoryLoading && !weaponHistoryError && activeCharacter && weaponAttackHistory.length === 0 ? (
+            <Typography color="text.secondary" variant="body2">No saved weapon attacks for this character yet.</Typography>
+          ) : null}
+          {activeCharacter ? (
+            <List disablePadding>
+              {weaponAttackHistory.map((attack) => (
+                <ListItem key={attack.id} divider alignItems="flex-start" disableGutters>
+                  <ListItemText
+                    primary={(attack.attack.result.criticalHit ? "Critical hit" : attack.attack.result.success ? "Hit" : "Miss") + " · " + attack.weaponName}
+                    secondary={
+                      "Attack " + attack.attack.result.total + " vs " + attack.targetDefense +
+                      (attack.damage ? " · Damage " + attack.damage.roll.total : " · No damage")
+                    }
+                  />
+                </ListItem>
+              ))}
+            </List>
+          ) : (
+            <Alert severity="info">Load a character to view saved combat history.</Alert>
+          )}
+        </Stack>
+      </Paper>
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
