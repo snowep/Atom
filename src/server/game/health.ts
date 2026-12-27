@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { calculateMaxHitPoints, getHitDiceRecoveredOnLongRest, getHitPointsPerLevel, HitDieSchema, type HitDie } from "@/game/character/health";
+import { calculateMaxHitPoints, getHitDiceRecoveredOnLongRest, HitDieSchema, type HitDie } from "@/game/character/health";
 import { CharacterRecordSchema } from "@/game/character/types";
 import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
 import { rollDiceExpression } from "@/game/rules/dice";
