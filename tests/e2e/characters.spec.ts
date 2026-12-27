@@ -6,6 +6,8 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
 
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
   await page.getByRole("textbox", { name: "Martial path" }).fill("Wanderer");
+  await page.getByRole("combobox", { name: "Training Hit Die" }).click();
+  await page.getByRole("option", { name: "d10" }).click();
   await page.getByRole("combobox", { name: "Weapon proficiencies" }).click();
   await page.getByRole("option", { name: /Straight Sword/ }).click();
   await page.keyboard.press("Escape");
@@ -18,6 +20,12 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Load character" }).first().click();
   await expect(page.getByRole("heading", { name: "Active character: " + characterName })).toBeVisible();
+  await expect(page.getByText("HP: 10 / 10")).toBeVisible();
+  await page.getByRole("textbox", { name: "Health amount" }).fill("3");
+  await page.getByRole("button", { name: "Take damage" }).click();
+  await expect(page.getByText("HP: 7 / 10")).toBeVisible();
+  await page.getByRole("button", { name: "Heal" }).click();
+  await expect(page.getByText("HP: 10 / 10")).toBeVisible();
 
   await page.getByRole("textbox", { name: "Dice expression" }).fill("4d6kh3");
   await page.getByRole("button", { name: "Roll dice" }).click();

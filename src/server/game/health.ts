@@ -4,7 +4,6 @@ import { z } from "zod";
 import { calculateMaxHitPoints, getHitDiceRecoveredOnLongRest, getHitPointsPerLevel, HitDieSchema, type HitDie } from "@/game/character/health";
 import { CharacterRecordSchema } from "@/game/character/types";
 import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
-import type { DiceRollRecord } from "@/game/rules/dice/types";
 import { rollDiceExpression } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";

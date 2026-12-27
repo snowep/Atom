@@ -41,6 +41,7 @@ import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
 import { CHARACTER_CONDITION_IDS, getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
+import { HIT_DICE, type HitDie } from "@/game/character/health";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -51,6 +52,33 @@ type WeaponAttackResponse = { attack?: WeaponAttackRecord; error?: string };
 type WeaponAttackListResponse = { attacks: WeaponAttackRecord[]; error?: string };
 type CharacterConditionListResponse = { conditions: CharacterCondition[]; error?: string };
 type CharacterConditionResponse = { condition?: CharacterCondition; error?: string };
+type CharacterHealthView = {
+  characterId: string;
+  hitDie: HitDie;
+  maxHitPoints: number;
+  currentHitPoints: number;
+  hitDiceRemaining: number;
+  updatedAt: string;
+};
+type CharacterHealthEventView = {
+  id: string;
+  characterId: string;
+  eventType: "damage" | "healing" | "short-rest" | "long-rest";
+  amount: number;
+  appliedHpChange: number;
+  previousHitPoints: number;
+  currentHitPoints: number;
+  hitDiceDelta: number;
+  remainingHitDice: number;
+  source: string | null;
+  createdAt: string;
+};
+type CharacterHealthResponse = {
+  health?: CharacterHealthView;
+  events?: CharacterHealthEventView[];
+  event?: CharacterHealthEventView;
+  error?: string;
+};
 
 function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
@@ -87,6 +115,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [activeCharacter, setActiveCharacter] = useState<CharacterRecord | null>(null);
   const [characterName, setCharacterName] = useState("");
   const [martialPath, setMartialPath] = useState("Wanderer");
+  const [hitDie, setHitDie] = useState<HitDie>(8);
   const [abilityScores, setAbilityScores] = useState<AbilityScores>({ ...DEFAULT_ABILITY_SCORES });
   const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([]);
   const [expertiseSkills, setExpertiseSkills] = useState<SkillKey[]>([]);
@@ -134,6 +163,17 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [conditionPending, setConditionPending] = useState(false);
   const [conditionActionError, setConditionActionError] = useState("");
   const [conditionActionMessage, setConditionActionMessage] = useState("");
+  const [healthState, setHealthState] = useState<{
+    characterId: string;
+    health: CharacterHealthView;
+    events: CharacterHealthEventView[];
+  } | null>(null);
+  const [healthErrorState, setHealthErrorState] = useState<{ characterId: string; message: string } | null>(null);
+  const [healthAmount, setHealthAmount] = useState("3");
+  const [hitDiceToSpend, setHitDiceToSpend] = useState("1");
+  const [healthActionPending, setHealthActionPending] = useState(false);
+  const [healthActionError, setHealthActionError] = useState("");
+  const [healthActionMessage, setHealthActionMessage] = useState("");
   const activeCharacterId = activeCharacter?.id;
   const testHistory = activeCharacterId && testHistoryState?.characterId === activeCharacterId
     ? testHistoryState.checks
@@ -160,6 +200,16 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     ? conditionErrorState.message
     : "";
   const conditionLoading = Boolean(activeCharacterId && conditionState?.characterId !== activeCharacterId && conditionErrorState?.characterId !== activeCharacterId);
+  const characterHealth = activeCharacterId && healthState?.characterId === activeCharacterId
+    ? healthState.health
+    : null;
+  const healthEvents = activeCharacterId && healthState?.characterId === activeCharacterId
+    ? healthState.events
+    : [];
+  const healthError = activeCharacterId && healthErrorState?.characterId === activeCharacterId
+    ? healthErrorState.message
+    : "";
+  const healthLoading = Boolean(activeCharacterId && healthState?.characterId !== activeCharacterId && healthErrorState?.characterId !== activeCharacterId);
   const conditionEffects = getConditionEffects(
     activeConditions.map((item) => item.condition),
     "attack-roll",
@@ -249,6 +299,36 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     return () => controller.abort();
   }, [activeCharacterId]);
 
+  useEffect(() => {
+    if (!activeCharacterId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(
+          "/api/characters/" + encodeURIComponent(activeCharacterId) + "/health",
+          { cache: "no-store", signal: controller.signal },
+        );
+        const body = (await response.json()) as CharacterHealthResponse;
+        if (!response.ok || !body.health) throw new Error(body.error ?? "Unable to load character health.");
+        setHealthState({
+          characterId: activeCharacterId,
+          health: body.health,
+          events: body.events ?? [],
+        });
+        setHealthErrorState((current) =>
+          current?.characterId === activeCharacterId ? null : current,
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setHealthErrorState({
+          characterId: activeCharacterId,
+          message: error instanceof Error ? error.message : "Unable to load character health.",
+        });
+      }
+    })();
+    return () => controller.abort();
+  }, [activeCharacterId]);
+
   async function refreshCharacters() {
     setLoadingCharacters(true);
     setCharacterError("");
@@ -276,6 +356,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         body: JSON.stringify({
           name: characterName,
           martialPath,
+          hitDie,
           abilityScores,
           skillProficiencies,
           expertiseSkills,
@@ -336,6 +417,66 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       setDiceError(error instanceof Error ? error.message : "Dice expression could not be rolled.");
     } finally {
       setRolling(false);
+    }
+  }
+
+  async function handleHealthAction(action: "damage" | "healing" | "short-rest" | "long-rest") {
+    if (!activeCharacter) return;
+    const amount = Number(healthAmount);
+    const hitDice = Number(hitDiceToSpend);
+    if ((action === "damage" || action === "healing") &&
+        (!Number.isInteger(amount) || amount < 1 || amount > 100_000)) {
+      setHealthActionError("HP amount must be a whole number from 1 to 100,000.");
+      return;
+    }
+    if (action === "short-rest" &&
+        (!Number.isInteger(hitDice) || hitDice < 1 || hitDice > 20)) {
+      setHealthActionError("Hit Dice to spend must be a whole number from 1 to 20.");
+      return;
+    }
+
+    setHealthActionPending(true);
+    setHealthActionError("");
+    setHealthActionMessage("");
+    try {
+      const payload: Record<string, unknown> = { action };
+      if (action === "damage" || action === "healing") {
+        payload.amount = amount;
+        payload.source = "player action";
+      }
+      if (action === "short-rest") payload.hitDiceToSpend = hitDice;
+
+      const response = await fetch(
+        "/api/characters/" + encodeURIComponent(activeCharacter.id) + "/health",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const body = (await response.json()) as CharacterHealthResponse;
+      if (!response.ok || !body.health) throw new Error(body.error ?? "Health action could not be resolved.");
+      setHealthState((current) => ({
+        characterId: activeCharacter.id,
+        health: body.health!,
+        events: [
+          ...(body.event ? [body.event] : []),
+          ...(current?.characterId === activeCharacter.id ? current.events : []),
+        ].slice(0, 50),
+      }));
+      setHealthErrorState((current) =>
+        current?.characterId === activeCharacter.id ? null : current,
+      );
+      setHealthActionMessage(
+        action === "damage" ? "Damage applied."
+          : action === "healing" ? "Healing applied."
+            : action === "short-rest" ? "Short rest completed."
+              : "Long rest completed.",
+      );
+    } catch (error) {
+      setHealthActionError(error instanceof Error ? error.message : "Health action could not be resolved.");
+    } finally {
+      setHealthActionPending(false);
     }
   }
 
@@ -550,6 +691,19 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 slotProps={{ htmlInput: { maxLength: 40 } }}
               />
             </Stack>
+            <FormControl fullWidth size="small">
+              <InputLabel id="training-hit-die-label">Training Hit Die</InputLabel>
+              <Select
+                labelId="training-hit-die-label"
+                label="Training Hit Die"
+                value={hitDie}
+                onChange={(event) => setHitDie(Number(event.target.value) as HitDie)}
+              >
+                {HIT_DICE.map((die) => (
+                  <MenuItem key={die} value={die}>d{die}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <Typography variant="subtitle2">Training and proficiencies</Typography>
             <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
               <FormControl fullWidth size="small">
@@ -745,6 +899,93 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       ) : null}
 
       <Divider />
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Health and recovery</Typography>
+          {!activeCharacter ? (
+            <Alert severity="info">Load or create a character to view health and recovery.</Alert>
+          ) : (
+            <>
+              {healthLoading ? <Typography color="text.secondary" variant="body2">Loading health…</Typography> : null}
+              {healthError ? <Alert severity="error">{healthError}</Alert> : null}
+              {characterHealth ? (
+                <>
+                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                    <Chip
+                      label={"HP: " + characterHealth.currentHitPoints + " / " + characterHealth.maxHitPoints}
+                      color={characterHealth.currentHitPoints === 0 ? "error" : "default"}
+                    />
+                    <Chip label={"Hit Die: d" + characterHealth.hitDie} variant="outlined" />
+                    <Chip label={"Hit Dice remaining: " + characterHealth.hitDiceRemaining} variant="outlined" />
+                  </Stack>
+                  <LinearProgress
+                    variant="determinate"
+                    value={(characterHealth.currentHitPoints / characterHealth.maxHitPoints) * 100}
+                    color={characterHealth.currentHitPoints === 0 ? "error" : "primary"}
+                    aria-label="Current hit points"
+                  />
+                </>
+              ) : null}
+              {healthActionError ? <Alert severity="error">{healthActionError}</Alert> : null}
+              {healthActionMessage ? <Alert severity="success">{healthActionMessage}</Alert> : null}
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "flex-end" }}>
+                <TextField
+                  label="Health amount"
+                  type="number"
+                  value={healthAmount}
+                  onChange={(event) => setHealthAmount(event.target.value)}
+                  slotProps={{ htmlInput: { min: 1, max: 100000, step: 1 } }}
+                  size="small"
+                  fullWidth
+                />
+                <Button variant="outlined" color="error" disabled={healthActionPending || !characterHealth} onClick={() => void handleHealthAction("damage")}>
+                  Take damage
+                </Button>
+                <Button variant="outlined" disabled={healthActionPending || !characterHealth} onClick={() => void handleHealthAction("healing")}>
+                  Heal
+                </Button>
+              </Stack>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "flex-end" }}>
+                <TextField
+                  label="Hit Dice to spend"
+                  type="number"
+                  value={hitDiceToSpend}
+                  onChange={(event) => setHitDiceToSpend(event.target.value)}
+                  slotProps={{ htmlInput: { min: 1, max: 20, step: 1 } }}
+                  size="small"
+                  fullWidth
+                />
+                <Button variant="outlined" disabled={healthActionPending || !characterHealth || characterHealth.hitDiceRemaining === 0 || characterHealth.currentHitPoints === 0} onClick={() => void handleHealthAction("short-rest")}>
+                  Short rest
+                </Button>
+                <Button variant="contained" disabled={healthActionPending || !characterHealth} onClick={() => void handleHealthAction("long-rest")}>
+                  Long rest
+                </Button>
+              </Stack>
+              <Typography variant="subtitle2">Health event history</Typography>
+              {healthEvents.length === 0 ? (
+                <Typography color="text.secondary" variant="body2">No health events recorded.</Typography>
+              ) : (
+                <List disablePadding>
+                  {healthEvents.map((event) => (
+                    <ListItem key={event.id} divider disableGutters>
+                      <ListItemText
+                        primary={event.eventType.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
+                        secondary={
+                          (event.appliedHpChange > 0 ? "+" : "") + String(event.appliedHpChange) +
+                          " HP · " + event.previousHitPoints + " → " + event.currentHitPoints +
+                          " · Hit Dice " + (event.hitDiceDelta > 0 ? "+" : "") + event.hitDiceDelta
+                        }
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              )}
+            </>
+          )}
+        </Stack>
+      </Paper>
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
