@@ -14,6 +14,7 @@ if (Test-Path $PidFile) {
   [void][int]::TryParse((Get-Content $PidFile -Raw), [ref]$ProcessId)
   if ($ProcessId -gt 0) {
     Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+    Wait-Process -Id $ProcessId -Timeout 15 -ErrorAction SilentlyContinue
   }
 }
 

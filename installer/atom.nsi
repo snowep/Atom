@@ -40,6 +40,11 @@ Function LaunchAtom
   Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Start-Atom.ps1"'
 FunctionEnd
 
+Function un.onInit
+  ; Stop the local server before application files are removed.
+  ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"'
+FunctionEnd
+
 Section "Install"
   SetOutPath "$INSTDIR"
   File /r "${STAGING_DIR}\*"
@@ -58,6 +63,7 @@ Section "Install"
 
   CreateDirectory "$SMPROGRAMS\Atom"
   CreateShortcut "$SMPROGRAMS\Atom\Atom.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Start-Atom.ps1"'
+  CreateShortcut "$SMPROGRAMS\Atom\Stop Atom.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"'
   CreateShortcut "$SMPROGRAMS\Atom\Uninstall Atom.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\Atom.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Start-Atom.ps1"'
 SectionEnd
@@ -65,6 +71,7 @@ SectionEnd
 Section "Uninstall"
   Delete "$DESKTOP\Atom.lnk"
   Delete "$SMPROGRAMS\Atom\Atom.lnk"
+  Delete "$SMPROGRAMS\Atom\Stop Atom.lnk"
   Delete "$SMPROGRAMS\Atom\Uninstall Atom.lnk"
   RMDir "$SMPROGRAMS\Atom"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Atom"
