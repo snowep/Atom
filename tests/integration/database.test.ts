@@ -292,3 +292,145 @@ describe("persistent character conditions", () => {
     expect(listCharacterConditions(character.id, getDatabase())).toEqual([]);
   });
 });
+
+
+describe("condition-aware D20 and weapon rules", () => {
+  it("applies poisoned disadvantage to a persisted attack roll", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition } = await import("../../src/server/game/conditions");
+    const { createD20Test } = await import("../../src/server/game/d20-tests");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Poisoned Rules Tester",
+      abilityScores: {
+        physicalPower: 15,
+        agility: 10,
+        vitality: 10,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+    }, getDatabase());
+    applyCharacterCondition({
+      characterId: character.id,
+      condition: "poisoned",
+      remainingTurns: 2,
+    }, getDatabase());
+
+    const check = createD20Test({
+      characterId: character.id,
+      kind: "attack-roll",
+      ability: "physicalPower",
+      weaponKey: "straight-sword",
+      targetNumber: 10,
+    }, getDatabase(), new SequenceRandomSource([18, 2]));
+
+    const diceTerm = check.result.roll.terms.find((term) => term.kind === "dice");
+    if (!diceTerm || diceTerm.kind !== "dice") {
+      throw new Error("Expected a dice term in the poisoned attack roll.");
+    }
+    expect(diceTerm.dice).toHaveLength(2);
+    expect(check.result.roll.total).toBe(2);
+    expect(check.result.total).toBe(4);
+  });
+
+  it("forces paralyzed Strength or Agility saving throws to fail, even on a natural 20", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition } = await import("../../src/server/game/conditions");
+    const { createD20Test } = await import("../../src/server/game/d20-tests");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({ name: "Paralyzed Save Tester" }, getDatabase());
+    applyCharacterCondition({
+      characterId: character.id,
+      condition: "paralyzed",
+      remainingTurns: null,
+    }, getDatabase());
+
+    const check = createD20Test({
+      characterId: character.id,
+      kind: "saving-throw",
+      ability: "agility",
+      targetNumber: 10,
+    }, getDatabase(), new SequenceRandomSource([20]));
+
+    expect(check.result.naturalRoll).toBe(20);
+    expect(check.result.automaticFailure).toBe(true);
+    expect(check.result.success).toBe(false);
+  });
+
+  it("prevents an incapacitated character from making an attack", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition } = await import("../../src/server/game/conditions");
+    const { CharacterCannotActError, createD20Test } = await import("../../src/server/game/d20-tests");
+    const character = createCharacter({ name: "Incapacitated Rules Tester" }, getDatabase());
+    applyCharacterCondition({
+      characterId: character.id,
+      condition: "stunned",
+      remainingTurns: 2,
+    }, getDatabase());
+
+    expect(() => createD20Test({
+      characterId: character.id,
+      kind: "attack-roll",
+      ability: "physicalPower",
+      weaponKey: "straight-sword",
+      targetNumber: 10,
+    }, getDatabase())).toThrow(CharacterCannotActError);
+  });
+
+  it("uses condition disadvantage for the stored weapon attack roll", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition } = await import("../../src/server/game/conditions");
+    const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Weapon Condition Tester",
+      abilityScores: {
+        physicalPower: 15,
+        agility: 10,
+        vitality: 10,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      weaponProficiencies: ["straight-sword"],
+    }, getDatabase());
+    applyCharacterCondition({
+      characterId: character.id,
+      condition: "poisoned",
+      remainingTurns: 2,
+    }, getDatabase());
+
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 10,
+    }, getDatabase(), new SequenceRandomSource([18, 13, 6]));
+
+    const diceTerm = attack.attack.result.roll.terms.find((term) => term.kind === "dice");
+    if (!diceTerm || diceTerm.kind !== "dice") {
+      throw new Error("Expected a dice term in the conditioned weapon attack.");
+    }
+    expect(diceTerm.dice).toHaveLength(2);
+    expect(attack.attack.result.naturalRoll).toBe(13);
+    expect(attack.damage?.roll.total).toBe(8);
+  });
+
+  it("blocks weapon attacks while stunned", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition } = await import("../../src/server/game/conditions");
+    const { WeaponAttackCannotActError, performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const character = createCharacter({ name: "Stunned Weapon Tester" }, getDatabase());
+    applyCharacterCondition({
+      characterId: character.id,
+      condition: "stunned",
+      remainingTurns: 1,
+    }, getDatabase());
+
+    expect(() => performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 10,
+    }, getDatabase())).toThrow(WeaponAttackCannotActError);
+  });
+});

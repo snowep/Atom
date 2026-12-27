@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { getAbilityForSkill, resolveD20Test, type D20TestKind } from "@/game/rules/d20";
 import type { AbilityKey, SkillKey } from "@/game/character/types";
+import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import { diceRolls, ruleChecks } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
@@ -36,7 +37,11 @@ export class CharacterNotFoundError extends Error {
   }
 }
 
-export function createD20Test(request: D20TestRequest, db: GameDatabase = getDatabase()): D20TestRecord {
+export function createD20Test(
+  request: D20TestRequest,
+  db: GameDatabase = getDatabase(),
+  randomSource?: RandomSource,
+): D20TestRecord {
   const character = loadCharacter(request.characterId, db);
   if (!character) throw new CharacterNotFoundError();
 
@@ -91,7 +96,7 @@ export function createD20Test(request: D20TestRequest, db: GameDatabase = getDat
       purpose: request.kind,
       source: "Atom character rules service",
     },
-  });
+  }, randomSource);
 
   const record = D20TestRecordSchema.parse({
     id: randomUUID(),

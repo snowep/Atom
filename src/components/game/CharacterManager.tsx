@@ -750,7 +750,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         <Stack spacing={2}>
           <Typography variant="h5" component="h2">Character conditions</Typography>
           <Typography color="text.secondary" variant="body2">
-            Conditions are saved to the local world. Timed conditions expire when this actor's turn is advanced.
+            Conditions are saved to the local world. Timed conditions expire when this actor&apos;s turn is advanced.
             Their rule effects are applied by the server to applicable checks and attacks.
           </Typography>
           {!activeCharacter ? (
