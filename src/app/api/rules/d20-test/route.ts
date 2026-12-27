@@ -57,6 +57,9 @@ export async function POST(request: Request) {
     const check = createD20Test(parsed.data);
     return NextResponse.json({ check }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof CharacterCannotActError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     if (error instanceof CharacterNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }

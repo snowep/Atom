@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { WEAPON_IDS } from "@/game/rules/combat/weapons";
-import { WeaponAttackCharacterNotFoundError, listWeaponAttacks, performWeaponAttack } from "@/server/game/weapon-attacks";
+import { WeaponAttackCannotActError, WeaponAttackCharacterNotFoundError, listWeaponAttacks, performWeaponAttack } from "@/server/game/weapon-attacks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +51,9 @@ export async function POST(request: Request) {
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
+    if (error instanceof WeaponAttackCannotActError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     if (error instanceof WeaponAttackCharacterNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }

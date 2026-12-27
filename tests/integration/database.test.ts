@@ -249,3 +249,46 @@ describe("persistent weapon attacks", () => {
     expect(attack.damage).toBeNull();
   });
 });
+
+
+describe("persistent character conditions", () => {
+  it("refreshes, advances and expires a timed condition", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const {
+      advanceCharacterConditions,
+      applyCharacterCondition,
+      listCharacterConditions,
+    } = await import("../../src/server/game/conditions");
+    const character = createCharacter({ name: "Condition Tester" }, getDatabase());
+
+    const first = applyCharacterCondition({
+      characterId: character.id,
+      condition: "poisoned",
+      remainingTurns: 3,
+    }, getDatabase());
+    const refreshed = applyCharacterCondition({
+      characterId: character.id,
+      condition: "poisoned",
+      remainingTurns: 2,
+    }, getDatabase());
+
+    expect(refreshed.id).toBe(first.id);
+    expect(listCharacterConditions(character.id, getDatabase())).toHaveLength(1);
+    expect(advanceCharacterConditions(character.id, getDatabase())[0]?.remainingTurns).toBe(1);
+    expect(advanceCharacterConditions(character.id, getDatabase())).toEqual([]);
+  });
+
+  it("removes a condition when requested", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterCondition, removeCharacterCondition, listCharacterConditions } =
+      await import("../../src/server/game/conditions");
+    const character = createCharacter({ name: "Condition Removal Tester" }, getDatabase());
+    const condition = applyCharacterCondition({
+      characterId: character.id,
+      condition: "blinded",
+    }, getDatabase());
+
+    expect(removeCharacterCondition(character.id, condition.id, getDatabase())).toBe(true);
+    expect(listCharacterConditions(character.id, getDatabase())).toEqual([]);
+  });
+});
