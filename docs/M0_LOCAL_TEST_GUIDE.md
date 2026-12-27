@@ -70,3 +70,8 @@ M0 local acceptance is complete only after the user confirms:
 - [ ] Uninstall preserved player data.
 
 Do not report M0 complete until the user confirms this local test.
+
+
+## Recorded user acceptance
+
+**Status: Confirmed by the user on 2026-12-27.** The user reported that the Windows installer works correctly on their local machine. Automated CI separately verified install, browser launch, loopback binding, SQLite write/read across restart, uninstall, and save preservation.

@@ -1,6 +1,6 @@
 # M0 — Foundation Implementation
 
-**Status:** In progress  
+**Status:** Complete — CI and user local Windows acceptance confirmed  
 **Branch:** chore/m0-foundation  
 **Base:** docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266  
 **Goal:** An installable local browser application whose server, database, update notification, and CI can be tested before game-content development.
@@ -105,4 +105,4 @@ CI evidence is necessary but does not replace the user's local installation test
 
 ## Local acceptance
 
-See docs/M0_LOCAL_TEST_GUIDE.md and scripts/Test-Installed-Atom.ps1. M0 remains incomplete until the user installs and tests the generated installer locally on Windows.
+See docs/M0_LOCAL_TEST_GUIDE.md and scripts/Test-Installed-Atom.ps1. M0 local acceptance was confirmed by the user on 2026-12-27: the Windows installer works on their machine. Combined with the successful final CI gate, M0 acceptance is complete.

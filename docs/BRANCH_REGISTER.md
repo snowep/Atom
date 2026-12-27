@@ -10,7 +10,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 |---|---|---|---|---|
 | main | Default integration and release branch; repository bootstrap only | Initial root commit 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Active/default | None |
 | docs/atom-master-plan | Approved Atom master plan, M0–M6 roadmap, architecture decisions, branch/version policy | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Planning branch; not merged | None |
-| chore/m0-foundation | M0 implementation: Next.js/MUI v9, SQLite, update notification, Windows installer, CI and local acceptance | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Active; local acceptance pending | [Draft PR #1](https://github.com/snowep/Atom/pull/1) |
+| chore/m0-foundation | M0 implementation: Next.js/MUI v9, SQLite, update notification, Windows installer, CI and local acceptance | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Local acceptance confirmed; ready to merge | [PR #1](https://github.com/snowep/Atom/pull/1) |
 
 ## Version baseline
 
