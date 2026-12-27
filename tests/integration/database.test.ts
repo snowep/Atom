@@ -434,3 +434,122 @@ describe("condition-aware D20 and weapon rules", () => {
     }, getDatabase())).toThrow(WeaponAttackCannotActError);
   });
 });
+
+
+describe("persistent character health and recovery", () => {
+  it("applies damage, unconsciousness and healing with bounded HP", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterDamage, getCharacterHealth, healCharacter, listCharacterHealthEvents } =
+      await import("../../src/server/game/health");
+    const { listCharacterConditions } = await import("../../src/server/game/conditions");
+    const character = createCharacter({
+      name: "Health State Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 14,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 8,
+    }, getDatabase());
+
+    const initial = getCharacterHealth(character.id, getDatabase());
+    expect(initial.maxHitPoints).toBe(10);
+    expect(initial.currentHitPoints).toBe(10);
+    expect(initial.hitDiceRemaining).toBe(1);
+
+    const damage = applyCharacterDamage(character.id, 20, "unit-test", getDatabase());
+    expect(damage.health.currentHitPoints).toBe(0);
+    expect(listCharacterConditions(character.id, getDatabase()).some((c) => c.condition === "unconscious")).toBe(true);
+
+    const healing = healCharacter(character.id, 4, "medicine", getDatabase());
+    expect(healing.health.currentHitPoints).toBe(4);
+    expect(listCharacterConditions(character.id, getDatabase()).some((c) => c.condition === "unconscious")).toBe(false);
+
+    const capped = healCharacter(character.id, 999, "overflow-test", getDatabase());
+    expect(capped.health.currentHitPoints).toBe(capped.health.maxHitPoints);
+    expect(listCharacterHealthEvents(character.id, 10, getDatabase())).toHaveLength(3);
+  });
+
+  it("spends Hit Dice on a short rest and recovers HP using Vitality", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterDamage, getCharacterHealth, takeShortRest } = await import("../../src/server/game/health");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Short Rest Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 14,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 8,
+    }, getDatabase());
+
+    applyCharacterDamage(character.id, 4, "combat", getDatabase());
+    const result = takeShortRest(character.id, 1, getDatabase(), new SequenceRandomSource([5]));
+    expect(result.event.roll?.total).toBe(5);
+    expect(result.health.currentHitPoints).toBe(10);
+    expect(result.health.hitDiceRemaining).toBe(0);
+    expect(getCharacterHealth(character.id, getDatabase())).toEqual(result.health);
+  });
+
+  it("recovers half the spent Hit Dice and all missing HP on a long rest", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { applyCharacterDamage, getCharacterHealth, takeLongRest } = await import("../../src/server/game/health");
+    const character = createCharacter({
+      name: "Long Rest Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 14,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 10,
+    }, getDatabase());
+
+    applyCharacterDamage(character.id, 7, "combat", getDatabase());
+    const result = takeLongRest(character.id, getDatabase());
+    expect(result.health.currentHitPoints).toBe(result.health.maxHitPoints);
+    expect(result.health.hitDiceRemaining).toBe(1);
+    expect(getCharacterHealth(character.id, getDatabase())).toEqual(result.health);
+  });
+
+  it("adds fixed-average HP and one Hit Die per level gained", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { grantExperience } = await import("../../src/server/game/experience");
+    const { applyCharacterDamage, getCharacterHealth } = await import("../../src/server/game/health");
+    const character = createCharacter({
+      name: "Level Health Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 14,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 8,
+    }, getDatabase());
+
+    applyCharacterDamage(character.id, 3, "combat", getDatabase());
+    const levelUp = grantExperience({
+      characterId: character.id,
+      eventId: "level-health-test",
+      amount: 300,
+      source: "unit-test",
+    }, getDatabase());
+    const health = getCharacterHealth(character.id, getDatabase());
+
+    expect(levelUp.character.level).toBe(2);
+    expect(health.maxHitPoints).toBe(17);
+    expect(health.currentHitPoints).toBe(14);
+    expect(health.hitDiceRemaining).toBe(2);
+  });
+});

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { CharacterRecordSchema, type CharacterRecord } from "@/game/character/types";
 import { getLevelForExperience } from "@/game/character/progression";
-import { calculateMaxHitPoints, getHitPointsPerLevel, type HitDie } from "@/game/character/health";
+import { calculateMaxHitPoints, type HitDie } from "@/game/character/health";
 import { getDatabase } from "@/server/db";
 import { characterHealth, characters, experienceEvents } from "@/server/db/schema";
 
