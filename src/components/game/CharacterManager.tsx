@@ -929,7 +929,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
               ) : null}
               {healthActionError ? <Alert severity="error">{healthActionError}</Alert> : null}
               {healthActionMessage ? <Alert severity="success">{healthActionMessage}</Alert> : null}
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "flex-end" }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "flex-end" } }}>
                 <TextField
                   label="Health amount"
                   type="number"
@@ -946,7 +946,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                   Heal
                 </Button>
               </Stack>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "flex-end" }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "flex-end" } }}>
                 <TextField
                   label="Hit Dice to spend"
                   type="number"
