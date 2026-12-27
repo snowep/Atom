@@ -13,8 +13,20 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
 
   await page.reload();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Load character" }).first().click();
+  await expect(page.getByRole("heading", { name: "Active character: " + characterName })).toBeVisible();
 
   await page.getByRole("textbox", { name: "Dice expression" }).fill("4d6kh3");
   await page.getByRole("button", { name: "Roll dice" }).click();
   await expect(page.getByText(/Total: (?:[3-9]|1[0-8])/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Resolve check" }).click();
+  await expect(page.getByText(/Check ID:/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
+  await expect(page.getByText(/total .* vs 12/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Load character" }).first().click();
+  await expect(page.getByRole("heading", { name: "Recent rules history" })).toBeVisible();
+  await expect(page.getByText(/total .* vs 12/)).toBeVisible();
 });

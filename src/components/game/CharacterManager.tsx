@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Alert,
   Button,
@@ -11,6 +11,9 @@ import {
   FormControl,
   InputLabel,
   LinearProgress,
+  List,
+  ListItem,
+  ListItemText,
   MenuItem,
   Paper,
   Select,
@@ -41,6 +44,7 @@ type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
 type RollResponse = { roll?: DiceRollRecord; error?: string };
 type D20TestResponse = { check?: D20TestRecord; error?: string };
+type D20TestListResponse = { checks: D20TestRecord[]; error?: string };
 
 function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
@@ -100,6 +104,44 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [testPending, setTestPending] = useState(false);
   const [testError, setTestError] = useState("");
   const [testResult, setTestResult] = useState<D20TestRecord | null>(null);
+  const [testHistory, setTestHistory] = useState<D20TestRecord[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const activeCharacterId = activeCharacter?.id;
+
+  useEffect(() => {
+    if (!activeCharacterId) {
+      setTestHistory([]);
+      setHistoryLoading(false);
+      setHistoryError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    setHistoryLoading(true);
+    setHistoryError("");
+
+    void (async () => {
+      try {
+        const response = await fetch(
+          "/api/rules/d20-test?characterId=" + encodeURIComponent(activeCharacterId),
+          { cache: "no-store", signal: controller.signal },
+        );
+        const body = (await response.json()) as D20TestListResponse;
+        if (!response.ok) {
+          throw new Error(body.error ?? "Unable to load rules history.");
+        }
+        setTestHistory(body.checks);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setHistoryError(error instanceof Error ? error.message : "Unable to load rules history.");
+      } finally {
+        if (!controller.signal.aborted) setHistoryLoading(false);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [activeCharacterId]);
 
   async function refreshCharacters() {
     setLoadingCharacters(true);
@@ -227,6 +269,10 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       const body = (await response.json()) as D20TestResponse;
       if (!response.ok || !body.check) throw new Error(body.error ?? "Rules check could not be resolved.");
       setTestResult(body.check);
+      setTestHistory((current) => [
+        body.check!,
+        ...current.filter((entry) => entry.id !== body.check!.id),
+      ].slice(0, 20));
     } catch (error) {
       setTestError(error instanceof Error ? error.message : "Rules check could not be resolved.");
     } finally {
@@ -553,6 +599,49 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 </Alert>
               ) : null}
             </Stack>
+          )}
+        </Stack>
+      </Paper>
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Recent rules history</Typography>
+          <Typography color="text.secondary" variant="body2">
+            Completed checks are stored with their individual dice, modifiers, target and rules version.
+          </Typography>
+          {historyLoading ? <Typography color="text.secondary" variant="body2">Loading history…</Typography> : null}
+          {historyError ? <Alert severity="error">{historyError}</Alert> : null}
+          {!historyLoading && !historyError && activeCharacter && testHistory.length === 0 ? (
+            <Typography color="text.secondary" variant="body2">No recorded checks for this character yet.</Typography>
+          ) : null}
+          {activeCharacter ? (
+            <List disablePadding>
+              {testHistory.map((check) => {
+                const outcome = check.result.criticalHit
+                  ? "Critical hit"
+                  : check.result.success
+                    ? "Success"
+                    : "Failure";
+                const details = [
+                  "d20 " + check.result.naturalRoll,
+                  "ability " + formatModifier(check.result.abilityModifier),
+                  "proficiency " + formatModifier(check.result.proficiencyApplied),
+                  "other " + formatModifier(check.result.otherModifier),
+                  "total " + check.result.total + " vs " + check.targetNumber,
+                  "rules " + check.result.roll.rulesVersion,
+                ].join(" · ");
+                return (
+                  <ListItem key={check.id} divider alignItems="flex-start" disableGutters>
+                    <ListItemText
+                      primary={outcome + " · " + check.kind.replace("-", " ")}
+                      secondary={details}
+                    />
+                  </ListItem>
+                );
+              })}
+            </List>
+          ) : (
+            <Alert severity="info">Load a character to view its saved rules history.</Alert>
           )}
         </Stack>
       </Paper>

@@ -20,7 +20,7 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 - Ability-score modifiers, proficiency progression and SRD-style XP thresholds.
 - Idempotent experience reward events.
 - Armor Class calculation, critical damage dice handling and turn resource/Dash calculation.
-- MUI v9 character, proficiency, rules-check and dice workspace; no artwork dependency.
+- MUI v9 character, proficiency, rules-check and dice workspace; recent rule-history retrieval; no artwork dependency.
 
 ## Remaining M1 scope
 
