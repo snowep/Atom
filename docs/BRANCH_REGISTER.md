@@ -11,7 +11,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | main | Default integration and release branch | M0 squash merge fd3feb7086ab4da14963ed957102c978b154b725 | Active/default | M0 PR #1 merged |
 | docs/atom-master-plan | Approved Atom master plan, M0–M6 roadmap, architecture decisions and version policy | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Retained planning branch; not merged | None |
 | chore/m0-foundation | M0 application, SQLite, update notifications, Windows installer and CI | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Merged into main through PR #1 on 2026-12-27 | [PR #1](https://github.com/snowep/Atom/pull/1) |
-| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression and combat foundation | main at fd3feb7086ab4da14963ed957102c978b154b725 | Active; M1 implementation and full CI validation in progress | Not opened yet |
+| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main at fd3feb7086ab4da14963ed957102c978b154b725 | Active; M1 implementation and CI validation in progress; 60 commits ahead of main as of 4f5a0eff8e78c5a1d45372491712d3b228aaa329 | Not opened yet |
 
 ## Version baseline
 
@@ -27,9 +27,10 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M0 PR #1 is closed and merged. The final M0 CI gate passed, the Windows installer smoke test passed, and the user confirmed local installation.
 - docs/atom-master-plan is retained as the approved planning baseline.
 - M1 implementation is active on feat/m1-character-rules-engine, based on the verified M0 main commit.
-- Current M1 work covers the first character/rules slice: character creation and save/load, point buy, dice audit history, D20 checks/proficiency, XP event persistence, Armor Class, critical damage and turn economy.
+- Current M1 work includes character creation/save-load, point buy, DiceEngine audit history, D20 checks, progression and health/recovery, contextual condition rules, derived statistics, persistent inventory/equipment, armor/shield AC, and weapon attacks gated by owned/equipped weapons.
 - Do not merge M1 until M1 acceptance criteria and full CI pass, and the user has had an opportunity to test the M1 application locally.
 - The latest branch head must always be read from GitHub; SHAs recorded in prior task summaries are historical.
+- M1 inventory/equipment implementation was committed and CI validation is in progress; M1 remains unmerged pending the remaining acceptance scope and local user playtest.
 
 ## Branch governance
 
