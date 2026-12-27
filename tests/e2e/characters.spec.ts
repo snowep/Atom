@@ -23,6 +23,17 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Roll dice" }).click();
   await expect(page.getByText(/Total: (?:[3-9]|1[0-8])/)).toBeVisible();
 
+  await page.getByRole("combobox", { name: "Condition" }).click();
+  await page.getByRole("option", { name: "Poisoned" }).click();
+  await page.getByRole("combobox", { name: "Duration" }).click();
+  await page.getByRole("option", { name: "Timed by actor turns" }).click();
+  await page.getByRole("button", { name: "Apply condition" }).click();
+  await expect(page.getByText("2 actor turns remaining")).toBeVisible();
+  await page.getByRole("button", { name: "Advance actor turn" }).click();
+  await expect(page.getByText("1 actor turns remaining")).toBeVisible();
+  await page.getByRole("button", { name: "Advance actor turn" }).click();
+  await expect(page.getByText("No active conditions.")).toBeVisible();
+
   await page.getByRole("button", { name: "Make weapon attack" }).click();
   await expect(page.getByText(/Combat event ID:/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent combat history" })).toBeVisible();

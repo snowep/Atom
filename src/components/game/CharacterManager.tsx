@@ -40,6 +40,7 @@ import { getExperienceProgress } from "@/game/character/progression";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
+import { CHARACTER_CONDITION_IDS, getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -48,6 +49,8 @@ type D20TestResponse = { check?: D20TestRecord; error?: string };
 type D20TestListResponse = { checks: D20TestRecord[]; error?: string };
 type WeaponAttackResponse = { attack?: WeaponAttackRecord; error?: string };
 type WeaponAttackListResponse = { attacks: WeaponAttackRecord[]; error?: string };
+type CharacterConditionListResponse = { conditions: CharacterCondition[]; error?: string };
+type CharacterConditionResponse = { condition?: CharacterCondition; error?: string };
 
 function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
@@ -123,6 +126,14 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [weaponTargetDefense, setWeaponTargetDefense] = useState("12");
   const [weaponAttackHistoryState, setWeaponAttackHistoryState] = useState<{ characterId: string; attacks: WeaponAttackRecord[] } | null>(null);
   const [weaponHistoryErrorState, setWeaponHistoryErrorState] = useState<{ characterId: string; message: string } | null>(null);
+  const [conditionState, setConditionState] = useState<{ characterId: string; items: CharacterCondition[] } | null>(null);
+  const [conditionErrorState, setConditionErrorState] = useState<{ characterId: string; message: string } | null>(null);
+  const [selectedCondition, setSelectedCondition] = useState<CharacterConditionId>("poisoned");
+  const [conditionDuration, setConditionDuration] = useState<"timed" | "until-removed">("timed");
+  const [conditionTurns, setConditionTurns] = useState("2");
+  const [conditionPending, setConditionPending] = useState(false);
+  const [conditionActionError, setConditionActionError] = useState("");
+  const [conditionActionMessage, setConditionActionMessage] = useState("");
   const activeCharacterId = activeCharacter?.id;
   const testHistory = activeCharacterId && testHistoryState?.characterId === activeCharacterId
     ? testHistoryState.checks
@@ -142,6 +153,18 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     ? weaponHistoryErrorState.message
     : "";
   const weaponHistoryLoading = Boolean(activeCharacterId && weaponAttackHistoryState?.characterId !== activeCharacterId && weaponHistoryErrorState?.characterId !== activeCharacterId);
+  const activeConditions = activeCharacterId && conditionState?.characterId === activeCharacterId
+    ? conditionState.items
+    : [];
+  const conditionError = activeCharacterId && conditionErrorState?.characterId === activeCharacterId
+    ? conditionErrorState.message
+    : "";
+  const conditionLoading = Boolean(activeCharacterId && conditionState?.characterId !== activeCharacterId && conditionErrorState?.characterId !== activeCharacterId);
+  const conditionEffects = getConditionEffects(
+    activeConditions.map((item) => item.condition),
+    "attack-roll",
+    activeCharacter?.abilityScores.physicalPower === undefined ? undefined : "physicalPower",
+  );
 
   useEffect(() => {
     if (!activeCharacterId) return;
@@ -194,6 +217,32 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         setWeaponHistoryErrorState({
           characterId: activeCharacterId,
           message: error instanceof Error ? error.message : "Unable to load combat history.",
+        });
+      }
+    })();
+    return () => controller.abort();
+  }, [activeCharacterId]);
+
+  useEffect(() => {
+    if (!activeCharacterId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(
+          "/api/characters/" + encodeURIComponent(activeCharacterId) + "/conditions",
+          { cache: "no-store", signal: controller.signal },
+        );
+        const body = (await response.json()) as CharacterConditionListResponse;
+        if (!response.ok) throw new Error(body.error ?? "Unable to load conditions.");
+        setConditionState({ characterId: activeCharacterId, items: body.conditions });
+        setConditionErrorState((current) =>
+          current?.characterId === activeCharacterId ? null : current,
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setConditionErrorState({
+          characterId: activeCharacterId,
+          message: error instanceof Error ? error.message : "Unable to load conditions.",
         });
       }
     })();
@@ -287,6 +336,92 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       setDiceError(error instanceof Error ? error.message : "Dice expression could not be rolled.");
     } finally {
       setRolling(false);
+    }
+  }
+
+  async function handleApplyCondition(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeCharacter) return;
+    const remainingTurns = conditionDuration === "timed" ? Number(conditionTurns) : null;
+    if (remainingTurns !== null && (!Number.isInteger(remainingTurns) || remainingTurns < 1 || remainingTurns > 1000)) {
+      setConditionActionError("Duration must be a whole number from 1 to 1,000 turns.");
+      return;
+    }
+    setConditionPending(true);
+    setConditionActionError("");
+    setConditionActionMessage("");
+    try {
+      const response = await fetch("/api/characters/" + encodeURIComponent(activeCharacter.id) + "/conditions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ condition: selectedCondition, remainingTurns }),
+      });
+      const body = (await response.json()) as CharacterConditionResponse;
+      if (!response.ok || !body.condition) throw new Error(body.error ?? "Condition could not be applied.");
+      setConditionState((current) => ({
+        characterId: activeCharacter.id,
+        items: [
+          body.condition!,
+          ...(current?.characterId === activeCharacter.id ? current.items : [])
+            .filter((item) => item.condition !== body.condition!.condition),
+        ],
+      }));
+      setConditionActionMessage("Applied " + body.condition.condition + " to " + activeCharacter.name + ".");
+    } catch (error) {
+      setConditionActionError(error instanceof Error ? error.message : "Condition could not be applied.");
+    } finally {
+      setConditionPending(false);
+    }
+  }
+
+  async function handleRemoveCondition(conditionId: string) {
+    if (!activeCharacter) return;
+    setConditionPending(true);
+    setConditionActionError("");
+    setConditionActionMessage("");
+    try {
+      const response = await fetch(
+        "/api/characters/" + encodeURIComponent(activeCharacter.id) +
+          "/conditions?conditionId=" + encodeURIComponent(conditionId),
+        { method: "DELETE" },
+      );
+      const body = (await response.json()) as { removed?: boolean; error?: string };
+      if (!response.ok || !body.removed) throw new Error(body.error ?? "Condition could not be removed.");
+      setConditionState((current) => ({
+        characterId: activeCharacter.id,
+        items: (current?.characterId === activeCharacter.id ? current.items : [])
+          .filter((item) => item.id !== conditionId),
+      }));
+      setConditionActionMessage("Condition removed.");
+    } catch (error) {
+      setConditionActionError(error instanceof Error ? error.message : "Condition could not be removed.");
+    } finally {
+      setConditionPending(false);
+    }
+  }
+
+  async function handleAdvanceConditionTurn() {
+    if (!activeCharacter) return;
+    setConditionPending(true);
+    setConditionActionError("");
+    setConditionActionMessage("");
+    try {
+      const response = await fetch(
+        "/api/characters/" + encodeURIComponent(activeCharacter.id) + "/conditions",
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "advance-turn" }),
+        },
+      );
+      const body = (await response.json()) as CharacterConditionListResponse;
+      if (!response.ok) throw new Error(body.error ?? "Actor turn could not be advanced.");
+      setConditionState({ characterId: activeCharacter.id, items: body.conditions });
+      setConditionActionMessage("Actor turn advanced. Timed conditions were updated.");
+    } catch (error) {
+      setConditionActionError(error instanceof Error ? error.message : "Actor turn could not be advanced.");
+    } finally {
+      setConditionPending(false);
     }
   }
 
@@ -610,6 +745,119 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       ) : null}
 
       <Divider />
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Character conditions</Typography>
+          <Typography color="text.secondary" variant="body2">
+            Conditions are saved to the local world. Timed conditions expire when this actor's turn is advanced.
+            Their rule effects are applied by the server to applicable checks and attacks.
+          </Typography>
+          {!activeCharacter ? (
+            <Alert severity="info">Load or create a character to manage conditions.</Alert>
+          ) : (
+            <>
+              <Stack component="form" spacing={2} onSubmit={handleApplyCondition}>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="condition-choice-label">Condition</InputLabel>
+                    <Select
+                      labelId="condition-choice-label"
+                      label="Condition"
+                      value={selectedCondition}
+                      onChange={(event) => setSelectedCondition(event.target.value as CharacterConditionId)}
+                    >
+                      {CHARACTER_CONDITION_IDS.map((condition) => (
+                        <MenuItem key={condition} value={condition}>
+                          {condition.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="condition-duration-label">Duration</InputLabel>
+                    <Select
+                      labelId="condition-duration-label"
+                      label="Duration"
+                      value={conditionDuration}
+                      onChange={(event) => setConditionDuration(event.target.value as "timed" | "until-removed")}
+                    >
+                      <MenuItem value="timed">Timed by actor turns</MenuItem>
+                      <MenuItem value="until-removed">Until removed</MenuItem>
+                    </Select>
+                  </FormControl>
+                  {conditionDuration === "timed" ? (
+                    <TextField
+                      label="Turns"
+                      type="number"
+                      value={conditionTurns}
+                      onChange={(event) => setConditionTurns(event.target.value)}
+                      slotProps={{ htmlInput: { min: 1, max: 1000, step: 1 } }}
+                      size="small"
+                      fullWidth
+                    />
+                  ) : null}
+                </Stack>
+                <Button type="submit" variant="contained" disabled={conditionPending} sx={{ alignSelf: "flex-start" }}>
+                  {conditionPending ? "Applying..." : "Apply condition"}
+                </Button>
+              </Stack>
+              {conditionActionError ? <Alert severity="error">{conditionActionError}</Alert> : null}
+              {conditionActionMessage ? <Alert severity="success">{conditionActionMessage}</Alert> : null}
+              {conditionError ? <Alert severity="error">{conditionError}</Alert> : null}
+              {conditionLoading ? <Typography color="text.secondary" variant="body2">Loading conditions…</Typography> : null}
+              {!conditionLoading && !conditionError && activeConditions.length === 0 ? (
+                <Typography color="text.secondary" variant="body2">No active conditions.</Typography>
+              ) : null}
+              {activeConditions.length > 0 ? (
+                <List disablePadding>
+                  {activeConditions.map((item) => (
+                    <ListItem
+                      key={item.id}
+                      divider
+                      disableGutters
+                      secondaryAction={
+                        <Button
+                          size="small"
+                          color="error"
+                          disabled={conditionPending}
+                          onClick={() => void handleRemoveCondition(item.id)}
+                        >
+                          Remove
+                        </Button>
+                      }
+                    >
+                      <ListItemText
+                        primary={item.condition.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
+                        secondary={item.remainingTurns === null ? "Until removed" : String(item.remainingTurns) + " actor turns remaining"}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              ) : null}
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Chip
+                  label={conditionEffects.canAct ? "Can act" : "Cannot act"}
+                  color={conditionEffects.canAct ? "success" : "error"}
+                  variant="outlined"
+                />
+                <Chip
+                  label={conditionEffects.movementMode === "none" ? "Cannot move" : conditionEffects.movementMode === "crawl" ? "Can crawl" : "Normal movement"}
+                  variant="outlined"
+                />
+                {conditionEffects.rollMode !== "normal" ? (
+                  <Chip label={"Attack " + conditionEffects.rollMode} color="warning" variant="outlined" />
+                ) : null}
+              </Stack>
+              <Stack direction="row" sx={{ justifyContent: "flex-start" }}>
+                <Button variant="outlined" onClick={() => void handleAdvanceConditionTurn()} disabled={conditionPending}>
+                  Advance actor turn
+                </Button>
+              </Stack>
+            </>
+          )}
+        </Stack>
+      </Paper>
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
