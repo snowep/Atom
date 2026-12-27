@@ -104,22 +104,31 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [testPending, setTestPending] = useState(false);
   const [testError, setTestError] = useState("");
   const [testResult, setTestResult] = useState<D20TestRecord | null>(null);
-  const [testHistory, setTestHistory] = useState<D20TestRecord[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState("");
+  const [testHistoryState, setTestHistoryState] = useState<{
+    characterId: string;
+    checks: D20TestRecord[];
+  } | null>(null);
+  const [historyErrorState, setHistoryErrorState] = useState<{
+    characterId: string;
+    message: string;
+  } | null>(null);
   const activeCharacterId = activeCharacter?.id;
+  const testHistory = testHistoryState?.characterId === activeCharacterId
+    ? testHistoryState.checks
+    : [];
+  const historyError = historyErrorState?.characterId === activeCharacterId
+    ? historyErrorState.message
+    : "";
+  const historyLoading = Boolean(
+    activeCharacterId &&
+    testHistoryState?.characterId !== activeCharacterId &&
+    historyErrorState?.characterId !== activeCharacterId,
+  );
 
   useEffect(() => {
-    if (!activeCharacterId) {
-      setTestHistory([]);
-      setHistoryLoading(false);
-      setHistoryError("");
-      return;
-    }
+    if (!activeCharacterId) return;
 
     const controller = new AbortController();
-    setHistoryLoading(true);
-    setHistoryError("");
 
     void (async () => {
       try {
@@ -131,12 +140,16 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         if (!response.ok) {
           throw new Error(body.error ?? "Unable to load rules history.");
         }
-        setTestHistory(body.checks);
+        setTestHistoryState({ characterId: activeCharacterId, checks: body.checks });
+        setHistoryErrorState((current) =>
+          current?.characterId === activeCharacterId ? null : current,
+        );
       } catch (error) {
         if (controller.signal.aborted) return;
-        setHistoryError(error instanceof Error ? error.message : "Unable to load rules history.");
-      } finally {
-        if (!controller.signal.aborted) setHistoryLoading(false);
+        setHistoryErrorState({
+          characterId: activeCharacterId,
+          message: error instanceof Error ? error.message : "Unable to load rules history.",
+        });
       }
     })();
 
@@ -269,10 +282,17 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       const body = (await response.json()) as D20TestResponse;
       if (!response.ok || !body.check) throw new Error(body.error ?? "Rules check could not be resolved.");
       setTestResult(body.check);
-      setTestHistory((current) => [
-        body.check!,
-        ...current.filter((entry) => entry.id !== body.check!.id),
-      ].slice(0, 20));
+      setTestHistoryState((current) => ({
+        characterId: activeCharacter.id,
+        checks: [
+          body.check!,
+          ...(current?.characterId === activeCharacter.id ? current.checks : [])
+            .filter((entry) => entry.id !== body.check!.id),
+        ].slice(0, 20),
+      }));
+      setHistoryErrorState((current) =>
+        current?.characterId === activeCharacter.id ? null : current,
+      );
     } catch (error) {
       setTestError(error instanceof Error ? error.message : "Rules check could not be resolved.");
     } finally {
