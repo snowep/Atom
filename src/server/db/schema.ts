@@ -51,3 +51,18 @@ export const ruleChecks = sqliteTable(
     index("rule_checks_roll_id_idx").on(table.rollId),
   ],
 );
+
+  
+export const experienceEvents = sqliteTable(
+  "experience_events",
+  {
+    eventId: text("event_id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    source: text("source").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("experience_events_character_created_at_idx").on(table.characterId, table.createdAt),
+  ],
+);

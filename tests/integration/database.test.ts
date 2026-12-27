@@ -122,3 +122,56 @@ describe("persistent D20 rule checks", () => {
     }, getDatabase())).toThrow(CharacterNotFoundError);
   });
 });
+
+
+describe("idempotent XP reward grants", () => {
+  it("advances level and applies the same reward event only once", async () => {
+    const { createCharacter, loadCharacter } = await import("../../src/server/game/characters");
+    const { grantExperience } = await import("../../src/server/game/experience");
+    const character = createCharacter({ name: "Progression Tester" }, getDatabase());
+
+    const first = grantExperience({
+      characterId: character.id,
+      eventId: "quest:kaifeng:arrival",
+      amount: 300,
+      source: "quest",
+    }, getDatabase());
+
+    expect(first.duplicate).toBe(false);
+    expect(first.character.experience).toBe(300);
+    expect(first.character.level).toBe(2);
+    expect(first.levelsGained).toBe(1);
+
+    const duplicate = grantExperience({
+      characterId: character.id,
+      eventId: "quest:kaifeng:arrival",
+      amount: 300,
+      source: "quest",
+    }, getDatabase());
+
+    expect(duplicate.duplicate).toBe(true);
+    expect(duplicate.grantedAmount).toBe(0);
+    expect(duplicate.character.experience).toBe(300);
+    expect(loadCharacter(character.id, getDatabase())?.experience).toBe(300);
+  });
+
+  it("rejects reusing a reward event ID with a different payload", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { ExperienceEventConflictError, grantExperience } = await import("../../src/server/game/experience");
+    const character = createCharacter({ name: "Event Conflict Tester" }, getDatabase());
+
+    grantExperience({
+      characterId: character.id,
+      eventId: "combat:encounter:1",
+      amount: 50,
+      source: "combat",
+    }, getDatabase());
+
+    expect(() => grantExperience({
+      characterId: character.id,
+      eventId: "combat:encounter:1",
+      amount: 75,
+      source: "combat",
+    }, getDatabase())).toThrow(ExperienceEventConflictError);
+  });
+});

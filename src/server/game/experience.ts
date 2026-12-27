@@ -1,0 +1,124 @@
+import { eq } from "drizzle-orm";
+import { CharacterRecordSchema, type CharacterRecord } from "@/game/character/types";
+import { getLevelForExperience } from "@/game/character/progression";
+import { getDatabase } from "@/server/db";
+import { characters, experienceEvents } from "@/server/db/schema";
+
+type GameDatabase = ReturnType<typeof getDatabase>;
+
+export type GrantExperienceInput = {
+  characterId: string;
+  eventId: string;
+  amount: number;
+  source: string;
+};
+
+export type GrantExperienceResult = {
+  character: CharacterRecord;
+  eventId: string;
+  grantedAmount: number;
+  previousLevel: number;
+  levelsGained: number;
+  duplicate: boolean;
+};
+
+export class ExperienceEventConflictError extends Error {
+  constructor() {
+    super("This experience event ID has already been used with different reward data.");
+    this.name = "ExperienceEventConflictError";
+  }
+}
+
+/** Applies one authoritative reward exactly once; identical retries are idempotent. */
+export function grantExperience(
+  input: GrantExperienceInput,
+  db: GameDatabase = getDatabase(),
+): GrantExperienceResult {
+  const eventId = input.eventId.trim();
+  const source = input.source.trim();
+
+  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(eventId)) {
+    throw new RangeError("Experience event ID must contain 1 to 100 safe characters.");
+  }
+  if (!Number.isSafeInteger(input.amount) || input.amount < 1 || input.amount > 1_000_000) {
+    throw new RangeError("Experience reward must be an integer between 1 and 1,000,000.");
+  }
+  if (source.length < 2 || source.length > 100) {
+    throw new RangeError("Experience source must contain 2 to 100 characters.");
+  }
+
+  return db.transaction((tx) => {
+    const existingEvent = tx.select().from(experienceEvents)
+      .where(eq(experienceEvents.eventId, eventId))
+      .get();
+    const characterRow = tx.select().from(characters)
+      .where(eq(characters.id, input.characterId))
+      .get();
+
+    if (!characterRow) throw new Error("Character was not found.");
+
+    let storedValue: unknown;
+    try {
+      storedValue = JSON.parse(characterRow.payload) as unknown;
+    } catch {
+      throw new Error("Stored character data is not valid JSON.");
+    }
+    const parsedCharacter = CharacterRecordSchema.safeParse(storedValue);
+    if (!parsedCharacter.success) {
+      throw new Error("Stored character data does not match its schema.");
+    }
+    const character = parsedCharacter.data;
+
+    if (existingEvent) {
+      if (
+        existingEvent.characterId !== input.characterId ||
+        existingEvent.amount !== input.amount ||
+        existingEvent.source !== source
+      ) {
+        throw new ExperienceEventConflictError();
+      }
+      return {
+        character,
+        eventId,
+        grantedAmount: 0,
+        previousLevel: character.level,
+        levelsGained: 0,
+        duplicate: true,
+      };
+    }
+
+    const nextExperience = character.experience + input.amount;
+    if (!Number.isSafeInteger(nextExperience)) {
+      throw new RangeError("Character experience exceeds the supported safe integer range.");
+    }
+    const nextLevel = getLevelForExperience(nextExperience);
+    const now = new Date();
+    const updatedCharacter = CharacterRecordSchema.parse({
+      ...character,
+      experience: nextExperience,
+      level: nextLevel,
+      updatedAt: now.toISOString(),
+    });
+
+    tx.insert(experienceEvents).values({
+      eventId,
+      characterId: input.characterId,
+      amount: input.amount,
+      source,
+      createdAt: now,
+    }).run();
+    tx.update(characters).set({
+      payload: JSON.stringify(updatedCharacter),
+      updatedAt: now,
+    }).where(eq(characters.id, input.characterId)).run();
+
+    return {
+      character: updatedCharacter,
+      eventId,
+      grantedAmount: input.amount,
+      previousLevel: character.level,
+      levelsGained: Math.max(0, nextLevel - character.level),
+      duplicate: false,
+    };
+  });
+}

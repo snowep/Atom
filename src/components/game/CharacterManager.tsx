@@ -10,6 +10,7 @@ import {
   Divider,
   FormControl,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Paper,
   Select,
@@ -32,6 +33,7 @@ import {
 import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
 import { calculateArmorClass } from "@/game/rules/combat";
+import { getExperienceProgress } from "@/game/character/progression";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
@@ -392,6 +394,19 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
             <Typography color="text.secondary" variant="body2">
               {activeCharacter.martialPath} · Level {activeCharacter.level}
             </Typography>
+            <Stack spacing={0.75}>
+              <Typography variant="body2">
+                {activeCharacter.experience.toLocaleString()} XP
+                {getExperienceProgress(activeCharacter.experience).isMaxLevel
+                  ? " · Maximum level"
+                  : " · " + getExperienceProgress(activeCharacter.experience).experienceToNextLevel.toLocaleString() + " XP to next level"}
+              </Typography>
+              <LinearProgress
+                variant="determinate"
+                value={getExperienceProgress(activeCharacter.experience).progressPercent}
+                aria-label="Experience progress"
+              />
+            </Stack>
             <Typography variant="body2">
               Unarmored Armor Class: {calculateArmorClass({ agilityScore: activeCharacter.abilityScores.agility }).total}
             </Typography>
