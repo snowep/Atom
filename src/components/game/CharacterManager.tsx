@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Alert,
   Button,
@@ -39,19 +39,21 @@ function formatRollTerm(term: DiceRollTermResult): string {
   const keepText = term.keep
     ? "k" + (term.keep.mode === "highest" ? "h" : "l") + String(term.keep.count)
     : "";
-  const faces = term.dice
-    .map((die) => String(die.face) + (die.kept ? "" : " (dropped)"))
-    .join(", ");
+  const faces = term.dice.map((die) => String(die.face) + (die.kept ? "" : " (dropped)")).join(", ");
   return (term.sign < 0 ? "-" : "") + String(term.count) + "d" + String(term.sides) + keepText + ": [" + faces + "]";
 }
 
-export function CharacterManager() {
-  const [characters, setCharacters] = useState<CharacterRecord[]>([]);
+type CharacterManagerProps = {
+  initialCharacters: CharacterRecord[];
+};
+
+export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
+  const [characters, setCharacters] = useState<CharacterRecord[]>(initialCharacters);
   const [activeCharacter, setActiveCharacter] = useState<CharacterRecord | null>(null);
   const [characterName, setCharacterName] = useState("");
   const [martialPath, setMartialPath] = useState("Wanderer");
   const [abilityScores, setAbilityScores] = useState<AbilityScores>({ ...DEFAULT_ABILITY_SCORES });
-  const [loadingCharacters, setLoadingCharacters] = useState(true);
+  const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [savingCharacter, setSavingCharacter] = useState(false);
   const [characterError, setCharacterError] = useState("");
   const [characterMessage, setCharacterMessage] = useState("");
@@ -61,7 +63,7 @@ export function CharacterManager() {
   const [diceError, setDiceError] = useState("");
   const [diceResult, setDiceResult] = useState<DiceRollRecord | null>(null);
 
-  const refreshCharacters = useCallback(async () => {
+  async function refreshCharacters() {
     setLoadingCharacters(true);
     setCharacterError("");
     try {
@@ -74,11 +76,7 @@ export function CharacterManager() {
     } finally {
       setLoadingCharacters(false);
     }
-  }, []);
-
-  useEffect(() => {
-    void refreshCharacters();
-  }, [refreshCharacters]);
+  }
 
   async function handleCreateCharacter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,9 +90,7 @@ export function CharacterManager() {
         body: JSON.stringify({ name: characterName, martialPath, abilityScores }),
       });
       const body = (await response.json()) as CharacterResponse;
-      if (!response.ok || !body.character) {
-        throw new Error(body.error ?? "Character could not be saved.");
-      }
+      if (!response.ok || !body.character) throw new Error(body.error ?? "Character could not be saved.");
       setActiveCharacter(body.character);
       setCharacterMessage("Character saved to the local world.");
       setCharacterName("");
@@ -112,9 +108,7 @@ export function CharacterManager() {
     try {
       const response = await fetch("/api/characters/" + encodeURIComponent(id), { cache: "no-store" });
       const body = (await response.json()) as CharacterResponse;
-      if (!response.ok || !body.character) {
-        throw new Error(body.error ?? "Character could not be loaded.");
-      }
+      if (!response.ok || !body.character) throw new Error(body.error ?? "Character could not be loaded.");
       setActiveCharacter(body.character);
       setCharacterMessage("Loaded " + body.character.name + " from local SQLite.");
     } catch (error) {
@@ -208,9 +202,13 @@ export function CharacterManager() {
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
             <Typography variant="h5" component="h2">Saved characters</Typography>
-            <Chip size="small" label={String(characters.length) + " saved"} />
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Chip size="small" label={String(characters.length) + " saved"} />
+              <Button size="small" onClick={() => void refreshCharacters()} disabled={loadingCharacters}>
+                Refresh
+              </Button>
+            </Stack>
           </Stack>
-          {loadingCharacters ? <Typography color="text.secondary">Loading local saves...</Typography> : null}
           {!loadingCharacters && characters.length === 0 ? (
             <Typography color="text.secondary">No characters saved yet.</Typography>
           ) : null}

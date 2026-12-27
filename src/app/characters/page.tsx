@@ -1,5 +1,9 @@
 import { Container, Stack, Typography } from "@mui/material";
 import { CharacterManager } from "@/components/game/CharacterManager";
+import { listCharacters } from "@/server/game/characters";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export default function CharactersPage() {
   return (
@@ -9,10 +13,10 @@ export default function CharactersPage() {
           <Typography variant="overline" color="text.secondary">M1 · Character and rules engine</Typography>
           <Typography variant="h3" component="h1">Characters</Typography>
           <Typography color="text.secondary">
-            Create a Wuxia/Murim character, save it locally, reload it, and exercise the deterministic rules service.
+            Create a Wuxia/Murim character, save it locally, reload it, and exercise the rules service.
           </Typography>
         </Stack>
-        <CharacterManager />
+        <CharacterManager initialCharacters={listCharacters()} />
       </Stack>
     </Container>
   );
