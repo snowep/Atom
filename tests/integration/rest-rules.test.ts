@@ -1,0 +1,101 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closeDatabase, getDatabase } from "../../src/server/db";
+import { createCharacter } from "../../src/server/game/characters";
+import { applyCharacterDamage, CharacterCannotRestError, takeLongRest, takeShortRest } from "../../src/server/game/health";
+import { grantExperience } from "../../src/server/game/experience";
+import { SequenceRandomSource } from "../helpers/sequence-random";
+
+let dataDirectory = "";
+
+beforeAll(() => {
+  dataDirectory = mkdtempSync(join(tmpdir(), "atom-rest-rules-test-"));
+  process.env.ATOM_DATA_DIR = dataDirectory;
+});
+
+afterAll(() => {
+  closeDatabase();
+  delete process.env.ATOM_DATA_DIR;
+  rmSync(dataDirectory, { recursive: true, force: true });
+});
+
+describe("SRD 5.2.1 rest rules", () => {
+  it("requires at least 1 HP to start either rest", () => {
+    const character = createCharacter({ name: "Unconscious Rest Tester" }, getDatabase());
+    applyCharacterDamage(character.id, 100, "test", getDatabase());
+
+    expect(() => takeShortRest(character.id, 1, getDatabase())).toThrow(CharacterCannotRestError);
+    expect(() => takeLongRest(character.id, getDatabase())).toThrow(CharacterCannotRestError);
+  });
+
+  it("restores every spent Hit Die and all missing HP after a Long Rest", () => {
+    const character = createCharacter({
+      name: "Full Rest Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 14,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 10,
+    }, getDatabase());
+
+    grantExperience({
+      characterId: character.id,
+      eventId: "long-rest-level-up",
+      amount: 2_700,
+      source: "integration-test",
+    }, getDatabase());
+
+    applyCharacterDamage(character.id, 20, "combat", getDatabase());
+    const shortRest = takeShortRest(
+      character.id,
+      4,
+      getDatabase(),
+      new SequenceRandomSource([1, 1, 1, 1]),
+    );
+    expect(shortRest.health.hitDiceRemaining).toBe(0);
+
+    const longRest = takeLongRest(character.id, getDatabase());
+    expect(longRest.health.currentHitPoints).toBe(longRest.health.maxHitPoints);
+    expect(longRest.health.hitDiceRemaining).toBe(4);
+    expect(longRest.event.hitDiceDelta).toBe(4);
+  });
+
+  it("applies the minimum of 1 HP to the total short-rest recovery", () => {
+    const character = createCharacter({
+      name: "Low Vitality Rest Tester",
+      abilityScores: {
+        physicalPower: 10,
+        agility: 10,
+        vitality: 6,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      hitDie: 6,
+    }, getDatabase());
+
+    grantExperience({
+      characterId: character.id,
+      eventId: "short-rest-level-up",
+      amount: 300,
+      source: "integration-test",
+    }, getDatabase());
+
+    applyCharacterDamage(character.id, 2, "combat", getDatabase());
+    const shortRest = takeShortRest(
+      character.id,
+      2,
+      getDatabase(),
+      new SequenceRandomSource([1, 1]),
+    );
+
+    expect(shortRest.event.roll?.total).toBe(2);
+    expect(shortRest.event.amount).toBe(1);
+  });
+});
