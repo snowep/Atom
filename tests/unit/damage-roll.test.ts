@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DiceExpressionError, rollDamageExpression } from "@/game/rules/dice";
+import { rollDamageExpression } from "@/game/rules/combat";
+import { DiceExpressionError } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice";
 
 class SequenceRandomSource implements RandomSource {
