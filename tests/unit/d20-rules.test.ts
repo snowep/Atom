@@ -30,10 +30,10 @@ describe("SRD-derived D20 rules", () => {
   });
 
   it("uses the proficiency bonus table at all level boundaries", () => {
-    expect([1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29, 30].map(getProficiencyBonus))
-      .toEqual([2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9]);
+    expect([1, 4, 5, 8, 9, 12, 13, 16, 17, 20].map(getProficiencyBonus))
+      .toEqual([2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
     expect(() => getProficiencyBonus(0)).toThrow(RangeError);
-    expect(() => getProficiencyBonus(31)).toThrow(RangeError);
+    expect(() => getProficiencyBonus(21)).toThrow(RangeError);
   });
 
   it("does not stack duplicate proficiency sources and supports Expertise", () => {
@@ -107,5 +107,50 @@ describe("SRD-derived D20 rules", () => {
 
     expect(result.total).toBe(16);
     expect(result.success).toBe(true);
+  });
+  it("makes a natural 20 an automatic critical hit on attacks", () => {
+    const result = resolveD20Test({
+      kind: "attack-roll",
+      ability: "physicalPower",
+      abilityScore: 1,
+      level: 1,
+      targetNumber: 50,
+    }, new FixedRandomSource([20]));
+
+    expect(result.naturalRoll).toBe(20);
+    expect(result.criticalHit).toBe(true);
+    expect(result.success).toBe(true);
+    expect(result.total).toBe(15);
+  });
+
+  it("makes a natural 1 an automatic miss on attacks despite a high total", () => {
+    const result = resolveD20Test({
+      kind: "attack-roll",
+      ability: "physicalPower",
+      abilityScore: 30,
+      level: 20,
+      proficient: true,
+      targetNumber: 1,
+    }, new FixedRandomSource([1]));
+
+    expect(result.naturalRoll).toBe(1);
+    expect(result.criticalHit).toBe(false);
+    expect(result.total).toBe(16);
+    expect(result.success).toBe(false);
+  });
+
+  it("does not treat a natural 20 as automatic success on ability checks", () => {
+    const result = resolveD20Test({
+      kind: "ability-check",
+      ability: "physicalPower",
+      abilityScore: 1,
+      level: 1,
+      targetNumber: 16,
+    }, new FixedRandomSource([20]));
+
+    expect(result.naturalRoll).toBe(20);
+    expect(result.criticalHit).toBe(false);
+    expect(result.total).toBe(15);
+    expect(result.success).toBe(false);
   });
 });

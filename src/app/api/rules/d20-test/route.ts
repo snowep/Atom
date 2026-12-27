@@ -14,7 +14,6 @@ const D20TestRequestSchema = z.object({
   weaponKey: z.string().trim().min(1).max(60).optional(),
   targetNumber: z.number().int().min(1).max(1_000_000),
   mode: z.enum(["normal", "advantage", "disadvantage"]).default("normal"),
-  otherModifier: z.number().int().min(-1_000_000).max(1_000_000).default(0),
 }).strict().superRefine((value, context) => {
   if (value.kind === "saving-throw" && !value.ability) {
     context.addIssue({ code: "custom", path: ["ability"], message: "Saving throws require an ability." });

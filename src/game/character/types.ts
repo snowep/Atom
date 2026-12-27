@@ -101,7 +101,7 @@ export const CharacterRecordSchema = z.object({
   martialPath: z.string().min(2).max(40),
   abilityScores: AbilityScoresSchema,
   ...proficiencyFields,
-  level: z.number().int().min(1).max(30),
+  level: z.number().int().min(1).max(20),
   experience: z.number().int().min(0),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),

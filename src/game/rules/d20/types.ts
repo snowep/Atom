@@ -26,6 +26,8 @@ export type D20TestResult = {
   otherModifier: number;
   targetNumber: number;
   roll: DiceRollRecord;
+  naturalRoll: number;
+  criticalHit: boolean;
   total: number;
   success: boolean;
 };

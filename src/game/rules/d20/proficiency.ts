@@ -29,19 +29,16 @@ export function getAbilityForSkill(skill: SkillKey): AbilityKey {
   return SKILL_ABILITIES[skill];
 }
 
-/** SRD 5.2.1 proficiency progression by character level. */
+/** SRD 5.2.1 character progression ends at level 20. */
 export function getProficiencyBonus(level: number): number {
-  if (!Number.isInteger(level) || level < 1 || level > 30) {
-    throw new RangeError("Level must be an integer between 1 and 30.");
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new RangeError("Level must be an integer between 1 and 20.");
   }
   if (level <= 4) return 2;
   if (level <= 8) return 3;
   if (level <= 12) return 4;
   if (level <= 16) return 5;
-  if (level <= 20) return 6;
-  if (level <= 24) return 7;
-  if (level <= 28) return 8;
-  return 9;
+  return 6;
 }
 
 export function getAppliedProficiencyBonus(level: number, proficient: boolean, expertise = false): number {
@@ -104,6 +101,12 @@ export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource)
     },
   });
   const total = roll.total + modifiers.totalModifier;
+  const naturalRoll = roll.total;
+  const criticalHit = input.kind === "attack-roll" && naturalRoll === 20;
+  const automaticMiss = input.kind === "attack-roll" && naturalRoll === 1;
+  const success = input.kind === "attack-roll"
+    ? criticalHit || (!automaticMiss && total >= input.targetNumber)
+    : total >= input.targetNumber;
 
   return {
     kind: input.kind,
@@ -115,7 +118,9 @@ export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource)
     otherModifier: modifiers.otherModifier,
     targetNumber: input.targetNumber,
     roll,
+    naturalRoll,
+    criticalHit,
     total,
-    success: total >= input.targetNumber,
+    success,
   };
 }
