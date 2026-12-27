@@ -41,3 +41,36 @@ describe("local SQLite persistence", () => {
     expect(row?.value).toBe("persisted");
   });
 });
+
+
+describe("M1 character and dice persistence", () => {
+  it("creates, lists and reloads a character from SQLite", async () => {
+    const { createCharacter, listCharacters, loadCharacter } = await import("../../src/server/game/characters");
+    const character = createCharacter({
+      name: "Mei Qinglan",
+      martialPath: "Wanderer",
+      abilityScores: {
+        physicalPower: 11,
+        agility: 14,
+        vitality: 10,
+        comprehension: 13,
+        perception: 15,
+        presence: 12,
+      },
+    }, getDatabase());
+
+    expect(loadCharacter(character.id, getDatabase())).toEqual(character);
+    expect(listCharacters(getDatabase()).some((entry) => entry.id === character.id)).toBe(true);
+  });
+
+  it("persists a dice audit record and retrieves the exact result", async () => {
+    const { rollDiceExpression } = await import("../../src/game/rules/dice");
+    const { loadDiceRoll, saveDiceRoll } = await import("../../src/server/game/dice-rolls");
+    const roll = rollDiceExpression("2d6+3", {
+      randomSource: { nextInt: (minInclusive) => minInclusive },
+      context: { purpose: "integration-test" },
+    });
+    saveDiceRoll(roll, getDatabase());
+    expect(loadDiceRoll(roll.id, getDatabase())).toEqual(roll);
+  });
+});

@@ -1,0 +1,74 @@
+import { z } from "zod";
+
+export const ABILITY_KEYS = [
+  "physicalPower", "agility", "vitality", "comprehension", "perception", "presence",
+] as const;
+
+export type AbilityKey = (typeof ABILITY_KEYS)[number];
+export type AbilityScores = Record<AbilityKey, number>;
+
+export const ABILITY_LABELS: Record<AbilityKey, string> = {
+  physicalPower: "Physical Power",
+  agility: "Agility",
+  vitality: "Vitality",
+  comprehension: "Comprehension",
+  perception: "Perception",
+  presence: "Presence",
+};
+
+export const DEFAULT_ABILITY_SCORES: AbilityScores = {
+  physicalPower: 10,
+  agility: 10,
+  vitality: 10,
+  comprehension: 10,
+  perception: 10,
+  presence: 10,
+};
+
+export const AbilityScoresSchema = z.object({
+  physicalPower: z.number().int().min(1).max(30),
+  agility: z.number().int().min(1).max(30),
+  vitality: z.number().int().min(1).max(30),
+  comprehension: z.number().int().min(1).max(30),
+  perception: z.number().int().min(1).max(30),
+  presence: z.number().int().min(1).max(30),
+}).strict();
+
+export const CharacterCreateInputSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  martialPath: z.string().trim().min(2).max(40).default("Wanderer"),
+  abilityScores: AbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
+}).strict();
+
+export const CharacterRecordSchema = z.object({
+  id: z.string().uuid(),
+  schemaVersion: z.literal(1),
+  name: z.string().min(1).max(40),
+  martialPath: z.string().min(2).max(40),
+  abilityScores: AbilityScoresSchema,
+  level: z.number().int().min(1),
+  experience: z.number().int().min(0),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+}).strict();
+
+export type CharacterCreateInput = z.input<typeof CharacterCreateInputSchema>;
+export type CharacterRecord = z.infer<typeof CharacterRecordSchema>;
+
+export function getAbilityModifier(score: number): number {
+  if (!Number.isInteger(score) || score < 1 || score > 30) {
+    throw new RangeError("Ability scores must be integers between 1 and 30.");
+  }
+  return Math.floor((score - 10) / 2);
+}
+
+export function getAbilityModifiers(scores: AbilityScores): AbilityScores {
+  return {
+    physicalPower: getAbilityModifier(scores.physicalPower),
+    agility: getAbilityModifier(scores.agility),
+    vitality: getAbilityModifier(scores.vitality),
+    comprehension: getAbilityModifier(scores.comprehension),
+    perception: getAbilityModifier(scores.perception),
+    presence: getAbilityModifier(scores.presence),
+  };
+}
