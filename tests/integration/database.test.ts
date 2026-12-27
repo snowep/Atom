@@ -175,3 +175,77 @@ describe("idempotent XP reward grants", () => {
     }, getDatabase())).toThrow(ExperienceEventConflictError);
   });
 });
+
+
+describe("persistent weapon attacks", () => {
+  it("resolves and reloads a proficient weapon hit with damage", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { listWeaponAttacks, loadWeaponAttack, performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Sword Tester",
+      abilityScores: {
+        physicalPower: 15,
+        agility: 10,
+        vitality: 10,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+      weaponProficiencies: ["straight-sword"],
+    }, getDatabase());
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 10,
+    }, getDatabase(), new SequenceRandomSource([19, 6]));
+
+    expect(attack.attack.result.total).toBe(23);
+    expect(attack.attack.result.proficiencyApplied).toBe(2);
+    expect(attack.damage?.roll.total).toBe(8);
+    expect(loadWeaponAttack(attack.id, getDatabase())).toEqual(attack);
+    expect(listWeaponAttacks(character.id, 10, getDatabase())).toContainEqual(attack);
+  });
+
+  it("doubles weapon damage dice on a critical hit and applies the ability modifier once", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Critical Tester",
+      abilityScores: {
+        physicalPower: 15,
+        agility: 10,
+        vitality: 10,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+    }, getDatabase());
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 30,
+    }, getDatabase(), new SequenceRandomSource([20, 8, 7]));
+
+    expect(attack.attack.result.criticalHit).toBe(true);
+    expect(attack.damage?.critical).toBe(true);
+    expect(attack.damage?.rolledExpression).toBe("2d8+2");
+    expect(attack.damage?.roll.total).toBe(17);
+  });
+
+  it("records misses without producing damage", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({ name: "Miss Tester" }, getDatabase());
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 10,
+    }, getDatabase(), new SequenceRandomSource([1]));
+
+    expect(attack.attack.result.success).toBe(false);
+    expect(attack.damage).toBeNull();
+  });
+});

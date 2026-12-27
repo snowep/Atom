@@ -66,3 +66,23 @@ export const experienceEvents = sqliteTable(
     index("experience_events_character_created_at_idx").on(table.characterId, table.createdAt),
   ],
 );
+
+export const combatEvents = sqliteTable(
+  "combat_events",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    weaponId: text("weapon_id").notNull(),
+    targetDefense: integer("target_defense").notNull(),
+    attackRollId: text("attack_roll_id").notNull().references(() => diceRolls.id, { onDelete: "cascade" }),
+    damageRollId: text("damage_roll_id").references(() => diceRolls.id, { onDelete: "set null" }),
+    hit: integer("hit", { mode: "boolean" }).notNull(),
+    damageTotal: integer("damage_total"),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("combat_events_character_created_at_idx").on(table.characterId, table.createdAt),
+    index("combat_events_attack_roll_id_idx").on(table.attackRollId),
+  ],
+);
