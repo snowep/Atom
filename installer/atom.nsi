@@ -31,7 +31,6 @@ VIAddVersionKey "FileDescription" "Atom local Wuxia/Murim game"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchAtom
 
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -42,12 +41,30 @@ Function LaunchAtom
   Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Start-Atom.ps1"'
 FunctionEnd
 
+Function StopExistingAtom
+  IfFileExists "$INSTDIR\launcher\Stop-Atom.ps1" 0 stop_done
+  ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"' $0
+  IntCmp $0 0 stop_done
+  MessageBox MB_ICONSTOP "Atom could not be stopped. Setup has been cancelled to avoid replacing files while the server is running."
+  Abort
+stop_done:
+FunctionEnd
+
 Function un.onInit
   IfFileExists "$INSTDIR\launcher\Stop-Atom.ps1" 0 +2
     ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\launcher\Stop-Atom.ps1"'
 FunctionEnd
 
 Section "Install"
+  ; Stop the existing app before replacing files during an upgrade.
+  Call StopExistingAtom
+
+  ; Replace only application-owned directories. Persistent data is outside them.
+  RMDir /r "$INSTDIR\app"
+  RMDir /r "$INSTDIR\runtime"
+  RMDir /r "$INSTDIR\launcher"
+  Delete "$INSTDIR\Uninstall.exe"
+
   SetOutPath "$INSTDIR\app"
   File /r "${STAGING_DIR}\app\*"
 
@@ -85,6 +102,11 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\Atom"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Atom"
   DeleteRegKey HKCU "Software\Atom"
-  RMDir /r "$INSTDIR"
-  ; Player data is outside the install directory and is preserved.
+
+  ; Never recursively remove $INSTDIR. It may contain or be adjacent to user data.
+  RMDir /r "$INSTDIR\app"
+  RMDir /r "$INSTDIR\runtime"
+  RMDir /r "$INSTDIR\launcher"
+  Delete "$INSTDIR\Uninstall.exe"
+  RMDir "$INSTDIR"
 SectionEnd
