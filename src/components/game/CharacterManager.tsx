@@ -396,10 +396,10 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
             </Typography>
             <Stack spacing={0.75}>
               <Typography variant="body2">
-                {activeCharacter.experience.toLocaleString()} XP
+                {activeCharacter.experience.toLocaleString("en-US")} XP
                 {getExperienceProgress(activeCharacter.experience).isMaxLevel
                   ? " · Maximum level"
-                  : " · " + getExperienceProgress(activeCharacter.experience).experienceToNextLevel.toLocaleString() + " XP to next level"}
+                  : " · " + getExperienceProgress(activeCharacter.experience).experienceToNextLevel.toLocaleString("en-US") + " XP to next level"}
               </Typography>
               <LinearProgress
                 variant="determinate"
