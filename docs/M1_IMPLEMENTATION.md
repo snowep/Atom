@@ -21,13 +21,14 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 - Persistent conditions, timed expiration, actor-side roll modifiers, incapacitation, specified automatic-failure rules, and pure target-side/contextual helpers for Prone, fear, charm and target conditions.
 - Persistent character inventory in SQLite with a catalog of starter weapons, armor, shields and stackable supplies; quantity validation; mutually exclusive equipment slots; add/equip/unequip/remove operations; equipped armor/shield AC recalculation.
 - MUI v9 character and rules workspace with full skill/save modifier breakdowns, dice, combat, conditions, recovery, equipment, inventory and persisted history. No artwork, cloud or AI dependency.
+- Initial SRD 5.2.1 source map in docs/RULES_TRACEABILITY.md linking implemented rules modules and test suites to official section/page references, and separating Atom-owned mechanics.
 
 ## Remaining M1 scope
 
 The milestone is not complete. Continue against the approved M1 acceptance list in docs/MASTER_PLAN.md:
 
 - Formalize the martial-path/training catalogue and its explicit Hit Die, proficiency and progression source; character creation currently allows a chosen path and Hit Die.
-- Expand the rules catalogue with traceable source references for each implemented check, save, weapon and condition rule.
+- Complete case-level SRD references in individual rule tests; the current traceability document maps modules and suites to sections but not every concrete example.
 - Integrate target-side condition helpers with real target actors and encounter context when the M2/M3 world/actor model exists; do not trust client-supplied target condition state.
 - Expand the equipment/weapon definitions with complete properties (for example, handedness, range and weapon tags) and keep attack selection aligned with equipped gear.
 - Complete acceptance-level integration/browser coverage for training, progression, equipment and rule histories.
