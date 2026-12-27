@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getPointBuyCost, POINT_BUY_BUDGET } from "./creation";
 
 export const ABILITY_KEYS = [
   "physicalPower", "agility", "vitality", "comprehension", "perception", "presence",
@@ -87,12 +88,30 @@ function validateExpertise(
   }
 }
 
+const StartingAbilityScoresSchema = z.object({
+  physicalPower: z.number().int().min(8).max(15),
+  agility: z.number().int().min(8).max(15),
+  vitality: z.number().int().min(8).max(15),
+  comprehension: z.number().int().min(8).max(15),
+  perception: z.number().int().min(8).max(15),
+  presence: z.number().int().min(8).max(15),
+}).strict();
+
 export const CharacterCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(40),
   martialPath: z.string().trim().min(2).max(40).default("Wanderer"),
-  abilityScores: AbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
+  abilityScores: StartingAbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
   ...proficiencyFields,
-}).strict().superRefine(validateExpertise);
+}).strict().superRefine((value, context) => {
+  validateExpertise(value, context);
+  if (getPointBuyCost(value.abilityScores) > POINT_BUY_BUDGET) {
+    context.addIssue({
+      code: "custom",
+      path: ["abilityScores"],
+      message: "Starting ability scores exceed the 27-point buy budget.",
+    });
+  }
+});
 
 export const CharacterRecordSchema = z.object({
   id: z.string().uuid(),

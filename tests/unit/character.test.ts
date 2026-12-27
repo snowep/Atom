@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  AbilityScoresSchema,
-  CharacterCreateInputSchema,
-  DEFAULT_ABILITY_SCORES,
-  getAbilityModifier,
-  getAbilityModifiers,
-} from "@/game/character/types";
+import { CharacterCreateInputSchema, DEFAULT_ABILITY_SCORES, getAbilityModifier, getAbilityModifiers } from "@/game/character/types";
+import { getPointBuyCost } from "@/game/character/creation";
 
 describe("character attributes", () => {
   it("uses the SRD-derived ability modifier progression", () => {
@@ -16,15 +11,15 @@ describe("character attributes", () => {
     expect(getAbilityModifier(20)).toBe(5);
   });
 
-  it("rejects ability values outside the supported score range", () => {
+  it("rejects ability values outside the supported saved score range", () => {
     expect(() => getAbilityModifier(0)).toThrow(RangeError);
     expect(() => getAbilityModifier(31)).toThrow(RangeError);
-    expect(AbilityScoresSchema.safeParse({ ...DEFAULT_ABILITY_SCORES, agility: 31 }).success).toBe(false);
   });
 
-  it("defaults new characters to six scores of 10", () => {
+  it("defaults a new character to six 10s within the point-buy budget", () => {
     const result = CharacterCreateInputSchema.parse({ name: "Mei Qinglan" });
     expect(result.abilityScores).toEqual(DEFAULT_ABILITY_SCORES);
+    expect(getPointBuyCost(result.abilityScores)).toBe(12);
     expect(result.martialPath).toBe("Wanderer");
   });
 
@@ -51,5 +46,40 @@ describe("character attributes", () => {
       perception: 0,
       presence: -2,
     });
+  });
+
+  it("accepts an exact 27-point-buy allocation", () => {
+    const scores = {
+      physicalPower: 15,
+      agility: 14,
+      vitality: 13,
+      comprehension: 12,
+      perception: 10,
+      presence: 8,
+    };
+    expect(getPointBuyCost(scores)).toBe(27);
+    expect(CharacterCreateInputSchema.safeParse({ name: "Point Buyer", abilityScores: scores }).success).toBe(true);
+  });
+
+  it("rejects scores outside 8–15 and point-buy allocations over 27", () => {
+    expect(CharacterCreateInputSchema.safeParse({
+      name: "Too Strong",
+      abilityScores: { ...DEFAULT_ABILITY_SCORES, physicalPower: 16 },
+    }).success).toBe(false);
+    expect(CharacterCreateInputSchema.safeParse({
+      name: "Too Weak",
+      abilityScores: { ...DEFAULT_ABILITY_SCORES, agility: 7 },
+    }).success).toBe(false);
+    expect(CharacterCreateInputSchema.safeParse({
+      name: "Over Budget",
+      abilityScores: {
+        physicalPower: 15,
+        agility: 15,
+        vitality: 15,
+        comprehension: 10,
+        perception: 10,
+        presence: 10,
+      },
+    }).success).toBe(false);
   });
 });

@@ -34,6 +34,7 @@ import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
 import { calculateArmorClass } from "@/game/rules/combat";
 import { getExperienceProgress } from "@/game/character/progression";
+import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
@@ -159,6 +160,9 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       setCharacterError(error instanceof Error ? error.message : "Character could not be loaded.");
     }
   }
+
+  const pointBuyCost = getPointBuyCost(abilityScores);
+  const pointBuyValid = pointBuyCost <= POINT_BUY_BUDGET;
 
   async function handleRoll(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -316,7 +320,19 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 ))}
               </Select>
             </FormControl>
-            <Typography variant="subtitle2">Attributes</Typography>
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="subtitle2">Attributes · Point buy</Typography>
+              <Chip
+                size="small"
+                label={pointBuyValid
+                  ? pointBuyCost + " / " + POINT_BUY_BUDGET + " points"
+                  : "Over budget"}
+                color={pointBuyValid ? "default" : "error"}
+              />
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
+              Each starting score must be 8–15. The same 27-point budget is enforced by the server.
+            </Typography>
             <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
               {ABILITY_KEYS.map((key: AbilityKey) => (
                 <TextField
@@ -335,7 +351,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
               ))}
             </Stack>
             <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
-              <Button type="submit" variant="contained" disabled={savingCharacter || loadingCharacters}>
+              <Button type="submit" variant="contained" disabled={savingCharacter || loadingCharacters || !pointBuyValid}>
                 {savingCharacter ? "Saving..." : "Create character"}
               </Button>
             </Stack>
