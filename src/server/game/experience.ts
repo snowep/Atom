@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { CharacterRecordSchema, type CharacterRecord } from "@/game/character/types";
 import { getLevelForExperience } from "@/game/character/progression";
+import { calculateMaxHitPoints, getHitPointsPerLevel, type HitDie } from "@/game/character/health";
 import { getDatabase } from "@/server/db";
-import { characters, experienceEvents } from "@/server/db/schema";
+import { characterHealth, characters, experienceEvents } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -99,6 +100,44 @@ export function grantExperience(
       level: nextLevel,
       updatedAt: now.toISOString(),
     });
+
+    let healthRow = tx.select().from(characterHealth)
+      .where(eq(characterHealth.characterId, character.id))
+      .get();
+    if (!healthRow) {
+      const hitDie: HitDie = 8;
+      const maxHitPoints = calculateMaxHitPoints({
+        hitDie,
+        vitalityScore: character.abilityScores.vitality,
+        level: character.level,
+      });
+      tx.insert(characterHealth).values({
+        characterId: character.id,
+        hitDie,
+        maxHitPoints,
+        currentHitPoints: maxHitPoints,
+        hitDiceRemaining: character.level,
+        updatedAt: now,
+      }).run();
+      healthRow = tx.select().from(characterHealth)
+        .where(eq(characterHealth.characterId, character.id))
+        .get();
+    }
+    if (healthRow && nextLevel > character.level) {
+      const levelsGained = nextLevel - character.level;
+      const nextMaxHp = calculateMaxHitPoints({
+        hitDie: healthRow.hitDie as HitDie,
+        vitalityScore: character.abilityScores.vitality,
+        level: nextLevel,
+      });
+      const hpGain = Math.max(0, nextMaxHp - healthRow.maxHitPoints);
+      tx.update(characterHealth).set({
+        maxHitPoints: nextMaxHp,
+        currentHitPoints: Math.min(nextMaxHp, healthRow.currentHitPoints + hpGain),
+        hitDiceRemaining: Math.min(nextLevel, healthRow.hitDiceRemaining + levelsGained),
+        updatedAt: now,
+      }).where(eq(characterHealth.characterId, character.id)).run();
+    }
 
     tx.insert(experienceEvents).values({
       eventId,
