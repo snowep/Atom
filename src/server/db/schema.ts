@@ -149,7 +149,7 @@ export const characterInventory = sqliteTable(
   },
   (table) => [
     check("character_inventory_quantity_positive", sql.raw('"quantity" >= 1 AND "quantity" <= 9999')),
-    check("character_inventory_slot_valid", sql.raw('"equipped_slot" IS NULL OR "equipped_slot" IN (''main-hand'', ''body'', ''off-hand'')')),
+    check("character_inventory_slot_valid", sql.raw("\"equipped_slot\" IS NULL OR \"equipped_slot\" IN ('main-hand', 'body', 'off-hand')")),
     uniqueIndex("character_inventory_character_item_uq").on(table.characterId, table.itemId),
     uniqueIndex("character_inventory_character_slot_uq").on(table.characterId, table.equippedSlot),
     index("character_inventory_character_updated_at_idx").on(table.characterId, table.updatedAt),
