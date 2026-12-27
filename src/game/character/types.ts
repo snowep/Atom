@@ -3,9 +3,15 @@ import { z } from "zod";
 export const ABILITY_KEYS = [
   "physicalPower", "agility", "vitality", "comprehension", "perception", "presence",
 ] as const;
+export const SKILL_KEYS = [
+  "acrobatics", "animalHandling", "arcana", "athletics", "deception", "history",
+  "insight", "intimidation", "investigation", "medicine", "nature", "perception",
+  "performance", "persuasion", "religion", "sleightOfHand", "stealth", "survival",
+] as const;
 
 export type AbilityKey = (typeof ABILITY_KEYS)[number];
 export type AbilityScores = Record<AbilityKey, number>;
+export type SkillKey = (typeof SKILL_KEYS)[number];
 
 export const ABILITY_LABELS: Record<AbilityKey, string> = {
   physicalPower: "Physical Power",
@@ -14,6 +20,26 @@ export const ABILITY_LABELS: Record<AbilityKey, string> = {
   comprehension: "Comprehension",
   perception: "Perception",
   presence: "Presence",
+};
+export const SKILL_LABELS: Record<SkillKey, string> = {
+  acrobatics: "Acrobatics",
+  animalHandling: "Animal Handling",
+  arcana: "Arcana",
+  athletics: "Athletics",
+  deception: "Deception",
+  history: "History",
+  insight: "Insight",
+  intimidation: "Intimidation",
+  investigation: "Investigation",
+  medicine: "Medicine",
+  nature: "Nature",
+  perception: "Perception",
+  performance: "Performance",
+  persuasion: "Persuasion",
+  religion: "Religion",
+  sleightOfHand: "Sleight of Hand",
+  stealth: "Stealth",
+  survival: "Survival",
 };
 
 export const DEFAULT_ABILITY_SCORES: AbilityScores = {
@@ -34,11 +60,39 @@ export const AbilityScoresSchema = z.object({
   presence: z.number().int().min(1).max(30),
 }).strict();
 
+const SkillProficiencySchema = z.array(z.enum(SKILL_KEYS)).max(SKILL_KEYS.length);
+const SaveProficiencySchema = z.array(z.enum(ABILITY_KEYS)).max(ABILITY_KEYS.length);
+const WeaponProficiencySchema = z.array(z.string().trim().min(1).max(60)).max(100);
+
+const proficiencyFields = {
+  skillProficiencies: SkillProficiencySchema.default([]),
+  expertiseSkills: SkillProficiencySchema.default([]),
+  savingThrowProficiencies: SaveProficiencySchema.default([]),
+  weaponProficiencies: WeaponProficiencySchema.default([]),
+};
+
+function validateExpertise(
+  value: { skillProficiencies: SkillKey[]; expertiseSkills: SkillKey[] },
+  context: z.RefinementCtx,
+): void {
+  for (const skill of value.expertiseSkills) {
+    if (!value.skillProficiencies.includes(skill)) {
+      context.addIssue({
+        code: "custom",
+        path: ["expertiseSkills"],
+        message: "Expertise requires the character to have that skill proficiency.",
+      });
+      break;
+    }
+  }
+}
+
 export const CharacterCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(40),
   martialPath: z.string().trim().min(2).max(40).default("Wanderer"),
   abilityScores: AbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
-}).strict();
+  ...proficiencyFields,
+}).strict().superRefine(validateExpertise);
 
 export const CharacterRecordSchema = z.object({
   id: z.string().uuid(),
@@ -46,11 +100,12 @@ export const CharacterRecordSchema = z.object({
   name: z.string().min(1).max(40),
   martialPath: z.string().min(2).max(40),
   abilityScores: AbilityScoresSchema,
-  level: z.number().int().min(1),
+  ...proficiencyFields,
+  level: z.number().int().min(1).max(30),
   experience: z.number().int().min(0),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
-}).strict();
+}).strict().superRefine(validateExpertise);
 
 export type CharacterCreateInput = z.input<typeof CharacterCreateInputSchema>;
 export type CharacterRecord = z.infer<typeof CharacterRecordSchema>;

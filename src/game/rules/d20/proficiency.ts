@@ -1,16 +1,9 @@
-import {
-  getAbilityModifier,
-  type AbilityKey,
-} from "@/game/character/types";
+import { getAbilityModifier, type AbilityKey, type SkillKey } from "@/game/character/types";
 import { rollD20Check } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice/random";
-import type { D20TestInput, D20TestResult, SkillKey } from "./types";
+import type { D20TestInput, D20TestResult } from "./types";
 
-/**
- * Atom ability vocabulary adapts the six SRD abilities:
- * Strength→Physical Power, Dexterity→Agility, Constitution→Vitality,
- * Intelligence→Comprehension, Wisdom→Perception, Charisma→Presence.
- */
+/** Maps the SRD ability/skill framework into Atom's adapted six-attribute vocabulary. */
 export const SKILL_ABILITIES: Record<SkillKey, AbilityKey> = {
   acrobatics: "agility",
   animalHandling: "perception",
@@ -36,10 +29,7 @@ export function getAbilityForSkill(skill: SkillKey): AbilityKey {
   return SKILL_ABILITIES[skill];
 }
 
-/**
- * SRD 5.2.1 proficiency progression by character level.
- * The same table is also used by the SRD for creature challenge ratings.
- */
+/** SRD 5.2.1 proficiency progression by character level. */
 export function getProficiencyBonus(level: number): number {
   if (!Number.isInteger(level) || level < 1 || level > 30) {
     throw new RangeError("Level must be an integer between 1 and 30.");
@@ -54,14 +44,8 @@ export function getProficiencyBonus(level: number): number {
   return 9;
 }
 
-export function getAppliedProficiencyBonus(
-  level: number,
-  proficient: boolean,
-  expertise = false,
-): number {
-  if (expertise && !proficient) {
-    throw new RangeError("Expertise requires proficiency.");
-  }
+export function getAppliedProficiencyBonus(level: number, proficient: boolean, expertise = false): number {
+  if (expertise && !proficient) throw new RangeError("Expertise requires proficiency.");
   if (!proficient) return 0;
   const bonus = getProficiencyBonus(level);
   return expertise ? bonus * 2 : bonus;
@@ -106,17 +90,18 @@ export function calculateD20Modifier(input: D20ModifierInput): D20ModifierBreakd
   };
 }
 
-export function resolveD20Test(
-  input: D20TestInput,
-  randomSource?: RandomSource,
-): D20TestResult {
+export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource): D20TestResult {
   if (!Number.isSafeInteger(input.targetNumber) || input.targetNumber < 1 || input.targetNumber > 1_000_000) {
     throw new RangeError("Target number must be an integer between 1 and 1,000,000.");
   }
   const modifiers = calculateD20Modifier(input);
   const roll = rollD20Check(input.mode ?? "normal", {
     ...(randomSource ? { randomSource } : {}),
-    context: { purpose: input.kind, source: "M1 D20 rules engine" },
+    context: {
+      ...input.context,
+      purpose: input.kind,
+      source: input.context?.source ?? "M1 D20 rules engine",
+    },
   });
   const total = roll.total + modifiers.totalModifier;
 

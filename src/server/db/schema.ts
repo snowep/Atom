@@ -32,3 +32,22 @@ export const diceRolls = sqliteTable(
   },
   (table) => [index("dice_rolls_created_at_idx").on(table.createdAt)],
 );
+
+export const ruleChecks = sqliteTable(
+  "rule_checks",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    rollId: text("roll_id").notNull().references(() => diceRolls.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    targetNumber: integer("target_number").notNull(),
+    total: integer("total").notNull(),
+    success: integer("success", { mode: "boolean" }).notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("rule_checks_character_created_at_idx").on(table.characterId, table.createdAt),
+    index("rule_checks_roll_id_idx").on(table.rollId),
+  ],
+);

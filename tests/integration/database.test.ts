@@ -74,3 +74,51 @@ describe("M1 character and dice persistence", () => {
     expect(loadDiceRoll(roll.id, getDatabase())).toEqual(roll);
   });
 });
+
+
+describe("persistent D20 rule checks", () => {
+  it("stores a D20 result, exact die faces and modifiers in SQLite", async () => {
+    const { createD20Test, loadD20Test, listD20Tests } = await import("../../src/server/game/d20-tests");
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const character = createCharacter({ name: "Rule Tester" }, getDatabase());
+    const check = createD20Test({
+      characterId: character.id,
+      kind: "ability-check",
+      ability: "physicalPower",
+      targetNumber: 10,
+    }, getDatabase());
+
+    expect(loadD20Test(check.id, getDatabase())).toEqual(check);
+    expect(listD20Tests(character.id, 10, getDatabase())).toContainEqual(check);
+    expect(check.result.roll.terms[0]?.kind).toBe("dice");
+    expect(check.result.total).toBe(check.result.roll.total + check.result.abilityModifier);
+  });
+
+  it("derives skill proficiency from saved character data", async () => {
+    const { createD20Test } = await import("../../src/server/game/d20-tests");
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const character = createCharacter({
+      name: "Trained Wanderer",
+      skillProficiencies: ["athletics"],
+    }, getDatabase());
+    const check = createD20Test({
+      characterId: character.id,
+      kind: "ability-check",
+      skill: "athletics",
+      targetNumber: 10,
+    }, getDatabase());
+
+    expect(check.ability).toBe("physicalPower");
+    expect(check.result.proficiencyApplied).toBe(2);
+  });
+
+  it("rejects unknown characters", async () => {
+    const { CharacterNotFoundError, createD20Test } = await import("../../src/server/game/d20-tests");
+    expect(() => createD20Test({
+      characterId: "00000000-0000-4000-8000-000000000001",
+      kind: "saving-throw",
+      ability: "vitality",
+      targetNumber: 12,
+    }, getDatabase())).toThrow(CharacterNotFoundError);
+  });
+});

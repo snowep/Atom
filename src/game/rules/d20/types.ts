@@ -1,28 +1,6 @@
-import type { AbilityKey } from "@/game/character/types";
-import type { D20CheckMode, DiceRollRecord } from "@/game/rules/dice/types";
+import type { AbilityKey, SkillKey } from "@/game/character/types";
+import type { D20CheckMode, DiceRollContext, DiceRollRecord } from "@/game/rules/dice/types";
 
-export const SKILL_KEYS = [
-  "acrobatics",
-  "animalHandling",
-  "arcana",
-  "athletics",
-  "deception",
-  "history",
-  "insight",
-  "intimidation",
-  "investigation",
-  "medicine",
-  "nature",
-  "perception",
-  "performance",
-  "persuasion",
-  "religion",
-  "sleightOfHand",
-  "stealth",
-  "survival",
-] as const;
-
-export type SkillKey = (typeof SKILL_KEYS)[number];
 export type D20TestKind = "ability-check" | "saving-throw" | "attack-roll";
 
 export type D20TestInput = {
@@ -35,6 +13,7 @@ export type D20TestInput = {
   otherModifier?: number;
   targetNumber: number;
   mode?: D20CheckMode;
+  context?: DiceRollContext;
 };
 
 export type D20TestResult = {
