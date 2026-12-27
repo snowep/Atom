@@ -16,29 +16,53 @@ type UpdateResult = {
   compareUrl?: string;
 };
 
+async function requestUpdateStatus(): Promise<UpdateResult> {
+  const response = await fetch("/api/updates/check", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Update check request failed.");
+  }
+  return (await response.json()) as UpdateResult;
+}
+
+function unavailableResult(): UpdateResult {
+  return {
+    state: "unavailable",
+    message: "GitHub could not be checked. Gameplay remains available.",
+  };
+}
+
 export function UpdateChecker() {
   const [result, setResult] = useState<UpdateResult | null>(null);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+
+    const performInitialCheck = async () => {
+      try {
+        const updateResult = await requestUpdateStatus();
+        if (active) setResult(updateResult);
+      } catch {
+        if (active) setResult(unavailableResult());
+      }
+    };
+
+    void performInitialCheck();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const check = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch("/api/updates/check", { cache: "no-store" });
-      if (!response.ok) throw new Error("Update check failed.");
-      setResult((await response.json()) as UpdateResult);
+      setResult(await requestUpdateStatus());
     } catch {
-      setResult({
-        state: "unavailable",
-        message: "GitHub could not be checked. Gameplay remains available.",
-      });
+      setResult(unavailableResult());
     } finally {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    void check();
-  }, [check]);
 
   const severity =
     result?.state === "available"
