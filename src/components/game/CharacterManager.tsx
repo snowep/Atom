@@ -8,7 +8,11 @@ import {
   CardContent,
   Chip,
   Divider,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Stack,
   TextField,
   Typography,
@@ -21,12 +25,18 @@ import {
   type AbilityKey,
   type AbilityScores,
   type CharacterRecord,
+  type SkillKey,
+  SKILL_KEYS,
+  SKILL_LABELS,
 } from "@/game/character/types";
 import type { DiceRollRecord, DiceRollTermResult } from "@/game/rules/dice/types";
+import type { D20TestKind } from "@/game/rules/d20/types";
+import type { D20TestRecord } from "@/game/rules/d20/schema";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
 type RollResponse = { roll?: DiceRollRecord; error?: string };
+type D20TestResponse = { check?: D20TestRecord; error?: string };
 
 function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
@@ -53,6 +63,9 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [characterName, setCharacterName] = useState("");
   const [martialPath, setMartialPath] = useState("Wanderer");
   const [abilityScores, setAbilityScores] = useState<AbilityScores>({ ...DEFAULT_ABILITY_SCORES });
+  const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([]);
+  const [expertiseSkills, setExpertiseSkills] = useState<SkillKey[]>([]);
+  const [savingThrowProficiencies, setSavingThrowProficiencies] = useState<AbilityKey[]>([]);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [savingCharacter, setSavingCharacter] = useState(false);
   const [characterError, setCharacterError] = useState("");
@@ -62,6 +75,16 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [rolling, setRolling] = useState(false);
   const [diceError, setDiceError] = useState("");
   const [diceResult, setDiceResult] = useState<DiceRollRecord | null>(null);
+
+  const [testKind, setTestKind] = useState<D20TestKind>("ability-check");
+  const [testAbility, setTestAbility] = useState<AbilityKey>("physicalPower");
+  const [testSkill, setTestSkill] = useState<SkillKey | "none">("none");
+  const [testMode, setTestMode] = useState<"normal" | "advantage" | "disadvantage">("normal");
+  const [testTarget, setTestTarget] = useState("12");
+  const [testWeapon, setTestWeapon] = useState("unarmed");
+  const [testPending, setTestPending] = useState(false);
+  const [testError, setTestError] = useState("");
+  const [testResult, setTestResult] = useState<D20TestRecord | null>(null);
 
   async function refreshCharacters() {
     setLoadingCharacters(true);
@@ -87,7 +110,14 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       const response = await fetch("/api/characters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: characterName, martialPath, abilityScores }),
+        body: JSON.stringify({
+          name: characterName,
+          martialPath,
+          abilityScores,
+          skillProficiencies,
+          expertiseSkills,
+          savingThrowProficiencies,
+        }),
       });
       const body = (await response.json()) as CharacterResponse;
       if (!response.ok || !body.character) throw new Error(body.error ?? "Character could not be saved.");
@@ -142,6 +172,50 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     }
   }
 
+  async function handleD20Test(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeCharacter) {
+      setTestError("Load or create a character before making a rules check.");
+      return;
+    }
+    const targetNumber = Number(testTarget);
+    if (!Number.isInteger(targetNumber) || targetNumber < 1 || targetNumber > 1_000_000) {
+      setTestError("Target number must be a whole number of at least 1.");
+      return;
+    }
+
+    setTestPending(true);
+    setTestError("");
+    setTestResult(null);
+    try {
+      const request: Record<string, unknown> = {
+        characterId: activeCharacter.id,
+        kind: testKind,
+        targetNumber,
+        mode: testMode,
+      };
+      if (testKind === "ability-check" && testSkill !== "none") {
+        request.skill = testSkill;
+      } else {
+        request.ability = testAbility;
+      }
+      if (testKind === "attack-roll") request.weaponKey = testWeapon;
+
+      const response = await fetch("/api/rules/d20-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      const body = (await response.json()) as D20TestResponse;
+      if (!response.ok || !body.check) throw new Error(body.error ?? "Rules check could not be resolved.");
+      setTestResult(body.check);
+    } catch (error) {
+      setTestError(error instanceof Error ? error.message : "Rules check could not be resolved.");
+    } finally {
+      setTestPending(false);
+    }
+  }
+
   return (
     <Stack spacing={3}>
       <Paper variant="outlined" sx={{ p: 3 }}>
@@ -169,6 +243,65 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 slotProps={{ htmlInput: { maxLength: 40 } }}
               />
             </Stack>
+            <Typography variant="subtitle2">Training and proficiencies</Typography>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
+              <FormControl fullWidth size="small">
+                <InputLabel id="skill-proficiency-label">Skill proficiencies</InputLabel>
+                <Select
+                  labelId="skill-proficiency-label"
+                  multiple
+                  value={skillProficiencies}
+                  label="Skill proficiencies"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const selected = (typeof value === "string" ? value.split(",") : value) as SkillKey[];
+                    setSkillProficiencies(selected);
+                    setExpertiseSkills((current) => current.filter((skill) => selected.includes(skill)));
+                  }}
+                  renderValue={(selected) => selected.map((skill) => SKILL_LABELS[skill as SkillKey]).join(", ")}
+                >
+                  {SKILL_KEYS.map((skill) => (
+                    <MenuItem key={skill} value={skill}>{SKILL_LABELS[skill]}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl fullWidth size="small">
+                <InputLabel id="expertise-label">Expertise</InputLabel>
+                <Select
+                  labelId="expertise-label"
+                  multiple
+                  value={expertiseSkills}
+                  label="Expertise"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setExpertiseSkills((typeof value === "string" ? value.split(",") : value) as SkillKey[]);
+                  }}
+                  renderValue={(selected) => selected.map((skill) => SKILL_LABELS[skill as SkillKey]).join(", ")}
+                >
+                  {skillProficiencies.map((skill) => (
+                    <MenuItem key={skill} value={skill}>{SKILL_LABELS[skill]}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
+            <FormControl fullWidth size="small">
+              <InputLabel id="saving-proficiency-label">Saving throw proficiencies</InputLabel>
+              <Select
+                labelId="saving-proficiency-label"
+                multiple
+                value={savingThrowProficiencies}
+                label="Saving throw proficiencies"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSavingThrowProficiencies((typeof value === "string" ? value.split(",") : value) as AbilityKey[]);
+                }}
+                renderValue={(selected) => selected.map((key) => ABILITY_LABELS[key as AbilityKey]).join(", ")}
+              >
+                {ABILITY_KEYS.map((key) => (
+                  <MenuItem key={key} value={key}>{ABILITY_LABELS[key]}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <Typography variant="subtitle2">Attributes</Typography>
             <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
               {ABILITY_KEYS.map((key: AbilityKey) => (
@@ -257,6 +390,124 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       ) : null}
 
       <Divider />
+
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h5" component="h2">Rules checks</Typography>
+          <Typography color="text.secondary" variant="body2">
+            Ability checks, saving throws and attacks use the active character's saved ability scores and proficiencies.
+            The server calculates the modifier and records the full roll and outcome in SQLite.
+          </Typography>
+          {!activeCharacter ? (
+            <Alert severity="info">Load or create a character to use the rules engine.</Alert>
+          ) : (
+            <Stack component="form" spacing={2} onSubmit={handleD20Test}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="d20-kind-label">Test type</InputLabel>
+                  <Select
+                    labelId="d20-kind-label"
+                    label="Test type"
+                    value={testKind}
+                    onChange={(event) => setTestKind(event.target.value as D20TestKind)}
+                  >
+                    <MenuItem value="ability-check">Ability check</MenuItem>
+                    <MenuItem value="saving-throw">Saving throw</MenuItem>
+                    <MenuItem value="attack-roll">Attack roll</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="d20-ability-label">Ability</InputLabel>
+                  <Select
+                    labelId="d20-ability-label"
+                    label="Ability"
+                    value={testAbility}
+                    onChange={(event) => setTestAbility(event.target.value as AbilityKey)}
+                  >
+                    {ABILITY_KEYS.map((key) => (
+                      <MenuItem key={key} value={key}>{ABILITY_LABELS[key]}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
+              {testKind === "ability-check" ? (
+                <FormControl fullWidth size="small">
+                  <InputLabel id="d20-skill-label">Skill (optional)</InputLabel>
+                  <Select
+                    labelId="d20-skill-label"
+                    label="Skill (optional)"
+                    value={testSkill}
+                    onChange={(event) => setTestSkill(event.target.value as SkillKey | "none")}
+                  >
+                    <MenuItem value="none">Ability only</MenuItem>
+                    {SKILL_KEYS.map((skill) => (
+                      <MenuItem key={skill} value={skill}>{SKILL_LABELS[skill]}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              ) : null}
+              {testKind === "attack-roll" ? (
+                <TextField
+                  label="Weapon key"
+                  value={testWeapon}
+                  onChange={(event) => setTestWeapon(event.target.value)}
+                  size="small"
+                  fullWidth
+                />
+              ) : null}
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <TextField
+                  label={testKind === "attack-roll" ? "Target defense" : "Difficulty class"}
+                  type="number"
+                  value={testTarget}
+                  onChange={(event) => setTestTarget(event.target.value)}
+                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
+                  size="small"
+                  fullWidth
+                />
+                <FormControl fullWidth size="small">
+                  <InputLabel id="d20-mode-label">Roll mode</InputLabel>
+                  <Select
+                    labelId="d20-mode-label"
+                    label="Roll mode"
+                    value={testMode}
+                    onChange={(event) => setTestMode(event.target.value as "normal" | "advantage" | "disadvantage")}
+                  >
+                    <MenuItem value="normal">Normal</MenuItem>
+                    <MenuItem value="advantage">Advantage</MenuItem>
+                    <MenuItem value="disadvantage">Disadvantage</MenuItem>
+                  </Select>
+                </FormControl>
+              </Stack>
+              <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
+                <Button type="submit" variant="contained" disabled={testPending}>
+                  {testPending ? "Resolving..." : "Resolve check"}
+                </Button>
+              </Stack>
+              {testError ? <Alert severity="error">{testError}</Alert> : null}
+              {testResult ? (
+                <Alert severity={testResult.result.success ? "success" : "warning"}>
+                  <Stack spacing={0.5}>
+                    <Typography sx={{ fontWeight: 700 }}>
+                      {testResult.result.success ? "Success" : "Failure"} · {testResult.result.total} vs {testResult.targetNumber}
+                    </Typography>
+                    <Typography variant="body2">
+                      d20 {testResult.result.roll.total} · Ability {formatModifier(testResult.result.abilityModifier)} ·
+                      Proficiency {formatModifier(testResult.result.proficiencyApplied)} · Other {formatModifier(testResult.result.otherModifier)}
+                    </Typography>
+                    <Typography variant="body2">
+                      {testResult.result.roll.terms.map(formatRollTerm).join(" · ")}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Check ID: {testResult.id} · Roll ID: {testResult.result.roll.id}
+                    </Typography>
+                  </Stack>
+                </Alert>
+              ) : null}
+            </Stack>
+          )}
+        </Stack>
+      </Paper>
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
