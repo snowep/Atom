@@ -168,7 +168,7 @@ function parseWeaponAttackPayload(payload: string): WeaponAttackRecord {
   }
   const parsed = WeaponAttackRecordSchema.safeParse(value);
   if (!parsed.success) throw new Error("Stored weapon attack does not match its schema.");
-  return parsed.data;
+  return parsed.data as unknown as WeaponAttackRecord;
 }
 
 export function loadWeaponAttack(

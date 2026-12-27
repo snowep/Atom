@@ -113,10 +113,10 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
     message: string;
   } | null>(null);
   const activeCharacterId = activeCharacter?.id;
-  const testHistory = testHistoryState?.characterId === activeCharacterId
+  const testHistory = activeCharacterId && testHistoryState?.characterId === activeCharacterId
     ? testHistoryState.checks
     : [];
-  const historyError = historyErrorState?.characterId === activeCharacterId
+  const historyError = activeCharacterId && historyErrorState?.characterId === activeCharacterId
     ? historyErrorState.message
     : "";
   const historyLoading = Boolean(
