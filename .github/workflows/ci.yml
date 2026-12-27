@@ -1,0 +1,287 @@
+name: Atom CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atom-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  resolve-dependencies:
+    name: Resolve dependencies and create lock artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Resolve exact dependencies
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm ci --no-audit --no-fund
+          fi
+
+      - name: Upload resolved package lock
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: resolved-npm-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 2
+
+  quality-and-security:
+    name: Quality, dependency security, and database tests
+    needs: resolve-dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Download resolved package lock
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: resolved-npm-lock
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit dependency vulnerabilities
+        run: npm audit --audit-level=high
+
+      - name: Verify dependency tree
+        run: npm ls --all
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Strict TypeScript check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Database integration and migration tests
+        env:
+          ATOM_DATA_DIR: .tmp/ci-data
+        run: |
+          npm run test:integration
+          npm run db:migrate
+          npm run db:check
+
+      - name: Generate CycloneDX SBOM
+        run: npm sbom --sbom-format cyclonedx --omit=dev > atom-sbom.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: atom-production-sbom
+          path: atom-sbom.json
+          if-no-files-found: error
+          retention-days: 14
+
+  production-build:
+    name: Next.js production standalone build
+    needs: [resolve-dependencies, quality-and-security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Download resolved package lock
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: resolved-npm-lock
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Stamp build metadata
+        env:
+          ATOM_BUILD_BRANCH: ${{ github.ref_name }}
+          ATOM_BUILD_COMMIT: ${{ github.sha }}
+        run: npm run build:info
+
+      - name: Build standalone application
+        run: npm run build
+
+      - name: Verify standalone server
+        run: test -s .next/standalone/server.js
+
+      - name: Upload standalone build
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: atom-standalone-linux
+          path: |
+            .next/standalone
+            .next/static
+            drizzle
+            build-info.json
+          if-no-files-found: error
+          retention-days: 7
+
+  browser-e2e:
+    name: Chromium production browser tests
+    needs: [resolve-dependencies, quality-and-security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Download resolved package lock
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: resolved-npm-lock
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build test application
+        env:
+          ATOM_BUILD_BRANCH: e2e
+          ATOM_BUILD_COMMIT: development
+        run: |
+          npm run build:info
+          npm run build
+
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright acceptance suite
+        env:
+          CI: "true"
+        run: npm run test:e2e
+
+      - name: Upload browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: playwright-diagnostics
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  windows-installer:
+    name: Windows installer, launch, persistence, and uninstall
+    needs: [resolve-dependencies, quality-and-security]
+    runs-on: windows-2025
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Download resolved package lock
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: resolved-npm-lock
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify native SQLite driver
+        shell: pwsh
+        run: node -e "require('better-sqlite3'); console.log('better-sqlite3 loaded on Windows')"
+
+      - name: Stamp Windows build metadata
+        shell: pwsh
+        env:
+          ATOM_BUILD_BRANCH: ${{ github.ref_name }}
+          ATOM_BUILD_COMMIT: ${{ github.sha }}
+        run: npm run build:info
+
+      - name: Build Windows production application
+        run: npm run build
+
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --yes --no-progress
+
+      - name: Build installer with verified Node.js runtime
+        shell: pwsh
+        run: ./scripts/build-windows-installer.ps1 -NodeVersion 26.15.1
+
+      - name: Install, launch, verify local SQLite, restart, and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "dist/installer/artifacts/Atom-Setup-*.exe" | Select-Object -First 1
+          if (!$installer) { throw "Installer artifact was not created." }
+          ./scripts/smoke-test-installer.ps1 -InstallerPath $installer.FullName
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: atom-windows-installer
+          path: dist/installer/artifacts/Atom-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  ci-gate:
+    name: Required M0 CI gate
+    if: always()
+    needs:
+      - resolve-dependencies
+      - quality-and-security
+      - production-build
+      - browser-e2e
+      - windows-installer
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all checks to pass
+        env:
+          DEPS: ${{ needs.resolve-dependencies.result }}
+          QUALITY: ${{ needs.quality-and-security.result }}
+          BUILD: ${{ needs.production-build.result }}
+          E2E: ${{ needs.browser-e2e.result }}
+          WINDOWS: ${{ needs.windows-installer.result }}
+        run: |
+          printf 'Dependencies: %s\nQuality/security: %s\nBuild: %s\nBrowser E2E: %s\nWindows installer: %s\n' "$DEPS" "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
+          test "$DEPS" = "success"
+          test "$QUALITY" = "success"
+          test "$BUILD" = "success"
+          test "$E2E" = "success"
+          test "$WINDOWS" = "success"

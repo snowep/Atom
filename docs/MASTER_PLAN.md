@@ -582,3 +582,29 @@ Implementation details may evolve when tests or compatibility evidence require i
 - docs/BRANCH_AND_VERSION_POLICY.md
 - docs/BRANCH_REGISTER.md
 - docs/DECISIONS.md
+
+## Approved implementation-priority addendum — 2026-12-27
+
+This addendum clarifies implementation priorities and supersedes any interpretation that artwork is an immediate implementation requirement.
+
+### Priority order
+1. Story and world coherence.
+2. Character progression and meaningful player agency.
+3. Functional game systems and interactions.
+4. Stability, persistence, data integrity, and security.
+5. Playability and testable gameplay loops.
+6. Visual polish and artwork only when gameplay is stable and explicitly scheduled.
+
+### UI and styling policy
+- Use standard MUI v9 components as the default UI building blocks.
+- Prefer MUI components, props, variants, slots, theme settings, and composition.
+- Keep custom CSS to the minimum necessary.
+- Component customization is allowed when required for a concrete usability, functionality, or accessibility reason.
+- Do not introduce a competing component framework.
+- Artwork, character illustration, scenery, animation, and asset production are not M0 priorities.
+
+### M0 local-install acceptance
+M0 is not complete until a Windows installer can be built and tested in CI, installed on a clean Windows environment, launch the application in the normal browser, bind only to loopback, initialize and use local SQLite, survive stop/restart, and preserve player data on uninstall. The produced installer must also be installed and tested locally by the user before M0 is declared complete.
+
+### M0 CI acceptance
+The required GitHub Actions workflow covers dependency resolution, lockfile validation, dependency vulnerability audit, lint, strict TypeScript checking, unit tests, database migration/integration tests, production standalone build, Chromium browser E2E, Windows native SQLite compatibility, NSIS packaging, installed-app launch, health checks, restart, and uninstall data preservation. CI success must be verified against the final branch head before merge.

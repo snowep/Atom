@@ -1,0 +1,76 @@
+param(
+  [string]$NodeVersion = "26.15.1"
+)
+
+$ErrorActionPreference = "Stop"
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$AppVersion = (Get-Content (Join-Path $ProjectRoot "atom-version.json") -Raw | ConvertFrom-Json).version
+$Stage = Join-Path $ProjectRoot "dist\installer\stage"
+$AppStage = Join-Path $Stage "app"
+$RuntimeStage = Join-Path $Stage "runtime"
+$LauncherStage = Join-Path $Stage "launcher"
+$OutputDirectory = Join-Path $ProjectRoot "dist\installer\artifacts"
+$NodeArchive = Join-Path $env:TEMP ("node-v" + $NodeVersion + "-win-x64.zip")
+$NodeExtract = Join-Path $env:TEMP ("atom-node-" + $NodeVersion)
+$NodeUrl = "https://nodejs.org/dist/v" + $NodeVersion + "/node-v" + $NodeVersion + "-win-x64.zip"
+$ExpectedSha256 = "d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+
+Push-Location $ProjectRoot
+try {
+  if (!(Test-Path (Join-Path $ProjectRoot ".next\standalone\server.js"))) {
+    throw "Next.js standalone output missing; run npm run build first."
+  }
+
+  Remove-Item $Stage -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item $NodeExtract -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item $NodeArchive -Force -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force -Path $AppStage, $RuntimeStage, $LauncherStage, $OutputDirectory | Out-Null
+
+  Invoke-WebRequest -Uri $NodeUrl -OutFile $NodeArchive
+  $ActualSha256 = (Get-FileHash -Path $NodeArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($ActualSha256 -ne $ExpectedSha256) {
+    throw "Node.js archive SHA-256 verification failed."
+  }
+
+  Expand-Archive -Path $NodeArchive -DestinationPath $NodeExtract -Force
+  $NodeDirectory = Join-Path $NodeExtract ("node-v" + $NodeVersion + "-win-x64")
+  if (!(Test-Path (Join-Path $NodeDirectory "node.exe"))) {
+    throw "node.exe missing from verified runtime archive."
+  }
+
+  # Include the official runtime distribution files, not just node.exe.
+  Copy-Item (Join-Path $NodeDirectory "*") $RuntimeStage -Recurse -Force
+  Copy-Item (Join-Path $ProjectRoot ".next\standalone\*") $AppStage -Recurse -Force
+
+  $StaticSource = Join-Path $ProjectRoot ".next\static"
+  $StaticTarget = Join-Path $AppStage ".next\static"
+  New-Item -ItemType Directory -Force -Path $StaticTarget | Out-Null
+  if (Test-Path $StaticSource) {
+    Copy-Item (Join-Path $StaticSource "*") $StaticTarget -Recurse -Force
+  }
+
+  $PublicSource = Join-Path $ProjectRoot "public"
+  if (Test-Path $PublicSource) {
+    $PublicTarget = Join-Path $AppStage "public"
+    New-Item -ItemType Directory -Force -Path $PublicTarget | Out-Null
+    Copy-Item (Join-Path $PublicSource "*") $PublicTarget -Recurse -Force
+  }
+
+  Copy-Item (Join-Path $ProjectRoot "drizzle") (Join-Path $AppStage "drizzle") -Recurse -Force
+  Copy-Item (Join-Path $ProjectRoot "build-info.json") (Join-Path $AppStage "build-info.json") -Force
+  Copy-Item (Join-Path $PSScriptRoot "Start-Atom.ps1") (Join-Path $LauncherStage "Start-Atom.ps1") -Force
+  Copy-Item (Join-Path $PSScriptRoot "Stop-Atom.ps1") (Join-Path $LauncherStage "Stop-Atom.ps1") -Force
+
+  $Makensis = Get-Command "makensis.exe" -ErrorAction SilentlyContinue
+  if (!$Makensis) { throw "NSIS makensis.exe is not installed." }
+
+  $OutputFile = Join-Path $OutputDirectory ("Atom-Setup-v" + $AppVersion + ".exe")
+  & $Makensis.Source "/V3" "/DPRODUCT_VERSION=$AppVersion" "/DSTAGING_DIR=$Stage" "/DOUTPUT_FILE=$OutputFile" (Join-Path $ProjectRoot "installer\atom.nsi")
+  if ($LASTEXITCODE -ne 0 -or !(Test-Path $OutputFile)) {
+    throw "NSIS did not produce the Atom installer."
+  }
+  Write-Host ("Created installer: " + $OutputFile)
+}
+finally {
+  Pop-Location
+}

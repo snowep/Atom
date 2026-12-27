@@ -7,7 +7,7 @@ Last reviewed: 2026-12-27
 | Branch | Purpose | Base | Status | PR / merge |
 |---|---|---|---|---|
 | main | Default integration branch; repository bootstrap only at this baseline | Initial repository root | Active / default | No PR |
-| docs/atom-master-plan | Approved master plan, branch/version governance, and decision baseline | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Active | Not merged; documentation task |
+| docs/atom-master-plan | Approved master plan, branch/version governance, and decision baseline | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Active | Planning branch; not merged |\n| chore/m0-foundation | M0 local-first application, CI, SQLite, update notification, and Windows installer | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Active | In progress; no PR yet |
 
 ## Current repository baseline
 
@@ -16,7 +16,7 @@ Last reviewed: 2026-12-27
 - Initial main commit purpose: create the first repository commit because GitHub reported the repository was empty and branch creation required an existing commit.
 - No application source code exists at this baseline.
 - No application release, installer, or version tag exists.
-- The planning branch is intentionally not merged by this task.
+- The planning branch remains unmerged and is the documented parent of the M0 implementation branch.\n- M0 implementation is active on chore/m0-foundation, based on baf833b29e11c58bb6a0ca6a32eb989ca75ff266.
 
 ## Maintenance rules
 

@@ -83,3 +83,12 @@ This file records decisions that define the approved Atom planning baseline. New
 ## Updating this log
 
 Add new decisions below the existing entries. Do not rewrite history to make a changed decision appear to have always been in force. When a decision changes, mark the earlier entry superseded and add a new entry explaining the change. Update docs/MASTER_PLAN.md and any affected acceptance criteria in the same scoped documentation change.
+
+## DEC-010 — Functional-first UI and minimal custom CSS
+
+- **Date:** 2026-12-27
+- **Status:** Approved
+- **Decision:** Vanilla MUI v9 components are the default interface system. Prefer built-in components, props, variants, slots, theme settings, and composition. Keep custom CSS to the minimum necessary. Component customization is permitted when required for a specific component's functionality, usability, or accessibility.
+- **Priority:** Story, progression, functionality, stability, and playability take priority over artwork and visual polish.
+- **M0 scope:** No character illustration, scenery, animation, or artwork production is required for M0. Initial screens exist to verify application functionality and stability.
+- **Consequences:** Do not introduce a competing component framework or broad one-off CSS layer. Visual asset production must not block the first playable milestone.
