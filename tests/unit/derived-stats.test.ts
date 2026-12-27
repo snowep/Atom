@@ -41,7 +41,7 @@ describe("derived character statistics", () => {
       skillProficiencies: ["stealth" as const],
       expertiseSkills: ["stealth" as const],
     };
-    expect(deriveCharacterStats(character).skillModifiers.stealth).toBe(4);
+    expect(deriveCharacterStats(character).skillModifiers.stealth).toBe(6);
   });
 
   it("includes saving-throw proficiency in the derived modifier", () => {
