@@ -131,4 +131,41 @@ $Uninstall = Start-Process -FilePath $Uninstaller -ArgumentList "/S" -Wait -Pass
 if ($Uninstall.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($Uninstall.ExitCode)." }
 if (!(Test-Path $DatabaseFile)) { throw "Uninstall removed player data. This is prohibited." }
 
-Write-Host "Installer smoke test passed: clean install, browser response, loopback binding, SQLite persistence, upgrade replacement, save preservation, and uninstall preservation."
+# Regression case for a legacy/custom install root that contains the user-data folders.
+# The old recursive uninstall would have deleted the SQLite database in this layout.
+$LegacyInstallDirectory = Join-Path $TestRoot "SharedDataRoot"
+$LegacyDataRoot = $LegacyInstallDirectory
+New-Item -ItemType Directory -Force -Path $LegacyInstallDirectory | Out-Null
+New-Item -Path "HKCU:\\Software\\Atom" -Force | Out-Null
+New-ItemProperty -Path "HKCU:\\Software\\Atom" -Name "InstallDir" -Value $LegacyInstallDirectory -PropertyType String -Force | Out-Null
+$env:ATOM_DATA_ROOT = $LegacyDataRoot
+
+$LegacyInstall = Start-Process -FilePath $InstallerPath -ArgumentList "/S" -Wait -PassThru
+if ($LegacyInstall.ExitCode -ne 0) { throw "Legacy-overlap install failed with exit code $($LegacyInstall.ExitCode)." }
+$LegacyLauncher = Join-Path $LegacyInstallDirectory "launcher\\Start-Atom.ps1"
+$LegacyStopper = Join-Path $LegacyInstallDirectory "launcher\\Stop-Atom.ps1"
+$LegacyDatabaseFile = Join-Path $LegacyDataRoot "data\\atom.db"
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LegacyLauncher -NoBrowser -Port $Port
+if ($LASTEXITCODE -ne 0) { throw "Atom did not launch from the overlapping legacy install/data root." }
+$LegacyHealth = Invoke-RestMethod -Uri $BaseUrl -TimeoutSec 15
+if (!$LegacyHealth) { throw "Legacy-overlap installation did not respond." }
+if (!(Test-Path $LegacyDatabaseFile)) { throw "Legacy-overlap install did not create its SQLite database." }
+
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LegacyStopper
+if ($LASTEXITCODE -ne 0) { throw "Legacy-overlap installation could not be stopped." }
+$LegacyUninstaller = Join-Path $LegacyInstallDirectory "Uninstall.exe"
+$LegacyUninstall = Start-Process -FilePath $LegacyUninstaller -ArgumentList "/S" -Wait -PassThru
+if ($LegacyUninstall.ExitCode -ne 0) { throw "Legacy-overlap uninstaller failed with exit code $($LegacyUninstall.ExitCode)." }
+if (!(Test-Path $LegacyDatabaseFile)) {
+  throw "Legacy/custom install-root uninstall recursively deleted the player database."
+}
+foreach ($OwnedDirectory in @("app", "runtime", "launcher")) {
+  if (Test-Path (Join-Path $LegacyInstallDirectory $OwnedDirectory)) {
+    throw "Uninstall left an application-owned directory behind: $OwnedDirectory"
+  }
+}
+if (Test-Path (Join-Path $LegacyInstallDirectory "Uninstall.exe")) {
+  throw "Uninstall left Uninstall.exe behind."
+}
+
+Write-Host "Installer smoke test passed: clean install, loopback, SQLite persistence, in-place upgrade, save preservation, safe uninstall, and legacy install/data-root overlap preservation."
