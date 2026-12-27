@@ -31,6 +31,7 @@ import {
 } from "@/game/character/types";
 import type { DiceRollRecord, DiceRollTermResult } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
+import { calculateArmorClass } from "@/game/rules/combat";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
@@ -381,6 +382,9 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
               {activeCharacter.martialPath} · Level {activeCharacter.level}
             </Typography>
             <Typography variant="body2">
+              Unarmored Armor Class: {calculateArmorClass({ agilityScore: activeCharacter.abilityScores.agility }).total}
+            </Typography>
+            <Typography variant="body2">
               Modifiers: {ABILITY_KEYS.map((key) =>
                 ABILITY_LABELS[key] + " " + formatModifier(getAbilityModifiers(activeCharacter.abilityScores)[key])
               ).join(" · ")}
@@ -489,10 +493,10 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 <Alert severity={testResult.result.success ? "success" : "warning"}>
                   <Stack spacing={0.5}>
                     <Typography sx={{ fontWeight: 700 }}>
-                      {testResult.result.success ? "Success" : "Failure"} · {testResult.result.total} vs {testResult.targetNumber}
+                      {testResult.result.criticalHit ? "Critical hit" : testResult.result.success ? "Success" : "Failure"} · {testResult.result.total} vs {testResult.targetNumber}
                     </Typography>
                     <Typography variant="body2">
-                      d20 {testResult.result.roll.total} · Ability {formatModifier(testResult.result.abilityModifier)} ·
+                      Natural d20 {testResult.result.naturalRoll ?? testResult.result.roll.total} · Ability {formatModifier(testResult.result.abilityModifier)} ·
                       Proficiency {formatModifier(testResult.result.proficiencyApplied)} · Other {formatModifier(testResult.result.otherModifier)}
                     </Typography>
                     <Typography variant="body2">

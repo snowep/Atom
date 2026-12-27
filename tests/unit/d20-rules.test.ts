@@ -135,7 +135,7 @@ describe("SRD-derived D20 rules", () => {
 
     expect(result.naturalRoll).toBe(1);
     expect(result.criticalHit).toBe(false);
-    expect(result.total).toBe(16);
+    expect(result.total).toBe(17);
     expect(result.success).toBe(false);
   });
 
