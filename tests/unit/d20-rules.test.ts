@@ -67,7 +67,7 @@ describe("SRD-derived D20 rules", () => {
       proficient: true,
       targetNumber: 15,
       mode: "advantage",
-    }, new FixedRandomSource([3, 14]));
+    }, new FixedRandomSource([3, 15]));
 
     expect(result.roll.total).toBe(15);
     expect(result.abilityModifier).toBe(2);
