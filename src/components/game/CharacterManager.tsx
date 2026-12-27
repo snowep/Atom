@@ -29,7 +29,7 @@ import {
   SKILL_KEYS,
   SKILL_LABELS,
 } from "@/game/character/types";
-import type { DiceRollRecord, DiceRollTermResult } from "@/game/rules/dice/types";
+import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
 import { calculateArmorClass } from "@/game/rules/combat";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
@@ -43,7 +43,18 @@ function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
 }
 
-function formatRollTerm(term: DiceRollTermResult): string {
+type DiceRollTermView =
+  | {
+      kind: "dice";
+      sign: 1 | -1;
+      count: number;
+      sides: number;
+      keep?: { mode: "highest" | "lowest"; count: number };
+      dice: Array<{ face: number; kept: boolean }>;
+    }
+  | { kind: "modifier"; sign: 1 | -1; value: number };
+
+function formatRollTerm(term: DiceRollTermView): string {
   if (term.kind === "modifier") {
     return (term.sign > 0 ? "+" : "-") + String(term.value);
   }
