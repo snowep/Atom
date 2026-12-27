@@ -56,8 +56,6 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     void fetch("/api/characters/inventory?characterId=" + encodeURIComponent(characterId), {
       cache: "no-store",
     }).then(async (response) => {
