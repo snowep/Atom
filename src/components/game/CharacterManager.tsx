@@ -615,7 +615,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         <Stack spacing={2}>
           <Typography variant="h5" component="h2">Weapon combat</Typography>
           <Typography color="text.secondary" variant="body2">
-            Resolve an attack using the active character's attributes and saved weapon proficiency.
+            Resolve an attack using the active character&apos;s attributes and saved weapon proficiency.
             Hits roll weapon damage automatically. Critical hits double damage dice, not flat modifiers.
           </Typography>
           {!activeCharacter ? (
