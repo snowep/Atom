@@ -147,8 +147,10 @@ $LegacyStopper = Join-Path $LegacyInstallDirectory "launcher\\Stop-Atom.ps1"
 $LegacyDatabaseFile = Join-Path $LegacyDataRoot "data\\atom.db"
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LegacyLauncher -NoBrowser -Port $Port
 if ($LASTEXITCODE -ne 0) { throw "Atom did not launch from the overlapping legacy install/data root." }
-$LegacyHealth = Invoke-RestMethod -Uri $BaseUrl -TimeoutSec 15
-if (!$LegacyHealth) { throw "Legacy-overlap installation did not respond." }
+$LegacyHealth = Invoke-RestMethod -Uri ($BaseUrl + "/api/health") -TimeoutSec 15
+if ($LegacyHealth.status -ne "ok" -or $LegacyHealth.database -ne "ok") {
+  throw "Legacy-overlap installation health check failed."
+}
 if (!(Test-Path $LegacyDatabaseFile)) { throw "Legacy-overlap install did not create its SQLite database." }
 
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LegacyStopper
