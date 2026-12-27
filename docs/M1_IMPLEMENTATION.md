@@ -1,6 +1,6 @@
 # M1 — Character and Rules Engine
 
-**Status:** In progress  
+**Status:** In progress — M1.1 core foundation validated; M1.2 rules expansion ongoing  
 **Branch:** feat/m1-character-rules-engine  
 **Base:** main at fd3feb7086ab4da14963ed957102c978b154b725  
 **Goal:** Build an authoritative, UI-independent rules and character foundation for all later gameplay systems.
@@ -23,8 +23,8 @@
 ### M1.2 — SRD-derived core rules (in progress)
 
 - Write traceable rule specifications with SRD 5.2.1 section references and Atom adaptation notes.
-- Implemented: adapted ability-to-skill mapping, level-based Proficiency Bonus table, non-stacking proficiency/Expertise calculation, and pure ability-check/saving-throw/attack-roll resolution with DC/AC comparison and d20 advantage/disadvantage.
-- Next: persist complete D20 test audit records, bind skill/saving-throw/weapon proficiency to character data, then add defense, action economy, damage and healing.
+- Implemented: adapted ability-to-skill mapping, SRD levels 1–20 Proficiency Bonus, non-stacking proficiency/Expertise, persistent ability-check/saving-throw/attack records, character-derived training, natural 20/1 attack outcomes, and pure unarmored/light/medium/heavy Armor Class calculation.
+- Next: add equipment data and derived defenses to character saves, then implement action economy, damage/healing and combat state.
 - Implement conditions, rests, recovery and resources where defined by the selected SRD rule.
 - Narrative output may report calculated results but must never alter them.
 
@@ -71,3 +71,11 @@ Full SRD rule coverage, skill checks, combat actions, conditions, equipment, mar
 ### M1.2 rule reference
 
 The implementation references the SRD 5.2.1 D20 Test procedure, ability modifier table, Proficiency Bonus table and proficiency non-stacking rule. Atom maps Strength/Dexterity/Constitution/Intelligence/Wisdom/Charisma to Physical Power/Agility/Vitality/Comprehension/Perception/Presence, respectively. Skill-to-ability mapping is data-driven and can be overridden by an applicable rule.
+
+
+## M1.2 rules accuracy notes
+
+- SRD 5.2.1 character progression ends at level 20; the D20 proficiency helper rejects levels outside 1–20.
+- A natural 20 on an attack roll is an automatic hit and critical hit; a natural 1 is an automatic miss. Automatic outcomes apply to attack rolls, not ability checks or saving throws.
+- Armor Class base formulas are 10 + Agility when unarmored; light armor adds the full Agility modifier; medium armor caps positive Agility at +2 while retaining negative modifiers; heavy armor does not add Agility. Armor catalogue base AC and shield values will come from M1 equipment data.
+- External D20 API callers cannot submit arbitrary circumstantial modifiers. The internal rules service retains the capability for later validated effects.
