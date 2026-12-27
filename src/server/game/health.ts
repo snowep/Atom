@@ -60,7 +60,7 @@ export class InsufficientHitDiceError extends Error {
 }
 export class CharacterCannotRestError extends Error {
   constructor() {
-    super("An unconscious character cannot take a short rest.");
+    super("A character must have at least 1 HP to start a rest.");
     this.name = "CharacterCannotRestError";
   }
 }
@@ -337,10 +337,10 @@ export function takeShortRest(
   const diceTerm = roll.terms.find((term) => term.kind === "dice");
   if (!diceTerm || diceTerm.kind !== "dice") throw new Error("Short rest roll did not produce dice.");
   const vitalityModifier = Math.floor((character.abilityScores.vitality - 10) / 2);
-  const rolledHealing = diceTerm.dice.reduce(
-    (total, die) => total + Math.max(1, die.face + vitalityModifier),
+  const rolledHealing = Math.max(1, diceTerm.dice.reduce(
+    (total, die) => total + die.face + vitalityModifier,
     0,
-  );
+  ));
   const now = new Date();
 
   return db.transaction((tx) => {
@@ -413,17 +413,15 @@ export function takeLongRest(
   return db.transaction((tx) => {
     const row = tx.select().from(characterHealth).where(eq(characterHealth.characterId, characterId)).get();
     if (!row) throw new CharacterHealthNotFoundError();
+    if (row.currentHitPoints === 0) throw new CharacterCannotRestError();
     const previousHitPoints = row.currentHitPoints;
     const maxHitPoints = calculateMaxHitPoints({
       hitDie: row.hitDie as HitDie,
       vitalityScore: character.abilityScores.vitality,
       level: character.level,
     });
-    const recoveredHitDice = Math.min(
-      character.level - row.hitDiceRemaining,
-      getHitDiceRecoveredOnLongRest(character.level),
-    );
-    const remainingHitDice = row.hitDiceRemaining + recoveredHitDice;
+    const remainingHitDice = getHitDiceRecoveredOnLongRest(character.level);
+    const recoveredHitDice = remainingHitDice - row.hitDiceRemaining;
     const currentHitPoints = maxHitPoints;
     const now = new Date();
 
