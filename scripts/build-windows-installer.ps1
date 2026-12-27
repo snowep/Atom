@@ -61,11 +61,24 @@ try {
   Copy-Item (Join-Path $PSScriptRoot "Start-Atom.ps1") (Join-Path $LauncherStage "Start-Atom.ps1") -Force
   Copy-Item (Join-Path $PSScriptRoot "Stop-Atom.ps1") (Join-Path $LauncherStage "Stop-Atom.ps1") -Force
 
-  $Makensis = Get-Command "makensis.exe" -ErrorAction SilentlyContinue
-  if (!$Makensis) { throw "NSIS makensis.exe is not installed." }
+  $MakensisCommand = Get-Command "makensis.exe" -ErrorAction SilentlyContinue
+  $MakensisPath = if ($MakensisCommand) {
+    $MakensisCommand.Source
+  } else {
+    $ProgramFilesX86 = [Environment]::GetFolderPath("ProgramFilesX86")
+    @(
+      (Join-Path $ProgramFilesX86 "NSIS\makensis.exe"),
+      (Join-Path $env:ProgramFiles "NSIS\makensis.exe"),
+      (Join-Path $env:ChocolateyInstall "bin\makensis.exe")
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+  }
+
+  if (!$MakensisPath) {
+    throw "NSIS makensis.exe was not found on PATH or in the standard NSIS installation directories."
+  }
 
   $OutputFile = Join-Path $OutputDirectory ("Atom-Setup-v" + $AppVersion + ".exe")
-  & $Makensis.Source "/V3" "/DPRODUCT_VERSION=$AppVersion" "/DSTAGING_DIR=$Stage" "/DOUTPUT_FILE=$OutputFile" (Join-Path $ProjectRoot "installer\atom.nsi")
+  & $MakensisPath "/V3" "/DPRODUCT_VERSION=$AppVersion" "/DSTAGING_DIR=$Stage" "/DOUTPUT_FILE=$OutputFile" (Join-Path $ProjectRoot "installer\atom.nsi")
   if ($LASTEXITCODE -ne 0 -or !(Test-Path $OutputFile)) {
     throw "NSIS did not produce the Atom installer."
   }

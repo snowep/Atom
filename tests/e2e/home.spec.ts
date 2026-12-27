@@ -15,7 +15,9 @@ test("loads Atom and confirms local SQLite health", async ({ page, request }) =>
 test("exposes a manual update-check action", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Check for updates" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Update notifications are enabled for installed builds produced from main.",
-  );
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Update notifications are enabled for installed builds produced from main." }),
+  ).toBeVisible();
 });
