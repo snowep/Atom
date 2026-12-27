@@ -13,12 +13,12 @@ export const POINT_BUY_COSTS: Record<number, number> = {
   15: 9,
 };
 
-export function getPointBuyCost(scores: AbilityScores): number {
-  return Object.values(scores).reduce((total, score) => {
+export function getPointBuyCost(scores: AbilityScores): number | null {
+  let total = 0;
+  for (const score of Object.values(scores)) {
     const cost = POINT_BUY_COSTS[score];
-    if (cost === undefined) {
-      throw new RangeError("Starting ability scores must each be between 8 and 15.");
-    }
-    return total + cost;
-  }, 0);
+    if (cost === undefined) return null;
+    total += cost;
+  }
+  return total;
 }

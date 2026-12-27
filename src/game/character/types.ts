@@ -104,7 +104,14 @@ export const CharacterCreateInputSchema = z.object({
   ...proficiencyFields,
 }).strict().superRefine((value, context) => {
   validateExpertise(value, context);
-  if (getPointBuyCost(value.abilityScores) > POINT_BUY_BUDGET) {
+  const pointBuyCost = getPointBuyCost(value.abilityScores);
+  if (pointBuyCost === null) {
+    context.addIssue({
+      code: "custom",
+      path: ["abilityScores"],
+      message: "Each starting ability score must be between 8 and 15.",
+    });
+  } else if (pointBuyCost > POINT_BUY_BUDGET) {
     context.addIssue({
       code: "custom",
       path: ["abilityScores"],

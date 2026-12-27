@@ -162,7 +162,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   }
 
   const pointBuyCost = getPointBuyCost(abilityScores);
-  const pointBuyValid = pointBuyCost <= POINT_BUY_BUDGET;
+  const pointBuyValid = pointBuyCost !== null && pointBuyCost <= POINT_BUY_BUDGET;
 
   async function handleRoll(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -324,9 +324,11 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
               <Typography variant="subtitle2">Attributes · Point buy</Typography>
               <Chip
                 size="small"
-                label={pointBuyValid
-                  ? pointBuyCost + " / " + POINT_BUY_BUDGET + " points"
-                  : "Over budget"}
+                label={pointBuyCost === null
+                  ? "Invalid score"
+                  : pointBuyValid
+                    ? pointBuyCost + " / " + POINT_BUY_BUDGET + " points"
+                    : "Over budget"}
                 color={pointBuyValid ? "default" : "error"}
               />
             </Stack>
