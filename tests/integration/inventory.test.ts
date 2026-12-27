@@ -57,6 +57,7 @@ describe("persistent character inventory", () => {
     addInventoryItem(character.id, "padded-armor", 1, getDatabase());
     addInventoryItem(character.id, "shield", 1, getDatabase());
 
+    equipInventoryItem(character.id, "shield", getDatabase());
     const chainShirt = equipInventoryItem(character.id, "chain-shirt", getDatabase());
     expect(chainShirt.armorClass).toBe(17);
 
