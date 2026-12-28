@@ -13,7 +13,7 @@ import {
 type UpdateResult = {
   state: "current" | "available" | "source-ahead" | "unavailable" | "not-applicable";
   message: string;
-  installedVersion: string;
+  installedVersion?: string;
   availableVersion?: string;
   changelogUrl?: string;
   compareUrl?: string;
@@ -91,7 +91,7 @@ export function UpdateChecker() {
             <Typography variant="body2">{result.message}</Typography>
             {result.state === "available" && result.availableVersion ? (
               <Typography variant="caption" color="text.secondary">
-                Installed: {result.installedVersion} · Available: {result.availableVersion}
+                Installed: {result.installedVersion ?? "unknown"} · Available: {result.availableVersion}
               </Typography>
             ) : null}
             {result.state === "available" && result.buildUrl ? (
