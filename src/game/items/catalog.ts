@@ -15,6 +15,14 @@ export const EQUIPMENT_ITEM_IDS = [
   "shield",
   "travel-rations",
   "herb-bundle",
+  "spirit-bamboo",
+  "iron-sand",
+  "mountain-ginseng",
+  "dried-herb-bundle",
+  "river-tea",
+  "iron-ingot",
+  "river-fish",
+  "medicinal-salve",
 ] as const;
 
 export const EquipmentItemIdSchema = z.enum(EQUIPMENT_ITEM_IDS);
@@ -32,6 +40,70 @@ export type EquipmentItemDefinition = {
   weaponId?: WeaponId;
   armor?: ArmorProfile;
   shieldBonus?: number;
+  "spirit-bamboo": {
+    id: "spirit-bamboo",
+    name: "Spirit Bamboo",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "A flexible bamboo stalk prized for resilient training tools.",
+  },
+  "iron-sand": {
+    id: "iron-sand",
+    name: "Iron Sand",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "Dense black sand collected from the Jade River crossing.",
+  },
+  "mountain-ginseng": {
+    id: "mountain-ginseng",
+    name: "Mountain Ginseng",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "A potent root found on the high mountain paths.",
+  },
+  "dried-herb-bundle": {
+    id: "dried-herb-bundle",
+    name: "Dried Herb Bundle",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "Prepared medicinal herbs sold by the Kaifeng herbalists.",
+  },
+  "river-tea": {
+    id: "river-tea",
+    name: "River Tea",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "A fragrant tea traded along the river road.",
+  },
+  "iron-ingot": {
+    id: "iron-ingot",
+    name: "Iron Ingot",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "Refined iron ready for a smith's work.",
+  },
+  "river-fish": {
+    id: "river-fish",
+    name: "River Fish",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "Fresh fish brought in by the river traders.",
+  },
+  "medicinal-salve": {
+    id: "medicinal-salve",
+    name: "Medicinal Salve",
+    kind: "gear",
+    equipmentSlot: null,
+    stackable: true,
+    description: "A restorative salve prepared from gathered medicinal ingredients.",
+  },
 };
 
 export const EQUIPMENT_CATALOG: Record<EquipmentItemId, EquipmentItemDefinition> = {
