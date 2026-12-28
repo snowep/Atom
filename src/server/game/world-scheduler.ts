@@ -23,10 +23,13 @@ function runScheduledTick(initialize = false): void {
   }
 
   schedulerGlobal.__atomWorldSchedulerRunning = true;
-  const db = getDatabase();
   const ownerToken = randomUUID();
+  let db: ReturnType<typeof getDatabase> | null = null;
+  let lockAcquired = false;
   try {
-    if (!acquireWorldSchedulerLock(ownerToken, db)) {
+    db = getDatabase();
+    lockAcquired = acquireWorldSchedulerLock(ownerToken, db);
+    if (!lockAcquired) {
       logEvent("debug", "world.scheduler.tick_skipped", { reason: "scheduler_lock_held" });
       return;
     }
@@ -41,7 +44,7 @@ function runScheduledTick(initialize = false): void {
       error,
     );
   } finally {
-    releaseWorldSchedulerLock(ownerToken, db);
+    if (db && lockAcquired) releaseWorldSchedulerLock(ownerToken, db);
     schedulerGlobal.__atomWorldSchedulerRunning = false;
   }
 }
