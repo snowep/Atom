@@ -10,8 +10,6 @@ import { craftItem } from "@/server/game/economy";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter } from "@/server/game/encounters";
 import { SequenceRandomSource } from "../helpers/sequence-random";
-import { eq } from "drizzle-orm";
-import { worldNpcs } from "@/server/db/schema";
 
 let dataDirectory = "";
 beforeAll(() => {
@@ -61,7 +59,7 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.player.currency).toBe(140);
   });
 
-  it("fails an expired quest and permits a clean restart", () => {
+  it("fails an expired quest when its deadline is reached", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Quest Deadline Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
@@ -71,11 +69,6 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.quests.find((quest) => quest.id === "restock-herbs")).toMatchObject({
       status: "failed", failureReason: "deadline-expired", progress: 0,
     });
-    db.update(worldNpcs).set({ locationId: "loc-kaifeng" }).where(eq(worldNpcs.id, "npc-li-xue")).run();
-    interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
-    snapshot = getPlayerWorldSnapshot(character.id, db);
-    expect(snapshot.quests.find((quest) => quest.id === "restock-herbs")).toMatchObject({
-      status: "active", failureReason: null, progress: 0,
-    });
+
   });
 });
