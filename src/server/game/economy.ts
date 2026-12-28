@@ -111,6 +111,7 @@ function executeEconomyAction(
   now: Date,
   hours = 1,
 ): EconomySnapshot {
+  getPlayerWorldSnapshot(characterId, db, now);
   if (findReplay(characterId, actionId, request, db)) return getEconomySnapshot(characterId, db);
   try {
     runWorldAction(hours, (tx, world) => {
