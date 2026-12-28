@@ -17,6 +17,7 @@ import { getCharacterHealth } from "@/server/game/health";
 import { getCharacterInventory } from "@/server/game/inventory";
 import { loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { advanceQuestProgressTx } from "@/server/game/quests";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -170,6 +171,19 @@ function applyPlayerDamageTx(tx: Tx, characterId: string, amount: number, source
   return nextHp;
 }
 
+function advancePlayerConditionsTx(tx: Tx, characterId: string): void {
+  const conditions = tx.select().from(characterConditions).where(eq(characterConditions.characterId, characterId)).all();
+  for (const condition of conditions) {
+    if (condition.remainingTurns === null) continue;
+    if (condition.remainingTurns <= 1) {
+      tx.delete(characterConditions).where(eq(characterConditions.id, condition.id)).run();
+    } else {
+      tx.update(characterConditions).set({ remainingTurns: condition.remainingTurns - 1 })
+        .where(eq(characterConditions.id, condition.id)).run();
+    }
+  }
+}
+
 function resolveEnemyTurnTx(tx: Tx, snapshot: EncounterSnapshot, randomSource: RandomSource | undefined, now: Date): void {
   if (snapshot.status !== "active" || snapshot.enemy.defeated) return;
   const conditions = tx.select().from(characterConditions)
@@ -293,7 +307,10 @@ export function startEncounter(
     saveEvent(tx, id, "start-" + id, "started", { initiative: snapshot.initiative, order: initiativeOrder }, now);
     if (snapshot.activeActor === "enemy") {
       resolveEnemyTurnTx(tx, snapshot, randomSource, now);
-      if (snapshot.status === "active") snapshot.activeActor = "player";
+      if (snapshot.status === "active") {
+        advancePlayerConditionsTx(tx, characterId);
+        snapshot.activeActor = "player";
+      }
     }
     snapshot.updatedAt = now.toISOString();
     persistSnapshot(tx, snapshot, now);
@@ -381,6 +398,7 @@ export function attackEncounter(
       tx.update(characterWorldStates).set({ currency: (tx.select().from(characterWorldStates).where(eq(characterWorldStates.characterId, characterId)).get()?.currency ?? 0) + current.rewardCurrency, updatedAt: now })
         .where(eq(characterWorldStates.characterId, characterId)).run();
       appendLog(current, "system", "victory", "Victory. You receive " + current.rewardCurrency + " copper.", now);
+      advanceQuestProgressTx(tx, characterId, { type: "defeat", enemyId: current.enemy.id, quantity: 1 }, now);
     }
     current.updatedAt = nowIso;
     saveEvent(tx, current.id, actionId, "player-attack", { attack, damage: damageRoll, damageTotal }, now);
@@ -411,6 +429,7 @@ export function endEncounterTurn(
     current.activeActor = "enemy";
     resolveEnemyTurnTx(tx, current, randomSource, now);
     if (current.status === "active") {
+      advancePlayerConditionsTx(tx, characterId);
       current.round += 1;
       current.activeActor = "player";
       current.player.actionAvailable = true;
