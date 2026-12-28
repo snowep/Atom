@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./world/seed";
 import { recordWorldEventTx, type WorldEventInput } from "./world/events";
 import { runNpcAction } from "./world/npc-behavior";
+import { ensureWorld } from "./world/persistence";
 import { and, desc, eq } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
@@ -16,11 +16,9 @@ import {
 } from "@/game/world/types";
 import {
   calculateMarketPrice,
-  clampNeed,
   deterministicInt,
   getOfflineAdvanceHours,
   getWorldClockLabel,
-  selectScheduledAction,
 } from "@/game/world/simulation";
 import { getDatabase } from "@/server/db";
 import {
@@ -38,11 +36,8 @@ import {
 type GameDatabase = ReturnType<typeof getDatabase>;
 type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
 type WorldRow = typeof worlds.$inferSelect;
-type NpcRow = typeof worldNpcs.$inferSelect;
-type MarketRow = typeof worldMarkets.$inferSelect;
 
 const HOUR_MS = 60 * 60 * 1000;
-const WORLD_SEED = "atom-kaifeng-world-seed-v1";
 
 import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./world/seed";
 
@@ -71,118 +66,6 @@ function loadWorldRow(tx: GameTransaction, worldId: string): WorldRow {
   return row;
 }
 
-export function ensureWorld(
-  db: GameDatabase = getDatabase(),
-  now = new Date(),
-): void {
-  const existing = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
-  if (existing) {
-    parseJson(existing.payload, WorldRecordStateSchema);
-    return;
-  }
-
-  const recordState = WorldRecordStateSchema.parse({
-    schemaVersion: 1,
-    simulationVersion: WORLD_SIMULATION_VERSION,
-    offlineProgressionCapHours: MAX_OFFLINE_SIMULATION_HOURS,
-  });
-  db.transaction((tx) => {
-    const current = tx.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
-    if (current) return;
-    tx.insert(worlds).values({
-      id: WORLD_ID,
-      name: "The Central Plains",
-      seed: WORLD_SEED,
-      clockHour: 6,
-      lastSimulatedAt: now,
-      payload: JSON.stringify(recordState),
-      createdAt: now,
-      updatedAt: now,
-    }).run();
-
-    for (const location of LOCATION_SEEDS) {
-      tx.insert(worldLocations).values({
-        id: location.id,
-        worldId: WORLD_ID,
-        name: location.name,
-        category: location.category,
-        region: location.region,
-        description: location.description,
-        payload: JSON.stringify(location.state),
-        createdAt: now,
-        updatedAt: now,
-      }).run();
-    }
-
-    for (const faction of FACTION_SEEDS) {
-      tx.insert(worldFactions).values({
-        id: faction.id,
-        worldId: WORLD_ID,
-        name: faction.name,
-        type: faction.type,
-        headquartersLocationId: faction.headquartersLocationId,
-        payload: JSON.stringify(faction.state),
-        createdAt: now,
-        updatedAt: now,
-      }).run();
-    }
-
-    for (const npc of NPC_SEEDS) {
-      tx.insert(worldNpcs).values({
-        id: npc.id,
-        worldId: WORLD_ID,
-        name: npc.name,
-        profession: npc.profession,
-        locationId: npc.locationId,
-        activity: npc.activity,
-        nextActionAt: 7,
-        payload: JSON.stringify(npc.state),
-        createdAt: now,
-        updatedAt: now,
-      }).run();
-    }
-
-    const resources = [
-      { id: "resource-grove-wild-herb", locationId: "loc-bamboo-grove", resourceId: "wild-herb", quantity: 18, capacity: 30, regeneration: 1 },
-      { id: "resource-grove-spirit-bamboo", locationId: "loc-bamboo-grove", resourceId: "spirit-bamboo", quantity: 9, capacity: 16, regeneration: 1 },
-      { id: "resource-river-iron-sand", locationId: "loc-jade-river", resourceId: "iron-sand", quantity: 12, capacity: 24, regeneration: 1 },
-      { id: "resource-peak-mountain-ginseng", locationId: "loc-azure-peak", resourceId: "mountain-ginseng", quantity: 6, capacity: 10, regeneration: 1 },
-    ];
-    for (const resource of resources) {
-      tx.insert(worldResources).values({
-        id: resource.id,
-        worldId: WORLD_ID,
-        locationId: resource.locationId,
-        resourceId: resource.resourceId,
-        quantity: resource.quantity,
-        capacity: resource.capacity,
-        regenerationPerCycle: resource.regeneration,
-        updatedAt: now,
-      }).run();
-    }
-
-    const markets = [
-      { id: "market-kaifeng-herbs", locationId: "loc-kaifeng", itemId: "dried-herb-bundle", stock: 14, basePrice: 8, supply: 14, demand: 18 },
-      { id: "market-kaifeng-tea", locationId: "loc-kaifeng", itemId: "river-tea", stock: 28, basePrice: 3, supply: 28, demand: 22 },
-      { id: "market-kaifeng-iron", locationId: "loc-kaifeng", itemId: "iron-ingot", stock: 9, basePrice: 16, supply: 9, demand: 13 },
-      { id: "market-river-fish", locationId: "loc-jade-river", itemId: "river-fish", stock: 20, basePrice: 4, supply: 20, demand: 17 },
-    ];
-    for (const market of markets) {
-      tx.insert(worldMarkets).values({
-        ...market,
-        worldId: WORLD_ID,
-        currentPrice: calculateMarketPrice(market.basePrice, market.supply, market.demand),
-        updatedAt: now,
-      }).run();
-    }
-  });
-}
-
-/**
- * Record a world event and give knowledge only to actors and NPCs physically
- * present at its location. This is also the extension point for later M3
- * player-created events; the engine never broadcasts events to every NPC.
- */
 export function recordObservedWorldEvent(
   input: WorldEventInput,
   db: GameDatabase = getDatabase(),
