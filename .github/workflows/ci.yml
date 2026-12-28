@@ -120,7 +120,7 @@ jobs:
           retention-days: 7
 
   browser-e2e:
-    name: Chromium production browser tests
+    name: Cross-browser production acceptance tests
     needs: [quality-and-security]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -151,7 +151,7 @@ jobs:
           pnpm run build
 
       - name: Install Chromium and OS dependencies
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run Playwright acceptance suite
         env:
