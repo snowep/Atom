@@ -270,7 +270,7 @@ export function craftItem(
   const recipe = CRAFTING_RECIPES.find((entry) => entry.id === parsed.recipeId);
   if (!recipe) throw new EconomyError("Crafting recipe was not found.", 404);
   const request = { recipeId: recipe.id, version: recipe.version };
-  return executeEconomyAction(parsed.characterId, parsed.actionId, "craft", request, (tx, world) => {
+  return executeEconomyAction(parsed.characterId, parsed.actionId, "craft", request, (tx) => {
     const player = getPlayerState(tx, parsed.characterId);
     if (player.locationId !== recipe.locationId) throw new EconomyError("Travel to Kaifeng to use this crafting station.", 409);
     for (const ingredient of recipe.ingredients) {
