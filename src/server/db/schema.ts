@@ -155,6 +155,27 @@ export const characterInventory = sqliteTable(
   ],
 );
 
+export const characterQuests = sqliteTable(
+  "character_quests",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    questId: text("quest_id").notNull(),
+    status: text("status").notNull(),
+    progress: integer("progress").notNull().default(0),
+    rewardClaimed: integer("reward_claimed", { mode: "boolean" }).notNull().default(false),
+    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }).notNull(),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("character_quests_status_valid", sql.raw("\"status\" IN ('active', 'completed', 'failed')")),
+    check("character_quests_progress_non_negative", sql.raw('"progress" >= 0')),
+    uniqueIndex("character_quests_character_quest_uq").on(table.characterId, table.questId),
+    index("character_quests_character_status_idx").on(table.characterId, table.status),
+  ],
+);
+
 export const worlds = sqliteTable(
   "worlds",
   {
@@ -184,6 +205,22 @@ export const worldLocations = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [index("world_locations_world_idx").on(table.worldId)],
+);
+
+export const characterWorldStates = sqliteTable(
+  "character_world_states",
+  {
+    characterId: text("character_id").primaryKey().references(() => characters.id, { onDelete: "cascade" }),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    locationId: text("location_id").notNull().references(() => worldLocations.id, { onDelete: "restrict" }),
+    currency: integer("currency").notNull().default(50),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("character_world_states_currency_non_negative", sql.raw('"currency" >= 0')),
+    index("character_world_states_world_location_idx").on(table.worldId, table.locationId),
+  ],
 );
 
 export const worldFactions = sqliteTable(
@@ -218,6 +255,24 @@ export const worldNpcs = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [index("world_npcs_world_location_idx").on(table.worldId, table.locationId)],
+);
+
+export const characterNpcRelationships = sqliteTable(
+  "character_npc_relationships",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    npcId: text("npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
+    affinity: integer("affinity").notNull().default(0),
+    trust: integer("trust").notNull().default(0),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("character_npc_relationships_affinity_bounds", sql.raw('"affinity" >= -100 AND "affinity" <= 100')),
+    check("character_npc_relationships_trust_bounds", sql.raw('"trust" >= -100 AND "trust" <= 100')),
+    uniqueIndex("character_npc_relationships_pair_uq").on(table.characterId, table.npcId),
+    index("character_npc_relationships_npc_idx").on(table.npcId),
+  ],
 );
 
 export const worldRelationships = sqliteTable(

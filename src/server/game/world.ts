@@ -194,6 +194,32 @@ export function advanceWorldHours(
   simulateHours(db, current.id, hours, now);
 }
 
+export function runWorldAction<T>(
+  hours: number,
+  action: (tx: GameTransaction, world: WorldRow) => T,
+  db: GameDatabase = getDatabase(),
+  now = new Date(),
+): T {
+  if (!Number.isSafeInteger(hours) || hours < 1 || hours > MAX_MANUAL_ADVANCE_HOURS) {
+    throw new RangeError("A player action must advance between 1 and " + MAX_MANUAL_ADVANCE_HOURS + " world hours.");
+  }
+  ensureWorld(db, now);
+  catchUpWorld(db, now);
+  return db.transaction((tx) => {
+    const world = loadWorldRow(tx, WORLD_ID);
+    const result = action(tx, world);
+    for (let offset = 1; offset <= hours; offset += 1) {
+      runWorldTick(tx, world, world.clockHour + offset, now);
+    }
+    tx.update(worlds).set({
+      clockHour: world.clockHour + hours,
+      lastSimulatedAt: now,
+      updatedAt: now,
+    }).where(eq(worlds.id, world.id)).run();
+    return result;
+  });
+}
+
 export function getWorldSnapshot(
   db: GameDatabase = getDatabase(),
   now = new Date(),

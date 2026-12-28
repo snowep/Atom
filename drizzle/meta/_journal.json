@@ -2,14 +2,75 @@
   "version": "7",
   "dialect": "sqlite",
   "entries": [
-    { "idx": 0, "version": "6", "when": 1798329600000, "tag": "0000_init", "breakpoints": true },
-    { "idx": 1, "version": "6", "when": 1798372800000, "tag": "0001_m1_characters_dice_rolls", "breakpoints": true },
-    { "idx": 2, "version": "6", "when": 1798459200000, "tag": "0002_m1_rule_checks", "breakpoints": true },
-    { "idx": 3, "version": "6", "when": 1798545600000, "tag": "0003_m1_experience_events", "breakpoints": true },
-    { "idx": 4, "version": "6", "when": 1798632000000, "tag": "0004_m1_combat_events", "breakpoints": true },
-    { "idx": 5, "version": "6", "when": 1798718400000, "tag": "0005_m1_character_conditions", "breakpoints": true },
-    { "idx": 6, "version": "6", "when": 1798804800000, "tag": "0006_m1_character_health", "breakpoints": true },
-    { "idx": 7, "version": "6", "when": 1798891200000, "tag": "0007_m1_character_inventory", "breakpoints": true },
-    { "idx": 8, "version": "6", "when": 1798977600000, "tag": "0008_m2_living_world", "breakpoints": true }
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798329600000,
+      "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798372800000,
+      "tag": "0001_m1_characters_dice_rolls",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798459200000,
+      "tag": "0002_m1_rule_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798545600000,
+      "tag": "0003_m1_experience_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798632000000,
+      "tag": "0004_m1_combat_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798718400000,
+      "tag": "0005_m1_character_conditions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798804800000,
+      "tag": "0006_m1_character_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798891200000,
+      "tag": "0007_m1_character_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798977600000,
+      "tag": "0008_m2_living_world",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1799064000000,
+      "tag": "0009_m3_player_world_quests",
+      "breakpoints": true
+    }
   ]
 }
