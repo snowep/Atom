@@ -39,6 +39,8 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 - docs/DECISIONS.md — approved technical/game decisions.
 - docs/BRANCH_AND_VERSION_POLICY.md — branch and version governance.
 - docs/BRANCH_REGISTER.md — maintained branch ledger.
+- .env.example — supported local environment configuration.
+- LICENSE — repository rights and third-party license boundary notice.
 - CHANGELOG.md — application changes.
 
 ## Versioning
