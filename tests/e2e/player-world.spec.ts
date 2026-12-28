@@ -25,14 +25,14 @@ test("completes the first player exploration and herb quest loop", async ({ page
   await gatherButton.click();
 
   await expect(page.getByText("3 / 3 · Reward: 25 copper")).toBeVisible();
-  await expect(page.getByText("75 copper")).toBeVisible();
+  await expect(page.getByText("75 copper").first()).toBeVisible();
   await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true })).toBeVisible();
   await expect(page.getByText("completed", { exact: true })).toBeVisible();
   await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
-  await expect(page.getByText("75 copper")).toBeVisible();
+  await expect(page.getByText("75 copper").first()).toBeVisible();
 
   const characterResponse = await page.request.get("/api/characters");
   const characterData = await characterResponse.json() as { characters: Array<{ id: string; name: string }> };
