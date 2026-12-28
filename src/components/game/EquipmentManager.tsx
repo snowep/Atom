@@ -22,6 +22,7 @@ import {
   EQUIPMENT_ITEM_IDS,
   type EquipmentItemId,
   type EquipmentSlot,
+  type ItemEconomicProfile,
 } from "@/game/items/catalog";
 
 type InventoryItemView = {
@@ -35,6 +36,8 @@ type InventoryItemView = {
 type InventorySummary = {
   items: InventoryItemView[];
   armorClass: number;
+  totalWeightKg: number;
+  totalValueCoins: number;
 };
 
 type InventoryResponse = {
@@ -114,7 +117,11 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
       <Stack spacing={2}>
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="h5" component="h2">Equipment and inventory</Typography>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>\n            <Chip label={"AC " + inventory.armorClass} />\n            <Chip label={inventory.totalWeightKg.toFixed(2) + " kg carried"} variant="outlined" />\n            <Chip label={inventory.totalValueCoins + " coins total"} variant="outlined" />\n          </Stack>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <Chip label={"AC " + inventory.armorClass} />
+            <Chip label={inventory.totalWeightKg.toFixed(2) + " kg carried"} variant="outlined" />
+            <Chip label={inventory.totalValueCoins + " coins total"} variant="outlined" />
+          </Stack>
         </Stack>
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
@@ -188,10 +195,17 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
             >
               <ListItemText
                 primary={entry.item.name + " × " + String(entry.quantity)}
-                secondary={entry.equippedSlot
-                  ? "Equipped: " + entry.equippedSlot + " · " + entry.item.description
-                  : entry.item.description}
+                secondary={entry.item.description + " · " + entry.item.weightKg + " kg each · " + entry.item.valueCoins + " coins each"}
               />
+              <Stack direction="row" spacing={0.5} sx={{ mr: 1, alignItems: "center" }}>
+                <Chip
+                  size="small"
+                  label={entry.item.rarity}
+                  color={entry.item.rarity === "rare" || entry.item.rarity === "epic" || entry.item.rarity === "legendary" ? "secondary" : "default"}
+                  variant="outlined"
+                />
+                {entry.equippedSlot ? <Chip size="small" label={"Equipped: " + entry.equippedSlot} /> : null}
+              </Stack>
             </ListItem>
           ))}
         </List>
