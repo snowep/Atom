@@ -15,50 +15,19 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  resolve-dependencies:
-    name: Resolve dependencies and create lock artifact
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up pinned Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .nvmrc
-
-      - name: Resolve exact dependencies
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            npm ci --no-audit --no-fund
-          fi
-
-      - name: Upload resolved package lock
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: resolved-npm-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 2
-
   quality-and-security:
     name: Quality, dependency security, and database tests
-    needs: resolve-dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          name: resolved-npm-lock
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -66,33 +35,33 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Audit dependency vulnerabilities
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level=high
 
       - name: Verify dependency tree
-        run: npm ls --all
+        run: pnpm ls --depth Infinity
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Strict TypeScript check
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Unit tests
-        run: npm run test:unit
+        run: pnpm run test:unit
 
       - name: Database integration and migration tests
         env:
           ATOM_DATA_DIR: .tmp/ci-data
         run: |
-          npm run test:integration
-          npm run db:migrate
-          npm run db:check
+          pnpm run test:integration
+          pnpm run db:migrate
+          pnpm run db:check
 
       - name: Generate CycloneDX SBOM
-        run: npm sbom --sbom-format cyclonedx --omit=dev > atom-sbom.json
+        run: pnpm sbom --sbom-format cyclonedx --prod > atom-sbom.json
 
       - name: Upload SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -104,17 +73,18 @@ jobs:
 
   production-build:
     name: Next.js production standalone build
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          name: resolved-npm-lock
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -122,16 +92,16 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Stamp build metadata
         env:
           ATOM_BUILD_BRANCH: ${{ github.ref_name }}
           ATOM_BUILD_COMMIT: ${{ github.sha }}
-        run: npm run build:info
+        run: pnpm run build:info
 
       - name: Build standalone application
-        run: npm run build
+        run: pnpm run build
 
       - name: Verify standalone server
         run: test -s .next/standalone/server.js
@@ -151,17 +121,18 @@ jobs:
 
   browser-e2e:
     name: Chromium production browser tests
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          name: resolved-npm-lock
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -169,23 +140,23 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Build test application
         env:
           ATOM_BUILD_BRANCH: e2e
           ATOM_BUILD_COMMIT: development
         run: |
-          npm run build:info
-          npm run build
+          pnpm run build:info
+          pnpm run build
 
       - name: Install Chromium and OS dependencies
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright acceptance suite
         env:
           CI: "true"
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
       - name: Upload browser diagnostics
         if: always()
@@ -200,17 +171,18 @@ jobs:
 
   windows-installer:
     name: Windows installer, launch, persistence, and uninstall
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: windows-2025
     timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          name: resolved-npm-lock
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -218,7 +190,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Verify native SQLite driver
         shell: pwsh
@@ -229,10 +201,10 @@ jobs:
         env:
           ATOM_BUILD_BRANCH: ${{ github.ref_name }}
           ATOM_BUILD_COMMIT: ${{ github.sha }}
-        run: npm run build:info
+        run: pnpm run build:info
 
       - name: Build Windows production application
-        run: npm run build
+        run: pnpm run build
 
       - name: Install NSIS
         shell: pwsh
@@ -261,7 +233,7 @@ jobs:
   publish-installer:
     name: Publish public installer for client updates
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [resolve-dependencies, quality-and-security, production-build, browser-e2e, windows-installer]
+    needs: [quality-and-security, production-build, browser-e2e, windows-installer]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -335,7 +307,6 @@ jobs:
     name: Required M0 CI gate
     if: always()
     needs:
-      - resolve-dependencies
       - quality-and-security
       - production-build
       - browser-e2e
@@ -345,7 +316,6 @@ jobs:
     steps:
       - name: Require all checks to pass
         env:
-          DEPS: ${{ needs.resolve-dependencies.result }}
           QUALITY: ${{ needs.quality-and-security.result }}
           BUILD: ${{ needs.production-build.result }}
           E2E: ${{ needs.browser-e2e.result }}
@@ -354,8 +324,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
         run: |
-          printf 'Dependencies: %s\nQuality/security: %s\nBuild: %s\nBrowser E2E: %s\nWindows installer: %s\n' "$DEPS" "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
-          test "$DEPS" = "success"
+          printf 'Quality/security: %s\\nBuild: %s\\nBrowser E2E: %s\\nWindows installer: %s\\n' "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
           test "$QUALITY" = "success"
           test "$BUILD" = "success"
           test "$E2E" = "success"
