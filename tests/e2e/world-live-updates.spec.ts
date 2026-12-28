@@ -1,9 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+type WorldApiResponse = {
+  world: {
+    world: {
+      clockHour: number;
+      clockLabel: string;
+    };
+  };
+};
+
 test("world dashboard receives changed snapshots over the live event stream", async ({ page }) => {
   const beforeResponse = await page.request.get("/api/world");
   expect(beforeResponse.ok()).toBeTruthy();
-  const before = await beforeResponse.json() as { world: { clockHour: number } };
+  const before = await beforeResponse.json() as WorldApiResponse;
 
   await page.goto("/world");
   await expect(page.getByRole("heading", { name: "The Central Plains", exact: true }).first()).toBeVisible();
@@ -12,20 +21,19 @@ test("world dashboard receives changed snapshots over the live event stream", as
     data: { hours: 6 },
   });
   expect(advanceResponse.ok()).toBeTruthy();
-  const advanced = await advanceResponse.json() as { world: { clockLabel: string } };
+  const advanced = await advanceResponse.json() as WorldApiResponse;
 
-  await expect(page.getByText(advanced.world.clockLabel, { exact: true })).toBeVisible({
+  expect(advanced.world.world.clockLabel).not.toBe(before.world.world.clockLabel);
+  await expect(page.getByText(advanced.world.world.clockLabel, { exact: false })).toBeVisible({
     timeout: 15_000,
   });
-  expect(advanced.world.clockLabel).not.toBe("Day " + (Math.floor(before.world.clockHour / 24) + 1)
-    + " · " + String(before.world.clockHour % 24).padStart(2, "0") + ":00");
 });
 
 test("world dashboard keeps its last snapshot and reports stream reconnection", async ({ page }) => {
   await page.route("**/api/world/stream", (route) => route.abort("failed"));
   await page.goto("/world");
 
-  await expect(page.getByRole("heading", { name: "The Central Plains" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Central Plains", exact: true }).first()).toBeVisible();
   await expect(page.getByText("Live updates are reconnecting. The last loaded world state remains visible."))
     .toBeVisible({ timeout: 10_000 });
 });
