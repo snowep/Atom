@@ -78,4 +78,17 @@ describe("persistent turn-based encounters", () => {
     expect(resumed?.round).toBe(2);
     expect(resumed?.id).toBe(encounter.id);
   });
+  it("persists defeat and applies Unconscious when an enemy critical hit reduces HP to zero", () => {
+    const db = getDatabase();
+    const character = prepareCharacter("Encounter Defeat Tester");
+    const encounter = startEncounter(character.id, db, new SequenceRandomSource([1, 20, 20, 6, 6]));
+    expect(encounter.status).toBe("defeat");
+    expect(encounter.activeActor).toBe("none");
+    expect(encounter.player.hitPoints).toBe(0);
+    const health = db.select().from(characterHealth).where(eq(characterHealth.characterId, character.id)).get();
+    expect(health?.currentHitPoints).toBe(0);
+    const conditions = db.select().from(characterConditions).where(eq(characterConditions.characterId, character.id)).all();
+    expect(conditions.some((condition) => condition.condition === "unconscious")).toBe(true);
+    expect(listEncounterHistory(character.id)[0]?.status).toBe("defeat");
+  });
 });
