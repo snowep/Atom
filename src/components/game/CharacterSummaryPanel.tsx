@@ -7,10 +7,7 @@ import {
 } from "@/game/character/types";
 import { deriveCharacterStats } from "@/game/character/derived-stats";
 import { getExperienceProgress } from "@/game/character/progression";
-
-function formatModifier(value: number): string {
-  return (value >= 0 ? "+" : "") + String(value);
-}
+import { formatModifier } from "./character-format";
 
 export function CharacterSummaryPanel({ character }: { character: CharacterRecord | null }) {
   if (!character) return null;

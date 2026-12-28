@@ -2,6 +2,7 @@
 
 import { Alert, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
+import { formatModifier } from "./character-format";
 
 type Props = {
   hasActiveCharacter: boolean;

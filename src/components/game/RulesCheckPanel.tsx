@@ -5,6 +5,7 @@ import { Alert, Button, FormControl, InputLabel, MenuItem, Paper, Select, Stack,
 import { ABILITY_KEYS, ABILITY_LABELS, SKILL_KEYS, SKILL_LABELS, type AbilityKey, type SkillKey } from "@/game/character/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
+import { formatModifier, formatRollTerm } from "./character-format";
 
 type RollMode = "normal" | "advantage" | "disadvantage";
 type Props = {

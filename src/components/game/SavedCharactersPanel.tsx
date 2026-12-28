@@ -5,10 +5,7 @@ import {
   ABILITY_KEYS, ABILITY_LABELS, getAbilityModifiers,
   type CharacterRecord,
 } from "@/game/character/types";
-
-function formatModifier(value: number): string {
-  return (value >= 0 ? "+" : "") + String(value);
-}
+import { formatModifier } from "./character-format";
 
 type Props = {
   characters: CharacterRecord[];

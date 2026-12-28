@@ -3,28 +3,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { Alert, Button, Paper, Stack, TextField, Typography } from "@mui/material";
 import type { DiceRollRecord } from "@/game/rules/dice/types";
-
-type DiceRollTermView =
-  | {
-      kind: "dice";
-      sign: 1 | -1;
-      count: number;
-      sides: number;
-      keep?: { mode: "highest" | "lowest"; count: number };
-      dice: Array<{ face: number; kept: boolean }>;
-    }
-  | { kind: "modifier"; sign: 1 | -1; value: number };
-
-function formatRollTerm(term: DiceRollTermView): string {
-  if (term.kind === "modifier") {
-    return (term.sign > 0 ? "+" : "-") + String(term.value);
-  }
-  const keepText = term.keep
-    ? "k" + (term.keep.mode === "highest" ? "h" : "l") + String(term.keep.count)
-    : "";
-  const faces = term.dice.map((die) => String(die.face) + (die.kept ? "" : " (dropped)")).join(", ");
-  return (term.sign < 0 ? "-" : "") + String(term.count) + "d" + String(term.sides) + keepText + ": [" + faces + "]";
-}
+import { formatRollTerm } from "./character-format";
 
 
 type Props = {
