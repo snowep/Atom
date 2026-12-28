@@ -10,7 +10,6 @@ import {
   Divider,
   FormControl,
   InputLabel,
-  LinearProgress,
   List,
   ListItem,
   ListItemText,
@@ -25,7 +24,6 @@ import {
   ABILITY_KEYS,
   ABILITY_LABELS,
   DEFAULT_ABILITY_SCORES,
-  getAbilityModifiers,
   type AbilityKey,
   type AbilityScores,
   type CharacterRecord,
@@ -35,12 +33,10 @@ import {
 } from "@/game/character/types";
 import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
-import { deriveCharacterStats } from "@/game/character/derived-stats";
-import { getExperienceProgress } from "@/game/character/progression";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
-import { CHARACTER_CONDITION_IDS, getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
+import { getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
 import type { HitDie } from "@/game/character/health";
 import { MARTIAL_PATH_CATALOG, MARTIAL_PATH_IDS, getMartialPathDefinition, type MartialPathId } from "@/game/character/martial-paths";
 import { EquipmentManager } from "@/components/game/EquipmentManager";
