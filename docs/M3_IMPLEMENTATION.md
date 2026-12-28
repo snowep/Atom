@@ -1,7 +1,7 @@
 # M3 — Gameplay / First Playable Implementation
 
-**Status:** In progress  
-**Base:** main at `43cc968d88a2fbc34aae18ff7434dd229cc99ac1`  
+**Status:** Implementation and acceptance integrated; post-merge main CI pending  
+**Base:** main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117`  
 **Target application version:** `v0.4.0.0` (development build; only after M3 acceptance)
 
 ## Goal
@@ -65,7 +65,7 @@ Acceptance: no negative stock/currency, no duplicate item grants, no free crafti
 
 ## Current implementation status — 2026-12-28
 
-<badge>Acceptance implementation merged</badge>
+**Acceptance implementation:** merged through PR #19.
 
 - **M3.1 exploration:** merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`. Player presence, connected travel, contextual NPC interaction, gathering, and persistent inventory/world state are implemented.
 - **M3.2 quest lifecycle:** merged through PR #18 as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`. Versioned gather/defeat/craft objectives, prerequisites, NPC quest offers, deadlines/failure, transactional idempotent rewards, and restart-safe quest state are implemented.
