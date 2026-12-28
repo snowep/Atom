@@ -9,12 +9,14 @@ import type { CharacterRecord } from "@/game/character/types";
 import { EncounterPanel } from "@/components/game/EncounterPanel";
 import { EconomyPanel } from "@/components/game/EconomyPanel";
 import type { PlayerWorldSnapshot } from "@/server/game/player-world";
+import { useLocale } from "@/i18n/locale";
 
 type Props = { characters: CharacterRecord[]; initialSnapshot: PlayerWorldSnapshot };
 type ApiResponse = { snapshot?: PlayerWorldSnapshot; reply?: string; error?: string };
 type ConnectionState = "connecting" | "live" | "reconnecting";
 
 export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
+  const { t } = useLocale();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [characterId, setCharacterId] = useState(initialSnapshot.player.characterId);
   const [busy, setBusy] = useState("");
@@ -51,11 +53,11 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
         body: JSON.stringify({ ...body, characterId }),
       } : { cache: "no-store" });
       const result = await response.json() as ApiResponse;
-      if (!response.ok || !result.snapshot) throw new Error(result.error ?? "The action could not be completed.");
+      if (!response.ok || !result.snapshot) throw new Error(result.error ?? t("The action could not be completed."));
       setSnapshot(result.snapshot);
       if (result.reply) setReply(result.reply);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The action could not be completed.");
+      setError(caught instanceof Error ? caught.message : t("The action could not be completed."));
     } finally {
       setBusy("");
     }
@@ -68,12 +70,12 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
     try {
       const response = await fetch("/api/player-world?characterId=" + encodeURIComponent(nextId), { cache: "no-store" });
       const result = await response.json() as ApiResponse;
-      if (!response.ok || !result.snapshot) throw new Error(result.error ?? "Character world state could not be loaded.");
+      if (!response.ok || !result.snapshot) throw new Error(result.error ?? t("Character world state could not be loaded."));
       setSnapshot(result.snapshot);
       setCharacterId(nextId);
       setConnectionState("connecting");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Character world state could not be loaded.");
+      setError(caught instanceof Error ? caught.message : t("Character world state could not be loaded."));
     } finally {
       setBusy("");
     }
@@ -81,8 +83,8 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
 
   const currentLocation = snapshot.locations.find((location) => location.id === snapshot.player.locationId);
   const connectionLabel = connectionState === "live"
-    ? "World live"
-    : connectionState === "connecting" ? "Connecting…" : "Reconnecting…";
+    ? t("World live")
+    : connectionState === "connecting" ? t("Connecting…") : t("Reconnecting…");
 
   return (
     <Stack spacing={3}>
@@ -91,29 +93,29 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
           <Stack spacing={2}>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
               <Stack spacing={0.5}>
-                <Typography variant="overline" color="text.secondary">M3 · First playable</Typography>
+                <Typography variant="overline" color="text.secondary">{t("M3 · First playable")}</Typography>
                 <Typography variant="h4" component="h1">{snapshot.player.locationName}</Typography>
                 <Typography color="text.secondary">{snapshot.player.characterName} · {snapshot.world.clockLabel}</Typography>
               </Stack>
               <FormControl size="small" sx={{ minWidth: 220 }}>
-                <InputLabel id="play-character-label">Character</InputLabel>
+                <InputLabel id="play-character-label">{t("Character")}</InputLabel>
                 <Select labelId="play-character-label" label="Character" value={characterId} disabled={Boolean(busy)} onChange={(event) => void selectCharacter(event.target.value)}>
                   {characters.map((character) => <MenuItem key={character.id} value={character.id}>{character.name}</MenuItem>)}
                 </Select>
               </FormControl>
             </Stack>
             <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
-              <Chip label={snapshot.player.currency + " copper"} color="warning" variant="outlined" />
-              <Chip label={"Day " + (Math.floor(snapshot.world.clockHour / 24) + 1)} />
-              <Chip label={snapshot.npcs.length + " people nearby"} />
-              <Chip label={snapshot.quests.filter((quest) => quest.status === "active").length + " active quests"} />
+              <Chip label={snapshot.player.currency + " " + t("copper")} color="warning" variant="outlined" />
+              <Chip label={t("Day") + " " + (Math.floor(snapshot.world.clockHour / 24) + 1)} />
+              <Chip label={snapshot.npcs.length + " " + t("people nearby")} />
+              <Chip label={snapshot.quests.filter((quest) => quest.status === "active").length + " " + t("active quests")} />
               <Chip size="small" color={connectionState === "live" ? "success" : "default"} variant="outlined" label={connectionLabel} />
             </Stack>
             {currentLocation ? <Typography color="text.secondary">{currentLocation.description}</Typography> : null}
             {connectionState === "reconnecting" ? (
-              <Alert severity="warning">Live world updates are reconnecting. Your last loaded state remains available.</Alert>
+              <Alert severity="warning">{t("Live world updates are reconnecting. Your last loaded state remains available.")}</Alert>
             ) : null}
-            {busy ? <Alert severity="info">Saving your action and refreshing the world state…</Alert> : null}
+            {busy ? <Alert severity="info">{t("Saving your action and refreshing the world state…")}</Alert> : null}
             {error ? <Alert severity="error">{error}</Alert> : null}
             {reply ? <Alert severity="info">{reply}</Alert> : null}
           </Stack>
@@ -121,7 +123,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
       </Card>
 
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">Travel</Typography>
+        <Typography variant="h5" component="h2">{t("Travel")}</Typography>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
           {snapshot.locations.filter((location) => location.connected).map((location) => (
             <Card key={location.id} variant="outlined" sx={{ flex: "1 1 220px" }}>
@@ -137,12 +139,12 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
               </CardContent>
             </Card>
           ))}
-          {snapshot.locations.every((location) => !location.connected) ? <Typography color="text.secondary">No connected routes.</Typography> : null}
+          {snapshot.locations.every((location) => !location.connected) ? <Typography color="text.secondary">{t("No connected routes.")}</Typography> : null}
         </Stack>
       </Stack>
 
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">People nearby</Typography>
+        <Typography variant="h5" component="h2">{t("People nearby")}</Typography>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
           {snapshot.npcs.map((npc) => (
             <Card key={npc.id} variant="outlined" sx={{ flex: "1 1 260px" }}>
@@ -151,8 +153,8 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                   <Typography variant="h6">{npc.name}</Typography>
                   <Typography variant="body2" color="text.secondary">{npc.profession} · {npc.activity}</Typography>
                   <Stack direction="row" spacing={1}>
-                    <Chip size="small" label={"Affinity " + npc.affinity} />
-                    <Chip size="small" label={"Trust " + npc.trust} />
+                    <Chip size="small" label={t("Affinity") + " " + npc.affinity} />
+                    <Chip size="small" label={t("Trust") + " " + npc.trust} />
                   </Stack>
                   <Divider />
                   {npc.dialogueOptions.map((option) => (
@@ -164,12 +166,12 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
               </CardContent>
             </Card>
           ))}
-          {snapshot.npcs.length === 0 ? <Typography color="text.secondary">No one is nearby. Try another location.</Typography> : null}
+          {snapshot.npcs.length === 0 ? <Typography color="text.secondary">{t("No one is nearby. Try another location.")}</Typography> : null}
         </Stack>
       </Stack>
 
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">Gathering</Typography>
+        <Typography variant="h5" component="h2">{t("Gathering")}</Typography>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
           {(currentLocation?.resources ?? []).map((resource) => (
             <Card key={resource.resourceId} variant="outlined" sx={{ flex: "1 1 220px" }}>
@@ -184,12 +186,12 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
               </CardContent>
             </Card>
           ))}
-          {(currentLocation?.resources.length ?? 0) === 0 ? <Typography color="text.secondary">No gatherable resource nodes here.</Typography> : null}
+          {(currentLocation?.resources.length ?? 0) === 0 ? <Typography color="text.secondary">{t("No gatherable resource nodes here.")}</Typography> : null}
         </Stack>
       </Stack>
 
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">Quests</Typography>
+        <Typography variant="h5" component="h2">{t("Quests")}</Typography>
         {snapshot.quests.map((quest) => (
           <Card key={quest.id} variant="outlined">
             <CardContent>
@@ -197,23 +199,23 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
                   <Typography variant="h6">{quest.title}</Typography>
                   <Chip label={quest.status} color={quest.status === "completed" ? "success" : "default"} />
-                  <Chip label={"Definition v" + quest.version} size="small" variant="outlined" />
+                  <Chip label={t("Definition v") + quest.version} size="small" variant="outlined" />
                 </Stack>
                 <Typography>{quest.description}</Typography>
                 <Typography variant="body2" color="text.secondary">Objective: {quest.objectiveType} · Progress: {quest.progress} / {quest.goal} · Reward: {quest.rewardCurrency} copper</Typography>
-                {quest.failureReason ? <Typography variant="caption" color="error">Failed: {quest.failureReason === "deadline-expired" ? "deadline expired" : quest.failureReason}</Typography> : null}
+                {quest.failureReason ? <Typography variant="caption" color="error">Failed: {quest.failureReason === "deadline-expired" ? t("deadline expired") : quest.failureReason}</Typography> : null}
               </Stack>
             </CardContent>
           </Card>
         ))}
-        {snapshot.quests.length === 0 ? <Typography color="text.secondary">No quests accepted. Speak with Li Xue in Kaifeng to find work.</Typography> : null}
+        {snapshot.quests.length === 0 ? <Typography color="text.secondary">{t("No quests accepted. Speak with Li Xue in Kaifeng to find work.")}</Typography> : null}
       </Stack>
 
       <Stack spacing={2}>
-        <Typography variant="h5" component="h2">Inventory</Typography>
+        <Typography variant="h5" component="h2">{t("Inventory")}</Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
           {snapshot.inventory.items.map((item) => <Chip key={item.id} label={item.item.name + " × " + item.quantity} variant="outlined" />)}
-          {snapshot.inventory.items.length === 0 ? <Typography color="text.secondary">Your inventory is empty.</Typography> : null}
+          {snapshot.inventory.items.length === 0 ? <Typography color="text.secondary">{t("Your inventory is empty.")}</Typography> : null}
         </Stack>
       </Stack>
 
