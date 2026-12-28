@@ -181,7 +181,7 @@ export function gatherPlayerResource(
       const objective = definition?.objective;
       if (objective?.type === "gather" && objective.resourceId === resourceId && objective.locationId === player.locationId) {
         const progress = Math.min(objective.quantity, quest.progress + quantity);
-        const completed = progress >= QUEST_GOAL;
+        const completed = progress >= objective.quantity;
         tx.update(characterQuests).set({
           progress, status: completed ? "completed" : "active", rewardClaimed: completed,
           completedAt: completed ? now : null, updatedAt: now,
