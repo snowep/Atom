@@ -16,9 +16,9 @@ export default function PlayPage() {
           <Typography variant="overline" color="text.secondary">M3 · First playable</Typography>
           <Typography variant="h3" component="h1">Enter the Central Plains</Typography>
           <Typography color="text.secondary">Create a character before entering the world.</Typography>
-          <Button component={Link} href="/characters" variant="contained" sx={{ alignSelf: "flex-start" }}>
+          <Link href="/characters" style={{ textDecoration: "none", alignSelf: "flex-start" }}><Button variant="contained">
             Create character
-          </Button>
+          </Button></Link>
         </Stack>
       </Container>
     );
