@@ -19,11 +19,20 @@ function versionResponse(version: string): Response {
 }
 
 describe("update notification policy", () => {
-  it("does not contact GitHub for development branches", async () => {
+  it("does not contact GitHub for unstamped development builds", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    const result = await checkForUpdates(fetcher, { ...installed, branch: "feat/m1-character-rules-engine" });
+    const result = await checkForUpdates(fetcher, { ...installed, branch: "feat/m1-character-rules-engine", commit: "development" });
     expect(result.state).toBe("not-applicable");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("allows an installed feature-branch build with a real source SHA to check main", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ sha: installed.commit }), { status: 200 }),
+    );
+    const result = await checkForUpdates(fetcher, { ...installed, branch: "chore/m0-foundation" });
+    expect(result.state).toBe("current");
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("reports current when main matches the installed commit", async () => {

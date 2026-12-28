@@ -60,7 +60,7 @@ If a migration is pending, Atom creates the configured backup directory and runs
 
 ## Update notification contract
 
-Production builds from main compare their embedded source commit against the public GitHub main commit. If main has advanced, Atom also checks the exact commit’s main-branch CI run and reads the main version manifest. A build is offered as installable only after the required CI workflow has completed successfully; the notification links to that workflow run and its installer artifact. A newer source commit without a successful CI run is reported as source-ahead, not as an installable update. Development/feature branches report that the check is not applicable. Network errors and GitHub rate limits are non-fatal.
+Production builds from main compare their embedded source commit against the public GitHub main commit. If main has advanced, Atom also checks the exact commit’s main-branch CI run and reads the main version manifest. A build is offered as installable only after the required CI workflow has completed successfully; the notification links to that workflow run and its installer artifact. A newer source commit without a successful CI run is reported as source-ahead, not as an installable update. Unstamped development builds without a real source commit report that the check is not applicable. An installed build from a feature branch can still compare its recorded source commit against main. Network errors and GitHub rate limits are non-fatal.
 
 Atom never performs automatic Git pulls, downloads, installations, file replacements, migrations, restarts, or rollbacks.
 

@@ -62,10 +62,10 @@ export async function checkForUpdates(
 ): Promise<UpdateCheckResult> {
   const common = { installedVersion: installed.version };
 
-  if (installed.branch !== "main" || installed.commit === "development") {
+  if (!isCommitSha(installed.commit)) {
     return {
       state: "not-applicable",
-      message: "Update notifications are enabled for installed builds produced from main.",
+      message: "This development build has no source commit to compare. Update notifications remain available in installed builds.",
       ...common,
     };
   }
