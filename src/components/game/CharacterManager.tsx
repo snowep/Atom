@@ -46,6 +46,7 @@ import { MARTIAL_PATH_CATALOG, MARTIAL_PATH_IDS, getMartialPathDefinition, type 
 import { EquipmentManager } from "@/components/game/EquipmentManager";
 import { HealthConditionPanel } from "@/components/game/HealthConditionPanel";
 import { SavedCharactersPanel } from "@/components/game/SavedCharactersPanel";
+import { CharacterSummaryPanel } from "@/components/game/CharacterSummaryPanel";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -863,63 +864,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         handleLoadCharacter={handleLoadCharacter}
       />
 
-      {activeCharacter ? (
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Stack spacing={1}>
-            <Typography variant="h5" component="h2">Active character: {activeCharacter.name}</Typography>
-            <Typography color="text.secondary" variant="body2">
-              {activeCharacter.martialPath} · Level {activeCharacter.level}
-            </Typography>
-            <Stack spacing={0.75}>
-              <Typography variant="body2">
-                {activeCharacter.experience.toLocaleString("en-US")} XP
-                {getExperienceProgress(activeCharacter.experience).isMaxLevel
-                  ? " · Maximum level"
-                  : " · " + getExperienceProgress(activeCharacter.experience).experienceToNextLevel.toLocaleString("en-US") + " XP to next level"}
-              </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={getExperienceProgress(activeCharacter.experience).progressPercent}
-                aria-label="Experience progress"
-              />
-            </Stack>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-              <Chip label={"AC " + deriveCharacterStats(activeCharacter).armorClass} />
-              <Chip label={"Initiative " + formatModifier(deriveCharacterStats(activeCharacter).initiativeModifier)} variant="outlined" />
-              <Chip label={"Passive Perception " + deriveCharacterStats(activeCharacter).passivePerception} variant="outlined" />
-              <Chip label={"Proficiency +" + deriveCharacterStats(activeCharacter).proficiencyBonus} variant="outlined" />
-            </Stack>
-            <Typography variant="body2">
-              Modifiers: {ABILITY_KEYS.map((key) =>
-                ABILITY_LABELS[key] + " " + formatModifier(getAbilityModifiers(activeCharacter.abilityScores)[key])
-              ).join(" · ")}
-            </Typography>
-            <Divider />
-            <Typography variant="subtitle2">Skill modifiers</Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
-              {SKILL_KEYS.map((skill) => (
-                <Chip
-                  key={skill}
-                  size="small"
-                  variant="outlined"
-                  label={SKILL_LABELS[skill] + " " + formatModifier(deriveCharacterStats(activeCharacter).skillModifiers[skill])}
-                />
-              ))}
-            </Stack>
-            <Typography variant="subtitle2">Saving throw modifiers</Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
-              {ABILITY_KEYS.map((ability) => (
-                <Chip
-                  key={ability}
-                  size="small"
-                  variant="outlined"
-                  label={ABILITY_LABELS[ability] + " " + formatModifier(deriveCharacterStats(activeCharacter).savingThrowModifiers[ability])}
-                />
-              ))}
-            </Stack>
-          </Stack>
-        </Paper>
-      ) : null}
+      <CharacterSummaryPanel character={activeCharacter} />
 
       <Divider />
 
