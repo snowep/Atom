@@ -1,6 +1,6 @@
 "use strict";
 
-const { parentPort, workerData } = require("node:worker_threads");
+const { parentPort, workerData, threadId } = require("node:worker_threads");
 const { existsSync, mkdirSync, statSync } = require("node:fs");
 const { dirname } = require("node:path");
 const Database = require("better-sqlite3");
@@ -30,7 +30,7 @@ function validateDatabase(filePath, requireAtomSchema = true) {
         if (!tables.has(required)) throw new Error("Save file is missing required Atom table: " + required + ".");
       }
     }
-    return { valid: true, sizeInBytes: statSync(filePath).size, tables: tables.size };
+    return { valid: true, sizeInBytes: statSync(filePath).size, tables: tables.size, workerThreadId: threadId };
   } finally {
     db.close();
   }
