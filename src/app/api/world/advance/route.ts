@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { WorldAdvanceRequestSchema } from "@/game/world/types";
 import { advanceWorldHours, getWorldSnapshot } from "@/server/game/world";
 
@@ -5,6 +6,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/world/advance");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try {
     body = await request.json() as unknown;
