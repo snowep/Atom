@@ -1,23 +1,9 @@
 import { NextResponse } from "next/server";
 import { downloadAndLaunchLatestUpdate, UpdateInstallError } from "@/server/updates/install";
+import { isTrustedLoopbackRequest } from "@/server/updates/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function isTrustedLoopbackRequest(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    const requestUrl = new URL(request.url);
-    const originUrl = new URL(origin);
-    const allowedHosts = new Set(["127.0.0.1", "localhost", "::1"]);
-    return originUrl.origin === requestUrl.origin &&
-      allowedHosts.has(originUrl.hostname.toLowerCase()) &&
-      allowedHosts.has(requestUrl.hostname.toLowerCase());
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(request: Request) {
   if (!isTrustedLoopbackRequest(request)) {
@@ -26,6 +12,7 @@ export async function POST(request: Request) {
       { status: 403, headers: { "Cache-Control": "no-store" } },
     );
   }
+
   try {
     const result = await downloadAndLaunchLatestUpdate();
     return NextResponse.json(result, { status: 202, headers: { "Cache-Control": "no-store" } });
@@ -36,8 +23,9 @@ export async function POST(request: Request) {
         headers: { "Cache-Control": "no-store" },
       });
     }
+    console.error("[Atom updater] Installer update failed.", error);
     return NextResponse.json(
-      { error: "Atom could not download or start the update installer." },
+      { error: "Atom could not download, save, or start the verified update installer. Check the local Atom logs." },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );
   }

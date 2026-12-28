@@ -12,30 +12,32 @@ test("loads Atom and confirms local SQLite health", async ({ page, request }) =>
   expect(body.database).toBe("ok");
 });
 
-test("exposes a manual update-check action", async ({ page }) => {
+test("exposes a manual update-check action and explains unstamped builds", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Check for updates" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "This development build has no source commit to compare." }),
+    page.getByRole("alert").filter({ hasText: "does not contain a valid source commit" }),
   ).toBeVisible();
 });
 
-test("downloads and launches only a manifest-verified installer from the client action", async ({ page }) => {
+test("downloads to a visible path and launches only a manifest-verified installer", async ({ page }) => {
   await page.route("**/api/updates/check", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         state: "available",
-        message: "Atom v0.3.0.0 is ready to download and install.",
-        installedVersion: "v0.2.0.0",
-        availableVersion: "v0.3.0.0",
+        message: "Atom v0.3.0.1 is ready to download and install.",
+        installedVersion: "v0.2.1.0",
+        installedCommit: "1".repeat(40),
+        availableVersion: "v0.3.0.1",
+        latestCommit: "2".repeat(40),
         installer: {
           sourceCommit: "2".repeat(40),
           sha256: "a".repeat(64),
           sizeInBytes: 1024,
-          fileName: "Atom-Setup-v0.3.0.0.exe",
-          downloadUrl: "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/Atom-Setup-v0.3.0.0.exe",
+          fileName: "Atom-Setup-v0.3.0.1.exe",
+          downloadUrl: "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/Atom-Setup-v0.3.0.1.exe",
         },
       }),
     });
@@ -46,18 +48,19 @@ test("downloads and launches only a manifest-verified installer from the client 
       status: 202,
       contentType: "application/json",
       body: JSON.stringify({
-        version: "v0.3.0.0",
-        fileName: "Atom-Setup-v0.3.0.0.exe",
+        version: "v0.3.0.1",
+        fileName: "Atom-Setup-v0.3.0.1.exe",
         sha256: "a".repeat(64),
         sizeInBytes: 1024,
-        message: "The installer was downloaded, SHA-256 verified, and launched. Complete setup to restart Atom.",
+        downloadPath: "C:\\Users\\Test\\Downloads\\Atom\\Atom-Setup-v0.3.0.1.exe",
+        message: "The SHA-256 verified installer was saved to C:\\Users\\Test\\Downloads\\Atom\\Atom-Setup-v0.3.0.1.exe and opened.",
       }),
     });
   });
 
   await page.goto("/");
+  await expect(page.getByText(/Installed: v0.2.1.0 · commit 11111111 · Latest main: 22222222/)).toBeVisible();
   await expect(page.getByText(/SHA-256 manifest verified/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download & Update" })).toBeVisible();
   await page.getByRole("button", { name: "Download & Update" }).click();
-  await expect(page.getByText(/SHA-256 verified, and launched/)).toBeVisible();
+  await expect(page.getByText(/Downloads.*Atom-Setup-v0.3.0.1.exe/)).toBeVisible();
 });

@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { checkForUpdates } from "./check";
 import type { BuildInfo } from "@/lib/build-info";
@@ -20,6 +20,7 @@ export type UpdateInstallResult = {
   fileName: string;
   sha256: string;
   sizeInBytes: number;
+  downloadPath: string;
   message: string;
 };
 
@@ -47,37 +48,44 @@ function verifyInstaller(installer: Buffer, expectedSize: number, expectedSha256
   }
 }
 
-export async function saveVerifiedInstaller(installer: Buffer, fileName: string): Promise<string> {
+export async function saveVerifiedInstaller(
+  installer: Buffer,
+  fileName: string,
+  downloadDirectory = join(process.env.USERPROFILE ?? homedir(), "Downloads", "Atom"),
+): Promise<string> {
   if (!/^Atom-Setup-v\d+\.\d+\.\d+\.\d+\.exe$/.test(fileName)) {
     throw new UpdateInstallError("The installer filename failed validation.", 502);
   }
-  const directory = await mkdtemp(join(tmpdir(), "atom-update-"));
-  const installerPath = join(directory, fileName);
-  await writeFile(installerPath, installer, { flag: "wx", mode: 0o700 });
-  return installerPath;
+
+  const installerPath = join(downloadDirectory, fileName);
+  const pendingPath = join(downloadDirectory, "." + fileName + "." + randomUUID() + ".part");
+
+  try {
+    await mkdir(downloadDirectory, { recursive: true });
+    await writeFile(pendingPath, installer, { flag: "wx", mode: 0o600 });
+    await rm(installerPath, { force: true });
+    await rename(pendingPath, installerPath);
+    return installerPath;
+  } catch (error) {
+    await rm(pendingPath, { force: true }).catch(() => undefined);
+    const reason = error instanceof Error ? error.message : "file system error";
+    throw new UpdateInstallError(
+      "The verified installer could not be saved in Downloads\\Atom (" + reason + ").",
+      507,
+    );
+  }
 }
 
 export async function launchWindowsInstaller(installerPath: string): Promise<void> {
   await new Promise<void>((resolveSpawn, rejectSpawn) => {
-    const child = spawn(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        "Start-Sleep -Seconds 2; Start-Process -FilePath $env:ATOM_INSTALLER_PATH",
-      ],
-      {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-        env: { ...process.env, ATOM_INSTALLER_PATH: installerPath },
-      },
-    );
+    const child = spawn(installerPath, [], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false,
+    });
+
     child.once("error", () => rejectSpawn(
-      new UpdateInstallError("Windows could not start the Atom installer.", 500),
+      new UpdateInstallError("Windows could not start the downloaded Atom installer.", 500),
     ));
     child.once("spawn", () => {
       child.unref();
@@ -97,12 +105,7 @@ export async function downloadAndLaunchLatestUpdate(
 
   const update = await checkForUpdates(fetcher, dependencies.installed);
   if (update.state !== "available" || !update.availableVersion || !update.installer) {
-    throw new UpdateInstallError(
-      update.state === "source-ahead"
-        ? update.message
-        : "There is no validated Atom installer available to install.",
-      409,
-    );
+    throw new UpdateInstallError(update.message, update.state === "unavailable" ? 503 : 409);
   }
 
   const downloadResponse = await fetcher(update.installer.downloadUrl, {
@@ -111,7 +114,7 @@ export async function downloadAndLaunchLatestUpdate(
     signal: AbortSignal.timeout(120_000),
   });
   if (!downloadResponse.ok) {
-    throw new UpdateInstallError("The public Atom installer could not be downloaded.", 502);
+    throw new UpdateInstallError("The public Atom installer could not be downloaded (HTTP " + downloadResponse.status + ").", 502);
   }
 
   const contentLength = downloadResponse.headers.get("content-length");
@@ -123,6 +126,7 @@ export async function downloadAndLaunchLatestUpdate(
   if (!reader) {
     throw new UpdateInstallError("The public installer response was empty.", 502);
   }
+
   const chunks: Buffer[] = [];
   let downloadedBytes = 0;
   try {
@@ -157,6 +161,7 @@ export async function downloadAndLaunchLatestUpdate(
     fileName: update.installer.fileName,
     sha256: update.installer.sha256,
     sizeInBytes: update.installer.sizeInBytes,
-    message: "The installer was downloaded, SHA-256 verified, and launched. Complete setup to restart Atom.",
+    downloadPath: installerPath,
+    message: "The SHA-256 verified installer was saved to " + installerPath + " and opened. Complete setup to restart Atom.",
   };
 }
