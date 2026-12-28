@@ -37,7 +37,7 @@ export class EconomyError extends Error {
 
 export type EconomySnapshot = {
   player: { characterId: string; locationId: string; locationName: string; currency: number };
-  markets: Array<{ itemId: EquipmentItemId; name: string; stock: number; unitPrice: number; sellPrice: number }>;
+  markets: Array<{ itemId: EquipmentItemId; name: string; stackable: boolean; stock: number; unitPrice: number; sellPrice: number }>;
   inventory: Array<{ itemId: EquipmentItemId; name: string; quantity: number; equippedSlot: string | null }>;
   recipes: Array<{
     id: string; version: number; name: string; description: string; station: string;
@@ -154,7 +154,7 @@ export function getEconomySnapshot(characterId: string, db: GameDatabase = getDa
     const parsed = EquipmentItemIdSchema.safeParse(row.itemId);
     if (!parsed.success) return [];
     return [{
-      itemId: parsed.data, name: EQUIPMENT_CATALOG[parsed.data].name, stock: row.stock,
+      itemId: parsed.data, name: EQUIPMENT_CATALOG[parsed.data].name, stackable: EQUIPMENT_CATALOG[parsed.data].stackable, stock: row.stock,
       unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.floor(row.currentPrice / 2)),
     }];
   });
