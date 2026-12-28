@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { CharacterCreateInputSchema } from "@/game/character/types";
@@ -18,6 +19,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try {
     body = await request.json();
