@@ -19,7 +19,7 @@ const eslintConfig = defineConfig([
       "no-unused-vars": "off",
       "sort-imports": ["warn", {
         ignoreCase: true,
-        ignoreDeclarationSort: true,
+        ignoreDeclarationSort: false,
         memberSyntaxSortOrder: ["none", "all", "multiple", "single"],
       }],
     },
