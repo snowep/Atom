@@ -2,7 +2,7 @@
 
 All notable player-facing application changes will be recorded here.
 
-## Unreleased — M3 gameplay (development)
+## v0.4.0.0 — M3 First Playable (development build)
 
 ### Added
 - Player world presence, connected-location travel, contextual NPC dialogue, resource gathering, and the first versioned gathering quest with a one-time transactional reward.
@@ -16,7 +16,7 @@ All notable player-facing application changes will be recorded here.
 - M3.2 quest lifecycle and M3.3 quest/combat integration merged through PR #18 as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`: versioned gather/defeat/craft objectives, prerequisites, NPC offers, deadlines, transactional idempotent rewards, encounter victory progress, and timed condition expiry.
 - M3.4 economy/crafting core merged through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`: persistent buy/sell transactions, dynamic market stock/prices, starter equipment, versioned recipes, and the MUI market/crafting panel.
 - M3.5 complete Playwright and Windows installer acceptance merged through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`. PR CI run `52284588714` passed all required feature gates, including the full browser loop and installer upgrade/save-preservation test.
-- Post-merge main CI run `52290613415` passed all required gates, including public installer publication. Prepare a separate consistent `v0.4.0.0` development build and publish its installer next.
+- Post-merge main CI run `52290613415` passed all required gates, including public installer publication. This version is the first M3 development build. It is not a stable release; no Git tag is created.
 
 ## v0.3.0.1 — Updater reliability fix (development build)
 
