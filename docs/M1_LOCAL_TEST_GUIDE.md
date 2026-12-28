@@ -1,14 +1,15 @@
 # M1 — Local Windows Update and Acceptance Test
 
-This guide updates an existing M0/v0.2.1.0 installation to v0.2.1.0, then verifies the new in-client updater. The update remains player-initiated and uses the normal interactive Windows installer.
+This guide updates an existing M0/v0.2.0.0 installation to v0.2.1.0, then verifies the new in-client updater. The update remains player-initiated and uses the normal interactive Windows installer.
 
 ## Bootstrap the first update to v0.2.1.0
 
-The existing v0.2.1.0 client predates the Download & Update button. Install v0.2.1.0 once using the direct CI artifact link below. After that bootstrap, subsequent updates can be downloaded from inside Atom.
+The existing v0.2.0.0 client predates the Download & Update button. Install v0.2.1.0 once using the direct CI artifact link below. After that bootstrap, subsequent updates can be downloaded from inside Atom.
 
-1. Open the [successful v0.2.1.0 main CI run](https://github.com/snowep/Atom/actions/runs/52207885117) after all required jobs have passed.
-2. Download the `atom-windows-installer` artifact.
-3. Extract the ZIP and run `Atom-Setup-v0.2.1.0.exe`.
+1. Open Atom v0.2.0.0 and select **Check for updates**.
+2. Select the validated build link shown by the existing update notification.
+3. On the successful main-branch CI run, download the `atom-windows-installer` artifact.
+4. Extract the ZIP and run `Atom-Setup-v0.2.1.0.exe`.
 
 Never use an artifact from a failed or superseded workflow run.
 

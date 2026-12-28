@@ -15,7 +15,7 @@
 
 ## First update from v0.2.0.0
 
-The existing v0.2.0.0 client cannot display the new button. Install v0.2.1.0 once using the manual GitHub Actions artifact route. After that, future updates can be started from Atom's Download & Update button.
+The existing v0.2.0.0 client predates the new button. Use its existing validated-build link to download the successful main-branch `atom-windows-installer` artifact and install v0.2.1.0 once. After that, future updates can be started from Atom's Download & Update button.
 
 ## Update behavior
 
