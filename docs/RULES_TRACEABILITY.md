@@ -18,7 +18,8 @@ This document identifies the published SRD section used as the mechanical refere
 | Attack resolution and weapon attacks | Playing the Game — Attack Rolls; Combat — Making an Attack, Ranged Attacks, Melee Attacks | 7, 14–15 | tests/unit/d20-rules.test.ts; tests/integration/database.test.ts |
 | Weapon damage and critical hits | Damage and Healing — Damage Rolls, Critical Hits; Rules Glossary — Critical Hit | 16; glossary | tests/unit/damage-roll.test.ts; tests/integration/database.test.ts |
 | Hit Points, damage, healing, unconsciousness | Damage and Healing — Hit Points, Damage Rolls, Healing, Dropping to 0 Hit Points | 16–18 | tests/unit/character-health.test.ts; tests/integration/rest-rules.test.ts |
-| Character Hit Dice and advancement | Character Creation — Create Your Character, Level Advancement | 19–23 | tests/unit/character-health.test.ts; tests/unit/character-progression.test.ts; tests/integration/rest-rules.test.ts |
+| Character Hit Dice and advancement | Character Creation — Hit Points and Hit Dice; Character Advancement — XP thresholds and proficiency bonus | 20–23 | tests/unit/character-health.test.ts; tests/unit/character-progression.test.ts; tests/integration/rest-rules.test.ts |
+| Atom martial-path training packages | Atom original training catalogue; SRD 5.2.1 is referenced only for Hit Die/Hit Points and shared character advancement | SRD pages 20–23 for the referenced mechanics | tests/unit/character.test.ts; tests/e2e/characters.spec.ts |
 | Conditions | Rules Glossary — Condition and individual condition entries | 176 onward (condition entries begin at 178) | tests/unit/conditions.test.ts; tests/integration/database.test.ts |
 | Armor Class and armor calculations | Playing the Game — Armor Class; Character Creation; Equipment — Armor | 6, 19–22, 92 | tests/unit/armor-class.test.ts; tests/unit/derived-stats.test.ts; tests/integration/inventory.test.ts |
 | Weapon definitions and properties | Equipment — Weapons and Properties | 89–91 | tests/integration/inventory.test.ts; tests/e2e/characters.spec.ts |
@@ -38,7 +39,7 @@ The following decisions are Atom architecture or original-game design. They must
 - Atom's persistent condition-event model, actor-turn expiry representation, and history UI. An individual condition effect is SRD-derived only when its actual behavior matches its cited entry.
 - The local-first game architecture, combat/event persistence, reward idempotency, and UI behavior.
 
-Where Atom changes an SRD rule, annotate the implementation and tests as an explicit adaptation. Do not silently label a changed rule “SRD compliant.” Any future martial-path catalogue must record its source/decision for Hit Die, skills, saving throws, weapon training, and level progression.
+Where Atom changes an SRD rule, annotate the implementation and tests as an explicit adaptation. Do not silently label a changed rule “SRD compliant.” The martial-path catalogue is Atom-original: its names, descriptions, skills, saving throws, and weapon training are not SRD classes. Its Hit Die options and shared XP/proficiency progression cite SRD 5.2.1 Character Creation and Character Advancement. The catalogue does not currently grant class features or class-specific level-up features.
 
 ## Traceability convention for future rules
 

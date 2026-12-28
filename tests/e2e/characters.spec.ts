@@ -22,7 +22,7 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("button", { name: "Load character" }).first().click();
   await expect(page.getByRole("heading", { name: "Active character: " + characterName })).toBeVisible();
   await expect(page.getByText("Acrobatics +0", { exact: true })).toBeVisible();
-  await expect(page.getByText("Agility +0", { exact: true })).toBeVisible();
+  await expect(page.getByText("Agility +2", { exact: true })).toBeVisible();
   await expect(page.getByText("HP: 10 / 10")).toBeVisible();
   await page.getByRole("spinbutton", { name: "Health amount" }).fill("3");
   await page.getByRole("button", { name: "Take damage" }).click();

@@ -11,6 +11,7 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 ## Implemented
 
 - Character records with six adapted attributes, point-buy validation, proficiency selections, character creation, local SQLite persistence and save/load.
+- Formal Atom-original martial-path training catalogue (Wanderer, Iron Guard, Shadow Disciple, Cloud Archer) with explicit Hit Die, starting skill/save/weapon proficiencies, and cited SRD advancement sources; the player can customize starting proficiencies after selecting a path.
 - Dice-expression parsing without dynamic evaluation; d3 conversion; d4, d6, d8, d10, d12, d20 and percentile d100; injected cryptographic RNG; deterministic test/world RNG; individual die-face audit records.
 - D20 ability checks, saving throws and attack rolls with proficiency, expertise, advantage/disadvantage and persisted result history.
 - Ability modifiers, proficiency progression, XP thresholds, idempotent experience reward events and level-up health/Hit-Dice updates.
@@ -27,7 +28,6 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 
 The milestone is not complete. Continue against the approved M1 acceptance list in docs/MASTER_PLAN.md:
 
-- Formalize the martial-path/training catalogue and its explicit Hit Die, proficiency and progression source; character creation currently allows a chosen path and Hit Die.
 - Complete case-level SRD references in individual rule tests; the current traceability document maps modules and suites to sections but not every concrete example.
 - Integrate target-side condition helpers with real target actors and encounter context when the M2/M3 world/actor model exists; do not trust client-supplied target condition state.
 - Expand the equipment/weapon definitions with complete properties (for example, handedness, range and weapon tags) and keep attack selection aligned with equipped gear.
