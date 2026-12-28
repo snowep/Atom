@@ -21,8 +21,8 @@ describe("JSON server-sent event stream", () => {
       eventName: "world-update",
       getSnapshot: () => ({ clockHour: 12 }),
       errorMessage: "Updates unavailable.",
-      intervalMs: 5,
-      heartbeatMs: 30,
+      intervalMs: 250,
+      heartbeatMs: 1_000,
     });
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Expected a readable event stream.");
@@ -47,8 +47,8 @@ describe("JSON server-sent event stream", () => {
         return { clockHour: 13 };
       },
       errorMessage: "Updates unavailable.",
-      intervalMs: 5,
-      heartbeatMs: 30,
+      intervalMs: 250,
+      heartbeatMs: 1_000,
     });
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Expected a readable event stream.");
