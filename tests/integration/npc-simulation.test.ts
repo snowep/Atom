@@ -86,6 +86,8 @@ describe("authoritative NPC simulation actions", () => {
 
   it("gathers a local resource into NPC inventory and reduces node stock", () => {
     const db = getDatabase();
+    const inventoryBefore = Object.values(readNpc("npc-li-xue").state.inventory)
+      .reduce((sum, quantity) => sum + quantity, 0);
     db.update(worldNpcs).set({ locationId: "loc-bamboo-grove" })
       .where(eq(worldNpcs.id, "npc-li-xue")).run();
     const resourceBefore = db.select().from(worldResources)
@@ -96,7 +98,7 @@ describe("authoritative NPC simulation actions", () => {
     const resourceAfter = db.select().from(worldResources)
       .where(eq(worldResources.id, resourceBefore.id)).get();
     expect(Object.values(after.state.inventory).reduce((sum, quantity) => sum + quantity, 0))
-      .toBeGreaterThan(0);
+      .toBeGreaterThan(inventoryBefore);
     expect(resourceAfter?.quantity).toBeLessThan(resourceBefore.quantity);
     expect(after.activity).toContain("Gathering");
   });
