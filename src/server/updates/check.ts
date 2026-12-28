@@ -11,15 +11,20 @@ type GithubWorkflowRun = {
 };
 type GithubWorkflowRunsResponse = { workflow_runs?: unknown };
 type GithubVersionResponse = { content?: unknown; encoding?: unknown };
-type GithubArtifact = { id?: unknown; name?: unknown; expired?: unknown; size_in_bytes?: unknown; digest?: unknown };
-type GithubArtifactsResponse = { artifacts?: unknown };
+type InstallerManifest = {
+  version?: unknown;
+  sourceCommit?: unknown;
+  fileName?: unknown;
+  sha256?: unknown;
+  sizeInBytes?: unknown;
+};
 
 export type InstallerArtifact = {
-  artifactId: number;
-  workflowRunId: number;
+  sourceCommit: string;
   sha256: string;
   sizeInBytes: number;
   fileName: string;
+  downloadUrl: string;
 };
 
 export type UpdateCheckResult = {
@@ -38,6 +43,8 @@ const GITHUB_HEADERS = {
   Accept: "application/vnd.github+json",
   "User-Agent": "Atom-Update-Notification",
 };
+const MAX_INSTALLER_BYTES = 100_000_000;
+const RAW_BASE = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads";
 
 function isCommitSha(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{40}$/i.test(value);
@@ -72,30 +79,32 @@ function isSuccessfulMainBuild(value: unknown, commit: string): value is GithubW
     run.html_url.startsWith("https://github.com/snowep/Atom/actions/runs/");
 }
 
-function findValidatedInstaller(value: unknown, workflowRunId: number, version: string): InstallerArtifact | undefined {
+function validateInstallerManifest(
+  value: unknown,
+  expectedCommit: string,
+  expectedVersion: string,
+): InstallerArtifact | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const artifacts = (value as GithubArtifactsResponse).artifacts;
-  if (!Array.isArray(artifacts)) return undefined;
-
-  const candidate = artifacts.find((entry: unknown) => {
-    if (!entry || typeof entry !== "object") return false;
-    const artifact = entry as GithubArtifact;
-    return artifact.name === "atom-windows-installer" && artifact.expired === false;
-  });
-  if (!candidate || typeof candidate !== "object") return undefined;
-
-  const artifact = candidate as GithubArtifact;
-  if (typeof artifact.id !== "number" || !Number.isSafeInteger(artifact.id) || artifact.id <= 0) return undefined;
-  if (typeof artifact.size_in_bytes !== "number" || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes <= 0) return undefined;
-  if (artifact.size_in_bytes > 250_000_000) return undefined;
-  if (typeof artifact.digest !== "string" || !/^sha256:[a-f0-9]{64}$/i.test(artifact.digest)) return undefined;
+  const manifest = value as InstallerManifest;
+  const expectedFileName = "Atom-Setup-" + expectedVersion + ".exe";
+  if (manifest.version !== expectedVersion ||
+      manifest.sourceCommit !== expectedCommit ||
+      manifest.fileName !== expectedFileName ||
+      typeof manifest.sha256 !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(manifest.sha256) ||
+      typeof manifest.sizeInBytes !== "number" ||
+      !Number.isSafeInteger(manifest.sizeInBytes) ||
+      manifest.sizeInBytes <= 0 ||
+      manifest.sizeInBytes > MAX_INSTALLER_BYTES) {
+    return undefined;
+  }
 
   return {
-    artifactId: artifact.id,
-    workflowRunId,
-    sha256: artifact.digest.slice("sha256:".length).toLowerCase(),
-    sizeInBytes: artifact.size_in_bytes,
-    fileName: "Atom-Setup-" + version + ".exe",
+    sourceCommit: expectedCommit,
+    sha256: manifest.sha256.toLowerCase(),
+    sizeInBytes: manifest.sizeInBytes,
+    fileName: expectedFileName,
+    downloadUrl: RAW_BASE + "/" + expectedFileName + "?source=" + expectedCommit,
   };
 }
 
@@ -171,15 +180,16 @@ export async function checkForUpdates(
 
     let installer: InstallerArtifact | undefined;
     if (successfulRun && availableVersion) {
-      const workflowRunId = successfulRun.id as number;
-      const artifactsResponse = await fetcher(
-        "https://api.github.com/repos/snowep/Atom/actions/runs/" +
-          String(workflowRunId) +
-          "/artifacts?per_page=100",
-        { headers: GITHUB_HEADERS, cache: "no-store", signal: AbortSignal.timeout(5000) },
+      const manifestResponse = await fetcher(
+        RAW_BASE + "/installer-manifest.json?source=" + latestCommit,
+        { cache: "no-store", signal: AbortSignal.timeout(10_000) },
       );
-      if (artifactsResponse.ok) {
-        installer = findValidatedInstaller(await artifactsResponse.json(), workflowRunId, availableVersion);
+      if (manifestResponse.ok) {
+        installer = validateInstallerManifest(
+          await manifestResponse.json(),
+          latestCommit,
+          availableVersion,
+        );
       }
     }
 
@@ -200,7 +210,7 @@ export async function checkForUpdates(
     return {
       state: "source-ahead",
       message: successfulRun
-        ? "A successful build exists, but its installer artifact is missing, expired, or has no verifiable SHA-256 digest."
+        ? "A successful build exists, but its public installer manifest is missing, expired, or does not match the exact main commit."
         : "A newer main-branch commit exists, but its Windows installer has not passed the required CI gate. No installable update is available yet.",
       latestCommit,
       ...(availableVersion ? { availableVersion } : {}),
