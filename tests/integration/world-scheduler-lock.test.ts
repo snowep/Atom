@@ -27,6 +27,7 @@ describe("persistent world scheduler lock", () => {
     expect(acquireWorldSchedulerLock("owner-b", db, now, 60_000)).toBe(false);
     releaseWorldSchedulerLock("owner-a", db);
     expect(acquireWorldSchedulerLock("owner-b", db, now, 60_000)).toBe(true);
+    releaseWorldSchedulerLock("owner-b", db);
   });
 
   it("allows takeover after a crashed owner's lease expires", () => {
@@ -39,6 +40,7 @@ describe("persistent world scheduler lock", () => {
       new Date(start.getTime() + 1_001),
       1_000,
     )).toBe(true);
+    releaseWorldSchedulerLock("replacement-owner", db);
   });
 
   it("does not allow a former owner to release a replacement lease", () => {
@@ -58,6 +60,7 @@ describe("persistent world scheduler lock", () => {
       new Date(start.getTime() + 1_002),
       60_000,
     )).toBe(false);
+    releaseWorldSchedulerLock("new-owner", db);
   });
 
   it("rejects invalid owner tokens and lease durations", () => {
