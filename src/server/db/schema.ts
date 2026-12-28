@@ -188,7 +188,7 @@ export const worlds = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [check("worlds_clock_hour_non_negative", sql.raw('"clock_hour" >= 0'))],
+  () => [check("worlds_clock_hour_non_negative", sql.raw('"clock_hour" >= 0'))],
 );
 
 export const worldLocations = sqliteTable(
