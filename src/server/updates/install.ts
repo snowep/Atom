@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
-import { execFile, spawn } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { join } from "node:path";
 import { checkForUpdates } from "./check";
 import type { BuildInfo } from "@/lib/build-info";
 
-const MAX_ARCHIVE_BYTES = 250_000_000;
-const MAX_INSTALLER_BYTES = 200_000_000;
+const MAX_INSTALLER_BYTES = 100_000_000;
 
 export class UpdateInstallError extends Error {
   constructor(message: string, readonly statusCode = 500) {
@@ -28,99 +27,38 @@ export type UpdateInstallDependencies = {
   fetcher?: typeof fetch;
   installed?: BuildInfo;
   platform?: NodeJS.Platform;
-  extractInstaller?: (archive: Buffer, version: string) => Promise<string>;
+  saveInstaller?: (installer: Buffer, fileName: string) => Promise<string>;
   launchInstaller?: (installerPath: string) => Promise<void>;
 };
 
-function verifyInstallerArchive(archive: Buffer, expectedSize: number, expectedSha256: string): void {
-  if (archive.length === 0 || archive.length > MAX_ARCHIVE_BYTES) {
-    throw new UpdateInstallError("The downloaded installer package has an invalid size.", 502);
+function verifyInstaller(installer: Buffer, expectedSize: number, expectedSha256: string): void {
+  if (installer.length <= 2 || installer.length > MAX_INSTALLER_BYTES || installer.length !== expectedSize) {
+    throw new UpdateInstallError("The downloaded installer size does not match its verified manifest.", 502);
   }
-  if (archive.length !== expectedSize) {
-    throw new UpdateInstallError("The installer package size does not match GitHub's artifact metadata.", 502);
+  if (installer[0] !== 0x4d || installer[1] !== 0x5a) {
+    throw new UpdateInstallError("The downloaded file is not a valid Windows executable.", 502);
   }
-  if (
-    archive.length < 4 ||
-    archive[0] !== 0x50 ||
-    archive[1] !== 0x4b ||
-    !/^[a-f0-9]{64}$/i.test(expectedSha256)
-  ) {
-    throw new UpdateInstallError("The downloaded installer package is not a valid ZIP archive.", 502);
+  if (!/^[a-f0-9]{64}$/i.test(expectedSha256)) {
+    throw new UpdateInstallError("The installer manifest contains an invalid SHA-256 digest.", 502);
   }
-
-  const actualSha256 = createHash("sha256").update(archive).digest("hex");
+  const actualSha256 = createHash("sha256").update(installer).digest("hex");
   if (actualSha256 !== expectedSha256.toLowerCase()) {
     throw new UpdateInstallError("Installer integrity verification failed. The downloaded file was rejected.", 502);
   }
 }
 
-export async function extractWindowsInstaller(archive: Buffer, version: string): Promise<string> {
-  const stagingDirectory = await mkdtemp(join(tmpdir(), "atom-update-"));
-  const archivePath = join(stagingDirectory, "installer-artifact.zip");
-  const extractionDirectory = join(stagingDirectory, "extracted");
-  await writeFile(archivePath, archive);
-  await mkdir(extractionDirectory, { recursive: true });
-
-  const command = [
-    "$ErrorActionPreference = 'Stop'",
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
-    "[System.IO.Compression.ZipFile]::ExtractToDirectory($env:ATOM_UPDATE_ARCHIVE, $env:ATOM_UPDATE_DESTINATION)",
-  ].join("; ");
-
-  await new Promise<void>((resolveProcess, rejectProcess) => {
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command],
-      {
-        windowsHide: true,
-        timeout: 90_000,
-        maxBuffer: 1024 * 1024,
-        env: {
-          ...process.env,
-          ATOM_UPDATE_ARCHIVE: archivePath,
-          ATOM_UPDATE_DESTINATION: extractionDirectory,
-        },
-      },
-      (_error, _stdout, stderr) => {
-        if (_error) {
-          rejectProcess(new UpdateInstallError(
-            "The verified installer package could not be extracted." +
-              (stderr ? " " + stderr.trim().slice(0, 300) : ""),
-            500,
-          ));
-          return;
-        }
-        resolveProcess();
-      },
-    );
-  });
-
-  const expectedName = "Atom-Setup-" + version + ".exe";
-  const entries = await readdir(extractionDirectory, { withFileTypes: true });
-  if (entries.length !== 1 || entries[0]?.name !== expectedName || !entries[0].isFile()) {
-    await rm(stagingDirectory, { recursive: true, force: true });
-    throw new UpdateInstallError("The verified package did not contain the expected Atom installer.", 502);
+export async function saveVerifiedInstaller(installer: Buffer, fileName: string): Promise<string> {
+  if (!/^Atom-Setup-v\d+\.\d+\.\d+\.\d+\.exe$/.test(fileName)) {
+    throw new UpdateInstallError("The installer filename failed validation.", 502);
   }
-
-  const extractionRoot = resolve(extractionDirectory);
-  const installerPath = resolve(extractionRoot, expectedName);
-  if (!installerPath.startsWith(extractionRoot + sep)) {
-    await rm(stagingDirectory, { recursive: true, force: true });
-    throw new UpdateInstallError("The installer path failed validation.", 502);
-  }
-
-  const installerStats = await stat(installerPath);
-  if (!installerStats.isFile() || installerStats.size <= 0 || installerStats.size > MAX_INSTALLER_BYTES) {
-    await rm(stagingDirectory, { recursive: true, force: true });
-    throw new UpdateInstallError("The extracted installer has an invalid size.", 502);
-  }
-
+  const directory = await mkdtemp(join(tmpdir(), "atom-update-"));
+  const installerPath = join(directory, fileName);
+  await writeFile(installerPath, installer, { flag: "wx", mode: 0o700 });
   return installerPath;
 }
 
 export async function launchWindowsInstaller(installerPath: string): Promise<void> {
   await new Promise<void>((resolveSpawn, rejectSpawn) => {
-    // Delay launch slightly so the local API can return its response before NSIS stops the current server.
     const child = spawn(
       "powershell.exe",
       [
@@ -167,33 +105,23 @@ export async function downloadAndLaunchLatestUpdate(
     );
   }
 
-  const downloadResponse = await fetcher(
-    "https://api.github.com/repos/snowep/Atom/actions/artifacts/" +
-      String(update.installer.artifactId) +
-      "/zip",
-    {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "Atom-Verified-Installer",
-      },
-      cache: "no-store",
-      redirect: "follow",
-      signal: AbortSignal.timeout(120_000),
-    },
-  );
-
+  const downloadResponse = await fetcher(update.installer.downloadUrl, {
+    cache: "no-store",
+    redirect: "follow",
+    signal: AbortSignal.timeout(120_000),
+  });
   if (!downloadResponse.ok) {
-    throw new UpdateInstallError("GitHub could not download the validated installer artifact.", 502);
+    throw new UpdateInstallError("The public Atom installer could not be downloaded.", 502);
   }
 
   const contentLength = downloadResponse.headers.get("content-length");
-  if (contentLength && Number(contentLength) !== update.installer.sizeInBytes) {
-    throw new UpdateInstallError("The installer download size does not match GitHub's artifact metadata.", 502);
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) !== update.installer.sizeInBytes)) {
+    throw new UpdateInstallError("The installer response size does not match its verified manifest.", 502);
   }
 
   const reader = downloadResponse.body?.getReader();
   if (!reader) {
-    throw new UpdateInstallError("GitHub returned an empty installer download.", 502);
+    throw new UpdateInstallError("The public installer response was empty.", 502);
   }
   const chunks: Buffer[] = [];
   let downloadedBytes = 0;
@@ -203,7 +131,7 @@ export async function downloadAndLaunchLatestUpdate(
       if (done) break;
       if (!value) continue;
       downloadedBytes += value.byteLength;
-      if (downloadedBytes > MAX_ARCHIVE_BYTES || downloadedBytes > update.installer.sizeInBytes) {
+      if (downloadedBytes > MAX_INSTALLER_BYTES || downloadedBytes > update.installer.sizeInBytes) {
         await reader.cancel();
         throw new UpdateInstallError("The installer download exceeded its declared size limit.", 502);
       }
@@ -215,12 +143,13 @@ export async function downloadAndLaunchLatestUpdate(
   } finally {
     reader.releaseLock();
   }
-  const archive = Buffer.concat(chunks, downloadedBytes);
-  verifyInstallerArchive(archive, update.installer.sizeInBytes, update.installer.sha256);
 
-  const extractInstaller = dependencies.extractInstaller ?? extractWindowsInstaller;
+  const installer = Buffer.concat(chunks, downloadedBytes);
+  verifyInstaller(installer, update.installer.sizeInBytes, update.installer.sha256);
+
+  const saveInstaller = dependencies.saveInstaller ?? saveVerifiedInstaller;
   const launchInstaller = dependencies.launchInstaller ?? launchWindowsInstaller;
-  const installerPath = await extractInstaller(archive, update.availableVersion);
+  const installerPath = await saveInstaller(installer, update.installer.fileName);
   await launchInstaller(installerPath);
 
   return {
