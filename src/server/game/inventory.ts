@@ -8,6 +8,8 @@ import {
   type EquipmentItemDefinition,
   type EquipmentItemId,
   type EquipmentSlot,
+  ITEM_ECONOMICS,
+  type ItemEconomicProfile,
 } from "@/game/items/catalog";
 import { getDatabase } from "@/server/db";
 import { characterInventory } from "@/server/db/schema";
@@ -32,6 +34,8 @@ export type InventoryItemView = CharacterInventoryRecord & { item: EquipmentItem
 export type CharacterInventoryView = {
   items: InventoryItemView[];
   armorClass: number;
+  totalWeightKg: number;
+  totalValueCoins: number;
 };
 
 export class InventoryCharacterNotFoundError extends Error {
@@ -116,7 +120,10 @@ export function getCharacterInventory(
     shieldBonus,
   }).total;
 
-  const totalWeightKg = Number(items.reduce((total, entry) => total + entry.item.weightKg * entry.quantity, 0).toFixed(2));\n  const totalValueCoins = items.reduce((total, entry) => total + entry.item.valueCoins * entry.quantity, 0);\n\n  return { items, armorClass, totalWeightKg, totalValueCoins };
+  const totalWeightKg = Number(items.reduce((total, entry) => total + entry.item.weightKg * entry.quantity, 0).toFixed(2));
+  const totalValueCoins = items.reduce((total, entry) => total + entry.item.valueCoins * entry.quantity, 0);
+
+  return { items, armorClass, totalWeightKg, totalValueCoins };
 }
 
 export function addInventoryItem(
