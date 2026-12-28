@@ -100,14 +100,26 @@ if (!$HerbQuest -or $HerbQuest.status -ne "completed" -or $HerbQuest.progress -n
 [void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/travel" -Body @{
   characterId = $CharacterId; destinationId = "loc-kaifeng"
 })
+$TradeSnapshot = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
+$TradeItem = $TradeSnapshot.economy.markets |
+  Where-Object { $_.stackable -and $_.stock -gt 0 -and ($_.unitPrice * 2) -le $TradeSnapshot.economy.player.currency } |
+  Sort-Object unitPrice | Select-Object -First 1
+if (!$TradeItem) { throw "No affordable stackable market item was available for the buy/sell acceptance test." }
+$TradeItemId = [string]$TradeItem.itemId
 [void](Invoke-AtomJson -Method "POST" -Path "/api/economy/buy" -Body @{
-  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "straight-sword"; quantity = 1
-})
-[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/buy" -Body @{
-  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "dried-herb-bundle"; quantity = 1
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = $TradeItemId; quantity = 1
 })
 [void](Invoke-AtomJson -Method "POST" -Path "/api/economy/sell" -Body @{
-  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "dried-herb-bundle"; quantity = 1
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = $TradeItemId; quantity = 1
+})
+$AfterTrade = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
+$Weapon = $AfterTrade.economy.markets |
+  Where-Object { $_.itemId -in @("straight-sword", "spear", "wooden-staff", "shortbow") -and $_.stock -gt 0 -and $_.unitPrice -le $AfterTrade.economy.player.currency } |
+  Sort-Object unitPrice | Select-Object -First 1
+if (!$Weapon) { throw "No affordable main-hand weapon was available after the market transaction test." }
+$WeaponId = [string]$Weapon.itemId
+[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/buy" -Body @{
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = $WeaponId; quantity = 1
 })
 [void](Invoke-AtomJson -Method "POST" -Path "/api/characters/inventory" -Body @{
   characterId = $CharacterId; itemId = "herb-bundle"; quantity = 2
@@ -119,7 +131,7 @@ if (!$HerbQuest -or $HerbQuest.status -ne "completed" -or $HerbQuest.progress -n
   characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); recipeId = "medicinal-salve"
 })
 [void](Invoke-AtomJson -Method "PATCH" -Path "/api/characters/inventory" -Body @{
-  characterId = $CharacterId; itemId = "straight-sword"; equipped = $true
+  characterId = $CharacterId; itemId = $WeaponId; equipped = $true
 })
 [void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/travel" -Body @{
   characterId = $CharacterId; destinationId = "loc-bamboo-grove"
@@ -131,9 +143,9 @@ if (!$EncounterId) { throw "The first-playable smoke test could not persist a co
 $BeforeUpgradeEconomy = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
 $BeforeUpgradeInventory = Invoke-AtomJson -Method "GET" -Path ("/api/characters/inventory?characterId=" + $CharacterId)
 $Salve = $BeforeUpgradeEconomy.economy.inventory | Where-Object { $_.itemId -eq "medicinal-salve" } | Select-Object -First 1
-$Sword = $BeforeUpgradeInventory.inventory.items | Where-Object { $_.itemId -eq "straight-sword" } | Select-Object -First 1
+$EquippedWeapon = $BeforeUpgradeInventory.inventory.items | Where-Object { $_.itemId -eq $WeaponId } | Select-Object -First 1
 if (!$Salve -or $Salve.quantity -ne 1) { throw "Crafting did not persist the medicinal salve." }
-if (!$Sword -or $Sword.equippedSlot -ne "main-hand") { throw "The purchased sword was not equipped in the main hand." }
+if (!$EquippedWeapon -or $EquippedWeapon.equippedSlot -ne "main-hand") { throw "The purchased weapon was not equipped in the main hand." }
 $MarketHistory = @($BeforeUpgradeEconomy.economy.recentTransactions | ForEach-Object { $_.eventType })
 if ($MarketHistory -notcontains "buy" -or $MarketHistory -notcontains "sell" -or $MarketHistory -notcontains "craft") {
   throw "The installed first-playable loop did not persist buy, sell, and craft transactions."
@@ -221,9 +233,9 @@ if (!$RestoredHerbQuest -or $RestoredHerbQuest.status -ne "completed" -or $Resto
 $RestoredEconomy = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
 $RestoredInventory = Invoke-AtomJson -Method "GET" -Path ("/api/characters/inventory?characterId=" + $CharacterId)
 $RestoredSalve = $RestoredEconomy.economy.inventory | Where-Object { $_.itemId -eq "medicinal-salve" } | Select-Object -First 1
-$RestoredSword = $RestoredInventory.inventory.items | Where-Object { $_.itemId -eq "straight-sword" } | Select-Object -First 1
+$RestoredWeapon = $RestoredInventory.inventory.items | Where-Object { $_.itemId -eq $WeaponId } | Select-Object -First 1
 if (!$RestoredSalve -or $RestoredSalve.quantity -ne 1) { throw "Crafted inventory did not survive the installer upgrade." }
-if (!$RestoredSword -or $RestoredSword.equippedSlot -ne "main-hand") { throw "Equipped weapon did not survive the installer upgrade." }
+if (!$RestoredWeapon -or $RestoredWeapon.equippedSlot -ne "main-hand") { throw "Equipped weapon did not survive the installer upgrade." }
 $RestoredEncounter = Invoke-AtomJson -Method "GET" -Path ("/api/encounters?characterId=" + $CharacterId)
 if (!$RestoredEncounter.encounter -or $RestoredEncounter.encounter.id -ne $EncounterId) {
   throw "The active encounter did not survive the installer upgrade."
