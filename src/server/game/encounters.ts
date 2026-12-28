@@ -1,17 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { getAbilityModifier } from "@/game/character/types";
 import { getWeaponDefinition, resolveWeaponAttackProfile } from "@/game/rules/combat/weapons";
 import { rollDamageExpression } from "@/game/rules/combat/damage";
 import { resolveD20Test } from "@/game/rules/d20";
 import { getConditionEffects, getTargetAttackEffects } from "@/game/rules/conditions";
-import { rollD20Check } from "@/game/rules/dice";
+import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import {
   characterConditions, characterEncounterEvents, characterEncounters, characterHealth,
-  characterHealthEvents, characterWorldStates, characters, diceRolls,
+  characterHealthEvents, characterWorldStates, diceRolls,
   ruleChecks,
 } from "@/server/db/schema";
 import { getCharacterHealth } from "@/server/game/health";
@@ -108,7 +107,7 @@ function appendLog(snapshot: EncounterSnapshot, actor: "player" | "enemy" | "sys
   if (snapshot.log.length > 200) snapshot.log.splice(0, snapshot.log.length - 200);
 }
 
-function saveRoll(tx: Tx, roll: ReturnType<typeof rollD20Check>): void {
+function saveRoll(tx: Tx, roll: DiceRollRecord): void {
   tx.insert(diceRolls).values({
     id: roll.id, expression: roll.expression, total: roll.total, rulesVersion: roll.rulesVersion,
     context: roll.context ? JSON.stringify(roll.context) : null,
@@ -177,18 +176,15 @@ function resolveEnemyTurnTx(tx: Tx, snapshot: EncounterSnapshot, randomSource: R
     .where(eq(characterConditions.characterId, snapshot.characterId)).all()
     .map((row) => row.condition as Parameters<typeof getTargetAttackEffects>[0]["conditions"][number]);
   const targetEffects = getTargetAttackEffects({ conditions, attackRangeFeet: 5 });
-  const characterRow = tx.select().from(characters).where(eq(characters.id, snapshot.characterId)).get();
-  if (!characterRow) throw new EncounterError("Character was not found.", 404);
-  const playerAttackRoll = rollD20Check(targetEffects.rollMode, {
-    ...(randomSource ? { randomSource } : {}),
+  const attack = resolveD20Test({
+    kind: "attack-roll", ability: "physicalPower",
+    abilityScore: snapshot.enemy.attackAbilityScore, level: 1, proficient: true,
+    targetNumber: snapshot.player.armorClass, mode: targetEffects.rollMode,
     context: { actorId: snapshot.enemy.id, purpose: "encounter-enemy-attack", source: snapshot.id },
-  });
-  saveRoll(tx, playerAttackRoll);
-  const naturalRoll = playerAttackRoll.terms.find((term) => term.kind === "dice");
-  const natural = naturalRoll?.kind === "dice" ? naturalRoll.dice.find((die) => die.kept)?.face ?? 1 : 1;
-  const attackTotal = natural + getAbilityModifier(snapshot.enemy.attackAbilityScore) + 2;
-  const hit = natural === 20 || (natural !== 1 && attackTotal >= snapshot.player.armorClass);
-  const critical = natural === 20 || (targetEffects.criticalHitOnHit && hit);
+  }, randomSource);
+  saveRoll(tx, attack.roll);
+  const hit = attack.success;
+  const critical = attack.criticalHit || (targetEffects.criticalHitOnHit && hit);
   let damageTotal = 0;
   if (hit) {
     const damage = rollDamageExpression(snapshot.enemy.attackDamage, {
@@ -200,7 +196,7 @@ function resolveEnemyTurnTx(tx: Tx, snapshot: EncounterSnapshot, randomSource: R
     snapshot.player.hitPoints = applyPlayerDamageTx(tx, snapshot.characterId, damageTotal, snapshot.enemy.name, now);
   }
   appendLog(snapshot, "enemy", "attack",
-    hit ? snapshot.enemy.name + " hits for " + damageTotal + " damage." : snapshot.enemy.name + " misses (attack " + attackTotal + ").", now);
+    hit ? snapshot.enemy.name + " hits for " + damageTotal + " damage." : snapshot.enemy.name + " misses (attack " + attack.total + ").", now);
   if (snapshot.player.hitPoints === 0) {
     snapshot.status = "defeat";
     snapshot.activeActor = "none";
@@ -230,18 +226,18 @@ export function startEncounter(
   const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
   if (!equipped?.item.weaponId) throw new EncounterError("Equip a weapon in the main-hand slot before starting combat.", 409);
   getCharacterHealth(characterId, db);
-  const playerInitiativeRoll = rollD20Check("normal", {
-    ...(randomSource ? { randomSource } : {}),
+  const playerInitiativeRoll = resolveD20Test({
+    kind: "ability-check", ability: "agility", abilityScore: character.abilityScores.agility,
+    level: character.level, targetNumber: 1,
     context: { actorId: characterId, purpose: "encounter-initiative", source: "player" },
-  });
-  const enemyInitiativeRoll = rollD20Check("normal", {
-    ...(randomSource ? { randomSource } : {}),
+  }, randomSource);
+  const enemyInitiativeRoll = resolveD20Test({
+    kind: "ability-check", ability: "agility", abilityScore: 12,
+    level: 1, targetNumber: 1,
     context: { actorId: ENEMY.id, purpose: "encounter-initiative", source: "enemy" },
-  });
-  const playerDie = playerInitiativeRoll.terms.find((term) => term.kind === "dice");
-  const enemyDie = enemyInitiativeRoll.terms.find((term) => term.kind === "dice");
-  const playerInitiative = (playerDie?.kind === "dice" ? playerDie.dice[0]?.face ?? 1 : 1) + getAbilityModifier(character.abilityScores.agility);
-  const enemyInitiative = (enemyDie?.kind === "dice" ? enemyDie.dice[0]?.face ?? 1 : 1) + getAbilityModifier(12);
+  }, randomSource);
+  const playerInitiative = playerInitiativeRoll.total;
+  const enemyInitiative = enemyInitiativeRoll.total;
   const initiativeOrder: Array<"player" | "enemy"> = playerInitiative >= enemyInitiative ? ["player", "enemy"] : ["enemy", "player"];
   const health = getCharacterHealth(characterId, db);
   const nowIso = now.toISOString();
@@ -265,8 +261,8 @@ export function startEncounter(
   appendLog(snapshot, "system", "initiative",
     "Initiative: " + character.name + " " + playerInitiative + ", " + ENEMY.name + " " + enemyInitiative + ".", now);
   db.transaction((tx) => {
-    saveRoll(tx, playerInitiativeRoll);
-    saveRoll(tx, enemyInitiativeRoll);
+    saveRoll(tx, playerInitiativeRoll.roll);
+    saveRoll(tx, enemyInitiativeRoll.roll);
     tx.insert(characterEncounters).values({
       id, characterId, activeCharacterId: characterId, locationId: snapshot.locationId,
       status: "active", round: 1, activeActor: snapshot.activeActor,
