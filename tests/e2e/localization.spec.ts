@@ -6,7 +6,7 @@ test("switches the application to Simplified Chinese and remembers the preferenc
   await page.getByRole("option", { name: "简体中文" }).click();
 
   await expect(page.getByRole("heading", { name: "动态世界" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "进入动态世界" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "进入动态世界" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "动态世界" })).toBeVisible();
