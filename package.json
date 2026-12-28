@@ -23,6 +23,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:check": "tsx scripts/check-database.ts",
+    "db:archive": "tsx scripts/archive-world-events.ts",
     "build:info": "node scripts/write-build-info.mjs",
     "build:installer": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1"
   },
