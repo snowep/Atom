@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  Alert,
-  Button,
-  Divider,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Divider, Stack } from "@mui/material";
 import {
   DEFAULT_ABILITY_SCORES,
   type AbilityKey,
@@ -72,11 +64,6 @@ type CharacterHealthResponse = {
   event?: CharacterHealthEventView;
   error?: string;
 };
-
-function formatModifier(value: number): string {
-  return (value >= 0 ? "+" : "") + String(value);
-}
-
 
 type CharacterManagerProps = {
   initialCharacters: CharacterRecord[];
