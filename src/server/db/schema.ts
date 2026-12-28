@@ -53,7 +53,6 @@ export const ruleChecks = sqliteTable(
   ],
 );
 
-  
 export const experienceEvents = sqliteTable(
   "experience_events",
   {
@@ -103,6 +102,7 @@ export const characterConditions = sqliteTable(
     index("character_conditions_character_applied_at_idx").on(table.characterId, table.appliedAt),
   ],
 );
+
 export const characterHealth = sqliteTable(
   "character_health",
   {
@@ -135,7 +135,6 @@ export const characterHealthEvents = sqliteTable(
   ],
 );
 
-  
 export const characterInventory = sqliteTable(
   "character_inventory",
   {
@@ -153,5 +152,166 @@ export const characterInventory = sqliteTable(
     uniqueIndex("character_inventory_character_item_uq").on(table.characterId, table.itemId),
     uniqueIndex("character_inventory_character_slot_uq").on(table.characterId, table.equippedSlot),
     index("character_inventory_character_updated_at_idx").on(table.characterId, table.updatedAt),
+  ],
+);
+
+export const worlds = sqliteTable(
+  "worlds",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    seed: text("seed").notNull(),
+    clockHour: integer("clock_hour").notNull(),
+    lastSimulatedAt: integer("last_simulated_at", { mode: "timestamp_ms" }).notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [check("worlds_clock_hour_non_negative", sql.raw('"clock_hour" >= 0'))],
+);
+
+export const worldLocations = sqliteTable(
+  "world_locations",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    region: text("region").notNull(),
+    description: text("description").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("world_locations_world_idx").on(table.worldId)],
+);
+
+export const worldFactions = sqliteTable(
+  "world_factions",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    type: text("type").notNull(),
+    headquartersLocationId: text("headquarters_location_id").notNull()
+      .references(() => worldLocations.id, { onDelete: "restrict" }),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("world_factions_world_idx").on(table.worldId)],
+);
+
+export const worldNpcs = sqliteTable(
+  "world_npcs",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    profession: text("profession").notNull(),
+    locationId: text("location_id").notNull()
+      .references(() => worldLocations.id, { onDelete: "restrict" }),
+    activity: text("activity").notNull(),
+    nextActionAt: integer("next_action_at").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("world_npcs_world_location_idx").on(table.worldId, table.locationId)],
+);
+
+export const worldRelationships = sqliteTable(
+  "world_relationships",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    fromNpcId: text("from_npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
+    toNpcId: text("to_npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
+    affinity: integer("affinity").notNull(),
+    trust: integer("trust").notNull(),
+    payload: text("payload").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("world_relationships_distinct_npcs", sql.raw('"from_npc_id" != "to_npc_id"')),
+    check("world_relationships_affinity_bounds", sql.raw('"affinity" >= -100 AND "affinity" <= 100')),
+    check("world_relationships_trust_bounds", sql.raw('"trust" >= -100 AND "trust" <= 100')),
+    uniqueIndex("world_relationships_pair_uq").on(table.fromNpcId, table.toNpcId),
+  ],
+);
+
+export const worldEvents = sqliteTable(
+  "world_events",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    locationId: text("location_id").references(() => worldLocations.id, { onDelete: "set null" }),
+    eventType: text("event_type").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    clockHour: integer("clock_hour").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("world_events_world_clock_idx").on(table.worldId, table.clockHour)],
+);
+
+export const worldMemories = sqliteTable(
+  "world_memories",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    npcId: text("npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
+    eventId: text("event_id").notNull().references(() => worldEvents.id, { onDelete: "cascade" }),
+    knowledgeKind: text("knowledge_kind").notNull(),
+    sourceNpcId: text("source_npc_id").references(() => worldNpcs.id, { onDelete: "set null" }),
+    clockHour: integer("clock_hour").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("world_memories_npc_event_uq").on(table.npcId, table.eventId),
+    index("world_memories_npc_clock_idx").on(table.npcId, table.clockHour),
+  ],
+);
+
+export const worldResources = sqliteTable(
+  "world_resources",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    locationId: text("location_id").notNull()
+      .references(() => worldLocations.id, { onDelete: "cascade" }),
+    resourceId: text("resource_id").notNull(),
+    quantity: integer("quantity").notNull(),
+    capacity: integer("capacity").notNull(),
+    regenerationPerCycle: integer("regeneration_per_cycle").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("world_resources_quantity_bounds", sql.raw('"quantity" >= 0 AND "quantity" <= "capacity"')),
+    uniqueIndex("world_resources_location_resource_uq").on(table.locationId, table.resourceId),
+  ],
+);
+
+export const worldMarkets = sqliteTable(
+  "world_markets",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull().references(() => worlds.id, { onDelete: "cascade" }),
+    locationId: text("location_id").notNull()
+      .references(() => worldLocations.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    stock: integer("stock").notNull(),
+    basePrice: integer("base_price").notNull(),
+    currentPrice: integer("current_price").notNull(),
+    supply: integer("supply").notNull(),
+    demand: integer("demand").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("world_markets_positive_values", sql.raw('"stock" >= 0 AND "base_price" > 0 AND "current_price" > 0 AND "supply" > 0 AND "demand" > 0')),
+    uniqueIndex("world_markets_location_item_uq").on(table.locationId, table.itemId),
+    index("world_markets_world_idx").on(table.worldId),
   ],
 );

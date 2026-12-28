@@ -4,7 +4,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 ## Current milestone
 
-**M0 — Foundation.** Establish the Next.js application, MUI v9 interface, local SQLite persistence, Windows installer/launcher, update notifications, and comprehensive automated CI. The first playable game is targeted for the end of M3.
+**M2 — Living World (implementation in progress).** The current branch adds the deterministic world clock, locations, autonomous NPC schedules and goals, persistent memory and relationships, factions, resources, market state, world events, and bounded offline progression. M0 foundation and M1 character/rules engine are already integrated into main.
 
 ## Fixed constraints
 
@@ -13,41 +13,34 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 - Local Node.js application server and SQLite database through Drizzle ORM.
 - Windows installer from M0; the game runs in the player's normal browser.
 - No Electron, Tauri, embedded browser, cloud gameplay dependency, external AI model, hosted inference, or llama.cpp.
-- GitHub main-branch update notification only. No automatic download, install, file replacement, Git pull, database update, or restart.
+- World simulation is deterministic and local. NPCs do not require AI models or internet access.
+- Save data is separate from application files.
 - Use all D&D SRD polyhedral dice: d4, d6, d8, d10, d12, d20 and percentile d100. Do not force every mechanic to d20.
-- Prioritize story, progression, functionality, stability, and playability. Artwork is not an M0 priority.
 
 ## Local development
 
-Requires the pinned Node.js runtime listed in `.nvmrc` and pnpm `12.31.0` (pinned in `package.json`).
+Requires the pinned Node.js runtime listed in .nvmrc and pnpm 12.31.0 (pinned in package.json).
 
-1. `pnpm install --frozen-lockfile`
-2. `pnpm run db:migrate`
-3. `npm run dev`
+1. pnpm install --frozen-lockfile
+2. pnpm run db:migrate
+3. pnpm dev
 4. Open http://127.0.0.1:3000.
 
-Checks: `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration`, `npm run build`, and `npm run test:e2e`.
+Checks: pnpm run lint, pnpm run typecheck, pnpm run test:unit, pnpm run test:integration, pnpm run build, and pnpm run test:e2e.
 
-The Windows installer is built and smoke-tested by CI. M0 is not complete until the installer is also installed and tested locally on Windows.
+The Windows installer is built and smoke-tested by CI. Player data is stored separately from application files and is preserved by the uninstaller.
 
 ## Project documents
 
-- `docs/MASTER_PLAN.md` — approved M0–M6 roadmap.
-- `docs/M0_IMPLEMENTATION.md` — M0 scope and acceptance criteria.
-- `docs/DECISIONS.md` — approved technical/game decisions.
-- `docs/BRANCH_AND_VERSION_POLICY.md` — branch and version governance.
-- `docs/BRANCH_REGISTER.md` — maintained branch ledger.
-- `CHANGELOG.md` — application changes.
+- docs/MASTER_PLAN.md — approved M0–M6 roadmap.
+- docs/M0_IMPLEMENTATION.md — M0 scope and acceptance criteria.
+- docs/M1_IMPLEMENTATION.md — M1 scope and acceptance criteria.
+- docs/M2_IMPLEMENTATION.md — M2 implementation and acceptance mapping.
+- docs/DECISIONS.md — approved technical/game decisions.
+- docs/BRANCH_AND_VERSION_POLICY.md — branch and version governance.
+- docs/BRANCH_REGISTER.md — maintained branch ledger.
+- CHANGELOG.md — application changes.
 
 ## Versioning
 
-Atom uses `vW.X.Y.Z`. `0.1.0.0` is the initial development baseline, not a released version until a validated installer has been produced and the release process completed.
-
-
-## UI and gameplay priorities
-
-Use vanilla MUI v9 components by default. Keep custom CSS minimal; configure components through supported props, slots, theme and sx API. Do not add Tailwind or another component framework. Prioritize story, progression, functionality, stability and playability over artwork or decorative visual polish.
-
-## Local Windows acceptance
-
-See docs/M0_LOCAL_TEST_GUIDE.md. M0 is not complete until the Windows installer is installed and tested locally by the user.
+Atom uses vW.X.Y.Z. M0 was the v0.1.0.0 foundation baseline, M1 was v0.2.0.0, and the direct updater improvement was v0.2.1.0. M2 targets v0.3.0.0. No stable release tag exists; the first stable release target is v1.0.0.0 after M6 acceptance.

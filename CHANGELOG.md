@@ -2,6 +2,22 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.3.0.0 — M2 Living World (development build)
+
+### Added
+- Persistent Central Plains world with Kaifeng, Whispering Bamboo Grove, Jade River Crossing and Azure Peak.
+- Autonomous NPC schedules, needs, goals, profession and martial progression, travel, gathering, work, training and rest.
+- Deterministic seeded world simulation with a local Node.js background scheduler.
+- NPC relationships, witnessed memories, limited local rumor propagation and explicit knowledge boundaries.
+- Persistent factions, resource regeneration, local market supply/demand and world events.
+- Bounded offline progression: up to 72 simulated hours on return, with excess elapsed time skipped.
+- World dashboard and a controlled six-hour simulation action for local inspection.
+
+### Notes
+- Development build target v0.3.0.0; M2 remains in progress until the full CI suite and acceptance checks pass.
+- No stable release tag is created by this milestone.
+- No external AI model, network service or online dependency is used for world simulation.
+
 ## v0.2.1.0 — Direct client updater (development build)
 
 ### Added
@@ -18,7 +34,6 @@ All notable player-facing application changes will be recorded here.
 ### Notes
 - Development build v0.2.1.0; no stable release tag is created.
 - Existing v0.2.0.0 installations need one manual bootstrap installer run because that version does not contain the Download & Update client code. Subsequent updates can be started directly inside Atom.
-
 
 ## v0.2.0.0 — M1 Character and Rules Engine (development build)
 

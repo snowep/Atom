@@ -1,6 +1,6 @@
 {
   "name": "atom",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "A local-first, browser-based Wuxia/Murim role-playing game.",
   "engines": {
