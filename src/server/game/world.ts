@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./world/seed";
 import { and, desc, eq } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
