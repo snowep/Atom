@@ -81,6 +81,15 @@ describe("persistent local market and crafting", () => {
     const afterWorld = getPlayerWorldSnapshot(character.id, db);
     expect(afterWorld.world.clockHour).toBe(beforeWorld.world.clockHour + 1);
 
+    addInventoryItem(character.id, "iron-sand", 3, db);
+    const beforeIron = getPlayerWorldSnapshot(character.id, db);
+    const ironCraft = craftItem({
+      characterId: character.id, actionId: "a8bbf00c-33a0-4bd1-9b6d-5cdbef63a778", recipeId: "iron-ingot",
+    }, db);
+    expect(ironCraft.inventory.find((item) => item.itemId === "iron-ingot")?.quantity).toBe(1);
+    const afterIron = getPlayerWorldSnapshot(character.id, db);
+    expect(afterIron.world.clockHour).toBe(beforeIron.world.clockHour + 2);
+
     expect(() => craftItem({
       characterId: character.id, actionId: "9cde65a8-1a66-4d64-a54c-0ef9fb4c5c66", recipeId: "medicinal-salve",
     }, db)).toThrow(EconomyError);
