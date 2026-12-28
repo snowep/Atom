@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   archiveWorldEventsInWorker,
   createDatabaseBackupInWorker,
+  compactDatabaseInWorker,
   validateDatabaseInWorker,
 } from "../../src/server/db/worker";
 
@@ -68,6 +69,13 @@ describe("SQLite worker thread", () => {
     expect(result.valid).toBe(true);
     expect(result.path).toBe(targetPath);
     expect(await validateDatabaseInWorker(targetPath)).toMatchObject({ valid: true });
+  });
+
+  it("compacts the database and verifies integrity after maintenance", async () => {
+    const result = await compactDatabaseInWorker(databasePath);
+    expect(result.valid).toBe(true);
+    expect(result.beforeBytes).toBeGreaterThan(0);
+    expect(result.afterBytes).toBeGreaterThan(0);
   });
 
   it("archives old unreferenced world events but preserves events with NPC memories", async () => {
