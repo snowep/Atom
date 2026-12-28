@@ -803,7 +803,7 @@ function simulateHours(
 export function catchUpWorld(
   db: GameDatabase = getDatabase(),
   now = new Date(),
-): { simulatedHours: number; skippedHours: number } {
+): { hours: number; skippedHours: number } {
   ensureWorld(db, now);
   const current = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
   if (!current) throw new Error("The seeded world could not be loaded.");
