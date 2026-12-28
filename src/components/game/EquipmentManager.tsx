@@ -29,7 +29,7 @@ type InventoryItemView = {
   itemId: EquipmentItemId;
   quantity: number;
   equippedSlot: EquipmentSlot | null;
-  item: (typeof EQUIPMENT_CATALOG)[EquipmentItemId];
+  item: (typeof EQUIPMENT_CATALOG)[EquipmentItemId] & ItemEconomicProfile;
 };
 
 type InventorySummary = {
@@ -47,7 +47,7 @@ type EquipmentManagerProps = {
 };
 
 export function EquipmentManager({ characterId }: EquipmentManagerProps) {
-  const [inventory, setInventory] = useState<InventorySummary>({ items: [], armorClass: 10 });
+  const [inventory, setInventory] = useState<InventorySummary>({ items: [], armorClass: 10, totalWeightKg: 0, totalValueCoins: 0 });
   const [selectedItem, setSelectedItem] = useState<EquipmentItemId>("straight-sword");
   const [quantity, setQuantity] = useState("1");
   const [loading, setLoading] = useState(true);
@@ -114,7 +114,7 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
       <Stack spacing={2}>
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="h5" component="h2">Equipment and inventory</Typography>
-          <Chip label={"AC " + inventory.armorClass} />
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>\n            <Chip label={"AC " + inventory.armorClass} />\n            <Chip label={inventory.totalWeightKg.toFixed(2) + " kg carried"} variant="outlined" />\n            <Chip label={inventory.totalValueCoins + " coins total"} variant="outlined" />\n          </Stack>
         </Stack>
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
