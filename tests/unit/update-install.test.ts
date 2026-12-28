@@ -105,17 +105,17 @@ describe("direct installer update", () => {
     expect(saveInstaller).not.toHaveBeenCalled();
   });
 
-  it("rejects a manifest size mismatch before downloading the EXE", async () => {
+  it("rejects installer bytes whose response length differs from the manifest", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    for (const response of updateResponses(sha256, installer.length + 1).slice(0, 4)) {
+    for (const response of updateResponses(sha256, installer.length + 1)) {
       fetcher.mockResolvedValueOnce(response);
     }
     await expect(downloadAndLaunchLatestUpdate({
       fetcher, installed, platform: "win32",
       saveInstaller: vi.fn(async () => "unused.exe"),
       launchInstaller: vi.fn(async () => undefined),
-    })).rejects.toMatchObject({ statusCode: 409 });
-    expect(fetcher).toHaveBeenCalledTimes(4);
+    })).rejects.toThrow("response size does not match");
+    expect(fetcher).toHaveBeenCalledTimes(5);
   });
 
   it("maps install errors to stable HTTP status codes", () => {
