@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./world/seed";
 import { recordWorldEventTx, type WorldEventInput } from "./world/events";
+import { updateMarketAfterWork } from "./world/markets";
 import { and, desc, eq } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
@@ -224,23 +225,6 @@ function updateRelationship(
     payload: JSON.stringify({ basis: "shared-social-activity", createdAtClockHour: clockHour }),
     updatedAt: now,
   }).run();
-}
-
-function getMarketForLocation(tx: GameTransaction, locationId: string): MarketRow | undefined {
-  return tx.select().from(worldMarkets).where(eq(worldMarkets.locationId, locationId)).get();
-}
-
-function updateMarketAfterWork(tx: GameTransaction, locationId: string, now: Date): void {
-  const market = getMarketForLocation(tx, locationId);
-  if (!market) return;
-  const stock = Math.min(9999, market.stock + 1);
-  const supply = Math.min(1000, market.supply + 1);
-  tx.update(worldMarkets).set({
-    stock,
-    supply,
-    currentPrice: calculateMarketPrice(market.basePrice, supply, market.demand),
-    updatedAt: now,
-  }).where(eq(worldMarkets.id, market.id)).run();
 }
 
 function addResourceToNpc(
