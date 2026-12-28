@@ -109,15 +109,12 @@ export async function POST(request: Request) {
       backupCreated: true,
     }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    logEvent("error", "save.import_failed", { previousMoved, candidateInstalled }, error);
+    logEvent("error", "save.import_failed", { previousMoved, candidateInstalled, preservedOriginalPath: previousMoved ? previousPath : null }, error);
     return NextResponse.json({
       error: "The Atom save could not be imported. The previous save was preserved.",
     }, { status: 400 });
   } finally {
     if (replacementLocked) endDatabaseReplacement();
-    if (previousMoved && previousPath && databasePath) {
-      await rm(previousPath, { force: true });
-    }
     if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true });
   }
 }
