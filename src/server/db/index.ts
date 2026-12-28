@@ -13,7 +13,10 @@ type AtomDatabase = {
   filePath: string;
 };
 
-type AtomGlobal = typeof globalThis & { __atomDatabase?: AtomDatabase };
+type AtomGlobal = typeof globalThis & {
+  __atomDatabase?: AtomDatabase;
+  __atomDatabaseReplacement?: boolean;
+};
 type MigrationJournal = { entries: Array<{ when: number; tag: string }> };
 const atomGlobal = globalThis as AtomGlobal;
 
@@ -30,6 +33,19 @@ export function resolveBackupDirectory(): string {
 
 export function getDatabasePath(): string {
   return join(resolveDataDirectory(), "atom.db");
+}
+
+/** Prevent new Drizzle connections while a validated save file replaces the database. */
+export function beginDatabaseReplacement(): void {
+  if (atomGlobal.__atomDatabaseReplacement) {
+    throw new Error("A database replacement is already in progress.");
+  }
+  atomGlobal.__atomDatabaseReplacement = true;
+  closeDatabase();
+}
+
+export function endDatabaseReplacement(): void {
+  delete atomGlobal.__atomDatabaseReplacement;
 }
 
 /**
@@ -105,6 +121,9 @@ function backupBeforePendingMigrations(
 }
 
 export function getDatabase(): BetterSQLite3Database<typeof schema> {
+  if (atomGlobal.__atomDatabaseReplacement) {
+    throw new Error("The local database is temporarily unavailable while a save is being imported.");
+  }
   if (atomGlobal.__atomDatabase) return atomGlobal.__atomDatabase.db;
 
   const dataDirectory = resolveDataDirectory();
