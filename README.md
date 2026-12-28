@@ -43,4 +43,4 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 
 ## Versioning
 
-Atom uses vW.X.Y.Z. M0 was v0.1.0.0, M1 was v0.2.0.0, the updater improvement was v0.2.1.0, and M2 is the CI-validated development build v0.3.0.0. The updater reliability patch targets v0.3.0.1: verified installers are saved visibly under `Downloads/Atom`, launched directly, and the client displays installed/latest commit diagnostics. No stable release tag exists; the first stable release target remains v1.0.0.0 after M6 acceptance.
+Atom uses vW.X.Y.Z. M0 was v0.1.0.0, M1 was v0.2.0.0, the updater improvement was v0.2.1.0, and M2 baseline was v0.3.0.0. The current main build is the CI-validated development patch v0.3.0.1: verified installers are saved visibly under `Downloads/Atom`, launched directly, and the client displays installed/latest commit diagnostics. No stable release tag exists; the first stable release target remains v1.0.0.0 after M6 acceptance.
