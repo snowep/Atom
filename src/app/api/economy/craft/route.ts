@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { EconomyError, craftItem } from "@/server/game/economy";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const RequestSchema = z.object({
+  characterId: z.string().uuid(),
+  actionId: z.string().uuid(),
+  recipeId: z.string().min(1).max(80),
+}).strict();
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
+  const parsed = RequestSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Crafting request is invalid." }, { status: 400 });
+  try {
+    return NextResponse.json({ economy: craftItem(parsed.data) }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (error instanceof EconomyError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof z.ZodError || error instanceof RangeError) return NextResponse.json({ error: "Crafting request is invalid." }, { status: 400 });
+    return NextResponse.json({ error: "Crafting could not be completed." }, { status: 500 });
+  }
+}
