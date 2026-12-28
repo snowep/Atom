@@ -1,6 +1,6 @@
 # M0 — Foundation Implementation
 
-**Status:** Complete — original M0 acceptance and M0 data-safety hardening verified by CI and user local Windows acceptance  
+**Status:** Complete — original M0 acceptance and M0 data-safety hardening passed CI  
 **Hardening merge:** PR #2 squash-merged to main as 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 on 2026-12-28  
 **Goal:** An installable local browser application whose server, database, update notification, and CI can be tested before game-content development.
 
@@ -83,13 +83,13 @@ See `.github/workflows/ci.yml`.
 
 The original M0 implementation was merged through PR #1 and its installer was confirmed locally by the user.
 
-The M0 data-safety hardening was merged through PR #2 as `01bcd66ece87026eafc6b0d8f63bf63da30d7a55` on 2026-12-28. The full push and pull-request CI workflows passed on final hardening head `28a7d40b908a027860ccdedf532526a526b3994e`, including:
+The M0 data-safety hardening was merged through PR #2 as `01bcd66ece87026eafc6b0d8f63bf63da30d7a55` on 2026-12-28. The full push and pull-request workflows passed on final hardening head `28a7d40b908a027860ccdedf532526a526b3994e`, including:
 - Dependency security, lint, strict TypeScript, unit and SQLite migration/integration tests.
 - Standalone production build and Chromium production browser tests.
-- Windows installer build and smoke acceptance for clean install, in-place upgrade, SQLite data surviving upgrade, uninstall preserving saves, and the legacy layout where the install root contains the data directory.
+- Windows installer packaging and smoke acceptance for clean install, in-place upgrade, SQLite data surviving upgrade, uninstall preserving saves, and the legacy layout where the install root contains the data directory.
 - Required M0 CI gate.
 
-The hardening changes have been integrated into `feat/m1-character-rules-engine` by a merge commit with `main` as its second parent.
+The same hardening commit was incorporated into `feat/m1-character-rules-engine` through a merge commit with `main` as its second parent.
 
 ## Explicitly deferred
 
