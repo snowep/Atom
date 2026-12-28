@@ -2,7 +2,7 @@
 
 All notable player-facing application changes will be recorded here.
 
-## v0.3.0.0 — M2 Living World (development build)
+## v0.3.0.0 — M2 Living World (merged development build)
 
 ### Added
 - Persistent Central Plains world with Kaifeng, Whispering Bamboo Grove, Jade River Crossing and Azure Peak.
@@ -14,8 +14,10 @@ All notable player-facing application changes will be recorded here.
 - World dashboard and a controlled six-hour simulation action for local inspection.
 
 ### Notes
-- Development build target v0.3.0.0; M2 remains in progress until the full CI suite and acceptance checks pass.
-- No stable release tag is created by this milestone.
+- M2 merged into main through PR #9 as `462823ba622b632ebac0064a04705c5ac66021b2` on 2026-12-28.
+- Main CI run `52253093171` passed the quality/database, standalone build, Chromium, Windows installer smoke-test and public installer publication jobs.
+- Published Windows installer: [Atom-Setup-v0.3.0.0.exe](https://raw.githubusercontent.com/snowep/Atom/installer-downloads/Atom-Setup-v0.3.0.0.exe), 51,739,532 bytes, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`.
+- This is a development build, not a stable release; no stable release tag is created.
 - No external AI model, network service or online dependency is used for world simulation.
 
 ## v0.2.1.0 — Direct client updater (development build)
