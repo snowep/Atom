@@ -1,7 +1,7 @@
 # M3 — Gameplay / First Playable Implementation
 
 **Status:** In progress  
-**Base:** main at `91837d703b5a152742d34c4d278aed6249900410`  
+**Base:** main at `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`  
 **Target application version:** `v0.4.0.0` (development build; only after M3 acceptance)
 
 ## Goal
@@ -62,6 +62,14 @@ Acceptance: no negative stock/currency, no duplicate item grants, no free crafti
 - Complete Playwright vertical-slice test and database integration tests.
 - Local Windows installer smoke test remains green.
 - Save/relaunch/resume test verifies world continuity.
+
+## Current implementation status — 2026-12-28
+
+- **M3.1 exploration:** implemented and merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`. The first playable loop supports character presence, travel, contextual dialogue, gathering, a versioned gather quest, rewards, and persistent inventory/world state.
+- **M3.2 quest lifecycle:** the initial versioned quest definition, event-driven gather progress, completion state, and transactional one-time reward are implemented. Prerequisite chains, multiple objective types, and explicit failure conditions remain outstanding.
+- **M3.3 combat:** implementation is active on `feat/m3-persistent-combat`. Migration `0010_m3_persistent_encounters.sql` adds persistent encounter and event records. The service persists initiative, turn state, player attacks, enemy turns, HP changes, dice rolls, combat log entries, and victory rewards. The MUI encounter panel is connected to the gameplay workspace.
+- **M3.3 remaining:** complete browser acceptance and installer validation; extend condition application/expiry and encounter quest-event integration before marking the slice complete.
+- **M3.4 economy/professions:** not started.
 
 ## Engineering constraints
 
