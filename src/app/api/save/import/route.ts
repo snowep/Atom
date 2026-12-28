@@ -2,8 +2,15 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
+import {
+  beginDatabaseReplacement,
+  endDatabaseReplacement,
+  getDatabase,
+  getDatabasePath,
+  resolveBackupDirectory,
+  resolveDataDirectory,
+} from "@/server/db";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
-import { closeDatabase, getDatabase, getDatabasePath, resolveBackupDirectory, resolveDataDirectory } from "@/server/db";
 import { createDatabaseBackupInWorker, validateDatabaseInWorker } from "@/server/db/worker";
 import { logEvent } from "@/server/logging";
 
@@ -26,7 +33,9 @@ export async function POST(request: Request) {
   let temporaryDirectory: string | null = null;
   let databasePath: string | null = null;
   let previousPath: string | null = null;
-  let swapped = false;
+  let previousMoved = false;
+  let candidateInstalled = false;
+  let replacementLocked = false;
 
   try {
     const form = await request.formData();
@@ -54,26 +63,40 @@ export async function POST(request: Request) {
     await createDatabaseBackupInWorker(databasePath, backupPath);
 
     previousPath = databasePath + ".pre-import-" + randomUUID();
-    closeDatabase();
-    await removeSqliteSidecars(databasePath);
-    await rename(databasePath, previousPath);
-    await rename(candidatePath, databasePath);
-    swapped = true;
+    beginDatabaseReplacement();
+    replacementLocked = true;
 
     try {
+      await removeSqliteSidecars(databasePath);
+      await rename(databasePath, previousPath);
+      previousMoved = true;
+      await rename(candidatePath, databasePath);
+      candidateInstalled = true;
+
+      endDatabaseReplacement();
+      replacementLocked = false;
       getDatabase();
     } catch (error) {
-      closeDatabase();
-      await rm(databasePath, { force: true });
+      if (!replacementLocked) {
+        beginDatabaseReplacement();
+        replacementLocked = true;
+      }
+      if (candidateInstalled) await rm(databasePath, { force: true });
       await removeSqliteSidecars(databasePath);
-      await rename(previousPath, databasePath);
-      swapped = false;
+      if (previousMoved) {
+        await rename(previousPath, databasePath);
+        previousMoved = false;
+      }
+      endDatabaseReplacement();
+      replacementLocked = false;
       getDatabase();
       throw error;
     }
 
-    await rm(previousPath, { force: true });
-    previousPath = null;
+    if (previousMoved) {
+      await rm(previousPath, { force: true });
+      previousMoved = false;
+    }
     logEvent("info", "save.import_completed", {
       sizeInBytes: uploaded.size,
       tables: validation.tables,
@@ -86,13 +109,15 @@ export async function POST(request: Request) {
       backupCreated: true,
     }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    logEvent("error", "save.import_failed", { swapped }, error);
-    return NextResponse.json({ error: "The Atom save could not be imported. The previous save was preserved." }, { status: 400 });
+    logEvent("error", "save.import_failed", { previousMoved, candidateInstalled }, error);
+    return NextResponse.json({
+      error: "The Atom save could not be imported. The previous save was preserved.",
+    }, { status: 400 });
   } finally {
-    if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true });
-    if (previousPath && databasePath) {
-      if (!swapped) await rm(previousPath, { force: true });
+    if (replacementLocked) endDatabaseReplacement();
+    if (previousMoved && previousPath && databasePath) {
+      await rm(previousPath, { force: true });
     }
-    closeDatabase();
+    if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true });
   }
 }
