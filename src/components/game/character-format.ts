@@ -1,6 +1,13 @@
-import type { DiceRollRecord } from "@/game/rules/dice/types";
-
-export type DiceRollTermView = DiceRollRecord["terms"][number];
+export type DiceRollTermView =
+  | {
+      kind: "dice";
+      sign: 1 | -1;
+      count: number;
+      sides: number;
+      keep?: { mode: "highest" | "lowest"; count: number };
+      dice: Array<{ face: number; kept: boolean }>;
+    }
+  | { kind: "modifier"; sign: 1 | -1; value: number };
 
 export function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
