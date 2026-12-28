@@ -4,7 +4,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 ## Current milestone
 
-**M2 — Living World (complete).** M2 is merged into main as PR #9 (`462823ba622b632ebac0064a04705c5ac66021b2`). It adds the deterministic world clock, locations, autonomous NPC schedules and goals, persistent memory and relationships, factions, resources, market state, world events, and bounded offline progression. The next milestone is M3 — First Playable.
+**M2 — Living World (complete).** M2 is merged into main as PR #9 (`462823ba622b632ebac0064a04705c5ac66021b2`). The current main application build is v0.3.0.1 (development patch). It adds the deterministic world clock, locations, autonomous NPC schedules and goals, persistent memory and relationships, factions, resources, market state, world events, and bounded offline progression. The next milestone is M3 — First Playable.
 
 ## Fixed constraints
 
