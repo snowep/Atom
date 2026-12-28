@@ -1,7 +1,7 @@
 # M3 — Gameplay / First Playable Implementation
 
 **Status:** In progress  
-**Base:** main at `974cc5fd713d4cfe05c5cb1575d004557a6064a2`  
+**Base:** main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`  
 **Target application version:** `v0.4.0.0` (development build; only after M3 acceptance)
 
 ## Goal
@@ -69,8 +69,8 @@ Acceptance: no negative stock/currency, no duplicate item grants, no free crafti
 - **M3.2 quest lifecycle:** the initial versioned quest definition, event-driven gather progress, completion state, and transactional one-time reward are implemented. Prerequisite chains, multiple objective types, and explicit failure conditions remain outstanding.
 - **M3.3 combat foundation:** merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`. Migration `0010_m3_persistent_encounters.sql` adds persistent encounter and event records. Initiative, player/enemy turns, weapon attacks, damage, HP changes, dice rolls, combat history, defeat/unconsciousness, victory rewards, and the MUI encounter panel are implemented.
 - **M3.3 remaining:** condition duration/expiry rules and encounter-driven quest objective/reward integration remain before the full slice is considered complete.
-- **M3.4 economy/crafting:** active implementation on `feat/m3-economy-crafting`. Migrations `0011_m3_economy_events.sql` and `0012_m3_equipment_market_stock.sql` add idempotent transaction history and starter equipment stock for existing saves. Buy/sell actions update currency, inventory, stock, and supply/demand prices atomically; versioned recipes craft Medicinal Salve and Iron Ingot while advancing world time. A MUI v9 market/crafting panel is integrated into the gameplay workspace.
-- **M3.4 remaining:** complete PR/browser/installer gates and follow-up profession/economy acceptance. M3.5 final acceptance remains outstanding.
+- **M3.4 economy/crafting core:** implemented and merged through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`. Migrations `0011_m3_economy_events.sql` and `0012_m3_equipment_market_stock.sql` add idempotent transaction history and starter equipment stock for existing saves. Buy/sell actions update currency, inventory, stock, and supply/demand prices atomically; versioned recipes craft Medicinal Salve and Iron Ingot while advancing world time. The MUI v9 market/crafting panel is integrated into the gameplay workspace. Integration and browser acceptance passed.
+- **M3.4 remaining:** additional profession content can follow the core slice; full M3 acceptance remains outstanding. M3.5 final acceptance remains outstanding.
 
 ## Engineering constraints
 
