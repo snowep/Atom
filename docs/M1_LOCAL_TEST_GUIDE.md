@@ -4,7 +4,7 @@ This guide updates an existing M0/v0.2.0.0 installation to v0.2.1.0, then verifi
 
 ## Bootstrap the first update to v0.2.1.0
 
-The existing v0.2.0.0 client predates the Download & Update button. Install v0.2.1.0 once using the direct CI artifact link below. After that bootstrap, subsequent updates can be downloaded from inside Atom.
+The existing v0.2.0.0 client predates the Download & Update button. Use its existing validated-build link to download the successful main-branch installer artifact and install v0.2.1.0 once. After that bootstrap, subsequent updates can be downloaded from inside Atom.
 
 1. Open Atom v0.2.0.0 and select **Check for updates**.
 2. Select the validated build link shown by the existing update notification.
