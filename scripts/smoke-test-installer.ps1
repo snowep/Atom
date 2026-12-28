@@ -41,7 +41,20 @@ $Port = ([System.Net.IPEndPoint]$Listener.LocalEndpoint).Port
 $Listener.Stop()
 
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Launcher -NoBrowser -Port $Port
-if ($LASTEXITCODE -ne 0) { throw "Atom launcher failed." }
+if ($LASTEXITCODE -ne 0) {
+  foreach ($LogFile in @(
+    (Join-Path $DataRoot "logs\server-error.log"),
+    (Join-Path $DataRoot "logs\server.log")
+  )) {
+    Write-Host ("---- " + $LogFile + " ----")
+    if (Test-Path $LogFile) {
+      Get-Content -LiteralPath $LogFile -Tail 150 | ForEach-Object { Write-Host $_ }
+    } else {
+      Write-Host "(log file not found)"
+    }
+  }
+  throw "Atom launcher failed."
+}
 
 $BaseUrl = "http://127.0.0.1:" + $Port
 $Health = Invoke-RestMethod -Uri ($BaseUrl + "/api/health") -TimeoutSec 15
