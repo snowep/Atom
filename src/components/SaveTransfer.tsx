@@ -66,7 +66,7 @@ export function SaveTransfer() {
       <Typography color="text.secondary" variant="body2">
         {t("Export a complete SQLite save or replace the current save from a previously exported Atom file. Import validates the database and creates a rollback backup first.")}
       </Typography>
-      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
         <Button variant="outlined" onClick={exportSave} disabled={busy}>
           {t("Export save")}
         </Button>
