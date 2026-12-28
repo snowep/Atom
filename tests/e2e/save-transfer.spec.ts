@@ -10,6 +10,18 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
   const bytes = await response.body();
   expect(bytes.byteLength).toBeGreaterThan(0);
   expect(bytes.subarray(0, 16).toString("utf8")).toBe("SQLite format 3\u0000");
+
+  const importResponse = await page.request.post("/api/save/import", {
+    multipart: {
+      save: {
+        name: "atom-round-trip.sqlite",
+        mimeType: "application/vnd.sqlite3",
+        buffer: bytes,
+      },
+    },
+  });
+  expect(importResponse.ok()).toBeTruthy();
+  expect(await importResponse.json()).toMatchObject({ imported: true, backupCreated: true });
 });
 
 test("rejects a corrupt save upload without replacing the current database", async ({ page }) => {
