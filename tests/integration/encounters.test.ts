@@ -8,7 +8,7 @@ import { characterWorldStates } from "@/server/db/schema";
 import { createCharacter } from "@/server/game/characters";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
-import { travelPlayer } from "@/server/game/player-world";
+import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 
 let dataDirectory = "";
@@ -27,6 +27,7 @@ function prepareCharacter(name: string) {
   const character = createCharacter({ name }, db);
   addInventoryItem(character.id, "straight-sword", 1, db);
   equipInventoryItem(character.id, "straight-sword", db);
+  getPlayerWorldSnapshot(character.id, db);
   travelPlayer(character.id, "loc-bamboo-grove", db);
   return character;
 }
