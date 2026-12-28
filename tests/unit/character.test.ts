@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CharacterCreateInputSchema, DEFAULT_ABILITY_SCORES, getAbilityModifier, getAbilityModifiers } from "@/game/character/types";
 import { getPointBuyCost } from "@/game/character/creation";
+import { getMartialPathDefinition, MARTIAL_PATH_IDS } from "@/game/character/martial-paths";
 
 describe("character attributes", () => {
   it("uses the SRD-derived ability modifier progression", () => {
@@ -23,10 +24,28 @@ describe("character attributes", () => {
     expect(result.martialPath).toBe("Wanderer");
   });
 
+  it("provides explicit Atom martial-path training packages and progression sources", () => {
+    expect(MARTIAL_PATH_IDS).toEqual(["Wanderer", "Iron Guard", "Shadow Disciple", "Cloud Archer"]);
+    expect(getMartialPathDefinition("Iron Guard")).toMatchObject({
+      hitDie: 10,
+      skillProficiencies: ["athletics", "intimidation"],
+      savingThrowProficiencies: ["physicalPower", "vitality"],
+      weaponProficiencies: ["straight-sword", "spear", "wooden-staff"],
+    });
+    for (const pathId of MARTIAL_PATH_IDS) {
+      const path = getMartialPathDefinition(pathId);
+      expect(path.hitDieSource).toContain("SRD 5.2.1");
+      expect(path.progressionSource).toContain("Character Advancement");
+      expect(path.trainingSource).toContain("Atom original");
+    }
+    expect(() => getMartialPathDefinition("Unknown Path")).toThrow(RangeError);
+  });
+
   it("trims names and validates required character fields", () => {
     const result = CharacterCreateInputSchema.parse({ name: "  Lin  " });
     expect(result.name).toBe("Lin");
     expect(CharacterCreateInputSchema.safeParse({ name: " " }).success).toBe(false);
+    expect(CharacterCreateInputSchema.safeParse({ name: "Unknown", martialPath: "Unlisted Path" }).success).toBe(false);
   });
 
   it("derives all six adapted modifiers", () => {

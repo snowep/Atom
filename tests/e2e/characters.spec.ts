@@ -5,7 +5,8 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.goto("/characters");
 
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
-  await page.getByRole("textbox", { name: "Martial path" }).fill("Wanderer");
+  await page.getByRole("combobox", { name: "Martial path" }).click();
+  await page.getByRole("option", { name: "Wanderer", exact: true }).click();
   await page.getByRole("combobox", { name: "Training Hit Die" }).click();
   await page.getByRole("option", { name: "d10" }).click();
   await page.getByRole("combobox", { name: "Weapon proficiencies" }).click();

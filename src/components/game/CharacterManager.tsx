@@ -41,7 +41,8 @@ import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
 import { CHARACTER_CONDITION_IDS, getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
-import { HIT_DICE, type HitDie } from "@/game/character/health";
+import type { HitDie } from "@/game/character/health";
+import { MARTIAL_PATH_CATALOG, MARTIAL_PATH_IDS, getMartialPathDefinition, type MartialPathId } from "@/game/character/martial-paths";
 import { EquipmentManager } from "@/components/game/EquipmentManager";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
@@ -115,13 +116,13 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [characters, setCharacters] = useState<CharacterRecord[]>(initialCharacters);
   const [activeCharacter, setActiveCharacter] = useState<CharacterRecord | null>(null);
   const [characterName, setCharacterName] = useState("");
-  const [martialPath, setMartialPath] = useState("Wanderer");
-  const [hitDie, setHitDie] = useState<HitDie>(8);
+  const [martialPath, setMartialPath] = useState<MartialPathId>("Wanderer");
+  const [hitDie, setHitDie] = useState<HitDie>(MARTIAL_PATH_CATALOG.Wanderer.hitDie);
   const [abilityScores, setAbilityScores] = useState<AbilityScores>({ ...DEFAULT_ABILITY_SCORES });
-  const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([]);
+  const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([...MARTIAL_PATH_CATALOG.Wanderer.skillProficiencies]);
   const [expertiseSkills, setExpertiseSkills] = useState<SkillKey[]>([]);
-  const [savingThrowProficiencies, setSavingThrowProficiencies] = useState<AbilityKey[]>([]);
-  const [weaponProficiencies, setWeaponProficiencies] = useState<WeaponId[]>([]);
+  const [savingThrowProficiencies, setSavingThrowProficiencies] = useState<AbilityKey[]>([...MARTIAL_PATH_CATALOG.Wanderer.savingThrowProficiencies]);
+  const [weaponProficiencies, setWeaponProficiencies] = useState<WeaponId[]>([...MARTIAL_PATH_CATALOG.Wanderer.weaponProficiencies]);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [savingCharacter, setSavingCharacter] = useState(false);
   const [characterError, setCharacterError] = useState("");
@@ -683,15 +684,34 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 fullWidth
                 slotProps={{ htmlInput: { maxLength: 40 } }}
               />
-              <TextField
-                label="Martial path"
-                value={martialPath}
-                onChange={(event) => setMartialPath(event.target.value)}
-                required
-                fullWidth
-                slotProps={{ htmlInput: { maxLength: 40 } }}
-              />
+              <FormControl fullWidth size="small">
+                <InputLabel id="martial-path-label">Martial path</InputLabel>
+                <Select
+                  labelId="martial-path-label"
+                  label="Martial path"
+                  value={martialPath}
+                  onChange={(event) => {
+                    const selected = getMartialPathDefinition(event.target.value);
+                    setMartialPath(selected.id);
+                    setHitDie(selected.hitDie);
+                    setSkillProficiencies([...selected.skillProficiencies]);
+                    setExpertiseSkills([]);
+                    setSavingThrowProficiencies([...selected.savingThrowProficiencies]);
+                    setWeaponProficiencies([...selected.weaponProficiencies]);
+                  }}
+                >
+                  {MARTIAL_PATH_IDS.map((pathId) => (
+                    <MenuItem key={pathId} value={pathId}>{pathId}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Stack>
+            <Typography color="text.secondary" variant="body2">
+              {getMartialPathDefinition(martialPath).description} Hit Die: d{getMartialPathDefinition(martialPath).hitDie}. Changing path resets its starting training package; individual proficiencies remain editable.
+            </Typography>
+            <Typography color="text.secondary" variant="caption">
+              {getMartialPathDefinition(martialPath).trainingSource} {getMartialPathDefinition(martialPath).hitDieSource} {getMartialPathDefinition(martialPath).progressionSource}
+            </Typography>
             <FormControl fullWidth size="small">
               <InputLabel id="training-hit-die-label">Training Hit Die</InputLabel>
               <Select
@@ -700,7 +720,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                 value={hitDie}
                 onChange={(event) => setHitDie(Number(event.target.value) as HitDie)}
               >
-                {HIT_DICE.map((die) => (
+                {[6, 8, 10, 12].map((die) => (
                   <MenuItem key={die} value={die}>d{die}</MenuItem>
                 ))}
               </Select>

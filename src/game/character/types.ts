@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "./creation";
+import { isMartialPathId } from "./martial-paths";
 
 export const ABILITY_KEYS = [
   "physicalPower", "agility", "vitality", "comprehension", "perception", "presence",
@@ -105,6 +106,9 @@ export const CharacterCreateInputSchema = z.object({
   ...proficiencyFields,
 }).strict().superRefine((value, context) => {
   validateExpertise(value, context);
+  if (!isMartialPathId(value.martialPath)) {
+    context.addIssue({ code: "custom", path: ["martialPath"], message: "Choose a martial path from the training catalogue." });
+  }
   const pointBuyCost = getPointBuyCost(value.abilityScores);
   if (pointBuyCost === null) {
     context.addIssue({
