@@ -1,3 +1,5 @@
+import { getApiRateLimitRule } from "@/server/http/rate-limit-rules";
+
 export type RateLimitRule = {
   /** Maximum requests allowed during the sliding window. */
   limit: number;
@@ -60,7 +62,7 @@ export function consumeApiRateLimit(
 }
 
 export function apiRateLimitResponse(routeKey: string, rule?: RateLimitRule): Response | null {
-  const decision = consumeApiRateLimit(routeKey, Date.now(), rule);
+  const decision = consumeApiRateLimit(routeKey, Date.now(), rule ?? getApiRateLimitRule(routeKey) ?? DEFAULT_RULE);
   if (decision.allowed) return null;
   return Response.json(
     { error: "Too many requests. Please wait before trying again." },
