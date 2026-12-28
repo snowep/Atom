@@ -18,6 +18,6 @@ test("exposes a manual update-check action", async ({ page }) => {
   await expect(
     page
       .getByRole("alert")
-      .filter({ hasText: "Update notifications are enabled for installed builds produced from main." }),
+      .filter({ hasText: "This development build has no source commit to compare." }),
   ).toBeVisible();
 });

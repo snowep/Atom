@@ -60,7 +60,7 @@ If a migration is pending, Atom creates the configured backup directory and runs
 
 ## Update notification contract
 
-Production builds from main compare their embedded source commit against the public GitHub main commit. Development/feature branches report that the check is not applicable. Network errors and GitHub rate limits are non-fatal. A newer commit produces a GitHub comparison link.
+Production builds from main compare their embedded source commit against the public GitHub main commit. If main has advanced, Atom also checks the exact commit’s main-branch CI run and reads the main version manifest. A build is offered as installable only after the required CI workflow has completed successfully; the notification links to that workflow run and its installer artifact. A newer source commit without a successful CI run is reported as source-ahead, not as an installable update. Unstamped development builds without a real source commit report that the check is not applicable. An installed build from a feature branch can still compare its recorded source commit against main. Network errors and GitHub rate limits are non-fatal.
 
 Atom never performs automatic Git pulls, downloads, installations, file replacements, migrations, restarts, or rollbacks.
 
@@ -83,7 +83,7 @@ See `.github/workflows/ci.yml`.
 
 The original M0 implementation was merged through PR #1 and its installer was confirmed locally by the user.
 
-The M0 data-safety hardening was merged through PR #2 as `01bcd66ece87026eafc6b0d8f63bf63da30d7a55` on 2026-12-28. The full push workflow passed on final hardening head `28a7d40b908a027860ccdedf532526a526b3994e`, including:
+The M0 data-safety hardening was merged through PR #2 as `01bcd66ece87026eafc6b0d8f63bf63da30d7a55` on 2026-12-28. The full push and pull-request workflows passed on final hardening head `28a7d40b908a027860ccdedf532526a526b3994e`, including:
 - Dependency security, lint, strict TypeScript, unit and SQLite migration/integration tests.
 - Standalone production build and Chromium production browser tests.
 - Windows installer packaging and smoke acceptance for clean install, in-place upgrade, SQLite data surviving upgrade, uninstall preserving saves, and the legacy layout where the install root contains the data directory.

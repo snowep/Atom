@@ -1,0 +1,97 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  applyCharacterDamage,
+  getCharacterHealth,
+  healCharacter,
+  listCharacterHealthEvents,
+  takeLongRest,
+  takeShortRest,
+  CharacterCannotRestError,
+  CharacterHealthNotFoundError,
+  InsufficientHitDiceError,
+} from "@/server/game/health";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type RouteContext = { params: Promise<{ id: string }> };
+const IdSchema = z.string().uuid();
+const HealthActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("damage"),
+    amount: z.number().int().min(1).max(100_000),
+    source: z.string().trim().min(1).max(100).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("healing"),
+    amount: z.number().int().min(1).max(100_000),
+    source: z.string().trim().min(1).max(100).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("short-rest"),
+    hitDiceToSpend: z.number().int().min(1).max(20),
+  }).strict(),
+  z.object({
+    action: z.literal("long-rest"),
+  }).strict(),
+]);
+
+export async function GET(_request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  if (!IdSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
+  }
+  try {
+    return NextResponse.json({
+      health: getCharacterHealth(id),
+      events: listCharacterHealthEvents(id),
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (error instanceof CharacterHealthNotFoundError) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    return NextResponse.json({ error: "Unable to load character health." }, { status: 503 });
+  }
+}
+
+export async function POST(request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  if (!IdSchema.safeParse(id).success) {
+    return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
+  }
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
+
+  const parsed = HealthActionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Health action is invalid.", issues: parsed.error.issues }, { status: 400 });
+  }
+
+  try {
+    const result = parsed.data.action === "damage"
+      ? applyCharacterDamage(id, parsed.data.amount, parsed.data.source ?? null)
+      : parsed.data.action === "healing"
+        ? healCharacter(id, parsed.data.amount, parsed.data.source ?? null)
+        : parsed.data.action === "short-rest"
+          ? takeShortRest(id, parsed.data.hitDiceToSpend)
+          : takeLongRest(id);
+
+    return NextResponse.json(result, {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    if (error instanceof CharacterHealthNotFoundError) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof InsufficientHitDiceError || error instanceof CharacterCannotRestError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ error: "Health action could not be resolved." }, { status: 500 });
+  }
+}
