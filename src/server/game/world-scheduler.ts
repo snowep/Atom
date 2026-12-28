@@ -44,8 +44,11 @@ function runScheduledTick(initialize = false): void {
       error,
     );
   } finally {
-    if (db && lockAcquired) releaseWorldSchedulerLock(ownerToken, db);
-    schedulerGlobal.__atomWorldSchedulerRunning = false;
+    try {
+      if (db && lockAcquired) releaseWorldSchedulerLock(ownerToken, db);
+    } finally {
+      schedulerGlobal.__atomWorldSchedulerRunning = false;
+    }
   }
 }
 
