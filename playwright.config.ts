@@ -1,7 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolve } from "node:path";
 
-const baseURL = "http://127.0.0.1:3100";
+const browserProjects = [
+  { name: "chromium", port: 3100, dataDirectory: "chromium", device: devices["Desktop Chrome"] },
+  { name: "firefox", port: 3101, dataDirectory: "firefox", device: devices["Desktop Firefox"] },
+  { name: "webkit", port: 3102, dataDirectory: "webkit", device: devices["Desktop Safari"] },
+] as const;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -12,28 +16,29 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   outputDir: "test-results",
   use: {
-    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
-  projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
-  ],
-  webServer: {
+  projects: browserProjects.map((project) => ({
+    name: project.name,
+    use: {
+      ...project.device,
+      baseURL: "http://127.0.0.1:" + project.port,
+    },
+  })),
+  webServer: browserProjects.map((project) => ({
     command: "npm run start",
-    url: baseURL + "/api/health",
+    url: "http://127.0.0.1:" + project.port + "/api/health",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
       HOSTNAME: "127.0.0.1",
-      PORT: "3100",
+      PORT: String(project.port),
       ATOM_BUILD_BRANCH: "test",
       ATOM_BUILD_COMMIT: "development",
-      ATOM_DATA_DIR: resolve(process.cwd(), ".tmp", "playwright-data"),
+      ATOM_DATA_DIR: resolve(process.cwd(), ".tmp", "playwright-data", project.dataDirectory),
       ATOM_E2E_TEST_MODE: "1",
     },
-  },
+  })),
 });

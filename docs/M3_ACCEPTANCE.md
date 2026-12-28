@@ -41,7 +41,7 @@
 ### M3.5 — First playable
 
 - [x] MUI v9 gameplay workspace exposes the first playable systems.
-- [x] Playwright covers the player vertical slice in Chromium, Firefox, and WebKit.
+- [x] Playwright covers the player vertical slice in Chromium, Firefox, and WebKit, with a separate local server and SQLite data directory per browser project.
 - [x] Database integration tests cover persistence and transactions.
 - [x] Windows installer tests cover install, launch, upgrade, persistence, and uninstall.
 - [x] User data is preserved across in-place upgrades and uninstall.
