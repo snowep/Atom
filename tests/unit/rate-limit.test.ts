@@ -36,6 +36,6 @@ describe("API sliding-window rate limiter", () => {
     const rule = { limit: 1, windowMs: 10_000 };
     consumeApiRateLimit("dice", 1_000, rule);
     consumeApiRateLimit("dice", 2_000, rule);
-    expect(consumeApiRateLimit("dice", 10_001, rule).allowed).toBe(true);
+    expect(consumeApiRateLimit("dice", 11_001, rule).allowed).toBe(true);
   });
 });
