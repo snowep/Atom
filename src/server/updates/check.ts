@@ -129,7 +129,7 @@ export async function checkForUpdates(
     if (runsResponse.ok) {
       const runPayload = (await runsResponse.json()) as GithubWorkflowRunsResponse;
       const runs = Array.isArray(runPayload.workflow_runs) ? runPayload.workflow_runs : [];
-      const successfulRun = runs.find((run) => isSuccessfulMainBuild(run, payload.sha));
+      const successfulRun = runs.find((run) => isSuccessfulMainBuild(run, String(payload.sha)));
       if (successfulRun && typeof successfulRun.html_url === "string") {
         return {
           state: "available",
