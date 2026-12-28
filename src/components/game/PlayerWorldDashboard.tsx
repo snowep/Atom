@@ -165,6 +165,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
                   <Typography variant="h6">{quest.title}</Typography>
                   <Chip label={quest.status} color={quest.status === "completed" ? "success" : "default"} />
+                  <Chip label={"Definition v" + quest.version} size="small" variant="outlined" />
                 </Stack>
                 <Typography>{quest.description}</Typography>
                 <Typography variant="body2" color="text.secondary">Progress: {quest.progress} / {quest.goal} · Reward: {quest.rewardCurrency} copper</Typography>
