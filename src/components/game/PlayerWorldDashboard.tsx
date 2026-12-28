@@ -133,7 +133,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                   <Typography variant="body2" color="text.secondary">{location.region} · {location.category}</Typography>
                   <Typography variant="body2">{location.description}</Typography>
                   <Button variant="outlined" disabled={Boolean(busy)} onClick={() => void request("/api/player-world/travel", { destinationId: location.id })}>
-                    Travel · 2 hours
+                    {t("Travel · 2 hours")}
                   </Button>
                 </Stack>
               </CardContent>
@@ -178,9 +178,9 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
               <CardContent>
                 <Stack spacing={1}>
                   <Typography variant="h6">{resource.resourceId.replace(/-/g, " ")}</Typography>
-                  <Typography color="text.secondary" variant="body2">Available: {resource.quantity} / {resource.capacity}</Typography>
+                  <Typography color="text.secondary" variant="body2">{t("Available:")} {resource.quantity} / {resource.capacity}</Typography>
                   <Button variant="contained" disabled={Boolean(busy) || resource.quantity < 1} onClick={() => void request("/api/player-world/gather", { resourceId: resource.resourceId, quantity: 1 })}>
-                    Gather 1 · 1 hour
+                    {t("Gather 1 · 1 hour")}
                   </Button>
                 </Stack>
               </CardContent>
@@ -202,8 +202,8 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                   <Chip label={t("Definition v") + quest.version} size="small" variant="outlined" />
                 </Stack>
                 <Typography>{quest.description}</Typography>
-                <Typography variant="body2" color="text.secondary">Objective: {quest.objectiveType} · Progress: {quest.progress} / {quest.goal} · Reward: {quest.rewardCurrency} copper</Typography>
-                {quest.failureReason ? <Typography variant="caption" color="error">Failed: {quest.failureReason === "deadline-expired" ? t("deadline expired") : quest.failureReason}</Typography> : null}
+                <Typography variant="body2" color="text.secondary">{t("Objective:")} {quest.objectiveType} · {t("Progress:")} {quest.progress} / {quest.goal} · {t("Reward:")} {quest.rewardCurrency} {t("copper")}</Typography>
+                {quest.failureReason ? <Typography variant="caption" color="error">{t("Failed:")} {quest.failureReason === "deadline-expired" ? t("deadline expired") : quest.failureReason}</Typography> : null}
               </Stack>
             </CardContent>
           </Card>
