@@ -55,6 +55,7 @@
 - [ ] Expanded authored quest and crafting catalog beyond the initial vertical slice.
 - [x] Direct NPC simulation coverage for training, travel, rest, work, gathering, and social relationships.
 - [x] Scheduler lease coverage for contention, release, stale-owner takeover, and invalid lease inputs.
+- [x] Direct scheduler integration coverage for startup initialization, active-lease skipping, and release after a scheduled tick.
 - [x] World, play, and character routes provide MUI loading skeletons and retryable error boundaries.
 - [x] World and character play views receive changed server snapshots over SSE, with reconnect-aware status.
 - [x] SSE transport tests cover initial delivery, unchanged snapshots, temporary failures, and recovery.

@@ -16,7 +16,7 @@ const schedulerGlobal = globalThis as WorldSchedulerGlobal;
 const SCHEDULER_INTERVAL_MS = 60_000;
 
 /** Prevent overlapping simulation ticks within this process and across processes. */
-function runScheduledTick(initialize = false): void {
+export function runWorldSchedulerTick(initialize = false): void {
   if (schedulerGlobal.__atomWorldSchedulerRunning) {
     logEvent("debug", "world.scheduler.tick_skipped", { reason: "tick_already_running" });
     return;
@@ -57,8 +57,8 @@ export function startWorldScheduler(): void {
   if (schedulerGlobal.__atomWorldScheduler) return;
 
   logEvent("info", "world.scheduler.started", { intervalMs: SCHEDULER_INTERVAL_MS });
-  runScheduledTick(true);
-  const timer = setInterval(() => runScheduledTick(), SCHEDULER_INTERVAL_MS);
+  runWorldSchedulerTick(true);
+  const timer = setInterval(() => runWorldSchedulerTick(), SCHEDULER_INTERVAL_MS);
   timer.unref();
   schedulerGlobal.__atomWorldScheduler = timer;
 }
