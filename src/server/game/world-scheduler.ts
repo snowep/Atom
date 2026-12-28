@@ -1,5 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { catchUpWorld, ensureWorld } from "@/server/game/world";
+import { getDatabase } from "@/server/db";
 import { logEvent } from "@/server/logging";
+import {
+  acquireWorldSchedulerLock,
+  releaseWorldSchedulerLock,
+} from "@/server/game/world/scheduler-lock";
 
 type WorldSchedulerGlobal = typeof globalThis & {
   __atomWorldScheduler?: NodeJS.Timeout;
@@ -9,7 +15,7 @@ type WorldSchedulerGlobal = typeof globalThis & {
 const schedulerGlobal = globalThis as WorldSchedulerGlobal;
 const SCHEDULER_INTERVAL_MS = 60_000;
 
-/** Prevent overlapping simulation ticks within the local Node process. */
+/** Prevent overlapping simulation ticks within this process and across processes. */
 function runScheduledTick(initialize = false): void {
   if (schedulerGlobal.__atomWorldSchedulerRunning) {
     logEvent("debug", "world.scheduler.tick_skipped", { reason: "tick_already_running" });
@@ -17,9 +23,15 @@ function runScheduledTick(initialize = false): void {
   }
 
   schedulerGlobal.__atomWorldSchedulerRunning = true;
+  const db = getDatabase();
+  const ownerToken = randomUUID();
   try {
-    if (initialize) ensureWorld();
-    catchUpWorld();
+    if (!acquireWorldSchedulerLock(ownerToken, db)) {
+      logEvent("debug", "world.scheduler.tick_skipped", { reason: "scheduler_lock_held" });
+      return;
+    }
+    if (initialize) ensureWorld(db);
+    catchUpWorld(db);
     logEvent("debug", "world.scheduler.tick_completed", { initialize });
   } catch (error) {
     logEvent(
@@ -29,6 +41,7 @@ function runScheduledTick(initialize = false): void {
       error,
     );
   } finally {
+    releaseWorldSchedulerLock(ownerToken, db);
     schedulerGlobal.__atomWorldSchedulerRunning = false;
   }
 }
