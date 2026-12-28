@@ -240,28 +240,31 @@ export function interactWithNpc(
   characterId: string, npcId: string, choiceId: string, db: GameDatabase = getDatabase(), now = new Date(),
 ): { reply: string; snapshot: PlayerWorldSnapshot } {
   PlayerWorldNpcIdSchema.parse(npcId);
+  getPlayerWorldSnapshot(characterId, db, now);
   const player = ensurePlayerWorldState(characterId, db, now);
   let reply = "";
   runWorldAction(1, (tx, world) => {
     const npc = tx.select().from(worldNpcs).where(and(eq(worldNpcs.id, npcId), eq(worldNpcs.worldId, world.id))).get();
     if (!npc || npc.locationId !== player.locationId) throw new PlayerWorldError("That person is not at your current location.", 404);
-    const quest = tx.select().from(characterQuests).where(and(
-      eq(characterQuests.characterId, characterId), eq(characterQuests.questId, QUEST_CATALOG["restock-herbs"].id),
-    )).get();
-    const options = dialogueOptionsFor(npcId, quest?.status ?? null);
+    const questRows = tx.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
+    const options = dialogueOptionsFor(npcId, questRows);
     if (!options.some((option) => option.id === choiceId)) throw new PlayerWorldError("That dialogue choice is not available.", 409);
 
-    const starterQuest = QUEST_CATALOG["restock-herbs"];
-    if (npcId === starterQuest.giverNpcId && choiceId === starterQuest.acceptanceChoiceId) {
-      tx.insert(characterQuests).values({
-        id: randomUUID(), characterId, questId: starterQuest.id, status: "active", progress: 0,
-        rewardClaimed: false, acceptedAt: now, completedAt: null, updatedAt: now,
-      }).run();
-      reply = starterQuest.acceptanceReply;
-    } else if (npcId === starterQuest.giverNpcId && choiceId === "ask-quest-status") {
-      reply = starterQuest.progressReply.replace("{progress}", String(quest?.progress ?? 0)).replace("{goal}", String(starterQuest.objective.type === "gather" ? starterQuest.objective.quantity : 0));
-    } else if (npcId === starterQuest.giverNpcId) reply = starterQuest.completionReply;
-    else if (npcId === "npc-chen-wei") reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
+    const offeredQuest = Object.values(QUEST_CATALOG).find((definition) => definition.giverNpcId === npcId && definition.acceptanceChoiceId === choiceId);
+    if (offeredQuest) {
+      acceptQuestTx(tx, characterId, offeredQuest, world.clockHour + 1, now);
+      reply = offeredQuest.acceptanceReply;
+    } else if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId && choiceId.startsWith("ask-") && choiceId.endsWith("-status")) {
+      const questId = choiceId === "ask-quest-status" ? "restock-herbs" : choiceId === "ask-bandit-status" ? "clear-bandit" : "craft-salve";
+      const quest = questRows.find((entry) => entry.questId === questId);
+      const definition = getQuestDefinition(questId);
+      if (!quest || !definition) throw new PlayerWorldError("Quest status could not be found.", 404);
+      reply = definition.progressReply
+        .replace("{progress}", String(quest.progress))
+        .replace("{goal}", String(definition.objective.quantity));
+    } else if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId) {
+      reply = QUEST_CATALOG["restock-herbs"].completionReply;
+    } else if (npcId === "npc-chen-wei") reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
     else if (npcId === "npc-old-du") reply = "Old Du says travelers have reported unusual movement near the bamboo grove after dusk.";
     else reply = "Shen Rui studies your stance and suggests steady practice before attempting the mountain path.";
 
@@ -283,3 +286,4 @@ export function interactWithNpc(
   }, db, now);
   return { reply, snapshot: getPlayerWorldSnapshot(characterId, db, now) };
 }
+
