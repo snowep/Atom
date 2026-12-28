@@ -8,18 +8,18 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | M0 foundation fd3feb7086ab4da14963ed957102c978b154b725; hardening 01bcd66ece87026eafc6b0d8f63bf63da30d7a55; docs reconciliation 3074364fad55c460027bb5d1fe7c96358434e373 | Active/default | PRs #1, #2 and #4 merged |
+| main | Default integration and release branch | M0 foundation fd3feb7086ab4da14963ed957102c978b154b725; M1 merge 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a | Active/default | PRs #1, #2, #4 and #5 merged |
 | docs/atom-master-plan | Approved Atom master plan, M0–M6 roadmap, architecture decisions and version policy | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Retained planning branch; not merged | None |
 | chore/m0-foundation | M0 application, SQLite, update notifications, Windows installer and CI | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Merged into main through PR #1 on 2026-12-27 | [PR #1](https://github.com/snowep/Atom/pull/1) |
 | fix/m0-hardening | M0 safety hardening: scoped uninstall, in-place upgrade replacement, upgrade save-preservation test, and pre-migration SQLite backups | main at fd3feb7086ab4da14963ed957102c978b154b725 | Merged into main through PR #2 on 2026-12-28; branch retained | [PR #2](https://github.com/snowep/Atom/pull/2) |
-| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main baseline fd3feb7086ab4da14963ed957102c978b154b725; includes hardening 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 and docs reconciliation 3074364fad55c460027bb5d1fe7c96358434e373 | Active; M1 implementation and acceptance verification in progress | [PR #5](https://github.com/snowep/Atom/pull/5) — draft M1 integration; [PR #3](https://github.com/snowep/Atom/pull/3) is the earlier M0 sync |
+| feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main baseline fd3feb7086ab4da14963ed957102c978b154b725; synced with hardening and docs reconciliation | Merged into main through PR #5 on 2026-12-28; branch retained | [PR #5](https://github.com/snowep/Atom/pull/5) |\n| feat/client-installer-updater | Direct client installer download, SHA-256 verification, extraction/launch, and Download & Update UI | main at 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a | Active implementation | Pending |
 | docs/reconcile-m0-hardening | M0 completion and branch-register documentation reconciliation | main at 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 | Merged into main through PR #4 on 2026-12-28; branch retained | [PR #4](https://github.com/snowep/Atom/pull/4) |
 
 ## Version baseline
 
 - Application version convention: vW.X.Y.Z.
 - M0 baseline: v0.1.0.0 (validated Windows installer and local user acceptance).
-- Current M1 development build: v0.2.0.0 (versioned on feat/m1-character-rules-engine; final main-branch installer and local acceptance pending).
+- Current M1 development build: v0.2.0.0 (merged to main; direct client installer updater is the next implementation task).
 - No release tag has been created.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 - Do not create a release tag during intermediate implementation work.
@@ -32,10 +32,10 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - docs/atom-master-plan is retained as the approved planning baseline.
 - fix/m0-hardening was created from main at fd3feb7086ab4da14963ed957102c978b154b725 and merged through PR #2 after the full CI gate passed.
 - docs/reconcile-m0-hardening was merged through PR #4 as 3074364fad55c460027bb5d1fe7c96358434e373 on 2026-12-28.
-- M1 remains active on feat/m1-character-rules-engine. It includes the merged M0 hardening through merge commit 4a73d12fcf055f03d4ea6151f3ba0735ebd396f3, with main commit 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 as its second parent.
+- M1 PR #5 was squash-merged to main as 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a on 2026-12-28, including the v0.2.0.0 character/rules engine.
 - The documentation reconciliation PR #4 is merged to main as 3074364fad55c460027bb5d1fe7c96358434e373 and is included in the M1 branch's latest main sync.
 - The latest branch head must always be read from GitHub; SHAs recorded in prior task summaries are historical.
-- M1 draft integration PR #5 targets main at `3074364fad55c460027bb5d1fe7c96358434e373`; it remains unmerged while M1 implementation and local acceptance continue.
+- The M1 feature branch is retained for history; the next active implementation branch is feat/client-installer-updater from main 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a.
 
 ## Branch governance
 
