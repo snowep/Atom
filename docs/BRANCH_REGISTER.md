@@ -18,8 +18,9 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 ## Version baseline
 
 - Application version convention: vW.X.Y.Z.
-- Current development baseline: v0.1.0.0.
-- M0 produced a validated local Windows installer; no release tag has been created.
+- M0 baseline: v0.1.0.0 (validated Windows installer and local user acceptance).
+- Current M1 development build: v0.2.0.0 (versioned on feat/m1-character-rules-engine; final main-branch installer and local acceptance pending).
+- No release tag has been created.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 - Do not create a release tag during intermediate implementation work.
 
