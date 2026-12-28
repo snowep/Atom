@@ -67,7 +67,7 @@
 - [x] A dedicated SQLite worker thread performs integrity checks, verified VACUUM snapshots, and retention-based world-event archival.
 - [x] World-event archival retains events referenced by NPC memories and records archived rows separately.
 - [x] Inventory items expose rarity, weight, and coin value; character inventory responses include aggregate carried weight and value.
-- [x] English and Simplified Chinese locale switching is persisted locally and currently covers the home screen, world dashboard, and save-management interface.
+- [x] English and Simplified Chinese locale switching is persisted locally and covers the home screen, world dashboard, player-world actions, equipment/inventory labels, and save-management interface. The detailed character creation, combat, and rules panels still contain untranslated copy.
 - [x] Save export produces a verified SQLite snapshot; import validates uploads and creates a rollback backup before replacing the active database.
 - [x] E2E coverage checks valid SQLite export and rejection of corrupt imports without modifying the active save.
 - [x] Playwright defines isolated Chromium, Firefox, and WebKit projects with separate ports and SQLite directories; the full E2E suite is run in each project.
