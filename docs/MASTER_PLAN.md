@@ -490,6 +490,8 @@ Acceptance:
 - NPC and world simulation continue independently.
 - The rules engine remains authoritative.
 
+Implementation status — 2026-12-28: M3.1–M3.5 implementation and acceptance are integrated through PR #19. The complete Playwright first-playable flow and Windows installer upgrade/save-preservation smoke test passed in PR CI run `52284588714`. Post-merge main CI run `52290613415` is the final integration gate; the v0.4.0.0 development build must be prepared only after it passes.
+
 ### M4 — Custom Intelligence
 
 Scope:
