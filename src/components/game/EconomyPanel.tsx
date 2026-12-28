@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, CardContent, Chip, Divider, Stack, Typography } from "@mui/material";
 import type { EconomySnapshot } from "@/server/game/economy";
 
@@ -13,7 +13,7 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setError("");
     try {
       const response = await fetch("/api/economy?characterId=" + encodeURIComponent(characterId), { cache: "no-store" });
@@ -23,7 +23,7 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Economy state could not be loaded.");
     }
-  }
+  }, [characterId]);
 
   async function act(path: string, body: Record<string, string | number>) {
     setBusy(path + JSON.stringify(body));
@@ -49,7 +49,7 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
 
   useEffect(() => {
     void load();
-  }, [characterId, locationId]);
+  }, [load, locationId]);
 
   const inventory = snapshot?.inventory ?? [];
   const quantityOf = (itemId: string) => inventory.find((item) => item.itemId === itemId)?.quantity ?? 0;
@@ -73,12 +73,12 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
             {snapshot?.markets.length ? snapshot.markets.map((market) => (
               <Stack key={market.itemId} direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", borderBottom: 1, borderColor: "divider", py: 1 }}>
                 <Stack spacing={0.25}>
-                  <Typography fontWeight={600}>{market.name}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{market.name}</Typography>
                   <Typography variant="body2" color="text.secondary">Stock {market.stock} · Buy {market.unitPrice} copper · Sell {market.sellPrice} copper</Typography>
                   <Typography variant="caption" color="text.secondary">Owned: {quantityOf(market.itemId)}</Typography>
                 </Stack>
                 <Stack direction="row" spacing={1}>
-                  <Button size="small" variant="contained" disabled={Boolean(busy) || market.stock < 1 || (snapshot.player.currency < market.unitPrice) || (!EQUIPMENT_CATALOG_STACKABLE.has(market.itemId) && quantityOf(market.itemId) > 0)} onClick={() => void act("/api/economy/buy", { itemId: market.itemId, quantity: 1 })}>Buy 1</Button>
+                  <Button size="small" variant="contained" disabled={Boolean(busy) || market.stock < 1 || (snapshot.player.currency < market.unitPrice) || (!market.stackable && quantityOf(market.itemId) > 0)} onClick={() => void act("/api/economy/buy", { itemId: market.itemId, quantity: 1 })}>Buy 1</Button>
                   <Button size="small" variant="outlined" disabled={Boolean(busy) || quantityOf(market.itemId) < 1} onClick={() => void act("/api/economy/sell", { itemId: market.itemId, quantity: 1 })}>Sell 1</Button>
                 </Stack>
               </Stack>
@@ -130,7 +130,3 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
   );
 }
 
-const EQUIPMENT_CATALOG_STACKABLE = new Set([
-  "travel-rations", "herb-bundle", "spirit-bamboo", "iron-sand", "mountain-ginseng",
-  "dried-herb-bundle", "river-tea", "iron-ingot", "river-fish", "medicinal-salve",
-]);
