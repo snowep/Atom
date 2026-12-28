@@ -37,14 +37,12 @@ export function createJsonEventStream<T>(
       let closed = false;
       let lastPayload: string | undefined;
       let errorSent = false;
-      let pollTimer: ReturnType<typeof setInterval> | undefined;
-      let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 
       const stop = () => {
         if (closed) return;
         closed = true;
-        if (pollTimer) clearInterval(pollTimer);
-        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        clearInterval(pollTimer);
+        clearInterval(heartbeatTimer);
         request.signal.removeEventListener("abort", onAbort);
         try {
           controller.close();
@@ -65,13 +63,6 @@ export function createJsonEventStream<T>(
       };
 
       const onAbort = () => stop();
-      closeStream = stop;
-      request.signal.addEventListener("abort", onAbort, { once: true });
-      if (request.signal.aborted) {
-        stop();
-        return;
-      }
-
       const publish = () => {
         if (closed) return;
         try {
@@ -90,10 +81,17 @@ export function createJsonEventStream<T>(
         }
       };
 
+      const pollTimer = setInterval(publish, intervalMs);
+      const heartbeatTimer = setInterval(() => enqueue(": heartbeat\n\n"), heartbeatMs);
+      closeStream = stop;
+      request.signal.addEventListener("abort", onAbort, { once: true });
+      if (request.signal.aborted) {
+        stop();
+        return;
+      }
+
       enqueue("retry: 3000\n\n");
       publish();
-      pollTimer = setInterval(publish, intervalMs);
-      heartbeatTimer = setInterval(() => enqueue(": heartbeat\n\n"), heartbeatMs);
     },
     cancel() {
       closeStream();
