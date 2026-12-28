@@ -1,4 +1,5 @@
-import { Container, Stack, Typography } from "@mui/material";
+import Link from "next/link";
+import { Button, Container, Stack, Typography } from "@mui/material";
 import { CharacterManager } from "@/components/game/CharacterManager";
 import { listCharacters } from "@/server/game/characters";
 
@@ -15,6 +16,7 @@ export default function CharactersPage() {
           <Typography color="text.secondary">
             Create a Wuxia/Murim character, save it locally, reload it, and exercise the rules service.
           </Typography>
+          <Button component={Link} href="/play" variant="contained" sx={{ alignSelf: "flex-start" }}>Enter the world</Button>
         </Stack>
         <CharacterManager initialCharacters={listCharacters()} />
       </Stack>
