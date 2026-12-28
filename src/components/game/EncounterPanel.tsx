@@ -52,7 +52,7 @@ export function EncounterPanel({ characterId, locationId }: Props) {
     <Card variant="outlined">
       <CardContent>
         <Stack spacing={2}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ flexWrap: "wrap", gap: 1 }}>
+          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
             <Stack spacing={0.5}>
               <Typography variant="overline" color="text.secondary">M3 · Turn-based combat</Typography>
               <Typography variant="h5" component="h2">Encounters</Typography>
@@ -89,12 +89,12 @@ export function EncounterPanel({ characterId, locationId }: Props) {
               <Divider />
               <Stack spacing={1}>
                 <Typography variant="h6">{encounter.player.name}</Typography>
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Typography variant="body2" color="text.secondary">Your vitality</Typography>
-                  <Typography variant="body2" fontWeight={600}>{encounter.player.hitPoints} / {encounter.player.maxHitPoints}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{encounter.player.hitPoints} / {encounter.player.maxHitPoints}</Typography>
                 </Stack>
                 <LinearProgress variant="determinate" value={100 * encounter.player.hitPoints / encounter.player.maxHitPoints} color={encounter.player.hitPoints <= encounter.player.maxHitPoints / 3 ? "error" : "success"} />
-                <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                   <Chip size="small" label={"Defense " + encounter.player.armorClass} />
                   <Chip size="small" label={encounter.player.weaponName} />
                   <Chip size="small" label={"Initiative " + encounter.initiative.player} />
