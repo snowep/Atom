@@ -3,13 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { EquipmentItemIdSchema, EQUIPMENT_CATALOG, type EquipmentItemId } from "@/game/items/catalog";
 import { WorldLocationStateSchema, WORLD_ID, type WorldSnapshot } from "@/game/world/types";
-import { QUEST_CATALOG, getQuestDefinition } from "@/game/quests/catalog";
+import { QUEST_CATALOG, getQuestDefinition, type QuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
 import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { getCharacterInventory, type CharacterInventoryView } from "@/server/game/inventory";
 import { recordWorldEventTx } from "@/server/game/world/events";
 import { getWorldSnapshot, runWorldAction } from "@/server/game/world";
+import { advanceQuestProgressTx, expireQuestDeadlines } from "@/server/game/quests";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -35,7 +36,7 @@ export class PlayerWorldError extends Error {
 type DialogueOption = { id: string; label: string };
 type QuestView = {
   id: string; version: number; title: string; description: string; status: "active" | "completed" | "failed";
-  progress: number; goal: number; rewardCurrency: number; giverNpcId: string;
+  progress: number; goal: number; rewardCurrency: number; giverNpcId: string; objectiveType: string; failureReason: string | null;
 };
 export type PlayerWorldSnapshot = {
   world: WorldSnapshot["world"];
@@ -66,16 +67,51 @@ function ensurePlayerWorldState(characterId: string, db: GameDatabase, now = new
   return state;
 }
 
-function dialogueOptionsFor(npcId: string, questStatus: string | null): DialogueOption[] {
+function dialogueOptionsFor(npcId: string, quests: Array<typeof characterQuests.$inferSelect>): DialogueOption[] {
   if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId) {
-    if (!questStatus) return [{ id: QUEST_CATALOG["restock-herbs"].acceptanceChoiceId, label: "Ask about work" }];
-    if (questStatus === "active") return [{ id: "ask-quest-status", label: "Ask about the herb request" }];
-    return [{ id: "thank-herbalist", label: "Thank Li Xue" }];
+    const statusOf = (questId: string) => quests.find((quest) => quest.questId === questId)?.status ?? null;
+    const herbStatus = statusOf("restock-herbs");
+    if (!herbStatus || herbStatus === "failed") return [{ id: QUEST_CATALOG["restock-herbs"].acceptanceChoiceId, label: "Ask about work" }];
+    if (herbStatus === "active") return [{ id: "ask-quest-status", label: "Ask about the herb request" }];
+    const options: DialogueOption[] = [];
+    const banditStatus = statusOf("clear-bandit");
+    if (!banditStatus || banditStatus === "failed") options.push({ id: QUEST_CATALOG["clear-bandit"].acceptanceChoiceId, label: "Ask about the bandit problem" });
+    else if (banditStatus === "active") options.push({ id: "ask-bandit-status", label: "Ask about the bandit contract" });
+    const salveStatus = statusOf("craft-salve");
+    if (!salveStatus || salveStatus === "failed") options.push({ id: QUEST_CATALOG["craft-salve"].acceptanceChoiceId, label: "Ask about the salve recipe" });
+    else if (salveStatus === "active") options.push({ id: "ask-salve-status", label: "Ask about the salve request" });
+    return options.length ? options : [{ id: "thank-herbalist", label: "Thank Li Xue" }];
   }
   if (npcId === "npc-chen-wei") return [{ id: "ask-about-roads", label: "Ask about the roads" }];
   if (npcId === "npc-old-du") return [{ id: "ask-for-rumors", label: "Ask for local rumors" }];
   if (npcId === "npc-shen-rui") return [{ id: "ask-about-training", label: "Ask about training" }];
   return [];
+}
+
+function acceptQuestTx(
+  tx: GameTransaction, characterId: string, definition: QuestDefinition, clockHour: number, now: Date,
+): void {
+  const rows = tx.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
+  for (const prerequisite of definition.prerequisites) {
+    if (rows.find((quest) => quest.questId === prerequisite)?.status !== "completed") {
+      throw new PlayerWorldError("Complete the prerequisite quest first: " + (getQuestDefinition(prerequisite)?.title ?? prerequisite) + ".", 409);
+    }
+  }
+  const existing = rows.find((quest) => quest.questId === definition.id);
+  if (existing && existing.status !== "failed") throw new PlayerWorldError("This quest is already active or completed.", 409);
+  if (existing) {
+    tx.update(characterQuests).set({
+      status: "active", progress: 0, definitionVersion: definition.version,
+      acceptedClockHour: clockHour, objectiveState: "{}", failureReason: null,
+      rewardClaimed: false, acceptedAt: now, completedAt: null, updatedAt: now,
+    }).where(eq(characterQuests.id, existing.id)).run();
+  } else {
+    tx.insert(characterQuests).values({
+      id: randomUUID(), characterId, questId: definition.id, status: "active", progress: 0,
+      definitionVersion: definition.version, acceptedClockHour: clockHour, objectiveState: "{}",
+      failureReason: null, rewardClaimed: false, acceptedAt: now, completedAt: null, updatedAt: now,
+    }).run();
+  }
 }
 
 function addInventoryItemTx(tx: GameTransaction, characterId: string, itemId: EquipmentItemId, quantity: number, now: Date) {
@@ -104,8 +140,9 @@ function toQuestView(row: typeof characterQuests.$inferSelect): QuestView {
     title: definition?.title ?? row.questId,
     description: definition?.description ?? "This quest definition is not available in this game version.",
     status: row.status as QuestView["status"], progress: row.progress,
-    goal: definition?.objective.type === "gather" ? definition.objective.quantity : row.progress,
+    goal: definition?.objective.quantity ?? row.progress,
     rewardCurrency: definition?.reward.currency ?? 0, giverNpcId: definition?.giverNpcId ?? "",
+    objectiveType: definition?.objective.type ?? "unknown", failureReason: row.failureReason,
   };
 }
 
@@ -113,10 +150,10 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
   const character = ensureCharacter(characterId, db);
   const world = getWorldSnapshot(db, now);
   const player = ensurePlayerWorldState(characterId, db, now);
+  expireQuestDeadlines(characterId, world.world.clockHour, db, now);
   const current = world.locations.find((location) => location.id === player.locationId);
   if (!current) throw new Error("Player location is not present in the active world.");
   const questRows = db.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
-  const questStatus = questRows.find((quest) => quest.questId === QUEST_CATALOG["restock-herbs"].id)?.status ?? null;
   const relationships = db.select().from(characterNpcRelationships).where(eq(characterNpcRelationships.characterId, characterId)).all();
   const relationshipByNpc = new Map(relationships.map((entry) => [entry.npcId, entry]));
   return {
@@ -125,7 +162,7 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
     locations: world.locations.map((location) => ({ ...location, connected: current.state.connections.includes(location.id) })),
     npcs: world.npcs.filter((npc) => npc.locationId === player.locationId).map((npc) => {
       const relation = relationshipByNpc.get(npc.id);
-      return { ...npc, affinity: relation?.affinity ?? 0, trust: relation?.trust ?? 0, dialogueOptions: dialogueOptionsFor(npc.id, questStatus) };
+      return { ...npc, affinity: relation?.affinity ?? 0, trust: relation?.trust ?? 0, dialogueOptions: dialogueOptionsFor(npc.id, questRows) };
     }),
     quests: questRows.map(toQuestView),
     inventory: getCharacterInventory(characterId, db),
