@@ -14,7 +14,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | fix/m0-hardening | M0 safety hardening: scoped uninstall, in-place upgrade replacement, upgrade save-preservation test, and pre-migration SQLite backups | main at fd3feb7086ab4da14963ed957102c978b154b725 | Merged into main through PR #2 on 2026-12-28; branch retained | [PR #2](https://github.com/snowep/Atom/pull/2) |
 | feat/m1-character-rules-engine | M1 character records, DiceEngine, rules resolution, persistence, progression, combat and equipment | main baseline fd3feb7086ab4da14963ed957102c978b154b725; synced with hardening and docs reconciliation | Merged into main through PR #5 on 2026-12-28; branch retained | [PR #5](https://github.com/snowep/Atom/pull/5) |
 | feat/client-installer-updater | Direct public Windows installer download, exact-main manifest validation, SHA-256 verification, launch, and Download & Update UI | main at 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a | Merged to main through PR #6 on 2026-12-28; branch retained | [PR #6](https://github.com/snowep/Atom/pull/6) |
-| feat/pnpm-frozen-installs | Commit the pnpm lockfile and enforce frozen installs throughout Atom CI | main at ac3ce3f5517a176fd7c16614916282359477bb27 | Active implementation branch | Pending |
+| feat/pnpm-frozen-installs | Commit the pnpm lockfile and enforce frozen installs throughout Atom CI; pnpm 12.31.0 with hoisted node linker | main at ac3ce3f5517a176fd7c16614916282359477bb27 | Merged into main through PR #7 on 2026-12-28 as e07accc598bf49c1c6432071a01119533ec55659; branch retained | [PR #7](https://github.com/snowep/Atom/pull/7) |
 | docs/reconcile-m0-hardening | M0 completion and branch-register documentation reconciliation | main at 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 | Merged into main through PR #4 on 2026-12-28; branch retained | [PR #4](https://github.com/snowep/Atom/pull/4) |
 
 ## Version baseline
@@ -37,6 +37,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M1 PR #5 was squash-merged to main as 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a on 2026-12-28, including the v0.2.0.0 character/rules engine.
 - The M1 feature branch is retained for history. The active updater branch feat/client-installer-updater is based on main 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a.
 - The updater's generated installer-downloads branch is a CI-owned distribution branch, not a source-development branch. Main CI replaces it only after all required checks succeed.
+- P0 #1 (pnpm lockfile and frozen CI installs) PR #7 was squash-merged to main as e07accc598bf49c1c6432071a01119533ec55659 on 2026-12-28. Its push and PR CI runs passed, including the Windows installer and persistence smoke test.
 - The latest branch head must always be read from GitHub; SHAs recorded in prior task summaries are historical.
 
 ## Branch governance
