@@ -11,14 +11,13 @@ import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import {
   characterConditions, characterEncounterEvents, characterEncounters, characterHealth,
-  characterHealthEvents, characterInventory, characterWorldStates, characters, diceRolls,
+  characterHealthEvents, characterWorldStates, characters, diceRolls,
   ruleChecks,
 } from "@/server/db/schema";
 import { getCharacterHealth } from "@/server/game/health";
 import { getCharacterInventory } from "@/server/game/inventory";
 import { loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
-import { EQUIPMENT_CATALOG } from "@/game/items/catalog";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
