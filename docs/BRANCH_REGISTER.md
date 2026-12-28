@@ -20,7 +20,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 - Application version convention: vW.X.Y.Z.
 - M0 baseline: v0.1.0.0 (validated Windows installer and local user acceptance).
-- Current M1 development build: v0.2.1.0 (merged to main; direct client installer download and integrity verification is implemented on the active feature branch).
+- Current M1 development build: v0.2.1.0 (merged to main; direct client installer publication and integrity verification is under CI validation on the active feature branch).
 - No release tag has been created.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 - Do not create a release tag during intermediate implementation work.

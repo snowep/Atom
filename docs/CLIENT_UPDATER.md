@@ -1,42 +1,46 @@
 # Atom — Client Installer Updater
 
-## Scope
+## Distribution model
 
-The packaged Windows client can download and install a new Atom build directly from its **Download & Update** action. The UI never accepts an artifact ID, URL, or digest from client input. The local Node.js server rediscovers the latest release candidate from the public repository before every download.
+The main-branch CI workflow publishes the validated, versioned Windows installer and an integrity manifest to the generated public `installer-downloads` branch. This is a distribution branch, not an application source branch; CI replaces its contents only after all required main-branch checks pass.
+
+The branch contains only:
+- `Atom-Setup-vW.X.Y.Z.exe`
+- `installer-manifest.json`
+
+The manifest records the application version, exact main source commit, expected installer filename, SHA-256 digest and byte size. The client does not use the GitHub Actions artifact ZIP endpoint, require a signed-in GitHub session, or contain a GitHub token. The binary is served from `raw.githubusercontent.com`.
 
 ## Trust and integrity flow
 
 1. Query GitHub for the current `main` commit.
-2. Find the successful `push` workflow run for that exact commit.
-3. Read the `atom-windows-installer` artifact from that exact workflow run.
-4. Require the artifact to be unexpired, within the size limit, and to have a SHA-256 digest supplied by the GitHub Actions artifacts API.
-5. Download the artifact ZIP on the local server.
-6. Verify its exact byte length and SHA-256 digest before extraction.
-7. Extract using the Windows .NET ZIP API, which rejects path traversal entries.
-8. Require the archive to contain exactly the expected `Atom-Setup-v{version}.exe` file.
-9. Launch the installer as a detached interactive Windows process.
+2. Find a completed successful push CI run for that exact commit.
+3. Read the public installer manifest from the generated distribution branch.
+4. Require the manifest source SHA and application version to match main; validate the exact filename, a 64-character SHA-256 digest and a bounded positive byte size.
+5. Download the versioned EXE directly from the public raw-file endpoint.
+6. Stream the response into a bounded buffer. Reject missing, short or oversized downloads.
+7. Require a Windows executable `MZ` header and verify its SHA-256 against the manifest.
+8. Write the verified bytes to a unique local temporary directory and launch the existing interactive NSIS installer.
 
-The downloaded archive is rejected on any size, digest, archive-shape or expected-filename mismatch. The installer is not launched on verification failure.
+The installer is never launched on any metadata, size, file-type or digest mismatch.
 
-GitHub's artifacts API permits unauthenticated access to public repository artifacts. No GitHub token or account credential is required. See https://docs.github.com/en/rest/actions/artifacts.
+The installer branch is populated only after dependency/security/database checks, the production build, Chromium E2E and the Windows installer smoke test all pass. The final main CI gate also requires the publication job and verifies that the public manifest and EXE can be fetched anonymously and match their SHA-256 and byte size.
 
 ## Installation behavior
 
-The installer keeps its normal interactive setup wizard. Its existing upgrade path stops the old local server, replaces only application/runtime/launcher directories, and keeps the SQLite data directory separate. The installer's finish page starts Atom again after the user completes setup.
+The user explicitly chooses **Download & Update**. Atom downloads and verifies the installer, then starts the standard interactive NSIS wizard. The installer stops the old local server, replaces only app/runtime/launcher directories, and preserves the separate SQLite data directory. Completing the installer starts the new Atom process.
 
-The client does not silently install an update. The user initiates the download, sees integrity-check progress, and completes the Windows setup wizard. No Git pull, in-place executable overwrite or database migration is performed by the running application process.
+No Git pull, silent installation, in-place executable overwrite or client-supplied installer URL is used.
 
 ## Local request security
 
-The installation POST endpoint requires a same-origin request from the local loopback host (`127.0.0.1`, `localhost`, or `::1`). The client cannot submit arbitrary download URLs, workflow IDs, artifact IDs, file paths or checksums.
+The POST endpoint requires a same-origin request from the loopback host (`127.0.0.1`, `localhost`, or `::1`). The browser cannot supply a URL, source commit, SHA, version or filesystem path. The server discovers these from GitHub and validates them before writing any executable.
 
 The installer endpoint is Windows-only. Other platforms continue to receive update notifications but cannot invoke the Windows installer launcher.
 
-## Verification
-
-Unit tests cover exact successful workflow/artifact selection, expired or malformed-digest artifacts, valid archive digest and byte-length verification, tampered archive rejection before extraction or launch, missing artifacts and non-Windows rejection. Playwright verifies the Download & Update UI action and API handoff. Windows CI verifies the actual ZIP extraction path.
-
-
 ## Bootstrap limitation
 
-The v0.2.0.0 client was built before the Download & Update UI and service existed. It cannot self-update through a feature it does not contain. Its first upgrade to v0.2.1.0 must be installed from the successful GitHub Actions installer artifact. Once v0.2.1.0 is installed, subsequent updates use the direct client flow.
+The v0.2.0.0 client predates this feature and cannot self-update through a button it does not contain. Its first upgrade to v0.2.1.0 must be made manually using the already validated main CI installer artifact. Once v0.2.1.0 is installed, future upgrades can be started directly inside Atom.
+
+## Verification
+
+Unit tests cover exact source commit/run validation, public manifest matching, malformed digests, invalid sizes, MZ validation and tampered-download rejection before launch. Playwright verifies the Download & Update UI/API handoff. The main CI publish job verifies public raw-file retrieval and SHA-256 anonymously.

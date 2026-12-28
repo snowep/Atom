@@ -7,11 +7,11 @@ All notable player-facing application changes will be recorded here.
 ### Added
 - Download & Update action in the Atom client for the latest successful main-branch Windows build.
 - Server-side installer discovery tied to the exact main commit and CI run.
-- Direct artifact download, size validation, SHA-256 verification, safe extraction, and interactive installer launch.
+- Direct public installer download, size validation, SHA-256 verification, safe extraction, and interactive installer launch.
 - Windows CI coverage for the real installer ZIP extraction path.
 
 ### Changed
-- Update notifications now offer a direct client download only when the exact installer artifact is present, unexpired, and has a valid SHA-256 digest.
+- Update notifications now offer a direct client download only when the exact published installer is present, unexpired, and has a valid SHA-256 digest.
 - The updater keeps the normal interactive Windows installer wizard; the user confirms installation before the app is replaced.
 
 ### Notes
@@ -29,7 +29,7 @@ All notable player-facing application changes will be recorded here.
 - Health, healing, Short/Long Rest recovery, persistent conditions and rule/combat histories.
 - Inventory and equipment persistence, Armor Class recalculation, weapon properties, grip, versatile damage, thrown/ranged distance and range penalties.
 - SRD 5.2.1 rule traceability with case-level test references.
-- Validated-main-build update notification that links to the CI installer artifact only after all required jobs pass.
+- Validated-main-build update notification that links to the CI published installer only after all required jobs pass.
 
 ### Changed
 - Character workspace exposes training, equipment, recovery, combat, and persisted rules/combat history through MUI v9.
