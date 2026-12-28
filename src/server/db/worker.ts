@@ -4,12 +4,14 @@ import { Worker } from "node:worker_threads";
 
 export type SqliteValidationResult = { valid: true; sizeInBytes: number; tables: number };
 export type SqliteArchiveResult = { archived: number; cutoffClockHour: number };
-type SqliteWorkerResult = SqliteValidationResult | (SqliteValidationResult & { path: string }) | SqliteArchiveResult;
+export type SqliteCompactionResult = SqliteValidationResult & { beforeBytes: number; afterBytes: number };
+type SqliteWorkerResult = SqliteValidationResult | (SqliteValidationResult & { path: string }) | SqliteArchiveResult | SqliteCompactionResult;
 
 type SqliteWorkerTask =
   | { task: "validate"; databasePath: string }
   | { task: "backup"; databasePath: string; targetPath: string }
-  | { task: "archive-world-events"; databasePath: string; retentionHours: number };
+  | { task: "archive-world-events"; databasePath: string; retentionHours: number }
+  | { task: "compact"; databasePath: string };
 
 type SqliteWorkerMessage =
   | { ok: true; result: SqliteWorkerResult }
@@ -63,4 +65,8 @@ export function archiveWorldEventsInWorker(
   retentionHours = 24 * 30,
 ): Promise<SqliteArchiveResult> {
   return runSqliteWorker<SqliteArchiveResult>({ task: "archive-world-events", databasePath, retentionHours });
+}
+
+export function compactDatabaseInWorker(databasePath: string): Promise<SqliteCompactionResult> {
+  return runSqliteWorker<SqliteCompactionResult>({ task: "compact", databasePath });
 }
