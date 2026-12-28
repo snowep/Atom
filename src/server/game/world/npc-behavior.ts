@@ -80,7 +80,7 @@ function addResourceToNpc(
   return { state, description: "gathered one " + selected.resourceId.replace(/-/g, " ") };
 }
 
-function spreadLocalRumors(
+export function spreadLocalRumors(
   tx: GameTransaction,
   worldId: string,
   clockHour: number,
@@ -97,7 +97,6 @@ function spreadLocalRumors(
     if (clockHour - memory.clockHour > 12) continue;
     const source = npcById.get(memory.npcId);
     if (!source) continue;
-    const sourceState = parseJson(source.payload, WorldNpcStateSchema);
     for (const listener of npcs) {
       if (listener.id === source.id || listener.locationId !== source.locationId) continue;
       const listenerState = parseJson(listener.payload, WorldNpcStateSchema);

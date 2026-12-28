@@ -65,7 +65,7 @@ export function HealthConditionPanel({
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
           <Typography variant="h5" component="h2">Health and recovery</Typography>
-          {!activeCharacter ? (
+          {!hasActiveCharacter ? (
             <Alert severity="info">Load or create a character to view health and recovery.</Alert>
           ) : (
             <>
@@ -156,7 +156,7 @@ export function HealthConditionPanel({
             Conditions are saved to the local world. Timed conditions expire when this actor&apos;s turn is advanced.
             Their rule effects are applied by the server to applicable checks and attacks.
           </Typography>
-          {!activeCharacter ? (
+          {!hasActiveCharacter ? (
             <Alert severity="info">Load or create a character to manage conditions.</Alert>
           ) : (
             <>

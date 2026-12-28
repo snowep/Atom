@@ -19,6 +19,7 @@ export function CharacterSummaryPanel({ character }: { character: CharacterRecor
   const modifiers = getAbilityModifiers(character.abilityScores);
 
   return (
+    <>
       {character ? (
         <Paper variant="outlined" sx={{ p: 3 }}>
           <Stack spacing={1}>
@@ -76,7 +77,6 @@ export function CharacterSummaryPanel({ character }: { character: CharacterRecor
           </Stack>
         </Paper>
       ) : null}
-
-
+    </>
   );
 }

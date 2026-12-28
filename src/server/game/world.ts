@@ -1,13 +1,10 @@
-import { randomUUID } from "node:crypto";
 import { recordWorldEventTx, type WorldEventInput } from "./world/events";
-import { runNpcAction } from "./world/npc-behavior";
+import { runNpcAction, spreadLocalRumors } from "./world/npc-behavior";
 import { ensureWorld } from "./world/persistence";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
-  MAX_OFFLINE_SIMULATION_HOURS,
   WORLD_ID,
-  WORLD_SIMULATION_VERSION,
   WorldFactionStateSchema,
   WorldLocationStateSchema,
   WorldNpcStateSchema,
