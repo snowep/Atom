@@ -39,16 +39,6 @@ type WorldRow = typeof worlds.$inferSelect;
 
 const HOUR_MS = 60 * 60 * 1000;
 
-import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./world/seed";
-
-
-
-
-
-
-
-
-
 function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): T {
   let parsed: unknown;
   try {
