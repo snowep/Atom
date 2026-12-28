@@ -25,7 +25,7 @@ export function SaveTransfer() {
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(t("Save exported. Keep the file somewhere separate from the Atom data folder."));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("Save export failed."));
