@@ -33,8 +33,6 @@ export function EncounterPanel({ characterId, locationId }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    setEncounter(null);
-    setError("");
     void fetch("/api/encounters?characterId=" + encodeURIComponent(characterId), { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json() as ResponseBody;
