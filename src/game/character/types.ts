@@ -98,8 +98,17 @@ const StartingAbilityScoresSchema = z.object({
   presence: z.number().int().min(8).max(15),
 }).strict();
 
+const CharacterNameSchema = z.string()
+  .trim()
+  .transform((name) => name.normalize("NFC"))
+  .min(1)
+  .max(40)
+  .refine((name) => !/[\\u0000-\\u001F\\u007F-\\u009F]/u.test(name), {
+    message: "Character names cannot contain control characters.",
+  });
+
 export const CharacterCreateInputSchema = z.object({
-  name: z.string().trim().min(1).max(40),
+  name: CharacterNameSchema,
   martialPath: z.string().trim().min(2).max(40).default("Wanderer"),
   abilityScores: StartingAbilityScoresSchema.default(DEFAULT_ABILITY_SCORES),
   hitDie: z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]).default(8),
