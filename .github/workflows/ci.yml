@@ -234,6 +234,10 @@ jobs:
       - name: Build Windows production application
         run: npm run build
 
+      - name: Verify updater ZIP extraction on Windows
+        shell: pwsh
+        run: npx tsx scripts/test-update-installer-extraction.ts
+
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --yes --no-progress

@@ -18,7 +18,7 @@ The packaged Windows client can download and install a new Atom build directly f
 
 The downloaded archive is rejected on any size, digest, archive-shape or expected-filename mismatch. The installer is not launched on verification failure.
 
-The GitHub artifacts API supports unauthenticated access to public repository artifacts. No GitHub token or account credential is required. <https://docs.github.com/en/rest/actions/artifacts>
+GitHub's artifacts API permits unauthenticated access to public repository artifacts. No GitHub token or account credential is required. See https://docs.github.com/en/rest/actions/artifacts.
 
 ## Installation behavior
 
@@ -34,11 +34,4 @@ The installer endpoint is Windows-only. Other platforms continue to receive upda
 
 ## Verification
 
-Unit tests cover:
-- Exact successful workflow and artifact selection.
-- Expired or malformed-digest artifacts.
-- Valid archive digest and byte-length verification.
-- Tampered archive rejection before extraction or launch.
-- Missing artifacts and non-Windows rejection.
-
-Playwright verifies the Download & Update UI action and API handoff. Windows CI verifies the actual ZIP extraction path. The existing Windows installer smoke test continues to verify upgrade, app restart and save-data preservation.
+Unit tests cover exact successful workflow/artifact selection, expired or malformed-digest artifacts, valid archive digest and byte-length verification, tampered archive rejection before extraction or launch, missing artifacts and non-Windows rejection. Playwright verifies the Download & Update UI action and API handoff. Windows CI verifies the actual ZIP extraction path.

@@ -18,6 +18,7 @@ type UpdateResult = {
   changelogUrl?: string;
   compareUrl?: string;
   buildUrl?: string;
+  installer?: { artifactId: number; workflowRunId: number; sha256: string; sizeInBytes: number; fileName: string };
 };
 
 async function requestUpdateStatus(): Promise<UpdateResult> {
@@ -38,6 +39,9 @@ function unavailableResult(): UpdateResult {
 export function UpdateChecker() {
   const [result, setResult] = useState<UpdateResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +72,23 @@ export function UpdateChecker() {
     }
   }, []);
 
+  const downloadAndUpdate = useCallback(async () => {
+    setUpdating(true);
+    setUpdateError(null);
+    setUpdateMessage("Downloading the validated installer and verifying its SHA-256 integrity...");
+    try {
+      const response = await fetch("/api/updates/install", { method: "POST", cache: "no-store" });
+      const payload = (await response.json()) as { message?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Atom could not start the installer update.");
+      setUpdateMessage(payload.message ?? "The verified Atom installer has been launched.");
+    } catch (error) {
+      setUpdateMessage(null);
+      setUpdateError(error instanceof Error ? error.message : "Atom could not start the installer update.");
+    } finally {
+      setUpdating(false);
+    }
+  }, []);
+
   const severity =
     result?.state === "available"
       ? "info"
@@ -94,6 +115,21 @@ export function UpdateChecker() {
                 Installed: {result.installedVersion ?? "unknown"} · Available: {result.availableVersion}
               </Typography>
             ) : null}
+            {result.state === "available" && result.installer ? (
+              <Stack spacing={0.5} sx={{ pt: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Installer integrity: SHA-256 verified against GitHub Actions artifact metadata
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => void downloadAndUpdate()}
+                  disabled={updating}
+                  startIcon={updating ? <CircularProgress size={16} color="inherit" /> : undefined}
+                >
+                  {updating ? "Downloading & verifying..." : "Download & Update"}
+                </Button>
+              </Stack>
+            ) : null}
             {result.state === "available" && result.buildUrl ? (
               <Link href={result.buildUrl} target="_blank" rel="noreferrer">
                 Open validated build and download installer artifact
@@ -109,6 +145,8 @@ export function UpdateChecker() {
                 View source changes on GitHub
               </Link>
             ) : null}
+            {updateMessage ? <Alert severity="success">{updateMessage}</Alert> : null}
+            {updateError ? <Alert severity="error">{updateError}</Alert> : null}
           </Stack>
         </Alert>
       ) : null}
