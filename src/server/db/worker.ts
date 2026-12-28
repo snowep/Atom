@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 
-export type SqliteValidationResult = { valid: true; sizeInBytes: number; tables: number };
+export type SqliteValidationResult = { valid: true; sizeInBytes: number; tables: number; workerThreadId: number };
 export type SqliteArchiveResult = { archived: number; cutoffClockHour: number };
 export type SqliteCompactionResult = SqliteValidationResult & { beforeBytes: number; afterBytes: number };
 type SqliteWorkerResult = SqliteValidationResult | (SqliteValidationResult & { path: string }) | SqliteArchiveResult | SqliteCompactionResult;
