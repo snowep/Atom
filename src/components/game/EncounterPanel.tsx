@@ -52,7 +52,7 @@ export function EncounterPanel({ characterId, locationId }: Props) {
     <Card variant="outlined">
       <CardContent>
         <Stack spacing={2}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ flexWrap: "wrap", gap: 1 }}>
             <Stack spacing={0.5}>
               <Typography variant="overline" color="text.secondary">M3 · Turn-based combat</Typography>
               <Typography variant="h5" component="h2">Encounters</Typography>
@@ -76,12 +76,12 @@ export function EncounterPanel({ characterId, locationId }: Props) {
             <>
               <Stack spacing={1}>
                 <Typography variant="h6">{encounter.enemy.name}</Typography>
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Typography variant="body2" color="text.secondary">Opponent vitality</Typography>
-                  <Typography variant="body2" fontWeight={600}>{encounter.enemy.hitPoints} / {encounter.enemy.maxHitPoints}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{encounter.enemy.hitPoints} / {encounter.enemy.maxHitPoints}</Typography>
                 </Stack>
                 <LinearProgress variant="determinate" value={100 * encounter.enemy.hitPoints / encounter.enemy.maxHitPoints} color={encounter.enemy.hitPoints <= 4 ? "error" : "warning"} />
-                <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                   <Chip size="small" label={"Defense " + encounter.enemy.armorClass} />
                   <Chip size="small" label={"Initiative " + encounter.initiative.enemy} />
                 </Stack>
