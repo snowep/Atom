@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { WEAPON_IDS } from "@/game/rules/combat/weapons";
-import { WeaponAttackCannotActError, WeaponAttackCharacterNotFoundError, WeaponAttackWeaponNotEquippedError, listWeaponAttacks, performWeaponAttack } from "@/server/game/weapon-attacks";
+import { WeaponAttackCannotActError, WeaponAttackCharacterNotFoundError, WeaponAttackEquipmentConflictError, WeaponAttackWeaponNotEquippedError, listWeaponAttacks, performWeaponAttack } from "@/server/game/weapon-attacks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +10,8 @@ const WeaponAttackRequestSchema = z.object({
   characterId: z.string().uuid(),
   weaponId: z.enum(WEAPON_IDS),
   targetDefense: z.number().int().min(1).max(1_000_000),
+  targetDistance: z.number().int().min(0).max(100_000).default(5),
+  grip: z.enum(["one-handed", "two-handed"]).optional(),
   mode: z.enum(["normal", "advantage", "disadvantage"]).default("normal"),
 }).strict();
 
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if (error instanceof WeaponAttackCannotActError || error instanceof WeaponAttackWeaponNotEquippedError) {
+    if (error instanceof WeaponAttackCannotActError || error instanceof WeaponAttackWeaponNotEquippedError || error instanceof WeaponAttackEquipmentConflictError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof WeaponAttackCharacterNotFoundError) {

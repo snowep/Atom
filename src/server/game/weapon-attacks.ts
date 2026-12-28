@@ -8,8 +8,10 @@ import type { RandomSource } from "@/game/rules/dice/random";
 import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
 import {
   getWeaponDefinition,
+  resolveWeaponAttackProfile,
   WeaponAttackRecordSchema,
   type WeaponAttackRecord,
+  type WeaponGrip,
   type WeaponId,
 } from "@/game/rules/combat/weapons";
 import { getDatabase } from "@/server/db";
@@ -25,6 +27,8 @@ export type WeaponAttackInput = {
   characterId: string;
   weaponId: WeaponId;
   targetDefense: number;
+  targetDistance?: number;
+  grip?: WeaponGrip;
   mode?: "normal" | "advantage" | "disadvantage";
 };
 
@@ -49,6 +53,13 @@ export class WeaponAttackWeaponNotEquippedError extends Error {
   }
 }
 
+export class WeaponAttackEquipmentConflictError extends Error {
+  constructor() {
+    super("Unequip the shield before making an attack with this two-handed weapon.");
+    this.name = "WeaponAttackEquipmentConflictError";
+  }
+}
+
 export function performWeaponAttack(
   input: WeaponAttackInput,
   db: GameDatabase = getDatabase(),
@@ -62,6 +73,11 @@ export function performWeaponAttack(
   if (!character) throw new WeaponAttackCharacterNotFoundError();
 
   const weapon = getWeaponDefinition(input.weaponId);
+  const profile = resolveWeaponAttackProfile(
+    weapon,
+    input.grip ?? (weapon.properties.includes("two-handed") ? "two-handed" : "one-handed"),
+    input.targetDistance ?? 5,
+  );
   const proficient = character.weaponProficiencies.includes(weapon.proficiencyKey);
   const eventId = randomUUID();
   const createdAt = new Date().toISOString();
@@ -76,10 +92,20 @@ export function performWeaponAttack(
   if (!conditionEffects.canAct) throw new WeaponAttackCannotActError();
 
   const inventory = getCharacterInventory(character.id, db);
-  const hasEquippedWeapon = inventory.items.some(
+  const equippedWeapon = inventory.items.find(
     (item) => item.equippedSlot === "main-hand" && item.item.weaponId === weapon.id,
   );
-  if (!hasEquippedWeapon) throw new WeaponAttackWeaponNotEquippedError();
+  if (!equippedWeapon) throw new WeaponAttackWeaponNotEquippedError();
+  if (
+    weapon.properties.includes("two-handed") &&
+    inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")
+  ) {
+    throw new WeaponAttackEquipmentConflictError();
+  }
+
+  const requestedMode = profile.rangeDisadvantage
+    ? (conditionEffects.rollMode === "advantage" ? "normal" : "disadvantage")
+    : conditionEffects.rollMode;
 
   const result = resolveD20Test({
     kind: "attack-roll",
@@ -88,7 +114,7 @@ export function performWeaponAttack(
     level: character.level,
     proficient,
     targetNumber: input.targetDefense,
-    mode: conditionEffects.rollMode,
+    mode: requestedMode,
     context: {
       actorId: character.id,
       eventId,
@@ -97,10 +123,8 @@ export function performWeaponAttack(
     },
   }, randomSource);
 
-  // Weapon damage includes the same ability modifier used for its attack.
-  // Critical hits double dice only; the flat ability modifier is still applied once.
   const damageModifier = result.abilityModifier;
-  const damageExpression = weapon.damageExpression +
+  const damageExpression = profile.damageExpression +
     (damageModifier > 0 ? "+" + String(damageModifier) : damageModifier < 0 ? String(damageModifier) : "");
 
   const damage = result.success
@@ -135,6 +159,9 @@ export function performWeaponAttack(
     targetDefense: input.targetDefense,
     attack: attackRecord,
     damage,
+    grip: profile.grip,
+    attackMode: profile.attackMode,
+    targetDistance: input.targetDistance ?? 5,
     createdAt,
   }) as WeaponAttackRecord;
 

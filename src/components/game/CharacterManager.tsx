@@ -155,6 +155,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [weaponAttackResult, setWeaponAttackResult] = useState<WeaponAttackRecord | null>(null);
   const [selectedWeapon, setSelectedWeapon] = useState<WeaponId>("straight-sword");
   const [weaponTargetDefense, setWeaponTargetDefense] = useState("12");
+  const [weaponTargetDistance, setWeaponTargetDistance] = useState("5");
+  const [weaponGrip, setWeaponGrip] = useState<"one-handed" | "two-handed">("one-handed");
   const [weaponAttackHistoryState, setWeaponAttackHistoryState] = useState<{ characterId: string; attacks: WeaponAttackRecord[] } | null>(null);
   const [weaponHistoryErrorState, setWeaponHistoryErrorState] = useState<{ characterId: string; message: string } | null>(null);
   const [conditionState, setConditionState] = useState<{ characterId: string; items: CharacterCondition[] } | null>(null);
@@ -575,6 +577,11 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       return;
     }
     const targetDefense = Number(weaponTargetDefense);
+    const targetDistance = Number(weaponTargetDistance);
+    if (!Number.isInteger(targetDistance) || targetDistance < 0 || targetDistance > 100_000) {
+      setWeaponAttackError("Target distance must be a whole number from 0 to 100,000 feet.");
+      return;
+    }
     if (!Number.isInteger(targetDefense) || targetDefense < 1 || targetDefense > 1_000_000) {
       setWeaponAttackError("Target defense must be a whole number of at least 1.");
       return;
@@ -590,6 +597,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
           characterId: activeCharacter.id,
           weaponId: selectedWeapon,
           targetDefense,
+          targetDistance,
+          grip: weaponGrip,
           mode: testMode,
         }),
       });
@@ -1167,7 +1176,11 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                     labelId="weapon-choice-label"
                     label="Weapon"
                     value={selectedWeapon}
-                    onChange={(event) => setSelectedWeapon(event.target.value as WeaponId)}
+                    onChange={(event) => {
+                      const nextWeapon = event.target.value as WeaponId;
+                      setSelectedWeapon(nextWeapon);
+                      setWeaponGrip(WEAPON_CATALOG[nextWeapon].properties.includes("two-handed") ? "two-handed" : "one-handed");
+                    }}
                   >
                     {WEAPON_IDS.map((id) => (
                       <MenuItem key={id} value={id}>
@@ -1176,6 +1189,24 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                     ))}
                   </Select>
                 </FormControl>
+                <TextField
+                  label="Target distance (ft)"
+                  type="number"
+                  value={weaponTargetDistance}
+                  onChange={(event) => setWeaponTargetDistance(event.target.value)}
+                  slotProps={{ htmlInput: { min: 0, step: 1 } }}
+                  size="small"
+                  fullWidth
+                />
+                {WEAPON_CATALOG[selectedWeapon].properties.includes("versatile") ? (
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="weapon-grip-label">Grip</InputLabel>
+                    <Select labelId="weapon-grip-label" label="Grip" value={weaponGrip} onChange={(event) => setWeaponGrip(event.target.value as "one-handed" | "two-handed")}>
+                      <MenuItem value="one-handed">One-handed · {WEAPON_CATALOG[selectedWeapon].damageExpression}</MenuItem>
+                      <MenuItem value="two-handed">Two-handed · {WEAPON_CATALOG[selectedWeapon].versatileDamageExpression}</MenuItem>
+                    </Select>
+                  </FormControl>
+                ) : null}
                 <TextField
                   label="Target defense"
                   type="number"
@@ -1216,6 +1247,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
                     <Typography variant="body2">
                       Attack total {weaponAttackResult.attack.result.total} vs defense {weaponAttackResult.targetDefense}
                       {" · "}d20 {weaponAttackResult.attack.result.naturalRoll}
+                      {weaponAttackResult.attackMode ? " · " + weaponAttackResult.attackMode : ""}
+                      {weaponAttackResult.targetDistance !== undefined ? " · " + weaponAttackResult.targetDistance + " ft" : ""}
                     </Typography>
                     {weaponAttackResult.damage ? (
                       <Typography variant="body2">
