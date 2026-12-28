@@ -44,6 +44,8 @@ import { CharacterSummaryPanel } from "@/components/game/CharacterSummaryPanel";
 import { CharacterCreationPanel } from "@/components/game/CharacterCreationPanel";
 import { WeaponCombatPanel } from "@/components/game/WeaponCombatPanel";
 import { RecentCombatHistoryPanel } from "@/components/game/RecentCombatHistoryPanel";
+import { RulesCheckPanel } from "@/components/game/RulesCheckPanel";
+import { RecentRulesHistoryPanel } from "@/components/game/RecentRulesHistoryPanel";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -773,166 +775,32 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         weaponHistoryError={weaponHistoryError}
       />
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h5" component="h2">Rules checks</Typography>
-          <Typography color="text.secondary" variant="body2">
-            Ability checks, saving throws and attacks use the active character&apos;s saved ability scores and proficiencies.
-            The server calculates the modifier and records the full roll and outcome in SQLite.
-          </Typography>
-          {!activeCharacter ? (
-            <Alert severity="info">Load or create a character to use the rules engine.</Alert>
-          ) : (
-            <Stack component="form" spacing={2} onSubmit={handleD20Test}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <FormControl fullWidth size="small">
-                  <InputLabel id="d20-kind-label">Test type</InputLabel>
-                  <Select
-                    labelId="d20-kind-label"
-                    label="Test type"
-                    value={testKind}
-                    onChange={(event) => setTestKind(event.target.value as D20TestKind)}
-                  >
-                    <MenuItem value="ability-check">Ability check</MenuItem>
-                    <MenuItem value="saving-throw">Saving throw</MenuItem>
-                    <MenuItem value="attack-roll">Attack roll</MenuItem>
-                  </Select>
-                </FormControl>
-                <FormControl fullWidth size="small">
-                  <InputLabel id="d20-ability-label">Ability</InputLabel>
-                  <Select
-                    labelId="d20-ability-label"
-                    label="Ability"
-                    value={testAbility}
-                    onChange={(event) => setTestAbility(event.target.value as AbilityKey)}
-                  >
-                    {ABILITY_KEYS.map((key) => (
-                      <MenuItem key={key} value={key}>{ABILITY_LABELS[key]}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Stack>
-              {testKind === "ability-check" ? (
-                <FormControl fullWidth size="small">
-                  <InputLabel id="d20-skill-label">Skill (optional)</InputLabel>
-                  <Select
-                    labelId="d20-skill-label"
-                    label="Skill (optional)"
-                    value={testSkill}
-                    onChange={(event) => setTestSkill(event.target.value as SkillKey | "none")}
-                  >
-                    <MenuItem value="none">Ability only</MenuItem>
-                    {SKILL_KEYS.map((skill) => (
-                      <MenuItem key={skill} value={skill}>{SKILL_LABELS[skill]}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              ) : null}
-              {testKind === "attack-roll" ? (
-                <TextField
-                  label="Weapon key"
-                  value={testWeapon}
-                  onChange={(event) => setTestWeapon(event.target.value)}
-                  size="small"
-                  fullWidth
-                />
-              ) : null}
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField
-                  label={testKind === "attack-roll" ? "Target defense" : "Difficulty class"}
-                  type="number"
-                  value={testTarget}
-                  onChange={(event) => setTestTarget(event.target.value)}
-                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
-                  size="small"
-                  fullWidth
-                />
-                <FormControl fullWidth size="small">
-                  <InputLabel id="d20-mode-label">Roll mode</InputLabel>
-                  <Select
-                    labelId="d20-mode-label"
-                    label="Roll mode"
-                    value={testMode}
-                    onChange={(event) => setTestMode(event.target.value as "normal" | "advantage" | "disadvantage")}
-                  >
-                    <MenuItem value="normal">Normal</MenuItem>
-                    <MenuItem value="advantage">Advantage</MenuItem>
-                    <MenuItem value="disadvantage">Disadvantage</MenuItem>
-                  </Select>
-                </FormControl>
-              </Stack>
-              <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
-                <Button type="submit" variant="contained" disabled={testPending}>
-                  {testPending ? "Resolving..." : "Resolve check"}
-                </Button>
-              </Stack>
-              {testError ? <Alert severity="error">{testError}</Alert> : null}
-              {testResult ? (
-                <Alert severity={testResult.result.success ? "success" : "warning"}>
-                  <Stack spacing={0.5}>
-                    <Typography sx={{ fontWeight: 700 }}>
-                      {testResult.result.criticalHit ? "Critical hit" : testResult.result.success ? "Success" : "Failure"} · {testResult.result.total} vs {testResult.targetNumber}
-                    </Typography>
-                    <Typography variant="body2">
-                      Natural d20 {testResult.result.naturalRoll ?? testResult.result.roll.total} · Ability {formatModifier(testResult.result.abilityModifier)} ·
-                      Proficiency {formatModifier(testResult.result.proficiencyApplied)} · Other {formatModifier(testResult.result.otherModifier)}
-                    </Typography>
-                    <Typography variant="body2">
-                      {testResult.result.roll.terms.map(formatRollTerm).join(" · ")}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Check ID: {testResult.id} · Roll ID: {testResult.result.roll.id}
-                    </Typography>
-                  </Stack>
-                </Alert>
-              ) : null}
-            </Stack>
-          )}
-        </Stack>
-      </Paper>
+      <RulesCheckPanel
+        hasActiveCharacter={Boolean(activeCharacter)}
+        testKind={testKind}
+        setTestKind={setTestKind}
+        testAbility={testAbility}
+        setTestAbility={setTestAbility}
+        testSkill={testSkill}
+        setTestSkill={setTestSkill}
+        testWeapon={testWeapon}
+        setTestWeapon={setTestWeapon}
+        testTarget={testTarget}
+        setTestTarget={setTestTarget}
+        testMode={testMode}
+        setTestMode={setTestMode}
+        testPending={testPending}
+        testError={testError}
+        testResult={testResult}
+        handleD20Test={handleD20Test}
+      />
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h5" component="h2">Recent rules history</Typography>
-          <Typography color="text.secondary" variant="body2">
-            Completed checks are stored with their individual dice, modifiers, target and rules version.
-          </Typography>
-          {historyLoading ? <Typography color="text.secondary" variant="body2">Loading history…</Typography> : null}
-          {historyError ? <Alert severity="error">{historyError}</Alert> : null}
-          {!historyLoading && !historyError && activeCharacter && testHistory.length === 0 ? (
-            <Typography color="text.secondary" variant="body2">No recorded checks for this character yet.</Typography>
-          ) : null}
-          {activeCharacter ? (
-            <List disablePadding>
-              {testHistory.map((check) => {
-                const outcome = check.result.criticalHit
-                  ? "Critical hit"
-                  : check.result.success
-                    ? "Success"
-                    : "Failure";
-                const details = [
-                  "d20 " + check.result.naturalRoll,
-                  "ability " + formatModifier(check.result.abilityModifier),
-                  "proficiency " + formatModifier(check.result.proficiencyApplied),
-                  "other " + formatModifier(check.result.otherModifier),
-                  "total " + check.result.total + " vs " + check.targetNumber,
-                  "rules " + check.result.roll.rulesVersion,
-                ].join(" · ");
-                return (
-                  <ListItem key={check.id} divider alignItems="flex-start" disableGutters>
-                    <ListItemText
-                      primary={outcome + " · " + check.kind.replace("-", " ")}
-                      secondary={details}
-                    />
-                  </ListItem>
-                );
-              })}
-            </List>
-          ) : (
-            <Alert severity="info">Load a character to view its saved rules history.</Alert>
-          )}
-        </Stack>
-      </Paper>
+      <RecentRulesHistoryPanel
+        hasActiveCharacter={Boolean(activeCharacter)}
+        testHistory={testHistory}
+        historyLoading={historyLoading}
+        historyError={historyError}
+      />
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
