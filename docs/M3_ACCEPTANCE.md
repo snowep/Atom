@@ -59,6 +59,7 @@
 - [x] World, play, and character routes provide MUI loading skeletons and retryable error boundaries.
 - [x] World and character play views receive changed server snapshots over SSE, with reconnect-aware status.
 - [x] SSE transport tests cover initial delivery, unchanged snapshots, temporary failures, and recovery.
+- [x] Playwright verifies world snapshot changes reach an open dashboard and the last snapshot remains visible when the event stream disconnects.
 
 ## Verification policy
 
