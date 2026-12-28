@@ -131,7 +131,7 @@ function executeEconomyAction(
         eventType: "player-" + eventType,
         title: result.title,
         description: result.description,
-        clockHour: world.clockHour + 1,
+        clockHour: world.clockHour + hours,
         now,
       });
     }, db, now);
