@@ -410,3 +410,20 @@ export const characterEncounterEvents = sqliteTable(
     index("character_encounter_events_encounter_created_at_idx").on(table.encounterId, table.createdAt),
   ],
 );
+
+
+export const characterEconomyEvents = sqliteTable(
+  "character_economy_events",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    actionId: text("action_id").notNull(),
+    eventType: text("event_type").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("character_economy_events_action_uq").on(table.actionId),
+    index("character_economy_events_character_created_at_idx").on(table.characterId, table.createdAt),
+  ],
+);
