@@ -136,7 +136,7 @@ function addInventoryItemTx(tx: GameTransaction, characterId: string, itemId: Eq
 function toQuestView(row: typeof characterQuests.$inferSelect): QuestView {
   const definition = getQuestDefinition(row.questId);
   return {
-    id: row.questId, version: definition?.version ?? 1,
+    id: row.questId, version: row.definitionVersion,
     title: definition?.title ?? row.questId,
     description: definition?.description ?? "This quest definition is not available in this game version.",
     status: row.status as QuestView["status"], progress: row.progress,
@@ -171,6 +171,7 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
 }
 
 export function travelPlayer(characterId: string, destinationId: string, db: GameDatabase = getDatabase(), now = new Date()): PlayerWorldSnapshot {
+  getPlayerWorldSnapshot(characterId, db, now);
   const player = ensurePlayerWorldState(characterId, db, now);
   PlayerWorldLocationIdSchema.parse(destinationId);
   const character = ensureCharacter(characterId, db);
