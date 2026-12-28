@@ -6,7 +6,7 @@ test("world dashboard receives changed snapshots over the live event stream", as
   const before = await beforeResponse.json() as { world: { clockHour: number } };
 
   await page.goto("/world");
-  await expect(page.getByRole("heading", { name: "The Central Plains" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Central Plains", exact: true }).first()).toBeVisible();
 
   const advanceResponse = await page.request.post("/api/world/advance", {
     data: { hours: 6 },
