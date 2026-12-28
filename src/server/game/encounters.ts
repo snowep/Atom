@@ -307,10 +307,7 @@ export function startEncounter(
     saveEvent(tx, id, "start-" + id, "started", { initiative: snapshot.initiative, order: initiativeOrder }, now);
     if (snapshot.activeActor === "enemy") {
       resolveEnemyTurnTx(tx, snapshot, randomSource, now);
-      if (snapshot.status === "active") {
-        advancePlayerConditionsTx(tx, characterId);
-        snapshot.activeActor = "player";
-      }
+      if (snapshot.status === "active") snapshot.activeActor = "player";
     }
     snapshot.updatedAt = now.toISOString();
     persistSnapshot(tx, snapshot, now);
