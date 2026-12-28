@@ -4,7 +4,7 @@ import { getDatabase } from "@/server/db";
 import { worldMarkets } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
-type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0>;
+type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
 type MarketRow = typeof worldMarkets.$inferSelect;
 
 function getMarketForLocation(tx: GameTransaction, locationId: string): MarketRow | undefined {
