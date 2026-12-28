@@ -1,0 +1,76 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closeDatabase, getDatabase } from "@/server/db";
+import { createCharacter } from "@/server/game/characters";
+import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
+import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
+import { travelPlayer } from "@/server/game/player-world";
+import { SequenceRandomSource } from "../helpers/sequence-random";
+
+let dataDirectory = "";
+beforeAll(() => {
+  dataDirectory = mkdtempSync(join(tmpdir(), "atom-encounter-test-"));
+  process.env.ATOM_DATA_DIR = dataDirectory;
+});
+afterAll(() => {
+  closeDatabase();
+  delete process.env.ATOM_DATA_DIR;
+  rmSync(dataDirectory, { recursive: true, force: true });
+});
+
+function prepareCharacter(name: string) {
+  const db = getDatabase();
+  const character = createCharacter({ name }, db);
+  addInventoryItem(character.id, "straight-sword", 1, db);
+  equipInventoryItem(character.id, "straight-sword", db);
+  travelPlayer(character.id, "loc-bamboo-grove", db);
+  return character;
+}
+
+describe("persistent turn-based encounters", () => {
+  it("resolves initiative, a critical weapon attack, victory rewards, and reload persistence", () => {
+    const db = getDatabase();
+    const character = prepareCharacter("Encounter Victory Tester");
+    const encounter = startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+    expect(encounter.status).toBe("active");
+    expect(encounter.activeActor).toBe("player");
+    expect(encounter.initiativeOrder).toEqual(["player", "enemy"]);
+    expect(encounter.enemy.hitPoints).toBe(14);
+
+    const actionId = "b8a72a5c-fb4f-48a4-a76c-8c9c7db51c14";
+    const victory = attackEncounter(character.id, actionId, db, new SequenceRandomSource([20, 8, 8]));
+    expect(victory.status).toBe("victory");
+    expect(victory.enemy.hitPoints).toBe(0);
+    expect(victory.enemy.defeated).toBe(true);
+    expect(victory.log.some((entry) => entry.kind === "victory")).toBe(true);
+    expect(getActiveEncounter(character.id, db)).toBeNull();
+
+    const history = listEncounterHistory(character.id, 5, db);
+    expect(history[0]?.id).toBe(encounter.id);
+    expect(history[0]?.status).toBe("victory");
+    const worldState = db.select().from((await import("@/server/db/schema")).characterWorldStates)
+      .where((await import("drizzle-orm")).eq((await import("@/server/db/schema")).characterWorldStates.characterId, character.id)).get();
+    expect(worldState?.currency).toBe(65);
+  });
+
+  it("resolves an enemy-first initiative and automatically returns control to the player", () => {
+    const db = getDatabase();
+    const character = prepareCharacter("Encounter Initiative Tester");
+    const encounter = startEncounter(character.id, db, new SequenceRandomSource([1, 20, 1]));
+    expect(encounter.initiativeOrder).toEqual(["enemy", "player"]);
+    expect(encounter.activeActor).toBe("player");
+    expect(encounter.log.some((entry) => entry.actor === "enemy" && entry.kind === "attack")).toBe(true);
+    expect(getActiveEncounter(character.id, db)?.id).toBe(encounter.id);
+
+    const next = endEncounterTurn(character.id, "e3ab3c7f-cc71-43d9-9fb1-22a3a2f74e43", db, new SequenceRandomSource([1]));
+    expect(next.round).toBe(2);
+    expect(next.activeActor).toBe("player");
+    expect(next.player.actionAvailable).toBe(true);
+    closeDatabase();
+    const resumed = getActiveEncounter(character.id, getDatabase());
+    expect(resumed?.round).toBe(2);
+    expect(resumed?.id).toBe(encounter.id);
+  });
+});
