@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { addInventoryItem } from "@/server/game/inventory";
+import { addInventoryItem, equipInventoryItem, getCharacterInventory } from "@/server/game/inventory";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
 import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem } from "@/server/game/economy";
@@ -85,5 +85,21 @@ describe("persistent local market and crafting", () => {
       characterId: character.id, actionId: "9cde65a8-1a66-4d64-a54c-0ef9fb4c5c66", recipeId: "medicinal-salve",
     }, db)).toThrow(EconomyError);
     expect(getEconomySnapshot(character.id, db).inventory.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
+  });
+  it("stocks starter weapons and allows a purchased weapon to be equipped", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Economy Equipment Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    const market = getEconomySnapshot(character.id, db);
+    const sword = market.markets.find((item) => item.itemId === "straight-sword");
+    expect(sword).toMatchObject({ stock: 3, unitPrice: 35, stackable: false });
+
+    const purchased = buyMarketItem({
+      characterId: character.id, actionId: "a3d6b2c0-6c8a-49c7-9a75-40db4a7e2b65",
+      itemId: "straight-sword", quantity: 1,
+    }, db);
+    expect(purchased.player.currency).toBe(15);
+    equipInventoryItem(character.id, "straight-sword", db);
+    expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "straight-sword")?.equippedSlot).toBe("main-hand");
   });
 });
