@@ -11,9 +11,11 @@ import {
 } from "@mui/material";
 
 type UpdateResult = {
-  state: "current" | "available" | "unavailable" | "not-applicable";
+  state: "current" | "available" | "source-ahead" | "unavailable" | "not-applicable";
   message: string;
+  availableVersion?: string;
   compareUrl?: string;
+  buildUrl?: string;
 };
 
 async function requestUpdateStatus(): Promise<UpdateResult> {
@@ -67,7 +69,7 @@ export function UpdateChecker() {
   const severity =
     result?.state === "available"
       ? "info"
-      : result?.state === "unavailable"
+      : result?.state === "unavailable" || result?.state === "source-ahead"
         ? "warning"
         : "success";
 
@@ -85,9 +87,14 @@ export function UpdateChecker() {
         <Alert severity={severity} sx={{ width: "100%" }}>
           <Stack spacing={0.5}>
             <Typography variant="body2">{result.message}</Typography>
-            {result.state === "available" && result.compareUrl ? (
+            {result.state === "available" && result.buildUrl ? (
+              <Link href={result.buildUrl} target="_blank" rel="noreferrer">
+                Open validated build and download installer artifact
+              </Link>
+            ) : null}
+            {result.compareUrl ? (
               <Link href={result.compareUrl} target="_blank" rel="noreferrer">
-                View changes on GitHub
+                View source changes on GitHub
               </Link>
             ) : null}
           </Stack>

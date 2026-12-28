@@ -255,7 +255,7 @@ jobs:
           name: atom-windows-installer
           path: dist/installer/artifacts/Atom-Setup-*.exe
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
   ci-gate:
     name: Required M0 CI gate

@@ -29,14 +29,14 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 
 The remaining M1 completion gates are:
 
-- Run the complete required CI workflow on the final M1 PR head.
-- Provide the validated Windows installer from that exact final head and have the user install and test it locally.
+- Merge only after the final M1 CI gate is green, then verify the main-branch build and Windows installer artifact.
+- Confirm the installed v0.2.0.0 build can discover the validated main-branch installer through the notification and have the user install/test it locally.
 
 ### Explicitly deferred to M2/M3
 
 Target-side condition helpers remain pure domain functions until the authoritative server-side actor and encounter model exists. Integrate them with that model in M2/M3; do not accept client-supplied target condition state. This dependency is intentionally deferred and is not a reason to fabricate a target actor model inside M1.
 
-M1 must remain offline-capable and must not introduce an AI, cloud or artwork dependency.
+M1 must remain offline-capable and must not introduce an AI, cloud or artwork dependency. The updater checks GitHub metadata only; gameplay remains local, and the player must manually download and run the validated installer.
 
 ## Verification
 
