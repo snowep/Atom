@@ -4,30 +4,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Alert,
   Button,
-  Chip,
   Divider,
-  FormControl,
-  InputLabel,
-  List,
-  ListItem,
-  ListItemText,
-  MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import {
-  ABILITY_KEYS,
-  ABILITY_LABELS,
   DEFAULT_ABILITY_SCORES,
   type AbilityKey,
   type AbilityScores,
   type CharacterRecord,
   type SkillKey,
-  SKILL_KEYS,
-  SKILL_LABELS,
 } from "@/game/character/types";
 import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
@@ -46,6 +34,7 @@ import { WeaponCombatPanel } from "@/components/game/WeaponCombatPanel";
 import { RecentCombatHistoryPanel } from "@/components/game/RecentCombatHistoryPanel";
 import { RulesCheckPanel } from "@/components/game/RulesCheckPanel";
 import { RecentRulesHistoryPanel } from "@/components/game/RecentRulesHistoryPanel";
+import { DiceRollPanel } from "@/components/game/DiceRollPanel";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -88,27 +77,6 @@ function formatModifier(value: number): string {
   return (value >= 0 ? "+" : "") + String(value);
 }
 
-type DiceRollTermView =
-  | {
-      kind: "dice";
-      sign: 1 | -1;
-      count: number;
-      sides: number;
-      keep?: { mode: "highest" | "lowest"; count: number };
-      dice: Array<{ face: number; kept: boolean }>;
-    }
-  | { kind: "modifier"; sign: 1 | -1; value: number };
-
-function formatRollTerm(term: DiceRollTermView): string {
-  if (term.kind === "modifier") {
-    return (term.sign > 0 ? "+" : "-") + String(term.value);
-  }
-  const keepText = term.keep
-    ? "k" + (term.keep.mode === "highest" ? "h" : "l") + String(term.keep.count)
-    : "";
-  const faces = term.dice.map((die) => String(die.face) + (die.kept ? "" : " (dropped)")).join(", ");
-  return (term.sign < 0 ? "-" : "") + String(term.count) + "d" + String(term.sides) + keepText + ": [" + faces + "]";
-}
 
 type CharacterManagerProps = {
   initialCharacters: CharacterRecord[];
@@ -802,40 +770,15 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         historyError={historyError}
       />
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h5" component="h2">Dice engine</Typography>
-          <Typography color="text.secondary" variant="body2">
-            Roll a safe dice expression. Every physical die result and the final total are saved to local SQLite.
-            Examples: 1d20, 2d6+3, 4d6kh3, 1d100, 1d3.
-          </Typography>
-          <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={2} onSubmit={handleRoll}>
-            <TextField
-              label="Dice expression"
-              value={diceExpression}
-              onChange={(event) => setDiceExpression(event.target.value)}
-              fullWidth
-            />
-            <Button type="submit" variant="contained" disabled={rolling}>
-              {rolling ? "Rolling..." : "Roll dice"}
-            </Button>
-          </Stack>
-          {diceError ? <Alert severity="error">{diceError}</Alert> : null}
-          {diceResult ? (
-            <Alert severity="success">
-              <Stack spacing={0.5}>
-                <Typography sx={{ fontWeight: 700 }}>Total: {diceResult.total}</Typography>
-                <Typography variant="body2">
-                  {diceResult.terms.map(formatRollTerm).join(" · ")}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Roll ID: {diceResult.id} · Rules engine {diceResult.rulesVersion}
-                </Typography>
-              </Stack>
-            </Alert>
-          ) : null}
-        </Stack>
-      </Paper>
+      <DiceRollPanel
+        diceExpression={diceExpression}
+        setDiceExpression={setDiceExpression}
+        rolling={rolling}
+        diceError={diceError}
+        diceResult={diceResult}
+        handleRoll={handleRoll}
+      />
+
     </Stack>
   );
 }
