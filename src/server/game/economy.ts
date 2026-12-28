@@ -108,10 +108,11 @@ function executeEconomyAction(
   apply: (tx: Tx, world: { id: string; clockHour: number }, now: Date) => { title: string; description: string; result: unknown },
   db: GameDatabase,
   now: Date,
+  hours = 1,
 ): EconomySnapshot {
   if (findReplay(characterId, actionId, request, db)) return getEconomySnapshot(characterId, db);
   try {
-    runWorldAction(1, (tx, world) => {
+    runWorldAction(hours, (tx, world) => {
       const duplicate = tx.select().from(characterEconomyEvents).where(eq(characterEconomyEvents.actionId, actionId)).get();
       if (duplicate) throw new EconomyReplaySignal();
       const result = apply(tx, world, now);
@@ -284,7 +285,7 @@ export function craftItem(
       description: recipe.name + " crafted at the " + recipe.station + ".",
       result: { recipeId: recipe.id, version: recipe.version, output: recipe.output },
     };
-  }, db, now);
+  }, db, now, recipe.durationHours);
 }
 
 export function getEconomyRecipeIds(): string[] {
