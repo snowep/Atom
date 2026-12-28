@@ -1,4 +1,5 @@
 import { catchUpWorld, ensureWorld } from "@/server/game/world";
+import { logEvent } from "@/server/logging";
 
 type WorldSchedulerGlobal = typeof globalThis & {
   __atomWorldScheduler?: NodeJS.Timeout;
@@ -10,16 +11,21 @@ const SCHEDULER_INTERVAL_MS = 60_000;
 
 /** Prevent overlapping simulation ticks within the local Node process. */
 function runScheduledTick(initialize = false): void {
-  if (schedulerGlobal.__atomWorldSchedulerRunning) return;
+  if (schedulerGlobal.__atomWorldSchedulerRunning) {
+    logEvent("debug", "world.scheduler.tick_skipped", { reason: "tick_already_running" });
+    return;
+  }
+
   schedulerGlobal.__atomWorldSchedulerRunning = true;
   try {
     if (initialize) ensureWorld();
     catchUpWorld();
+    logEvent("debug", "world.scheduler.tick_completed", { initialize });
   } catch (error) {
-    console.error(
-      initialize
-        ? "[Atom world] Unable to initialize or catch up the living world."
-        : "[Atom world] Background simulation tick failed.",
+    logEvent(
+      "error",
+      initialize ? "world.scheduler.initialization_failed" : "world.scheduler.tick_failed",
+      { initialize },
       error,
     );
   } finally {
@@ -31,6 +37,7 @@ function runScheduledTick(initialize = false): void {
 export function startWorldScheduler(): void {
   if (schedulerGlobal.__atomWorldScheduler) return;
 
+  logEvent("info", "world.scheduler.started", { intervalMs: SCHEDULER_INTERVAL_MS });
   runScheduledTick(true);
   const timer = setInterval(() => runScheduledTick(), SCHEDULER_INTERVAL_MS);
   timer.unref();
