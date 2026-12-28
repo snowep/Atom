@@ -61,6 +61,20 @@
 - [x] SSE transport tests cover initial delivery, unchanged snapshots, temporary failures, and recovery.
 - [x] Playwright verifies world snapshot changes reach an open dashboard and the last snapshot remains visible when the event stream disconnects.
 
+### Additional hardening delivered in the current improvement pass
+
+- [x] Dice expressions use an explicit lexer and grammar parser; malformed token boundaries, keep modifiers, and whitespace cases have unit coverage.
+- [x] A dedicated SQLite worker thread performs integrity checks, verified VACUUM snapshots, and retention-based world-event archival.
+- [x] World-event archival retains events referenced by NPC memories and records archived rows separately.
+- [x] Inventory items expose rarity, weight, and coin value; character inventory responses include aggregate carried weight and value.
+- [x] English and Simplified Chinese locale switching is persisted locally and currently covers the home screen, world dashboard, and save-management interface.
+- [x] Save export produces a verified SQLite snapshot; import validates uploads and creates a rollback backup before replacing the active database.
+- [x] E2E coverage checks valid SQLite export and rejection of corrupt imports without modifying the active save.
+- [x] Playwright defines isolated Chromium, Firefox, and WebKit projects with separate ports and SQLite directories; the full E2E suite is run in each project.
+- [x] ESLint enables TypeScript-aware unused-variable errors and import declaration sorting (warning severity during the initial cleanup pass).
+
+**Scope note:** the worker isolates database maintenance, backup, validation, and archive operations. The existing synchronous Drizzle gameplay query API has not yet been converted to asynchronous worker RPC. Chinese translations currently cover the main entry points and world dashboard; some detailed character/game panels remain English.
+
 ## Verification policy
 
 The checkboxes above describe implementation coverage, not a claim that the current pull request passed CI. Current branch verification must be read from the pull request's checks. Do not merge until all required checks pass on the latest head commit.
