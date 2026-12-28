@@ -7,8 +7,9 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { buildInfo } from "@/lib/build-info";
+import { SaveTransfer } from "@/components/SaveTransfer";
 import { UpdateChecker } from "@/components/UpdateChecker";
+import { buildInfo } from "@/lib/build-info";
 
 export default function HomePage() {
   return (
@@ -53,6 +54,13 @@ export default function HomePage() {
             <Typography variant="body2" color="text.secondary">
               Gameplay results are calculated and saved by the local game engine. Narrative presentation cannot change authoritative state.
             </Typography>
+          </Stack>
+        </Paper>
+
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            <Typography variant="h5" component="h2">Save management</Typography>
+            <SaveTransfer />
           </Stack>
         </Paper>
 
