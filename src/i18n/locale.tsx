@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 export type AtomLocale = "en" | "zh-CN";
 const messages = {
@@ -120,21 +120,30 @@ type LocaleContextValue = {
 };
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+function subscribeLocale(onChange: () => void) {
+  window.addEventListener("atom-locale-change", onChange);
+  return () => window.removeEventListener("atom-locale-change", onChange);
+}
+
+function getClientLocale(): AtomLocale {
+  return window.localStorage.getItem("atom.locale") === "zh-CN" ? "zh-CN" : "en";
+}
+
+function getServerLocale(): AtomLocale {
+  return "en";
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<AtomLocale>("en");
+  const locale = useSyncExternalStore(subscribeLocale, getClientLocale, getServerLocale);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("atom.locale");
-    if (saved === "zh-CN") {
-      setLocaleState(saved);
-      document.documentElement.lang = saved;
-    }
-  }, []);
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   function setLocale(next: AtomLocale) {
-    setLocaleState(next);
     window.localStorage.setItem("atom.locale", next);
     document.documentElement.lang = next;
+    window.dispatchEvent(new Event("atom-locale-change"));
   }
 
   function t(key: MessageKey): string {
