@@ -20,7 +20,7 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   const groveCard = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
   await groveCard.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true })).toBeVisible();
-  const herbCard = page.locator(".MuiCard-root").filter({ hasText: "wild herb" }).first();
+  const herbCard = page.locator(".MuiCard-root").filter({ hasText: "wild herb" });
   const gatherButton = herbCard.getByRole("button", { name: "Gather 1 · 1 hour" });
   await gatherButton.click();
   await gatherButton.click();
@@ -35,7 +35,9 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await page.getByRole("button", { name: "Buy 1" }).first().click();
   await expect(page.getByText("Transaction completed. World time advanced.")).toBeVisible();
   await page.getByRole("button", { name: "Sell 1" }).first().click();
-  await expect(page.getByText(/^SELL ·/).first()).toBeVisible();
+  const afterSale = await page.request.get("/api/economy?characterId=" + characterId);
+  const afterSaleData = await afterSale.json() as { economy: { recentTransactions: Array<{ eventType: string }> } };
+  expect(afterSaleData.economy.recentTransactions.some((event) => event.eventType === "sell")).toBeTruthy();
 
   const swordPurchase = await page.request.post("/api/economy/buy", {
     data: { characterId, actionId: crypto.randomUUID(), itemId: "straight-sword", quantity: 1 },
