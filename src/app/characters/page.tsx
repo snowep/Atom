@@ -16,7 +16,7 @@ export default function CharactersPage() {
           <Typography color="text.secondary">
             Create a Wuxia/Murim character, save it locally, reload it, and exercise the rules service.
           </Typography>
-          <Button component={Link} href="/play" variant="contained" sx={{ alignSelf: "flex-start" }}>Enter the world</Button>
+          <Link href="/play" style={{ textDecoration: "none", alignSelf: "flex-start" }}><Button variant="contained">Enter the world</Button></Link>
         </Stack>
         <CharacterManager initialCharacters={listCharacters()} />
       </Stack>
