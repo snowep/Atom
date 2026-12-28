@@ -10,6 +10,7 @@ import {
 } from "@/server/db/schema";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
 import { recordWorldEventTx } from "@/server/game/world/events";
+import { advanceQuestProgressTx } from "@/server/game/quests";
 import { runWorldAction } from "@/server/game/world";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
@@ -110,6 +111,7 @@ function executeEconomyAction(
   now: Date,
   hours = 1,
 ): EconomySnapshot {
+  getPlayerWorldSnapshot(characterId, db, now);
   if (findReplay(characterId, actionId, request, db)) return getEconomySnapshot(characterId, db);
   try {
     runWorldAction(hours, (tx, world) => {
@@ -285,6 +287,7 @@ export function craftItem(
     }
     for (const ingredient of recipe.ingredients) removeInventoryTx(tx, parsed.characterId, ingredient.itemId, ingredient.quantity, now);
     addInventoryTx(tx, parsed.characterId, recipe.output.itemId, recipe.output.quantity, now);
+    advanceQuestProgressTx(tx, parsed.characterId, { type: "craft", itemId: recipe.output.itemId, quantity: recipe.output.quantity }, now);
     return {
       title: "Crafting completed",
       description: recipe.name + " crafted at the " + recipe.station + ".",

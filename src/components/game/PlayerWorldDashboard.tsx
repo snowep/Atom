@@ -170,7 +170,8 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                   <Chip label={"Definition v" + quest.version} size="small" variant="outlined" />
                 </Stack>
                 <Typography>{quest.description}</Typography>
-                <Typography variant="body2" color="text.secondary">Progress: {quest.progress} / {quest.goal} · Reward: {quest.rewardCurrency} copper</Typography>
+                <Typography variant="body2" color="text.secondary">Objective: {quest.objectiveType} · Progress: {quest.progress} / {quest.goal} · Reward: {quest.rewardCurrency} copper</Typography>
+                {quest.failureReason ? <Typography variant="caption" color="error">Failed: {quest.failureReason === "deadline-expired" ? "deadline expired" : quest.failureReason}</Typography> : null}
               </Stack>
             </CardContent>
           </Card>
@@ -187,7 +188,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
       </Stack>
 
       <EconomyPanel key={characterId + ":" + snapshot.player.locationId} characterId={characterId} locationId={snapshot.player.locationId} onRefresh={() => void request("/api/player-world?characterId=" + encodeURIComponent(characterId))} />
-      <EncounterPanel key={characterId} characterId={characterId} locationId={snapshot.player.locationId} />
+      <EncounterPanel key={characterId} characterId={characterId} locationId={snapshot.player.locationId} onRefresh={() => void request("/api/player-world?characterId=" + encodeURIComponent(characterId))} />
     </Stack>
   );
 }

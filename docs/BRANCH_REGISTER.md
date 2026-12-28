@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-28 (M3.1–M3.4 core slices integrated; M3.2/M3.3 completion work remains)
+Last reconciled: 2026-12-28 (M3.1–M3.4 core integrated; quest lifecycle and combat condition integration active)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | Latest verified main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Active/default | M0–M2, updater reliability fix, and critical pre-M3 cleanup integrated |
+| main | Default integration and release branch | Latest verified main at `43cc968d88a2fbc34aae18ff7434dd229cc99ac1` | Active/default | M0–M2, updater reliability fix, and critical pre-M3 cleanup integrated |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
 | docs/reconcile-m2-merge | Reconcile M2 completion, CI acceptance, version and installer records | main at `462823ba622b632ebac0064a04705c5ac66021b2` | Merged into main through PR #10 on 2026-12-28; branch retained (merge commit recorded on PR) | [PR #10](https://github.com/snowep/Atom/pull/10) |
@@ -24,7 +24,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/m3-first-playable | Implement M3.1 first playable exploration and quest loop | main at `91837d703b5a152742d34c4d278aed6249900410` | Merged into main through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`; branch retained | [PR #13](https://github.com/snowep/Atom/pull/13) |
 | feat/m3-persistent-combat | Implement M3.3 persistent turn-based encounters, initiative, player/enemy turns, damage, encounter history and MUI combat panel | main at `d7de4b3b23ed5468b4aeec21c853eb715e27d43a` | Merged into main through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`; branch retained | [PR #14](https://github.com/snowep/Atom/pull/14) |
 | feat/m3-economy-crafting | Implement M3.4 persistent local market buy/sell, dynamic stock/prices, versioned crafting recipes and economy UI | main at `b44b7cad67ea0ef66d18faea68a396f1a6c792a8` | Merged into main through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`; branch retained | [PR #16](https://github.com/snowep/Atom/pull/16) |
-| docs/reconcile-m3-economy-merge | Reconcile M3.4 completion, branch state, and changelog after PR #16 | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Active documentation reconciliation | Pending |
+| docs/reconcile-m3-economy-merge | Reconcile M3.4 completion, branch state, and changelog after PR #16 | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Merged into main through PR #17 as `43cc968d88a2fbc34aae18ff7434dd229cc99ac1`; branch retained | [PR #17](https://github.com/snowep/Atom/pull/17) |
+| feat/m3-quest-combat-integration | Complete M3.2 quest prerequisites/objectives/deadlines and M3.3 combat quest progress/condition durations | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Active implementation; CI pending | Pending |
 
 ## Version baseline
 

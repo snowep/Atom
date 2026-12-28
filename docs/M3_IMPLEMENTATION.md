@@ -1,7 +1,7 @@
 # M3 — Gameplay / First Playable Implementation
 
 **Status:** In progress  
-**Base:** main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`  
+**Base:** main at `43cc968d88a2fbc34aae18ff7434dd229cc99ac1`  
 **Target application version:** `v0.4.0.0` (development build; only after M3 acceptance)
 
 ## Goal
@@ -66,9 +66,11 @@ Acceptance: no negative stock/currency, no duplicate item grants, no free crafti
 ## Current implementation status — 2026-12-28
 
 - **M3.1 exploration:** implemented and merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`. The first playable loop supports character presence, travel, contextual dialogue, gathering, a versioned gather quest, rewards, and persistent inventory/world state.
-- **M3.2 quest lifecycle:** the initial versioned quest definition, event-driven gather progress, completion state, and transactional one-time reward are implemented. Prerequisite chains, multiple objective types, and explicit failure conditions remain outstanding.
+- **M3.2 quest lifecycle:** active implementation on `feat/m3-quest-combat-integration`. Quest definitions are versioned and support gather, defeat, and craft objectives; prerequisites; transactional rewards; deadline-based failure; and restart after failure. Gather, combat victory, and crafting events advance matching objectives in the same transaction as their player action.
+- **M3.2 remaining:** complete browser/installer acceptance and review restart/reward behavior across all objective types.
 - **M3.3 combat foundation:** merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`. Migration `0010_m3_persistent_encounters.sql` adds persistent encounter and event records. Initiative, player/enemy turns, weapon attacks, damage, HP changes, dice rolls, combat history, defeat/unconsciousness, victory rewards, and the MUI encounter panel are implemented.
-- **M3.3 remaining:** condition duration/expiry rules and encounter-driven quest objective/reward integration remain before the full slice is considered complete.
+- **M3.3 combat integration:** active implementation on `feat/m3-quest-combat-integration`. Timed character conditions now decrement after the enemy response and expire before the next player turn; defeating the Bamboo Grove bandit advances its dependent quest and grants the quest reward atomically.
+- **M3.3 remaining:** full acceptance for condition edge cases and encounter/quest persistence.
 - **M3.4 economy/crafting core:** implemented and merged through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`. Migrations `0011_m3_economy_events.sql` and `0012_m3_equipment_market_stock.sql` add idempotent transaction history and starter equipment stock for existing saves. Buy/sell actions update currency, inventory, stock, and supply/demand prices atomically; versioned recipes craft Medicinal Salve and Iron Ingot while advancing world time. The MUI v9 market/crafting panel is integrated into the gameplay workspace. Integration and browser acceptance passed.
 - **M3.4 remaining:** additional profession content can follow the core slice; full M3 acceptance remains outstanding. M3.5 final acceptance remains outstanding.
 
