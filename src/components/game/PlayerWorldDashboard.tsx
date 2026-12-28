@@ -6,6 +6,7 @@ import {
   MenuItem, Select, Stack, Typography,
 } from "@mui/material";
 import type { CharacterRecord } from "@/game/character/types";
+import { EncounterPanel } from "@/components/game/EncounterPanel";
 import type { PlayerWorldSnapshot } from "@/server/game/player-world";
 
 type Props = { characters: CharacterRecord[]; initialSnapshot: PlayerWorldSnapshot };
@@ -183,6 +184,8 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
           {snapshot.inventory.items.length === 0 ? <Typography color="text.secondary">Your inventory is empty.</Typography> : null}
         </Stack>
       </Stack>
+
+      <EncounterPanel key={characterId} characterId={characterId} locationId={snapshot.player.locationId} />
     </Stack>
   );
 }

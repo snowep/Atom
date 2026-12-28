@@ -25,7 +25,7 @@ This document identifies the published SRD section used as the mechanical refere
 | Weapon definitions and properties | Equipment — Weapons and Properties | 89–91 | tests/integration/inventory.test.ts; tests/e2e/characters.spec.ts |
 | Inventory and adventuring gear | Equipment — Adventuring Gear | 94–100 | tests/integration/inventory.test.ts; tests/e2e/characters.spec.ts |
 
-The SRD contents list the cited headings and their starting pages. Use the relevant section, not this summary, when deciding the correct behavior for an individual rule.
+| Initiative order and turn-based encounter attack/damage resolution | Playing the Game — D20 Tests and Initiative; Combat — Order of Combat, Making an Attack; Damage and Healing — Critical Hits | 7, 13–16 | tests/integration/encounters.test.ts; tests/e2e/player-world.spec.ts |\n\nThe SRD contents list the cited headings and their starting pages. Use the relevant section, not this summary, when deciding the correct behavior for an individual rule.
 
 ## Atom-specific implementation, not SRD requirements
 

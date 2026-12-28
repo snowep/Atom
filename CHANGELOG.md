@@ -2,6 +2,19 @@
 
 All notable player-facing application changes will be recorded here.
 
+## Unreleased — M3 gameplay (development)
+
+### Added
+- Player world presence, connected-location travel, contextual NPC dialogue, resource gathering, and the first versioned gathering quest with a one-time transactional reward.
+- Persistent turn-based encounters with initiative, player weapon attacks, enemy turns, critical damage, health/condition synchronization, encounter history, and victory rewards.
+- MUI v9 encounter panel integrated into the first-playable gameplay workspace.
+- Integration and Playwright coverage for exploration, quest completion, combat resolution, defeat, reward idempotency, and save/reload continuity.
+
+### Notes
+- M3.1 exploration and quest vertical slice merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`.
+- M3.3 combat is under review in PR #14. M3.4 economy/crafting and M3.5 final acceptance remain outstanding.
+- Application version remains `v0.3.0.1`; no M3 release or installer version bump until full M3 acceptance.
+
 ## v0.3.0.1 — Updater reliability fix (development build)
 
 ### Fixed

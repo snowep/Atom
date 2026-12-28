@@ -188,7 +188,7 @@ export const worlds = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [check("worlds_clock_hour_non_negative", sql.raw('"clock_hour" >= 0'))],
+  () => [check("worlds_clock_hour_non_negative", sql.raw('"clock_hour" >= 0'))],
 );
 
 export const worldLocations = sqliteTable(
@@ -368,5 +368,45 @@ export const worldMarkets = sqliteTable(
     check("world_markets_positive_values", sql.raw('"stock" >= 0 AND "base_price" > 0 AND "current_price" > 0 AND "supply" > 0 AND "demand" > 0')),
     uniqueIndex("world_markets_location_item_uq").on(table.locationId, table.itemId),
     index("world_markets_world_idx").on(table.worldId),
+  ],
+);
+
+
+export const characterEncounters = sqliteTable(
+  "character_encounters",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    activeCharacterId: text("active_character_id"),
+    locationId: text("location_id").notNull(),
+    status: text("status").notNull(),
+    round: integer("round").notNull(),
+    activeActor: text("active_actor").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("character_encounters_status_valid", sql.raw("\"status\" IN ('active', 'victory', 'defeat', 'retreated')")),
+    check("character_encounters_round_positive", sql.raw('"round" >= 1')),
+    check("character_encounters_actor_valid", sql.raw("\"active_actor\" IN ('player', 'enemy', 'none')")),
+    uniqueIndex("character_encounters_active_character_uq").on(table.activeCharacterId),
+    index("character_encounters_character_created_at_idx").on(table.characterId, table.createdAt),
+  ],
+);
+
+export const characterEncounterEvents = sqliteTable(
+  "character_encounter_events",
+  {
+    id: text("id").primaryKey(),
+    encounterId: text("encounter_id").notNull().references(() => characterEncounters.id, { onDelete: "cascade" }),
+    actionId: text("action_id").notNull(),
+    eventType: text("event_type").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("character_encounter_events_action_uq").on(table.encounterId, table.actionId),
+    index("character_encounter_events_encounter_created_at_idx").on(table.encounterId, table.createdAt),
   ],
 );

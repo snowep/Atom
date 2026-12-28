@@ -33,4 +33,26 @@ test("completes the first player exploration and herb quest loop", async ({ page
   await expect(page.getByText("completed", { exact: true })).toBeVisible();
   await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
   await expect(page.getByText("75 copper")).toBeVisible();
+
+  const characterResponse = await page.request.get("/api/characters");
+  const characterData = await characterResponse.json() as { characters: Array<{ id: string; name: string }> };
+  const characterId = characterData.characters.find((character) => character.name === characterName)?.id;
+  expect(characterId).toBeTruthy();
+  const addWeapon = await page.request.post("/api/characters/inventory", {
+    data: { characterId, itemId: "straight-sword", quantity: 1 },
+  });
+  expect(addWeapon.ok()).toBeTruthy();
+  const equipWeapon = await page.request.patch("/api/characters/inventory", {
+    data: { characterId, itemId: "straight-sword", equipped: true },
+  });
+  expect(equipWeapon.ok()).toBeTruthy();
+
+  await page.getByRole("button", { name: "Challenge the bandit" }).click();
+  await expect(page.getByRole("heading", { name: "Bamboo Grove Bandit" })).toBeVisible();
+  await page.getByRole("button", { name: "Attack with Straight Sword" }).click();
+  await expect(page.getByText(/You hit Bamboo Grove Bandit|Your attack misses Bamboo Grove Bandit/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Bamboo Grove Bandit" })).toBeVisible();
+  await expect(page.getByText(/You hit Bamboo Grove Bandit|Your attack misses Bamboo Grove Bandit/)).toBeVisible();
 });
