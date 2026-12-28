@@ -16,36 +16,40 @@ env:
 
 jobs:
   resolve-dependencies:
-    name: Resolve dependencies and create lock artifact
+    name: Resolve dependencies and create pnpm lock artifact
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
+
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
 
-      - name: Resolve exact dependencies
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            npm ci --no-audit --no-fund
-          fi
+      - name: Resolve dependencies and generate pnpm lock
+        run: pnpm install --lockfile-only --no-frozen-lockfile
 
-      - name: Upload resolved package lock
+      - name: Upload resolved pnpm lock
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: resolved-npm-lock
-          path: package-lock.json
+          name: resolved-pnpm-lock
+          path: pnpm-lock.yaml
           if-no-files-found: error
           retention-days: 2
-
   quality-and-security:
     name: Quality, dependency security, and database tests
     needs: resolve-dependencies
@@ -55,10 +59,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
+      - name: Download resolved pnpm lock
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: resolved-npm-lock
+          name: resolved-pnpm-lock
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -66,33 +76,33 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Audit dependency vulnerabilities
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level=high
 
       - name: Verify dependency tree
-        run: npm ls --all
+        run: pnpm ls --depth Infinity
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Strict TypeScript check
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Unit tests
-        run: npm run test:unit
+        run: pnpm run test:unit
 
       - name: Database integration and migration tests
         env:
           ATOM_DATA_DIR: .tmp/ci-data
         run: |
-          npm run test:integration
-          npm run db:migrate
-          npm run db:check
+          pnpm run test:integration
+          pnpm run db:migrate
+          pnpm run db:check
 
       - name: Generate CycloneDX SBOM
-        run: npm sbom --sbom-format cyclonedx --omit=dev > atom-sbom.json
+        run: pnpm sbom --sbom-format cyclonedx --prod > atom-sbom.json
 
       - name: Upload SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -111,10 +121,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
+      - name: Download resolved pnpm lock
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: resolved-npm-lock
+          name: resolved-pnpm-lock
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -122,16 +138,16 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Stamp build metadata
         env:
           ATOM_BUILD_BRANCH: ${{ github.ref_name }}
           ATOM_BUILD_COMMIT: ${{ github.sha }}
-        run: npm run build:info
+        run: pnpm run build:info
 
       - name: Build standalone application
-        run: npm run build
+        run: pnpm run build
 
       - name: Verify standalone server
         run: test -s .next/standalone/server.js
@@ -158,10 +174,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
+      - name: Download resolved pnpm lock
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: resolved-npm-lock
+          name: resolved-pnpm-lock
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -169,23 +191,23 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Build test application
         env:
           ATOM_BUILD_BRANCH: e2e
           ATOM_BUILD_COMMIT: development
         run: |
-          npm run build:info
-          npm run build
+          pnpm run build:info
+          pnpm run build
 
       - name: Install Chromium and OS dependencies
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright acceptance suite
         env:
           CI: "true"
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
       - name: Upload browser diagnostics
         if: always()
@@ -207,10 +229,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download resolved package lock
+      - name: Download resolved pnpm lock
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: resolved-npm-lock
+          name: resolved-pnpm-lock
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 12.31.0
+          run_install: false
 
       - name: Set up pinned Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -218,7 +246,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile --reporter=append-only
 
       - name: Verify native SQLite driver
         shell: pwsh
@@ -229,10 +257,10 @@ jobs:
         env:
           ATOM_BUILD_BRANCH: ${{ github.ref_name }}
           ATOM_BUILD_COMMIT: ${{ github.sha }}
-        run: npm run build:info
+        run: pnpm run build:info
 
       - name: Build Windows production application
-        run: npm run build
+        run: pnpm run build
 
       - name: Install NSIS
         shell: pwsh
