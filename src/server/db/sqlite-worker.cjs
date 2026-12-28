@@ -94,6 +94,26 @@ function archiveWorldEvents(databasePath, retentionHours) {
   }
 }
 
+function compactDatabase(databasePath) {
+  assertDatabaseFile(databasePath);
+  const beforeBytes = statSync(databasePath).size;
+  const db = new Database(databasePath, { timeout: 10000 });
+  db.pragma("busy_timeout = 10000");
+  try {
+    db.pragma("optimize");
+    db.exec("VACUUM");
+    db.pragma("optimize");
+  } finally {
+    db.close();
+  }
+  const validation = validateDatabase(databasePath);
+  return {
+    ...validation,
+    beforeBytes,
+    afterBytes: statSync(databasePath).size,
+  };
+}
+
 try {
   const { task, databasePath } = workerData;
   let result;
@@ -103,6 +123,8 @@ try {
     result = createBackup(databasePath, workerData.targetPath);
   } else if (task === "archive-world-events") {
     result = archiveWorldEvents(databasePath, workerData.retentionHours);
+  } else if (task === "compact") {
+    result = compactDatabase(databasePath);
   } else {
     throw new Error("Unsupported SQLite worker task.");
   }
