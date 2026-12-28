@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert, Button, Card, CardContent, Chip, Divider, Stack, Typography,
 } from "@mui/material";
@@ -8,6 +8,7 @@ import type { WorldSnapshot } from "@/game/world/types";
 
 type Props = { initialWorld: WorldSnapshot };
 type ApiResponse = { world?: WorldSnapshot; error?: string };
+type ConnectionState = "connecting" | "live" | "reconnecting";
 
 function formatClock(hour: number): string {
   return "Day " + (Math.floor(hour / 24) + 1) + " · " + String(hour % 24).padStart(2, "0") + ":00";
@@ -21,7 +22,27 @@ export function WorldDashboard({ initialWorld }: Props) {
   const [world, setWorld] = useState(initialWorld);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [connectionState, setConnectionState] = useState<ConnectionState>("connecting");
   const npcNames = new Map(world.npcs.map((npc) => [npc.id, npc.name]));
+
+  useEffect(() => {
+    const source = new EventSource("/api/world/stream");
+    source.onopen = () => setConnectionState("live");
+    source.onerror = () => setConnectionState("reconnecting");
+    source.addEventListener("world-update", (event) => {
+      try {
+        const payload = JSON.parse((event as MessageEvent<string>).data) as ApiResponse;
+        if (payload.world) {
+          setWorld(payload.world);
+          setConnectionState("live");
+        }
+      } catch {
+        setConnectionState("reconnecting");
+      }
+    });
+    source.addEventListener("stream-error", () => setConnectionState("reconnecting"));
+    return () => source.close();
+  }, []);
 
   async function advanceWorld() {
     setBusy(true);
@@ -44,6 +65,10 @@ export function WorldDashboard({ initialWorld }: Props) {
     }
   }
 
+  const connectionLabel = connectionState === "live"
+    ? "Live updates"
+    : connectionState === "connecting" ? "Connecting…" : "Reconnecting…";
+
   return (
     <Stack spacing={3}>
       <Card variant="outlined">
@@ -56,9 +81,12 @@ export function WorldDashboard({ initialWorld }: Props) {
                   {world.world.clockLabel} · deterministic simulation v{world.world.simulationVersion}
                 </Typography>
               </Stack>
-              <Button variant="contained" onClick={advanceWorld} disabled={busy}>
-                {busy ? "Simulating…" : "Advance 6 world hours"}
-              </Button>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                <Chip size="small" color={connectionState === "live" ? "success" : "default"} variant="outlined" label={connectionLabel} />
+                <Button variant="contained" onClick={advanceWorld} disabled={busy}>
+                  {busy ? "Simulating…" : "Advance 6 world hours"}
+                </Button>
+              </Stack>
             </Stack>
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
               <Chip label={world.locations.length + " locations"} />
@@ -68,8 +96,11 @@ export function WorldDashboard({ initialWorld }: Props) {
               <Chip label={"Offline cap: " + world.world.offlineProgressionCapHours + "h"} variant="outlined" />
             </Stack>
             <Typography variant="caption" color="text.secondary">
-              Last simulated: {formatTimestamp(world.world.lastSimulatedAt)}. When Atom restarts, it advances up to 72 elapsed hours; excess offline time is skipped to keep catch-up bounded.
+              Last simulated: {formatTimestamp(world.world.lastSimulatedAt)}. Atom advances up to 72 elapsed hours after restart; excess offline time is skipped to keep catch-up bounded. This view refreshes when the saved world changes.
             </Typography>
+            {connectionState === "reconnecting" ? (
+              <Alert severity="warning">Live updates are reconnecting. The last loaded world state remains visible.</Alert>
+            ) : null}
             {error ? <Alert severity="error">{error}</Alert> : null}
           </Stack>
         </CardContent>

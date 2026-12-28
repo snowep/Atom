@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert, Button, Card, CardContent, Chip, Divider, FormControl, InputLabel,
   MenuItem, Select, Stack, Typography,
@@ -12,6 +12,7 @@ import type { PlayerWorldSnapshot } from "@/server/game/player-world";
 
 type Props = { characters: CharacterRecord[]; initialSnapshot: PlayerWorldSnapshot };
 type ApiResponse = { snapshot?: PlayerWorldSnapshot; reply?: string; error?: string };
+type ConnectionState = "connecting" | "live" | "reconnecting";
 
 export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
@@ -19,6 +20,26 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [reply, setReply] = useState("");
+  const [connectionState, setConnectionState] = useState<ConnectionState>("connecting");
+
+  useEffect(() => {
+    const source = new EventSource("/api/player-world/stream?characterId=" + encodeURIComponent(characterId));
+    source.onopen = () => setConnectionState("live");
+    source.onerror = () => setConnectionState("reconnecting");
+    source.addEventListener("player-world-update", (event) => {
+      try {
+        const payload = JSON.parse((event as MessageEvent<string>).data) as ApiResponse;
+        if (payload.snapshot) {
+          setSnapshot(payload.snapshot);
+          setConnectionState("live");
+        }
+      } catch {
+        setConnectionState("reconnecting");
+      }
+    });
+    source.addEventListener("stream-error", () => setConnectionState("reconnecting"));
+    return () => source.close();
+  }, [characterId]);
 
   async function request(path: string, body?: Record<string, unknown>) {
     setBusy(path);
@@ -41,15 +62,16 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
   }
 
   async function selectCharacter(nextId: string) {
-    setCharacterId(nextId);
-    setReply("");
     setBusy("character");
     setError("");
+    setReply("");
     try {
       const response = await fetch("/api/player-world?characterId=" + encodeURIComponent(nextId), { cache: "no-store" });
       const result = await response.json() as ApiResponse;
       if (!response.ok || !result.snapshot) throw new Error(result.error ?? "Character world state could not be loaded.");
       setSnapshot(result.snapshot);
+      setCharacterId(nextId);
+      setConnectionState("connecting");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Character world state could not be loaded.");
     } finally {
@@ -58,6 +80,9 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
   }
 
   const currentLocation = snapshot.locations.find((location) => location.id === snapshot.player.locationId);
+  const connectionLabel = connectionState === "live"
+    ? "World live"
+    : connectionState === "connecting" ? "Connecting…" : "Reconnecting…";
 
   return (
     <Stack spacing={3}>
@@ -77,13 +102,18 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                 </Select>
               </FormControl>
             </Stack>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
               <Chip label={snapshot.player.currency + " copper"} color="warning" variant="outlined" />
               <Chip label={"Day " + (Math.floor(snapshot.world.clockHour / 24) + 1)} />
               <Chip label={snapshot.npcs.length + " people nearby"} />
               <Chip label={snapshot.quests.filter((quest) => quest.status === "active").length + " active quests"} />
+              <Chip size="small" color={connectionState === "live" ? "success" : "default"} variant="outlined" label={connectionLabel} />
             </Stack>
             {currentLocation ? <Typography color="text.secondary">{currentLocation.description}</Typography> : null}
+            {connectionState === "reconnecting" ? (
+              <Alert severity="warning">Live world updates are reconnecting. Your last loaded state remains available.</Alert>
+            ) : null}
+            {busy ? <Alert severity="info">Saving your action and refreshing the world state…</Alert> : null}
             {error ? <Alert severity="error">{error}</Alert> : null}
             {reply ? <Alert severity="info">{reply}</Alert> : null}
           </Stack>
