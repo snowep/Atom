@@ -114,6 +114,13 @@ export function ensureWorld(
       { id: "market-kaifeng-herbs", locationId: "loc-kaifeng", itemId: "dried-herb-bundle", stock: 14, basePrice: 8, supply: 14, demand: 18 },
       { id: "market-kaifeng-tea", locationId: "loc-kaifeng", itemId: "river-tea", stock: 28, basePrice: 3, supply: 28, demand: 22 },
       { id: "market-kaifeng-iron", locationId: "loc-kaifeng", itemId: "iron-ingot", stock: 9, basePrice: 16, supply: 9, demand: 13 },
+      { id: "market-kaifeng-straight-sword", locationId: "loc-kaifeng", itemId: "straight-sword", stock: 3, basePrice: 35, supply: 3, demand: 3 },
+      { id: "market-kaifeng-spear", locationId: "loc-kaifeng", itemId: "spear", stock: 3, basePrice: 30, supply: 3, demand: 3 },
+      { id: "market-kaifeng-staff", locationId: "loc-kaifeng", itemId: "wooden-staff", stock: 5, basePrice: 8, supply: 5, demand: 5 },
+      { id: "market-kaifeng-shortbow", locationId: "loc-kaifeng", itemId: "shortbow", stock: 2, basePrice: 25, supply: 2, demand: 2 },
+      { id: "market-kaifeng-leather-armor", locationId: "loc-kaifeng", itemId: "leather-armor", stock: 2, basePrice: 22, supply: 2, demand: 2 },
+      { id: "market-kaifeng-shield", locationId: "loc-kaifeng", itemId: "shield", stock: 3, basePrice: 15, supply: 3, demand: 3 },
+      { id: "market-kaifeng-rations", locationId: "loc-kaifeng", itemId: "travel-rations", stock: 20, basePrice: 2, supply: 20, demand: 20 },
       { id: "market-river-fish", locationId: "loc-jade-river", itemId: "river-fish", stock: 20, basePrice: 4, supply: 20, demand: 17 },
     ];
     for (const market of markets) {

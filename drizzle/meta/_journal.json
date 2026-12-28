@@ -78,6 +78,20 @@
       "when": 1799150400000,
       "tag": "0010_m3_persistent_encounters",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1799236800000,
+      "tag": "0011_m3_economy_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1799323200000,
+      "tag": "0012_m3_equipment_market_stock",
+      "breakpoints": true
     }
   ]
 }

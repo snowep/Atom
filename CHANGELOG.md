@@ -12,7 +12,8 @@ All notable player-facing application changes will be recorded here.
 
 ### Notes
 - M3.1 exploration and quest vertical slice merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`.
-- M3.3 combat foundation merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`. Condition duration/expiry and encounter-to-quest integration remain; M3.4 economy/crafting and M3.5 final acceptance are outstanding.
+- M3.3 combat foundation merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`. Condition duration/expiry and encounter-to-quest integration remain.
+- M3.4 economy/crafting is under implementation: persistent buy/sell transactions, dynamic market stock/prices, starter equipment availability for existing and new saves, versioned Medicinal Salve and Iron Ingot recipes, and the MUI market/crafting panel. Full acceptance remains outstanding; M3.5 final acceptance is not started.
 - Application version remains `v0.3.0.1`; no M3 release or installer version bump until full M3 acceptance.
 
 ## v0.3.0.1 — Updater reliability fix (development build)
