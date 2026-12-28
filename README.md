@@ -36,6 +36,7 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 - docs/M0_IMPLEMENTATION.md — M0 scope and acceptance criteria.
 - docs/M1_IMPLEMENTATION.md — M1 scope and acceptance criteria.
 - docs/M2_IMPLEMENTATION.md — M2 implementation and acceptance mapping.
+- docs/M3_IMPLEMENTATION.md — M3 first-playable vertical slice and acceptance mapping.
 - docs/DECISIONS.md — approved technical/game decisions.
 - docs/BRANCH_AND_VERSION_POLICY.md — branch and version governance.
 - docs/BRANCH_REGISTER.md — maintained branch ledger.
