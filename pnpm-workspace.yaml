@@ -1,0 +1,5 @@
+saveExact: true
+allowBuilds:
+  'better-sqlite3@13.2.0': true
+  'esbuild@0.25.12': true
+  'esbuild@0.28.2': true
