@@ -1,7 +1,8 @@
+import { eq } from "drizzle-orm";
 import { calculateMarketPrice } from "@/game/world/simulation";
 import {
   MAX_OFFLINE_SIMULATION_HOURS, WORLD_ID, WORLD_SIMULATION_VERSION,
-  WorldRecordStateSchema, type WorldFactionState, type WorldLocationState, type WorldNpcState,
+  WorldRecordStateSchema,
 } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
 import {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { clampNeed, deterministicInt, selectScheduledAction } from "@/game/world/simulation";
 import { WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
@@ -10,6 +10,13 @@ import { updateMarketAfterWork } from "./markets";
 type GameDatabase = ReturnType<typeof getDatabase>;
 type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
 type NpcRow = typeof worldNpcs.$inferSelect;
+
+function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): T {
+  let parsed: unknown;
+  try { parsed = JSON.parse(value) as unknown; }
+  catch { throw new Error("Stored world data is not valid JSON."); }
+  return parser.parse(parsed);
+}
 
 function updateRelationship(
   tx: GameTransaction,

@@ -1,6 +1,7 @@
 import { recordWorldEventTx, type WorldEventInput } from "./world/events";
 import { runNpcAction, spreadLocalRumors } from "./world/npc-behavior";
 import { ensureWorld } from "./world/persistence";
+export { ensureWorld } from "./world/persistence";
 import { desc, eq } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
@@ -10,6 +11,7 @@ import {
   WorldNpcStateSchema,
   WorldRecordStateSchema,
   type WorldSnapshot,
+  type WorldLocationState,
 } from "@/game/world/types";
 import {
   calculateMarketPrice,
