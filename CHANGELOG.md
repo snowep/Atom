@@ -12,7 +12,7 @@ All notable player-facing application changes will be recorded here.
 
 ### Notes
 - M3.1 exploration and quest vertical slice merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`.
-- M3.3 combat is under review in PR #14. M3.4 economy/crafting and M3.5 final acceptance remain outstanding.
+- M3.3 combat foundation merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`. Condition duration/expiry and encounter-to-quest integration remain; M3.4 economy/crafting and M3.5 final acceptance are outstanding.
 - Application version remains `v0.3.0.1`; no M3 release or installer version bump until full M3 acceptance.
 
 ## v0.3.0.1 — Updater reliability fix (development build)
