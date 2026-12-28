@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 test("completes the first-playable world, economy, crafting, equipment, and encounter loop", async ({ page }) => {
   const characterName = "CI First Playable " + String(Date.now());
   await page.goto("/characters");
-  await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
+  const characterNameInput = page.getByRole("textbox", { name: "Character name" });
+  await expect(characterNameInput).toBeEnabled();
+  await characterNameInput.fill(characterName);
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
 

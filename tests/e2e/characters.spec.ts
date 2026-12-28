@@ -5,6 +5,7 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.goto("/characters");
 
   const characterNameInput = page.getByRole("textbox", { name: "Character name" });
+  await expect(characterNameInput).toBeEnabled();
   await characterNameInput.fill(characterName);
   await expect(characterNameInput).toHaveValue(characterName);
   await page.getByRole("combobox", { name: "Martial path" }).click();
@@ -83,7 +84,9 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
 test("applies the selected martial-path training package on character creation", async ({ page }) => {
   const characterName = "CI Cloud Archer " + String(Date.now());
   await page.goto("/characters");
-  await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
+  const characterNameInput = page.getByRole("textbox", { name: "Character name" });
+  await expect(characterNameInput).toBeEnabled();
+  await characterNameInput.fill(characterName);
   await page.getByRole("combobox", { name: "Martial path" }).click();
   await page.getByRole("option", { name: "Cloud Archer", exact: true }).click();
   await expect(page.getByText(/Hit Die: d10\./)).toBeVisible();
