@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card, CardContent, Chip, Divider, LinearProgress, Stack, Typography } from "@mui/material";
 import type { EncounterSnapshot } from "@/server/game/encounters";
 
-type Props = { characterId: string; locationId: string };
+type Props = { characterId: string; locationId: string; onRefresh: () => void };
 type ResponseBody = { encounter?: EncounterSnapshot | null; error?: string };
 
-export function EncounterPanel({ characterId, locationId }: Props) {
+export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
   const [encounter, setEncounter] = useState<EncounterSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,6 +24,7 @@ export function EncounterPanel({ characterId, locationId }: Props) {
       const result = await response.json() as ResponseBody;
       if (!response.ok || !result.encounter) throw new Error(result.error ?? "Encounter action failed.");
       setEncounter(result.encounter);
+      onRefresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Encounter action failed.");
     } finally {
