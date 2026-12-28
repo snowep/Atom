@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "@/server/db";
+import { characterWorldStates } from "@/server/db/schema";
 import { createCharacter } from "@/server/game/characters";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
@@ -50,8 +52,8 @@ describe("persistent turn-based encounters", () => {
     const history = listEncounterHistory(character.id, 5, db);
     expect(history[0]?.id).toBe(encounter.id);
     expect(history[0]?.status).toBe("victory");
-    const worldState = db.select().from((await import("@/server/db/schema")).characterWorldStates)
-      .where((await import("drizzle-orm")).eq((await import("@/server/db/schema")).characterWorldStates.characterId, character.id)).get();
+    const worldState = db.select().from(characterWorldStates)
+      .where(eq(characterWorldStates.characterId, character.id)).get();
     expect(worldState?.currency).toBe(65);
   });
 
