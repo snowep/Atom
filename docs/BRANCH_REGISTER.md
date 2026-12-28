@@ -45,7 +45,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 ## Current integration state
 
-- Latest main: `0ccd758433f3a4591d42f8d982decb1a4c8a9117` (PR #19 M3.5 acceptance; post-merge CI run 52290613415 pending; current application version v0.3.0.1).
+- Latest main: `1c5804547b31134097f5cbea6286b19b776003a1` (PR #20 documentation reconciliation; M3 main CI run 52290613415 passed; v0.4.0.0 release preparation active).
 - M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, and M3.1–M3.5 implementation/acceptance are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
