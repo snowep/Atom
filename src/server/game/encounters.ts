@@ -388,12 +388,10 @@ export function endEncounterTurn(
   now = new Date(),
 ): EncounterSnapshot {
   z.string().uuid().parse(actionId);
+  const replay = findEncounterAction(characterId, actionId, db);
+  if (replay) return replay;
   const snapshot = snapshotForCharacter(characterId, db);
   if (!snapshot) throw new EncounterError("There is no active encounter.", 404);
-  const prior = db.select().from(characterEncounterEvents).where(and(
-    eq(characterEncounterEvents.encounterId, snapshot.id), eq(characterEncounterEvents.actionId, actionId),
-  )).get();
-  if (prior) return snapshot;
   if (snapshot.status !== "active" || snapshot.activeActor !== "player") throw new EncounterError("It is not the player's turn.");
   db.transaction((tx) => {
     const row = tx.select().from(characterEncounters).where(eq(characterEncounters.id, snapshot.id)).get();
