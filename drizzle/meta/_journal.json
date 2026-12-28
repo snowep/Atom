@@ -92,6 +92,13 @@
       "when": 1799323200000,
       "tag": "0012_m3_equipment_market_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1799496000000,
+      "tag": "0013_m3_quest_lifecycle",
+      "breakpoints": true
     }
   ]
 }
