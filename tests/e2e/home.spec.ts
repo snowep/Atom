@@ -16,13 +16,11 @@ test("exposes a manual update-check action", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Check for updates" }).click();
   await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "This development build has no source commit to compare." }),
+    page.getByRole("alert").filter({ hasText: "This development build has no source commit to compare." }),
   ).toBeVisible();
 });
 
-test("downloads and launches only a validated installer from the client action", async ({ page }) => {
+test("downloads and launches only a manifest-verified installer from the client action", async ({ page }) => {
   await page.route("**/api/updates/check", async (route) => {
     await route.fulfill({
       status: 200,
@@ -33,11 +31,11 @@ test("downloads and launches only a validated installer from the client action",
         installedVersion: "v0.2.0.0",
         availableVersion: "v0.3.0.0",
         installer: {
-          artifactId: 987,
-          workflowRunId: 123456,
+          sourceCommit: "2".repeat(40),
           sha256: "a".repeat(64),
           sizeInBytes: 1024,
           fileName: "Atom-Setup-v0.3.0.0.exe",
+          downloadUrl: "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/Atom-Setup-v0.3.0.0.exe",
         },
       }),
     });
@@ -58,6 +56,7 @@ test("downloads and launches only a validated installer from the client action",
   });
 
   await page.goto("/");
+  await expect(page.getByText(/SHA-256 manifest verified/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Download & Update" })).toBeVisible();
   await page.getByRole("button", { name: "Download & Update" }).click();
   await expect(page.getByText(/SHA-256 verified, and launched/)).toBeVisible();
