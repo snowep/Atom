@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { getWeaponDefinition, resolveWeaponAttackProfile } from "@/game/rules/combat/weapons";
+import { getWeaponDefinition, resolveWeaponAttackProfile, WEAPON_IDS } from "@/game/rules/combat/weapons";
 import { rollDamageExpression } from "@/game/rules/combat/damage";
 import { resolveD20Test } from "@/game/rules/d20";
 import { getConditionEffects, getTargetAttackEffects } from "@/game/rules/conditions";
@@ -45,7 +45,7 @@ const EncounterSnapshotSchema = z.object({
     maxHitPoints: z.number().int().min(1).max(100_000),
     armorClass: z.number().int().min(1).max(100),
     actionAvailable: z.boolean(),
-    weaponId: z.string().min(1).max(60),
+    weaponId: z.enum(WEAPON_IDS),
     weaponName: z.string().min(1).max(80),
   }).strict(),
   enemy: z.object({
@@ -243,7 +243,12 @@ export function startEncounter(
   const inventory = getCharacterInventory(characterId, db);
   const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
   if (!equipped?.item.weaponId) throw new EncounterError("Equip a weapon in the main-hand slot before starting combat.", 409);
-  getCharacterHealth(characterId, db);
+  if (equipped.item.weaponId && getWeaponDefinition(equipped.item.weaponId).properties.includes("two-handed") &&
+      inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
+    throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
+  }
+  const health = getCharacterHealth(characterId, db);
+  if (health.currentHitPoints === 0) throw new EncounterError("Recover above 0 HP before entering combat.", 409);
   const playerInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: character.abilityScores.agility,
     level: character.level, targetNumber: 1,
@@ -257,7 +262,6 @@ export function startEncounter(
   const playerInitiative = playerInitiativeRoll.total;
   const enemyInitiative = enemyInitiativeRoll.total;
   const initiativeOrder: Array<"player" | "enemy"> = playerInitiative >= enemyInitiative ? ["player", "enemy"] : ["enemy", "player"];
-  const health = getCharacterHealth(characterId, db);
   const nowIso = now.toISOString();
   const id = randomUUID();
   const snapshot = EncounterSnapshotSchema.parse({
@@ -313,7 +317,12 @@ export function attackEncounter(
   if (!snapshot.player.actionAvailable) throw new EncounterError("The Action has already been used this turn.");
   const character = loadCharacter(characterId, db);
   if (!character) throw new EncounterError("Character was not found.", 404);
-  const weapon = getWeaponDefinition(snapshot.player.weaponId as Parameters<typeof getWeaponDefinition>[0]);
+  const weapon = getWeaponDefinition(snapshot.player.weaponId);
+  const inventory = getCharacterInventory(characterId, db);
+  if (weapon.properties.includes("two-handed") &&
+      inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
+    throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
+  }
   const profile = resolveWeaponAttackProfile(weapon, weapon.properties.includes("two-handed") ? "two-handed" : "one-handed", 5);
   const conditions = db.select().from(characterConditions).where(eq(characterConditions.characterId, characterId)).all()
     .map((row) => row.condition as Parameters<typeof getConditionEffects>[0][number]);
