@@ -6,11 +6,13 @@ import { advanceWorldHours } from "@/server/game/world";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot, interactWithNpc } from "@/server/game/player-world";
-import { EconomyError, craftItem } from "@/server/game/economy";
+import { craftItem } from "@/server/game/economy";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { travelPlayer, gatherPlayerResource, PlayerWorldError } from "@/server/game/player-world";
 import { startEncounter, attackEncounter } from "@/server/game/encounters";
 import { SequenceRandomSource } from "../helpers/sequence-random";
+import { eq } from "drizzle-orm";
+import { worldNpcs } from "@/server/db/schema";
 
 let dataDirectory = "";
 beforeAll(() => {
@@ -70,6 +72,7 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.quests.find((quest) => quest.id === "restock-herbs")).toMatchObject({
       status: "failed", failureReason: "deadline-expired", progress: 0,
     });
+    db.update(worldNpcs).set({ locationId: "loc-kaifeng" }).where(eq(worldNpcs.id, "npc-li-xue")).run();
     interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
     snapshot = getPlayerWorldSnapshot(character.id, db);
     expect(snapshot.quests.find((quest) => quest.id === "restock-herbs")).toMatchObject({
