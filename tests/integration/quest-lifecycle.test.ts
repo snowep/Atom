@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { advanceWorldHours } from "@/server/game/world";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { createCharacter } from "@/server/game/characters";
@@ -12,11 +12,11 @@ import { startEncounter, attackEncounter } from "@/server/game/encounters";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 
 let dataDirectory = "";
-beforeAll(() => {
+beforeEach(() => {
   dataDirectory = mkdtempSync(join(tmpdir(), "atom-quest-lifecycle-test-"));
   process.env.ATOM_DATA_DIR = dataDirectory;
 });
-afterAll(() => {
+afterEach(() => {
   closeDatabase();
   delete process.env.ATOM_DATA_DIR;
   rmSync(dataDirectory, { recursive: true, force: true });
