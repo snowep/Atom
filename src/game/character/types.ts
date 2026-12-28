@@ -103,7 +103,7 @@ const CharacterNameSchema = z.string()
   .transform((name) => name.normalize("NFC"))
   .min(1)
   .max(40)
-  .refine((name) => !/[\\u0000-\\u001F\\u007F-\\u009F]/u.test(name), {
+  .refine((name) => !/[\u0000-\u001F\u007F-\u009F]/u.test(name), {
     message: "Character names cannot contain control characters.",
   });
 
