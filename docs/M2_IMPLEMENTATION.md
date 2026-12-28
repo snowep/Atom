@@ -1,8 +1,9 @@
 # M2 — Living World Implementation
 
-**Status:** Implemented on feat/m2-living-world; CI and merge acceptance pending.  
+**Status:** Complete; merged into main through [PR #9](https://github.com/snowep/Atom/pull/9).  
 **Target build:** v0.3.0.0  
-**Base:** main at 257a5e612b0450b26cdbeaebedd8878ef5328853
+**Base:** main at `257a5e612b0450b26cdbeaebedd8878ef5328853`  
+**Merge commit:** `462823ba622b632ebac0064a04705c5ac66021b2`
 
 ## Delivered systems
 
@@ -55,6 +56,14 @@
 | NPC knowledge is bounded | Location-scoped witness memories and explicit local rumor propagation; knowledge-boundary integration test |
 | World advances and persists across sessions | World clock and NPC/location state stored in SQLite; persistence integration test |
 | Bounded, testable, reproducible simulation | 72-hour offline cap, 24-hour manual cap, seeded deterministic functions; unit and integration tests |
+
+## Validation evidence
+
+- PR #9 head `aaba9525a5794d824e1950e830dd1518c18822e8` passed all required checks and was squash-merged to main.
+- Post-merge main CI run [`52253093171`](https://github.com/snowep/Atom/actions/runs/52253093171) completed successfully.
+- Passed checks: lint, strict TypeScript, unit tests, Drizzle/SQLite migration and integration tests, Next.js standalone production build, Chromium Playwright acceptance suite, Windows installer build, actual Windows install/launch/SQLite restart/persistence/uninstall smoke test, and public installer upload/verification.
+- Public manifest is `installer-downloads/installer-manifest.json`. It identifies source commit `462823ba622b632ebac0064a04705c5ac66021b2`, installer `Atom-Setup-v0.3.0.0.exe`, size `51739532`, and SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`.
+- Direct installer URL: https://raw.githubusercontent.com/snowep/Atom/installer-downloads/Atom-Setup-v0.3.0.0.exe
 
 ## Important limits at M2
 

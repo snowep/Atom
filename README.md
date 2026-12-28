@@ -4,7 +4,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 ## Current milestone
 
-**M2 — Living World (implementation in progress).** The current branch adds the deterministic world clock, locations, autonomous NPC schedules and goals, persistent memory and relationships, factions, resources, market state, world events, and bounded offline progression. M0 foundation and M1 character/rules engine are already integrated into main.
+**M2 — Living World (complete).** M2 is merged into main as PR #9 (`462823ba622b632ebac0064a04705c5ac66021b2`). It adds the deterministic world clock, locations, autonomous NPC schedules and goals, persistent memory and relationships, factions, resources, market state, world events, and bounded offline progression. The next milestone is M3 — First Playable.
 
 ## Fixed constraints
 
@@ -43,4 +43,4 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 
 ## Versioning
 
-Atom uses vW.X.Y.Z. M0 was the v0.1.0.0 foundation baseline, M1 was v0.2.0.0, and the direct updater improvement was v0.2.1.0. M2 targets v0.3.0.0. No stable release tag exists; the first stable release target is v1.0.0.0 after M6 acceptance.
+Atom uses vW.X.Y.Z. M0 was v0.1.0.0, M1 was v0.2.0.0, the updater improvement was v0.2.1.0, and M2 is the CI-validated development build v0.3.0.0. Its Windows installer is published on the `installer-downloads` branch. No stable release tag exists; the first stable release target remains v1.0.0.0 after M6 acceptance.

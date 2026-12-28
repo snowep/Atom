@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-28
+Last reconciled: 2026-12-28 (post-M2 merge)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,8 +8,9 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | Latest verified main at 257a5e612b0450b26cdbeaebedd8878ef5328853 | Active/default | M0–M1, updater and pnpm changes integrated |
-| feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at 257a5e612b0450b26cdbeaebedd8878ef5328853 | Active implementation; CI pending | Pending |
+| main | Default integration and release branch | Latest verified main at `462823ba622b632ebac0064a04705c5ac66021b2` | Active/default | M0–M2, updater and pnpm changes integrated |
+| feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
+| docs/reconcile-m2-merge | Reconcile M2 completion, CI acceptance, version and installer records | main at `462823ba622b632ebac0064a04705c5ac66021b2` | Merged into main through PR #10 on 2026-12-28; branch retained (merge commit recorded on PR) | [PR #10](https://github.com/snowep/Atom/pull/10) |
 | docs/atom-master-plan | Approved Atom master plan, M0–M6 roadmap, architecture decisions and version policy | main at 1afbeaa2717b51c389a971ecbd2dfc48de17e354 | Retained planning branch; not merged | None |
 | chore/m0-foundation | M0 application, SQLite, update notifications, Windows installer and CI | docs/atom-master-plan at baf833b29e11c58bb6a0ca6a32eb989ca75ff266 | Merged into main through PR #1 on 2026-12-27 | [PR #1](https://github.com/snowep/Atom/pull/1) |
 | fix/m0-hardening | M0 safety hardening: scoped uninstall, in-place upgrade replacement, upgrade save-preservation test, and pre-migration SQLite backups | main at fd3feb7086ab4da14963ed957102c978b154b725 | Merged into main through PR #2 on 2026-12-28; branch retained | [PR #2](https://github.com/snowep/Atom/pull/2) |
@@ -17,6 +18,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/client-installer-updater | Direct public Windows installer download, exact-main manifest validation, SHA-256 verification, launch, and Download & Update UI | main at 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a | Merged to main through PR #6 on 2026-12-28; branch retained | [PR #6](https://github.com/snowep/Atom/pull/6) |
 | feat/pnpm-frozen-installs | Commit the pnpm lockfile and enforce frozen installs throughout Atom CI; pnpm 12.31.0 with hoisted node linker | main at ac3ce3f5517a176fd7c16614916282359477bb27 | Merged into main through PR #7 on 2026-12-28 as e07accc598bf49c1c6432071a01119533ec55659; branch retained | [PR #7](https://github.com/snowep/Atom/pull/7) |
 | docs/reconcile-m0-hardening | M0 completion and branch-register documentation reconciliation | main at 01bcd66ece87026eafc6b0d8f63bf63da30d7a55 | Merged into main through PR #4 on 2026-12-28; branch retained | [PR #4](https://github.com/snowep/Atom/pull/4) |
+| docs/reconcile-pnpm-merge | Reconcile branch register and version policy after frozen pnpm install merge | main at `e07accc598bf49c1c6432071a01119533ec55659` | Merged into main through PR #8 on 2026-12-28 as `257a5e612b0450b26cdbeaebedd8878ef5328853`; branch retained | [PR #8](https://github.com/snowep/Atom/pull/8) |
 
 ## Version baseline
 
@@ -24,15 +26,15 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M0 baseline: v0.1.0.0 (validated Windows installer and local user acceptance).
 - M1 baseline: v0.2.0.0.
 - Updater improvement: v0.2.1.0.
-- M2 target: v0.3.0.0 (development build; no stable release tag).
-- Current branch version manifest on M2 branch is v0.3.0.0; merge and published installer verification are pending.
+- M2 baseline: v0.3.0.0 (merged development build; not a stable release).
+- The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
 ## Current integration state
 
-- Latest verified main before M2 work: 257a5e612b0450b26cdbeaebedd8878ef5328853.
-- M0 foundation, M0 hardening, M1, direct updater and frozen pnpm installs are integrated into main.
-- M2 branch was created from that exact main head. Do not merge until full CI, PR-head review and mergeability checks pass.
+- Latest verified main: `462823ba622b632ebac0064a04705c5ac66021b2` (M2 merge commit).
+- M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs and M2 are integrated into main.
+- M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
 
@@ -52,3 +54,4 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M0 Windows installer, loopback, persistence and uninstall tests passed; user confirmed local installation.
 - M1 PR #5 merged to main as 5cad1febc35ee214e8b8d271dbc5673e8dd1ca6a.
 - M0, M1, updater and frozen-lockfile changes have passed the repository's CI history.
+- M2 PR #9 is merged as `462823ba622b632ebac0064a04705c5ac66021b2`; main CI run `52253093171` passed all required build, browser, database, installer and public-publication jobs.
