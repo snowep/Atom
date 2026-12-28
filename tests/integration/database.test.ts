@@ -214,6 +214,86 @@ describe("persistent weapon attacks", () => {
     expect(listWeaponAttacks(character.id, 10, getDatabase())).toContainEqual(attack);
   });
 
+  it("uses two-handed versatile damage and persists the selected grip", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Versatile Grip Tester",
+      abilityScores: {
+        physicalPower: 15, agility: 10, vitality: 10,
+        comprehension: 10, perception: 10, presence: 10,
+      },
+      weaponProficiencies: ["straight-sword"],
+    }, getDatabase());
+    await equipTestStraightSword(character.id);
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "straight-sword",
+      targetDefense: 1,
+      grip: "two-handed",
+      targetDistance: 5,
+    }, getDatabase(), new SequenceRandomSource([10, 7]));
+    expect(attack.grip).toBe("two-handed");
+    expect(attack.attackMode).toBe("melee");
+    expect(attack.damage?.sourceExpression).toBe("1d10+2");
+    expect(attack.damage?.roll.total).toBe(9);
+  });
+
+  it("uses thrown range and long-range disadvantage for a spear", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
+    const { addInventoryItem, equipInventoryItem } = await import("../../src/server/game/inventory");
+    const { SequenceRandomSource } = await import("../helpers/sequence-random");
+    const character = createCharacter({
+      name: "Thrown Spear Tester",
+      abilityScores: {
+        physicalPower: 14, agility: 10, vitality: 10,
+        comprehension: 10, perception: 10, presence: 10,
+      },
+      weaponProficiencies: ["spear"],
+    }, getDatabase());
+    addInventoryItem(character.id, "spear", 1, getDatabase());
+    equipInventoryItem(character.id, "spear", getDatabase());
+    const attack = performWeaponAttack({
+      characterId: character.id,
+      weaponId: "spear",
+      targetDefense: 1,
+      targetDistance: 40,
+    }, getDatabase(), new SequenceRandomSource([18, 13, 4]));
+    expect(attack.attackMode).toBe("ranged");
+    expect(attack.targetDistance).toBe(40);
+    expect(attack.attack.result.roll.checkMode).toBe("disadvantage");
+    expect(attack.damage?.sourceExpression).toBe("1d6+2");
+    expect(() => performWeaponAttack({
+      characterId: character.id,
+      weaponId: "spear",
+      targetDefense: 1,
+      targetDistance: 61,
+    }, getDatabase())).toThrow(RangeError);
+  });
+
+  it("requires a free off-hand for a two-handed weapon attack", async () => {
+    const { createCharacter } = await import("../../src/server/game/characters");
+    const { performWeaponAttack, WeaponAttackEquipmentConflictError } = await import("../../src/server/game/weapon-attacks");
+    const { addInventoryItem, equipInventoryItem } = await import("../../src/server/game/inventory");
+    const character = createCharacter({
+      name: "Two-Handed Shield Conflict Tester",
+      weaponProficiencies: ["shortbow"],
+    }, getDatabase());
+    addInventoryItem(character.id, "shortbow", 1, getDatabase());
+    addInventoryItem(character.id, "shield", 1, getDatabase());
+    equipInventoryItem(character.id, "shortbow", getDatabase());
+    equipInventoryItem(character.id, "shield", getDatabase());
+    expect(() => performWeaponAttack({
+      characterId: character.id,
+      weaponId: "shortbow",
+      targetDefense: 10,
+      targetDistance: 30,
+      grip: "two-handed",
+    }, getDatabase())).toThrow(WeaponAttackEquipmentConflictError);
+  });
+
   it("doubles weapon damage dice on a critical hit and applies the ability modifier once", async () => {
     const { createCharacter } = await import("../../src/server/game/characters");
     const { performWeaponAttack } = await import("../../src/server/game/weapon-attacks");
