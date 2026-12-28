@@ -17,6 +17,7 @@ describe("weapon catalogue properties — SRD 5.2.1 Equipment: Weapons and Prope
     expect(WEAPON_CATALOG.spear).toMatchObject({
       properties: ["thrown", "versatile"],
       range: { normal: 5, long: 5 },
+      thrownRange: { normal: 20, long: 60 },
       damageExpression: "1d6",
       versatileDamageExpression: "1d8",
     });

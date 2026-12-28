@@ -77,3 +77,16 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await expect(page.getByText("Straight Sword × 1")).toBeVisible();
   await expect(page.getByText("AC 13")).toBeVisible();
 });
+
+test("applies the selected martial-path training package on character creation", async ({ page }) => {
+  const characterName = "CI Cloud Archer " + String(Date.now());
+  await page.goto("/characters");
+  await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
+  await page.getByRole("combobox", { name: "Martial path" }).click();
+  await page.getByRole("option", { name: "Cloud Archer", exact: true }).click();
+  await expect(page.getByText(/Hit Die: d10\./)).toBeVisible();
+  await page.getByRole("button", { name: "Create character" }).click();
+  await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
+  await expect(page.getByText(/Cloud Archer · Level 1/)).toBeVisible();
+  await expect(page.getByText("Perception +2", { exact: true })).toBeVisible();
+});

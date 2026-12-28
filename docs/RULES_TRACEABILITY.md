@@ -54,3 +54,26 @@ When adding a rule module or a materially new rule behavior:
 ## Licensing and product attribution
 
 SRD 5.2.1 is released under Creative Commons Attribution 4.0 International (CC-BY-4.0). Before a public or commercial build, include the exact attribution statement specified under “Legal Information” on page 1 of the official SRD in Atom's credits/legal notices, preserving the required wording. Do not replace it with this document's paraphrase. Keep Atom's original setting, characters, names, art, and lore distinct from SRD-derived rules text.
+
+
+## Case-level test traceability
+
+The following test cases are the concrete executable examples behind the module map above. Atom-specific test setup (adapted attribute names, deterministic RNG, persistence, and training packages) is not claimed as SRD text.
+
+| Test case | Rule source / page | Executable test |
+|---|---|---|
+| Ability modifiers use floor((score − 10) / 2), including odd and low scores | Playing the Game — Ability Modifiers, pp. 5–6 | tests/unit/character.test.ts; tests/unit/derived-stats.test.ts |
+| Skill checks use their mapped ability; proficiency applies once; Expertise doubles proficiency | Playing the Game — Ability Checks; Proficiency, pp. 6–8 | tests/unit/d20-rules.test.ts |
+| Proficiency bonus changes at the published level bands | Character Advancement — Proficiency Bonus, pp. 22–23 | tests/unit/d20-rules.test.ts; tests/unit/character-progression.test.ts |
+| Advantage and disadvantage roll two d20s and keep the higher/lower result | Playing the Game — D20 Tests, pp. 6–7 | tests/unit/dice-engine.test.ts; tests/unit/d20-rules.test.ts |
+| Attack natural 20 is a critical hit; natural 1 is a miss | Combat — Making an Attack, pp. 14–15 | tests/unit/d20-rules.test.ts |
+| Critical damage doubles damage dice while flat modifiers apply once | Damage and Healing — Critical Hits, p. 16; Rules Glossary — Critical Hit | tests/unit/damage-roll.test.ts |
+| Weapon properties, normal/long range, thrown range, versatile damage and two-handed grip | Equipment — Weapons and Properties, pp. 89–91 | tests/unit/weapon-properties.test.ts |
+| Armor category and shield bonus determine Armor Class; equipment slot replacement recalculates AC | Playing the Game — Armor Class, p. 6; Equipment — Armor, p. 92 | tests/unit/armor-class.test.ts; tests/integration/inventory.test.ts |
+| Damage is bounded by current HP; healing is capped at maximum HP; 0 HP synchronizes Unconscious | Damage and Healing — Hit Points, Damage Rolls, Healing, Dropping to 0 Hit Points, pp. 16–18 | tests/unit/character-health.test.ts; tests/integration/database.test.ts |
+| Short Rest Hit-Dice healing and Long Rest Hit-Dice recovery | Character Creation — Hit Points and Hit Dice, pp. 20–21; Rules Glossary — Long Rest | tests/integration/rest-rules.test.ts |
+| XP thresholds, level cap, idempotent reward events and level-up HP/Hit Dice | Character Advancement — Experience Points and Proficiency Bonus, pp. 22–23 | tests/unit/character-progression.test.ts; tests/integration/database.test.ts |
+| Character training packages and path selection | Atom original; only Hit Die/HP and shared XP/proficiency progression use SRD references | tests/unit/character.test.ts; tests/e2e/characters.spec.ts |
+| Persistent rules and combat histories survive character reload | Atom persistence behavior; underlying checks/attacks use the cited rules above | tests/integration/database.test.ts; tests/e2e/characters.spec.ts |
+
+Target-side condition helpers are intentionally not connected to a client-supplied target record. The authoritative target actor and encounter model is scheduled for M2/M3; this integration remains deferred until that server-side model exists.

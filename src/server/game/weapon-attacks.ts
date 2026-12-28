@@ -97,7 +97,7 @@ export function performWeaponAttack(
   );
   if (!equippedWeapon) throw new WeaponAttackWeaponNotEquippedError();
   if (
-    weapon.properties.includes("two-handed") &&
+    profile.grip === "two-handed" &&
     inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")
   ) {
     throw new WeaponAttackEquipmentConflictError();

@@ -13,7 +13,7 @@ export const WEAPON_IDS = [
 
 export type WeaponId = (typeof WEAPON_IDS)[number];
 export type WeaponDamageType = "slashing" | "piercing" | "bludgeoning";
-export type WeaponProperty = "ammunition" | "thrown" | "two-handed" | "versatile";
+export type WeaponProperty = "ammunition" | "finesse" | "heavy" | "light" | "loading" | "reach" | "thrown" | "two-handed" | "versatile";
 export type WeaponGrip = "one-handed" | "two-handed";
 export type WeaponAttackMode = "melee" | "ranged";
 export type WeaponRange = { normal: number; long: number };
@@ -28,6 +28,7 @@ export type WeaponDefinition = {
   category: "melee" | "ranged";
   properties: readonly WeaponProperty[];
   range: WeaponRange;
+  thrownRange?: WeaponRange;
   versatileDamageExpression?: string;
 };
 
@@ -54,6 +55,7 @@ export const WEAPON_CATALOG: Record<WeaponId, WeaponDefinition> = {
     category: "melee",
     properties: ["thrown", "versatile"],
     range: { normal: 5, long: 5 },
+    thrownRange: { normal: 20, long: 60 },
     versatileDamageExpression: "1d8",
   },
   "wooden-staff": {
@@ -132,15 +134,15 @@ export function resolveWeaponAttackProfile(
   if (targetDistance <= weapon.range.normal) {
     return { grip, attackMode: "melee", damageExpression, rangeDisadvantage: false };
   }
-  if (!weapon.properties.includes("thrown")) {
+  if (!weapon.properties.includes("thrown") || !weapon.thrownRange) {
     throw new WeaponOutOfRangeError("This melee weapon cannot reach a target at that distance.");
   }
-  if (targetDistance > weapon.range.long) throw new WeaponOutOfRangeError();
+  if (targetDistance > weapon.thrownRange.long) throw new WeaponOutOfRangeError();
   return {
     grip,
     attackMode: "ranged",
     damageExpression: weapon.damageExpression,
-    rangeDisadvantage: targetDistance > weapon.range.normal,
+    rangeDisadvantage: targetDistance > weapon.thrownRange.normal,
   };
 }
 
