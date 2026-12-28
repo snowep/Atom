@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["better-sqlite3"],
   outputFileTracingIncludes: {
-    "/*": ["./drizzle/**/*"],
+    "/*": ["./drizzle/**/*", "./node_modules/@swc/helpers/**/*"],
   },
 };
 
