@@ -53,7 +53,13 @@ export function CharacterCreationPanel(props: Props) {
                 onChange={(event) => setCharacterName(event.target.value)}
                 required
                 fullWidth
-                slotProps={{ htmlInput: { maxLength: 40 } }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 40,
+                    onInput: (event: FormEvent<HTMLInputElement>) =>
+                      setCharacterName(event.currentTarget.value),
+                  },
+                }}
               />
               <FormControl fullWidth size="small">
                 <InputLabel id="martial-path-label">Martial path</InputLabel>
