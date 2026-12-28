@@ -1,0 +1,258 @@
+import { randomUUID } from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import { clampNeed, deterministicInt, selectScheduledAction } from "@/game/world/simulation";
+import { WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
+import { getDatabase } from "@/server/db";
+import { worldLocations, worldMemories, worldNpcs, worldRelationships, worldResources } from "@/server/db/schema";
+import { recordWorldEventTx } from "./events";
+import { updateMarketAfterWork } from "./markets";
+
+type GameDatabase = ReturnType<typeof getDatabase>;
+type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
+type NpcRow = typeof worldNpcs.$inferSelect;
+
+function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): T {
+  let parsed: unknown;
+  try { parsed = JSON.parse(value) as unknown; }
+  catch { throw new Error("Stored world data is not valid JSON."); }
+  return parser.parse(parsed);
+}
+
+function updateRelationship(
+  tx: GameTransaction,
+  worldId: string,
+  fromNpcId: string,
+  toNpcId: string,
+  clockHour: number,
+  seed: string,
+): void {
+  if (fromNpcId === toNpcId) return;
+  const existing = tx.select().from(worldRelationships).where(and(
+    eq(worldRelationships.fromNpcId, fromNpcId),
+    eq(worldRelationships.toNpcId, toNpcId),
+  )).get();
+  const affinityDelta = deterministicInt(seed, clockHour + ":" + fromNpcId + ":" + toNpcId, 1, 2);
+  const trustDelta = deterministicInt(seed, clockHour + ":trust:" + fromNpcId + ":" + toNpcId, 0, 1);
+  const now = new Date();
+  if (existing) {
+    tx.update(worldRelationships).set({
+      affinity: Math.max(-100, Math.min(100, existing.affinity + affinityDelta)),
+      trust: Math.max(-100, Math.min(100, existing.trust + trustDelta)),
+      updatedAt: now,
+    }).where(eq(worldRelationships.id, existing.id)).run();
+    return;
+  }
+  tx.insert(worldRelationships).values({
+    id: randomUUID(),
+    worldId,
+    fromNpcId,
+    toNpcId,
+    affinity: affinityDelta,
+    trust: trustDelta,
+    payload: JSON.stringify({ basis: "shared-social-activity", createdAtClockHour: clockHour }),
+    updatedAt: now,
+  }).run();
+}
+
+function addResourceToNpc(
+  tx: GameTransaction,
+  npcRow: NpcRow,
+  state: WorldNpcState,
+  clockHour: number,
+  seed: string,
+  now: Date,
+): { state: WorldNpcState; description: string } {
+  const available = tx.select().from(worldResources).where(and(
+    eq(worldResources.worldId, npcRow.worldId),
+    eq(worldResources.locationId, npcRow.locationId),
+  )).all().filter((resource) => resource.quantity > 0)
+    .sort((left, right) => left.resourceId.localeCompare(right.resourceId));
+  const selected = available.length > 0
+    ? available[deterministicInt(seed, clockHour + ":" + npcRow.id + ":resource", 0, available.length - 1)]
+    : null;
+
+  if (!selected) {
+    state.needs.fatigue = clampNeed(state.needs.fatigue + 3);
+    return { state, description: "searched the area, but no usable resource was available" };
+  }
+
+  tx.update(worldResources).set({
+    quantity: Math.max(0, selected.quantity - 1),
+    updatedAt: now,
+  }).where(eq(worldResources.id, selected.id)).run();
+  state.inventory[selected.resourceId] = (state.inventory[selected.resourceId] ?? 0) + 1;
+  state.goal.progress += 1;
+  state.needs.fatigue = clampNeed(state.needs.fatigue + 9);
+  state.needs.hunger = clampNeed(state.needs.hunger + 4);
+  return { state, description: "gathered one " + selected.resourceId.replace(/-/g, " ") };
+}
+
+export function spreadLocalRumors(
+  tx: GameTransaction,
+  worldId: string,
+  clockHour: number,
+  now: Date,
+): void {
+  const recentWitnessed = tx.select().from(worldMemories).where(and(
+    eq(worldMemories.worldId, worldId),
+    eq(worldMemories.knowledgeKind, "witnessed"),
+  )).orderBy(desc(worldMemories.clockHour)).limit(60).all();
+  const npcs = tx.select().from(worldNpcs).where(eq(worldNpcs.worldId, worldId)).all();
+  const npcById = new Map(npcs.map((npc) => [npc.id, npc]));
+
+  for (const memory of recentWitnessed) {
+    if (clockHour - memory.clockHour > 12) continue;
+    const source = npcById.get(memory.npcId);
+    if (!source) continue;
+    for (const listener of npcs) {
+      if (listener.id === source.id || listener.locationId !== source.locationId) continue;
+      const listenerState = parseJson(listener.payload, WorldNpcStateSchema);
+      if (listenerState.personality.sociability < 45) continue;
+      const alreadyKnows = tx.select().from(worldMemories).where(and(
+        eq(worldMemories.npcId, listener.id),
+        eq(worldMemories.eventId, memory.eventId),
+      )).get();
+      if (alreadyKnows) continue;
+      tx.insert(worldMemories).values({
+        id: randomUUID(),
+        worldId,
+        npcId: listener.id,
+        eventId: memory.eventId,
+        knowledgeKind: "rumor",
+        sourceNpcId: source.id,
+        clockHour,
+        payload: JSON.stringify({
+          summary: "Heard from " + source.name + ": " + (JSON.parse(memory.payload) as { summary?: string }).summary,
+          source: "local-conversation",
+          originalClockHour: memory.clockHour,
+        }),
+        createdAt: now,
+      }).run();
+      break;
+    }
+  }
+}
+
+export function runNpcAction(
+  tx: GameTransaction,
+  worldId: string,
+  seed: string,
+  clockHour: number,
+  npcRow: NpcRow,
+  now: Date,
+): void {
+  const state = parseJson(npcRow.payload, WorldNpcStateSchema);
+  state.needs.hunger = clampNeed(state.needs.hunger + 1);
+  state.needs.fatigue = clampNeed(state.needs.fatigue + 1);
+  state.needs.qi = clampNeed(state.needs.qi + 1);
+
+  const action = selectScheduledAction(state, clockHour);
+  const scheduleEntry = state.schedule.find((entry) => entry.hour === clockHour % 24);
+  let locationId = npcRow.locationId;
+  let activity = "Moving through daily life";
+  let eventType = "npc-activity";
+  let title = npcRow.name + " acts";
+  let description = "";
+
+  switch (action) {
+    case "rest":
+      state.needs.fatigue = clampNeed(state.needs.fatigue - 28);
+      state.needs.qi = clampNeed(state.needs.qi + 12);
+      activity = "Resting and recovering";
+      title = npcRow.name + " rests";
+      description = "recovered from fatigue and replenished internal energy";
+      break;
+    case "work":
+      state.needs.fatigue = clampNeed(state.needs.fatigue + 5);
+      state.needs.hunger = clampNeed(state.needs.hunger + 4);
+      state.needs.wealth = clampNeed(state.needs.wealth + 1);
+      state.skills.profession = Math.min(100, state.skills.profession + 1);
+      updateMarketAfterWork(tx, locationId, now);
+      activity = "Working as " + npcRow.profession.toLowerCase();
+      title = npcRow.name + " works";
+      description = "completed a shift and contributed goods to the local market";
+      break;
+    case "gather": {
+      const gathered = addResourceToNpc(tx, npcRow, state, clockHour, seed, now);
+      activity = "Gathering resources";
+      title = npcRow.name + " gathers";
+      description = gathered.description;
+      eventType = "resource-gathered";
+      break;
+    }
+    case "train":
+      state.needs.fatigue = clampNeed(state.needs.fatigue + 11);
+      state.needs.qi = clampNeed(state.needs.qi - 8);
+      state.skills.martial = Math.min(100, state.skills.martial + 1);
+      state.goal.progress += 1;
+      activity = "Practising martial fundamentals";
+      title = npcRow.name + " trains";
+      description = "completed a focused training session and improved martial discipline";
+      eventType = "npc-training";
+      break;
+    case "travel": {
+      const location = tx.select().from(worldLocations)
+        .where(eq(worldLocations.id, locationId)).get();
+      if (location) {
+        const locationState = parseJson(location.payload, WorldLocationStateSchema);
+        const requested = scheduleEntry?.locationId ?? state.goal.targetLocationId;
+        const destination = requested && locationState.connections.includes(requested)
+          ? requested
+          : locationState.connections.length > 0
+            ? locationState.connections[deterministicInt(seed, clockHour + ":" + npcRow.id + ":route", 0, locationState.connections.length - 1)]
+            : null;
+        if (destination) {
+          locationId = destination;
+          state.needs.fatigue = clampNeed(state.needs.fatigue + 7);
+          activity = "Travelling between locations";
+          title = npcRow.name + " travels";
+          const destinationName = tx.select().from(worldLocations)
+            .where(eq(worldLocations.id, destination)).get()?.name ?? "another location";
+          description = "travelled from " + location.name + " to " + destinationName;
+          eventType = "npc-travel";
+        } else {
+          activity = "Waiting for a safe route";
+          title = npcRow.name + " waits";
+          description = "could not find a connected destination and stayed in place";
+        }
+      }
+      break;
+    }
+    case "socialize": {
+      const nearby = tx.select().from(worldNpcs).where(and(
+        eq(worldNpcs.worldId, worldId),
+        eq(worldNpcs.locationId, locationId),
+      )).all().filter((other) => other.id !== npcRow.id);
+      for (const other of nearby) {
+        updateRelationship(tx, worldId, npcRow.id, other.id, clockHour, seed);
+      }
+      state.needs.fatigue = clampNeed(state.needs.fatigue + 2);
+      activity = nearby.length > 0 ? "Talking with other locals" : "Taking a quiet pause";
+      title = npcRow.name + (nearby.length > 0 ? " meets other locals" : " spends time alone");
+      description = nearby.length > 0
+        ? "shared time with " + nearby.map((other) => other.name).join(", ") + "; familiarity and trust may grow"
+        : "waited at the usual meeting place, but nobody was nearby";
+      eventType = "social-interaction";
+      break;
+    }
+  }
+
+  tx.update(worldNpcs).set({
+    locationId,
+    activity,
+    nextActionAt: clockHour + 1,
+    payload: JSON.stringify(state),
+    updatedAt: now,
+  }).where(eq(worldNpcs.id, npcRow.id)).run();
+
+  recordWorldEventTx(tx, {
+    worldId,
+    locationId,
+    eventType,
+    title,
+    description,
+    clockHour,
+    actorNpcIds: [npcRow.id],
+    now,
+  });
+}
