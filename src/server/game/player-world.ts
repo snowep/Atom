@@ -200,6 +200,7 @@ export function gatherPlayerResource(
 ): PlayerWorldSnapshot {
   PlayerWorldResourceIdSchema.parse(resourceId);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 5) throw new PlayerWorldError("Gather between one and five units per action.");
+  getPlayerWorldSnapshot(characterId, db, now);
   const player = ensurePlayerWorldState(characterId, db, now);
   runWorldAction(1, (tx, world) => {
     const resource = tx.select().from(worldResources).where(and(
@@ -210,23 +211,7 @@ export function gatherPlayerResource(
     if (resource.quantity < quantity) throw new PlayerWorldError("Only " + resource.quantity + " units remain at this node.", 409);
     tx.update(worldResources).set({ quantity: resource.quantity - quantity, updatedAt: now }).where(eq(worldResources.id, resource.id)).run();
     addInventoryItemTx(tx, characterId, RESOURCE_ITEMS[resourceId], quantity, now);
-    const activeQuests = tx.select().from(characterQuests).where(and(
-      eq(characterQuests.characterId, characterId), eq(characterQuests.status, "active"),
-    )).all();
-    for (const quest of activeQuests) {
-      const definition = getQuestDefinition(quest.questId);
-      const objective = definition?.objective;
-      if (objective?.type === "gather" && objective.resourceId === resourceId && objective.locationId === player.locationId) {
-        const progress = Math.min(objective.quantity, quest.progress + quantity);
-        const completed = progress >= objective.quantity;
-        tx.update(characterQuests).set({
-          progress, status: completed ? "completed" : "active", rewardClaimed: completed,
-          completedAt: completed ? now : null, updatedAt: now,
-        }).where(eq(characterQuests.id, quest.id)).run();
-        if (completed) tx.update(characterWorldStates).set({ currency: player.currency + (definition?.reward.currency ?? 0), updatedAt: now })
-          .where(eq(characterWorldStates.characterId, characterId)).run();
-      }
-    }
+    advanceQuestProgressTx(tx, characterId, { type: "gather", resourceId, locationId: player.locationId, quantity }, now);
     recordWorldEventTx(tx, {
       worldId: world.id, locationId: player.locationId, eventType: "player-gather",
       title: "Materials gathered", description: "The traveler gathered " + quantity + " " + resourceId.replace(/-/g, " ") + ".",
