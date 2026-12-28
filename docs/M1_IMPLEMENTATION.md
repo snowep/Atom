@@ -22,16 +22,21 @@ Deliver a tested, authoritative rules foundation and persistent player-character
 - Persistent conditions, timed expiration, actor-side roll modifiers, incapacitation, specified automatic-failure rules, and pure target-side/contextual helpers for Prone, fear, charm and target conditions.
 - Persistent character inventory in SQLite with a catalog of starter weapons, armor, shields and stackable supplies; quantity validation; mutually exclusive equipment slots; add/equip/unequip/remove operations; equipped armor/shield AC recalculation.
 - MUI v9 character and rules workspace with full skill/save modifier breakdowns, dice, combat, conditions, recovery, equipment, inventory and persisted history. No artwork, cloud or AI dependency.
-- Initial SRD 5.2.1 source map in docs/RULES_TRACEABILITY.md linking implemented rules modules and test suites to official section/page references, and separating Atom-owned mechanics.
+- SRD 5.2.1 module map and case-level test traceability in docs/RULES_TRACEABILITY.md, linking concrete examples and boundary cases to official section/page references while separating Atom-owned mechanics.
+- Acceptance coverage across unit, SQLite integration and Playwright browser tests for martial-path training, XP progression, equipment constraints, character save/load, and persisted rules/combat histories.
 
 ## Remaining M1 scope
 
-The milestone is not complete. Continue against the approved M1 acceptance list in docs/MASTER_PLAN.md:
+The remaining M1 completion gates are:
 
-- Complete the case-level SRD traceability appendix for the concrete rule examples and boundary tests.
-- Keep target-side condition helpers pure until the M2/M3 authoritative actor/encounter model exists; integrate them there without trusting client-supplied target condition state.
-- Run the final full CI gate on the final M1 PR head, then provide the validated Windows installer for local installation and user acceptance.
-- Keep the world fully offline-capable. Do not introduce AI, cloud dependencies or art as an M1 prerequisite.
+- Run the complete required CI workflow on the final M1 PR head.
+- Provide the validated Windows installer from that exact final head and have the user install and test it locally.
+
+### Explicitly deferred to M2/M3
+
+Target-side condition helpers remain pure domain functions until the authoritative server-side actor and encounter model exists. Integrate them with that model in M2/M3; do not accept client-supplied target condition state. This dependency is intentionally deferred and is not a reason to fabricate a target actor model inside M1.
+
+M1 must remain offline-capable and must not introduce an AI, cloud or artwork dependency.
 
 ## Verification
 
