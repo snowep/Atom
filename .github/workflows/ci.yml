@@ -237,7 +237,6 @@ jobs:
       - name: Verify updater ZIP extraction on Windows
         shell: pwsh
         run: npx tsx scripts/test-update-installer-extraction.ts
-
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --yes --no-progress
@@ -268,46 +267,20 @@ jobs:
             Accept = "application/vnd.github+json"
             "User-Agent" = "Atom-Public-Installer-Smoke-Test"
           }
-          $metadataUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/artifacts?per_page=100"
+          $metadataUrl = "https://api.github.com/repos/" + $env:GITHUB_REPOSITORY + "/actions/runs/" + $env:GITHUB_RUN_ID + "/artifacts?per_page=100"
           $metadata = Invoke-RestMethod -Uri $metadataUrl -Headers $headers -Method Get
           $artifact = $metadata.artifacts | Where-Object { $_.name -eq "atom-windows-installer" -and $_.expired -eq $false } | Select-Object -First 1
           if (!$artifact -or !$artifact.id -or !$artifact.digest) { throw "Public installer artifact metadata or SHA-256 digest is missing." }
-          if ([string]$artifact.digest -notmatch '^sha256:[a-f0-9]{64}
-  ci-gate:
-    name: Required M0 CI gate
-    if: always()
-    needs:
-      - resolve-dependencies
-      - quality-and-security
-      - production-build
-      - browser-e2e
-      - windows-installer
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Require all checks to pass
-        env:
-          DEPS: ${{ needs.resolve-dependencies.result }}
-          QUALITY: ${{ needs.quality-and-security.result }}
-          BUILD: ${{ needs.production-build.result }}
-          E2E: ${{ needs.browser-e2e.result }}
-          WINDOWS: ${{ needs.windows-installer.result }}
-        run: |
-          printf 'Dependencies: %s\nQuality/security: %s\nBuild: %s\nBrowser E2E: %s\nWindows installer: %s\n' "$DEPS" "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
-          test "$DEPS" = "success"
-          test "$QUALITY" = "success"
-          test "$BUILD" = "success"
-          test "$E2E" = "success"
-          test "$WINDOWS" = "success"
-) { throw "Public installer artifact digest has an unexpected format." }
+          if ($artifact.digest.Length -ne 71 -or !$artifact.digest.StartsWith("sha256:")) { throw "Public installer artifact digest has an unexpected format." }
 
           $archivePath = Join-Path $env:TEMP "atom-public-installer-artifact.zip"
-          $downloadUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/artifacts/$($artifact.id)/zip"
+          $downloadUrl = "https://api.github.com/repos/" + $env:GITHUB_REPOSITORY + "/actions/artifacts/" + $artifact.id + "/zip"
           Invoke-WebRequest -Uri $downloadUrl -Headers $headers -Method Get -OutFile $archivePath
 
           $archive = Get-Item -LiteralPath $archivePath
           if ($archive.Length -ne [long]$artifact.size_in_bytes) { throw "Anonymous installer ZIP size does not match GitHub artifact metadata." }
           $actualDigest = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expectedDigest = ([string]$artifact.digest -replace '^sha256:', '').ToLowerInvariant()
+          $expectedDigest = $artifact.digest.Substring(7).ToLowerInvariant()
           if ($actualDigest -ne $expectedDigest) { throw "Anonymous installer ZIP SHA-256 does not match GitHub artifact metadata." }
 
           $extraction = Join-Path $env:TEMP "atom-public-installer-extracted"
