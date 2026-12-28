@@ -64,6 +64,81 @@ if (!$Version.version -or !$Version.commit) { throw "Installed build metadata is
 $Page = Invoke-WebRequest -Uri $BaseUrl -TimeoutSec 10 -UseBasicParsing
 if ($Page.StatusCode -ne 200 -or $Page.Content -notmatch "Atom") { throw "Installed browser page did not load." }
 
+function Invoke-AtomJson {
+  param([Parameter(Mandatory=$true)][string]$Method, [Parameter(Mandatory=$true)][string]$Path, [hashtable]$Body = $null)
+  $Uri = $BaseUrl + $Path
+  if ($null -eq $Body) {
+    return Invoke-RestMethod -Method $Method -Uri $Uri -TimeoutSec 30
+  }
+  $Json = $Body | ConvertTo-Json -Depth 10
+  return Invoke-RestMethod -Method $Method -Uri $Uri -ContentType "application/json" -Body $Json -TimeoutSec 30
+}
+
+# Exercise the real first-playable loop before the in-place upgrade.
+$Created = Invoke-AtomJson -Method "POST" -Path "/api/characters" -Body @{ name = "M3 Installer Acceptance" }
+$CharacterId = [string]$Created.character.id
+if (!$CharacterId) { throw "Could not create a persistent M3 acceptance character." }
+
+$InitialWorld = Invoke-AtomJson -Method "GET" -Path ("/api/player-world?characterId=" + $CharacterId)
+if ($InitialWorld.snapshot.player.locationId -ne "loc-kaifeng") { throw "New character did not enter Kaifeng." }
+
+[void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/interact" -Body @{
+  characterId = $CharacterId; npcId = "npc-li-xue"; choiceId = "ask-for-work"
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/travel" -Body @{
+  characterId = $CharacterId; destinationId = "loc-bamboo-grove"
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/gather" -Body @{
+  characterId = $CharacterId; resourceId = "wild-herb"; quantity = 3
+})
+$GatheredWorld = Invoke-AtomJson -Method "GET" -Path ("/api/player-world?characterId=" + $CharacterId)
+$HerbQuest = $GatheredWorld.snapshot.quests | Where-Object { $_.id -eq "restock-herbs" } | Select-Object -First 1
+if (!$HerbQuest -or $HerbQuest.status -ne "completed" -or $HerbQuest.progress -ne 3) {
+  throw "The herb gathering quest did not complete through the installed application."
+}
+
+[void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/travel" -Body @{
+  characterId = $CharacterId; destinationId = "loc-kaifeng"
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/buy" -Body @{
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "straight-sword"; quantity = 1
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/buy" -Body @{
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "dried-herb-bundle"; quantity = 1
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/sell" -Body @{
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); itemId = "dried-herb-bundle"; quantity = 1
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/characters/inventory" -Body @{
+  characterId = $CharacterId; itemId = "herb-bundle"; quantity = 2
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/characters/inventory" -Body @{
+  characterId = $CharacterId; itemId = "mountain-ginseng"; quantity = 1
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/economy/craft" -Body @{
+  characterId = $CharacterId; actionId = [Guid]::NewGuid().ToString(); recipeId = "medicinal-salve"
+})
+[void](Invoke-AtomJson -Method "PATCH" -Path "/api/characters/inventory" -Body @{
+  characterId = $CharacterId; itemId = "straight-sword"; equipped = $true
+})
+[void](Invoke-AtomJson -Method "POST" -Path "/api/player-world/travel" -Body @{
+  characterId = $CharacterId; destinationId = "loc-bamboo-grove"
+})
+$StartedEncounter = Invoke-AtomJson -Method "POST" -Path "/api/encounters" -Body @{ characterId = $CharacterId }
+$EncounterId = [string]$StartedEncounter.encounter.id
+if (!$EncounterId) { throw "The first-playable smoke test could not persist a combat encounter." }
+
+$BeforeUpgradeEconomy = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
+$BeforeUpgradeInventory = Invoke-AtomJson -Method "GET" -Path ("/api/characters/inventory?characterId=" + $CharacterId)
+$Salve = $BeforeUpgradeEconomy.economy.inventory | Where-Object { $_.itemId -eq "medicinal-salve" } | Select-Object -First 1
+$Sword = $BeforeUpgradeInventory.inventory.items | Where-Object { $_.itemId -eq "straight-sword" } | Select-Object -First 1
+if (!$Salve -or $Salve.quantity -ne 1) { throw "Crafting did not persist the medicinal salve." }
+if (!$Sword -or $Sword.equippedSlot -ne "main-hand") { throw "The purchased sword was not equipped in the main hand." }
+$MarketHistory = @($BeforeUpgradeEconomy.economy.recentTransactions | ForEach-Object { $_.eventType })
+if ($MarketHistory -notcontains "buy" -or $MarketHistory -notcontains "sell" -or $MarketHistory -notcontains "craft") {
+  throw "The installed first-playable loop did not persist buy, sell, and craft transactions."
+}
+
 $Listeners = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if (!$Listeners) { throw "Atom did not create a listening local server socket." }
 $NonLoopback = @($Listeners | Where-Object { $_.LocalAddress -notin @("127.0.0.1", "::1") })
@@ -137,6 +212,26 @@ if (!(Test-Path $DatabaseFile)) { throw "Upgrade removed the player database." }
 if ($LASTEXITCODE -ne 0) { throw "Atom did not launch after upgrade." }
 $UpgradeHealth = Invoke-RestMethod -Uri ($BaseUrl + "/api/health") -TimeoutSec 15
 if ($UpgradeHealth.status -ne "ok" -or $UpgradeHealth.database -ne "ok") { throw "Upgraded application health check failed." }
+
+$RestoredWorld = Invoke-AtomJson -Method "GET" -Path ("/api/player-world?characterId=" + $CharacterId)
+$RestoredHerbQuest = $RestoredWorld.snapshot.quests | Where-Object { $_.id -eq "restock-herbs" } | Select-Object -First 1
+if (!$RestoredHerbQuest -or $RestoredHerbQuest.status -ne "completed" -or $RestoredHerbQuest.progress -ne 3) {
+  throw "The completed quest did not survive the installer upgrade and application restart."
+}
+$RestoredEconomy = Invoke-AtomJson -Method "GET" -Path ("/api/economy?characterId=" + $CharacterId)
+$RestoredInventory = Invoke-AtomJson -Method "GET" -Path ("/api/characters/inventory?characterId=" + $CharacterId)
+$RestoredSalve = $RestoredEconomy.economy.inventory | Where-Object { $_.itemId -eq "medicinal-salve" } | Select-Object -First 1
+$RestoredSword = $RestoredInventory.inventory.items | Where-Object { $_.itemId -eq "straight-sword" } | Select-Object -First 1
+if (!$RestoredSalve -or $RestoredSalve.quantity -ne 1) { throw "Crafted inventory did not survive the installer upgrade." }
+if (!$RestoredSword -or $RestoredSword.equippedSlot -ne "main-hand") { throw "Equipped weapon did not survive the installer upgrade." }
+$RestoredEncounter = Invoke-AtomJson -Method "GET" -Path ("/api/encounters?characterId=" + $CharacterId)
+if (!$RestoredEncounter.encounter -or $RestoredEncounter.encounter.id -ne $EncounterId) {
+  throw "The active encounter did not survive the installer upgrade."
+}
+$RestoredHistory = @($RestoredEconomy.economy.recentTransactions | ForEach-Object { $_.eventType })
+if ($RestoredHistory -notcontains "buy" -or $RestoredHistory -notcontains "sell" -or $RestoredHistory -notcontains "craft") {
+  throw "Economy transaction history did not survive the installer upgrade."
+}
 $env:ATOM_SMOKE_ACTION = "verify"
 & $NodePath $DatabaseScript
 if ($LASTEXITCODE -ne 0) { throw "Player data did not survive the upgrade." }
@@ -188,4 +283,4 @@ if (Test-Path (Join-Path $LegacyInstallDirectory "Uninstall.exe")) {
   throw "Uninstall left Uninstall.exe behind."
 }
 
-Write-Host "Installer smoke test passed: clean install, loopback, SQLite persistence, in-place upgrade, save preservation, safe uninstall, and legacy install/data-root overlap preservation."
+Write-Host "Installer smoke test passed: clean install, full M3 character/world/quest/market/crafting/equipment/encounter loop, application restart and in-place upgrade save preservation, safe uninstall, and legacy install/data-root overlap preservation."
