@@ -2,6 +2,24 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.2.1.0 — Direct client updater (development build)
+
+### Added
+- Download & Update action in the Atom client for the latest successful main-branch Windows build.
+- Server-side installer discovery tied to the exact main commit and successful CI run.
+- Public installer manifest containing source commit, version, filename, byte size, and SHA-256 digest.
+- Direct public EXE download, bounded streaming, executable-header validation, SHA-256 verification, and interactive installer launch.
+- CI publication of the installer and manifest after all required main-branch checks pass, followed by anonymous download and integrity verification.
+
+### Changed
+- Update notifications offer a direct client download only when the successful main build and public installer manifest match exactly.
+- The updater keeps the normal interactive Windows installer wizard; the user confirms installation before the app is replaced.
+
+### Notes
+- Development build v0.2.1.0; no stable release tag is created.
+- Existing v0.2.0.0 installations need one manual bootstrap installer run because that version does not contain the Download & Update client code. Subsequent updates can be started directly inside Atom.
+
+
 ## v0.2.0.0 — M1 Character and Rules Engine (development build)
 
 ### Added
@@ -12,7 +30,7 @@ All notable player-facing application changes will be recorded here.
 - Health, healing, Short/Long Rest recovery, persistent conditions and rule/combat histories.
 - Inventory and equipment persistence, Armor Class recalculation, weapon properties, grip, versatile damage, thrown/ranged distance and range penalties.
 - SRD 5.2.1 rule traceability with case-level test references.
-- Validated-main-build update notification that links to the CI installer artifact only after all required jobs pass.
+- Validated-main-build update notification that links to the CI-published installer only after all required jobs pass.
 
 ### Changed
 - Character workspace exposes training, equipment, recovery, combat, and persisted rules/combat history through MUI v9.

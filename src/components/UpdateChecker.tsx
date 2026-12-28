@@ -18,13 +18,12 @@ type UpdateResult = {
   changelogUrl?: string;
   compareUrl?: string;
   buildUrl?: string;
+  installer?: { sourceCommit: string; sha256: string; sizeInBytes: number; fileName: string; downloadUrl: string };
 };
 
 async function requestUpdateStatus(): Promise<UpdateResult> {
   const response = await fetch("/api/updates/check", { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error("Update check request failed.");
-  }
+  if (!response.ok) throw new Error("Update check request failed.");
   return (await response.json()) as UpdateResult;
 }
 
@@ -38,10 +37,12 @@ function unavailableResult(): UpdateResult {
 export function UpdateChecker() {
   const [result, setResult] = useState<UpdateResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-
     const performInitialCheck = async () => {
       try {
         const updateResult = await requestUpdateStatus();
@@ -50,11 +51,8 @@ export function UpdateChecker() {
         if (active) setResult(unavailableResult());
       }
     };
-
     void performInitialCheck();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   const check = useCallback(async () => {
@@ -65,6 +63,23 @@ export function UpdateChecker() {
       setResult(unavailableResult());
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const downloadAndUpdate = useCallback(async () => {
+    setUpdating(true);
+    setUpdateError(null);
+    setUpdateMessage("Downloading the installer and verifying its SHA-256 integrity...");
+    try {
+      const response = await fetch("/api/updates/install", { method: "POST", cache: "no-store" });
+      const payload = (await response.json()) as { message?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Atom could not start the installer update.");
+      setUpdateMessage(payload.message ?? "The verified Atom installer has been launched.");
+    } catch (error) {
+      setUpdateMessage(null);
+      setUpdateError(error instanceof Error ? error.message : "Atom could not start the installer update.");
+    } finally {
+      setUpdating(false);
     }
   }, []);
 
@@ -94,21 +109,34 @@ export function UpdateChecker() {
                 Installed: {result.installedVersion ?? "unknown"} · Available: {result.availableVersion}
               </Typography>
             ) : null}
+            {result.state === "available" && result.installer ? (
+              <Stack spacing={0.5} sx={{ pt: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Installer: {result.installer.fileName} · SHA-256 manifest verified
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => void downloadAndUpdate()}
+                  disabled={updating}
+                  startIcon={updating ? <CircularProgress size={16} color="inherit" /> : undefined}
+                >
+                  {updating ? "Downloading & verifying..." : "Download & Update"}
+                </Button>
+              </Stack>
+            ) : null}
             {result.state === "available" && result.buildUrl ? (
               <Link href={result.buildUrl} target="_blank" rel="noreferrer">
-                Open validated build and download installer artifact
+                View validated CI build
               </Link>
             ) : null}
             {result.changelogUrl ? (
-              <Link href={result.changelogUrl} target="_blank" rel="noreferrer">
-                View changelog
-              </Link>
+              <Link href={result.changelogUrl} target="_blank" rel="noreferrer">View changelog</Link>
             ) : null}
             {result.compareUrl ? (
-              <Link href={result.compareUrl} target="_blank" rel="noreferrer">
-                View source changes on GitHub
-              </Link>
+              <Link href={result.compareUrl} target="_blank" rel="noreferrer">View source changes on GitHub</Link>
             ) : null}
+            {updateMessage ? <Alert severity="success">{updateMessage}</Alert> : null}
+            {updateError ? <Alert severity="error">{updateError}</Alert> : null}
           </Stack>
         </Alert>
       ) : null}
