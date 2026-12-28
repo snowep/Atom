@@ -185,7 +185,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
         </Stack>
       </Stack>
 
-      <EncounterPanel characterId={characterId} locationId={snapshot.player.locationId} />
+      <EncounterPanel key={characterId} characterId={characterId} locationId={snapshot.player.locationId} />
     </Stack>
   );
 }
