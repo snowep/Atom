@@ -14,7 +14,6 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
   const [message, setMessage] = useState("");
 
 
-
   async function act(path: string, body: Record<string, string | number>) {
     setBusy(path + JSON.stringify(body));
     setError("");
@@ -39,12 +38,14 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    setError("");
     void fetch("/api/economy?characterId=" + encodeURIComponent(characterId), { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json() as ApiResponse;
         if (!response.ok || !result.economy) throw new Error(result.error ?? "Economy state could not be loaded.");
-        if (!cancelled) setSnapshot(result.economy);
+        if (!cancelled) {
+          setError("");
+          setSnapshot(result.economy);
+        }
       })
       .catch((caught: unknown) => {
         if (!cancelled) setError(caught instanceof Error ? caught.message : "Economy state could not be loaded.");
