@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { EquipmentItemIdSchema, EQUIPMENT_CATALOG, type EquipmentItemId } from "@/game/items/catalog";
 import { WorldLocationStateSchema, WORLD_ID, type WorldSnapshot } from "@/game/world/types";
+import { QUEST_CATALOG, getQuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
 import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
@@ -17,9 +18,6 @@ export const PlayerWorldCharacterIdSchema = z.string().uuid();
 export const PlayerWorldLocationIdSchema = z.string().min(1).max(80);
 export const PlayerWorldResourceIdSchema = z.enum(["wild-herb", "spirit-bamboo", "iron-sand", "mountain-ginseng"]);
 export const PlayerWorldNpcIdSchema = z.enum(["npc-li-xue", "npc-chen-wei", "npc-old-du", "npc-shen-rui"]);
-const QUEST_ID = "restock-herbs";
-const QUEST_GOAL = 3;
-const QUEST_REWARD = 25;
 const RESOURCE_ITEMS: Record<z.infer<typeof PlayerWorldResourceIdSchema>, EquipmentItemId> = {
   "wild-herb": "herb-bundle",
   "spirit-bamboo": "spirit-bamboo",
@@ -36,7 +34,7 @@ export class PlayerWorldError extends Error {
 
 type DialogueOption = { id: string; label: string };
 type QuestView = {
-  id: string; title: string; description: string; status: "active" | "completed" | "failed";
+  id: string; version: number; title: string; description: string; status: "active" | "completed" | "failed";
   progress: number; goal: number; rewardCurrency: number; giverNpcId: string;
 };
 export type PlayerWorldSnapshot = {
@@ -69,8 +67,8 @@ function ensurePlayerWorldState(characterId: string, db: GameDatabase, now = new
 }
 
 function dialogueOptionsFor(npcId: string, questStatus: string | null): DialogueOption[] {
-  if (npcId === "npc-li-xue") {
-    if (!questStatus) return [{ id: "ask-for-work", label: "Ask about work" }];
+  if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId) {
+    if (!questStatus) return [{ id: QUEST_CATALOG["restock-herbs"].acceptanceChoiceId, label: "Ask about work" }];
     if (questStatus === "active") return [{ id: "ask-quest-status", label: "Ask about the herb request" }];
     return [{ id: "thank-herbalist", label: "Thank Li Xue" }];
   }
@@ -100,11 +98,14 @@ function addInventoryItemTx(tx: GameTransaction, characterId: string, itemId: Eq
 }
 
 function toQuestView(row: typeof characterQuests.$inferSelect): QuestView {
+  const definition = getQuestDefinition(row.questId);
   return {
-    id: row.questId, title: "A Herbalist's Request",
-    description: "Li Xue needs three wild herbs from the Whispering Bamboo Grove.",
-    status: row.status as QuestView["status"], progress: row.progress, goal: QUEST_GOAL,
-    rewardCurrency: QUEST_REWARD, giverNpcId: "npc-li-xue",
+    id: row.questId, version: definition?.version ?? 1,
+    title: definition?.title ?? row.questId,
+    description: definition?.description ?? "This quest definition is not available in this game version.",
+    status: row.status as QuestView["status"], progress: row.progress,
+    goal: definition?.objective.type === "gather" ? definition.objective.quantity : row.progress,
+    rewardCurrency: definition?.reward.currency ?? 0, giverNpcId: definition?.giverNpcId ?? "",
   };
 }
 
@@ -115,7 +116,7 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
   const current = world.locations.find((location) => location.id === player.locationId);
   if (!current) throw new Error("Player location is not present in the active world.");
   const questRows = db.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
-  const questStatus = questRows.find((quest) => quest.questId === QUEST_ID)?.status ?? null;
+  const questStatus = questRows.find((quest) => quest.questId === QUEST_CATALOG["restock-herbs"].id)?.status ?? null;
   const relationships = db.select().from(characterNpcRelationships).where(eq(characterNpcRelationships.characterId, characterId)).all();
   const relationshipByNpc = new Map(relationships.map((entry) => [entry.npcId, entry]));
   return {
@@ -172,18 +173,20 @@ export function gatherPlayerResource(
     if (resource.quantity < quantity) throw new PlayerWorldError("Only " + resource.quantity + " units remain at this node.", 409);
     tx.update(worldResources).set({ quantity: resource.quantity - quantity, updatedAt: now }).where(eq(worldResources.id, resource.id)).run();
     addInventoryItemTx(tx, characterId, RESOURCE_ITEMS[resourceId], quantity, now);
-    if (resourceId === "wild-herb") {
-      const quest = tx.select().from(characterQuests).where(and(
-        eq(characterQuests.characterId, characterId), eq(characterQuests.questId, QUEST_ID), eq(characterQuests.status, "active"),
-      )).get();
-      if (quest) {
-        const progress = Math.min(QUEST_GOAL, quest.progress + quantity);
+    const activeQuests = tx.select().from(characterQuests).where(and(
+      eq(characterQuests.characterId, characterId), eq(characterQuests.status, "active"),
+    )).all();
+    for (const quest of activeQuests) {
+      const definition = getQuestDefinition(quest.questId);
+      const objective = definition?.objective;
+      if (objective?.type === "gather" && objective.resourceId === resourceId && objective.locationId === player.locationId) {
+        const progress = Math.min(objective.quantity, quest.progress + quantity);
         const completed = progress >= QUEST_GOAL;
         tx.update(characterQuests).set({
           progress, status: completed ? "completed" : "active", rewardClaimed: completed,
           completedAt: completed ? now : null, updatedAt: now,
         }).where(eq(characterQuests.id, quest.id)).run();
-        if (completed) tx.update(characterWorldStates).set({ currency: player.currency + QUEST_REWARD, updatedAt: now })
+        if (completed) tx.update(characterWorldStates).set({ currency: player.currency + (definition?.reward.currency ?? 0), updatedAt: now })
           .where(eq(characterWorldStates.characterId, characterId)).run();
       }
     }
@@ -206,20 +209,21 @@ export function interactWithNpc(
     const npc = tx.select().from(worldNpcs).where(and(eq(worldNpcs.id, npcId), eq(worldNpcs.worldId, world.id))).get();
     if (!npc || npc.locationId !== player.locationId) throw new PlayerWorldError("That person is not at your current location.", 404);
     const quest = tx.select().from(characterQuests).where(and(
-      eq(characterQuests.characterId, characterId), eq(characterQuests.questId, QUEST_ID),
+      eq(characterQuests.characterId, characterId), eq(characterQuests.questId, QUEST_CATALOG["restock-herbs"].id),
     )).get();
     const options = dialogueOptionsFor(npcId, quest?.status ?? null);
     if (!options.some((option) => option.id === choiceId)) throw new PlayerWorldError("That dialogue choice is not available.", 409);
 
-    if (npcId === "npc-li-xue" && choiceId === "ask-for-work") {
+    const starterQuest = QUEST_CATALOG["restock-herbs"];
+    if (npcId === starterQuest.giverNpcId && choiceId === starterQuest.acceptanceChoiceId) {
       tx.insert(characterQuests).values({
-        id: randomUUID(), characterId, questId: QUEST_ID, status: "active", progress: 0,
+        id: randomUUID(), characterId, questId: starterQuest.id, status: "active", progress: 0,
         rewardClaimed: false, acceptedAt: now, completedAt: null, updatedAt: now,
       }).run();
-      reply = "Li Xue asks you to gather three wild herbs from the Whispering Bamboo Grove. Bring them back and she will pay 25 copper.";
-    } else if (npcId === "npc-li-xue" && choiceId === "ask-quest-status") {
-      reply = "Li Xue is waiting for the herbs. You have gathered " + (quest?.progress ?? 0) + " of " + QUEST_GOAL + ".";
-    } else if (npcId === "npc-li-xue") reply = "Li Xue thanks you for completing the herb request.";
+      reply = starterQuest.acceptanceReply;
+    } else if (npcId === starterQuest.giverNpcId && choiceId === "ask-quest-status") {
+      reply = starterQuest.progressReply.replace("{progress}", String(quest?.progress ?? 0)).replace("{goal}", String(starterQuest.objective.type === "gather" ? starterQuest.objective.quantity : 0));
+    } else if (npcId === starterQuest.giverNpcId) reply = starterQuest.completionReply;
     else if (npcId === "npc-chen-wei") reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
     else if (npcId === "npc-old-du") reply = "Old Du says travelers have reported unusual movement near the bamboo grove after dusk.";
     else reply = "Shen Rui studies your stance and suggests steady practice before attempting the mountain path.";
