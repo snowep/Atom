@@ -15,65 +15,13 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  resolve-dependencies:
-    name: Resolve dependencies and create pnpm lock artifact
-    permissions:
-      contents: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        with:
-          version: 12.31.0
-          run_install: false
-
-      - name: Set up pinned Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .nvmrc
-
-      - name: Resolve dependencies and generate pnpm lock
-        run: pnpm install --lockfile-only --no-frozen-lockfile
-
-      - name: Commit generated pnpm lockfile on source branch
-        if: github.event_name == 'push'
-        env:
-          BRANCH_NAME: ${{ github.ref_name }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
-          if git diff --cached --quiet; then
-            echo "The committed pnpm lockfile is already current."
-            exit 0
-          fi
-          git commit -m "chore(deps): commit pnpm lockfile"
-          git push origin "HEAD:${BRANCH_NAME}"
-
-      - name: Upload resolved pnpm lock
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: resolved-pnpm-lock
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-          retention-days: 2
   quality-and-security:
     name: Quality, dependency security, and database tests
-    needs: resolve-dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Download resolved pnpm lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: resolved-pnpm-lock
 
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
@@ -125,17 +73,12 @@ jobs:
 
   production-build:
     name: Next.js production standalone build
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Download resolved pnpm lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: resolved-pnpm-lock
 
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
@@ -178,17 +121,12 @@ jobs:
 
   browser-e2e:
     name: Chromium production browser tests
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Download resolved pnpm lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: resolved-pnpm-lock
 
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
@@ -233,17 +171,12 @@ jobs:
 
   windows-installer:
     name: Windows installer, launch, persistence, and uninstall
-    needs: [resolve-dependencies, quality-and-security]
+    needs: [quality-and-security]
     runs-on: windows-2025
     timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Download resolved pnpm lock
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: resolved-pnpm-lock
 
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
@@ -300,7 +233,7 @@ jobs:
   publish-installer:
     name: Publish public installer for client updates
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [resolve-dependencies, quality-and-security, production-build, browser-e2e, windows-installer]
+    needs: [quality-and-security, production-build, browser-e2e, windows-installer]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -374,7 +307,6 @@ jobs:
     name: Required M0 CI gate
     if: always()
     needs:
-      - resolve-dependencies
       - quality-and-security
       - production-build
       - browser-e2e
@@ -384,7 +316,6 @@ jobs:
     steps:
       - name: Require all checks to pass
         env:
-          DEPS: ${{ needs.resolve-dependencies.result }}
           QUALITY: ${{ needs.quality-and-security.result }}
           BUILD: ${{ needs.production-build.result }}
           E2E: ${{ needs.browser-e2e.result }}
@@ -393,8 +324,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
         run: |
-          printf 'Dependencies: %s\nQuality/security: %s\nBuild: %s\nBrowser E2E: %s\nWindows installer: %s\n' "$DEPS" "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
-          test "$DEPS" = "success"
+          printf 'Quality/security: %s\\nBuild: %s\\nBrowser E2E: %s\\nWindows installer: %s\\n' "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
           test "$QUALITY" = "success"
           test "$BUILD" = "success"
           test "$E2E" = "success"
