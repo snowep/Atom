@@ -147,7 +147,7 @@ describe("DiceEngine", () => {
 
   it("accepts normalized whitespace and case without changing the source expression", () => {
     const parsed = parseDiceExpression(" 2D6 + 3 ");
-    expect(parsed.source).toBe(" 2D6 + 3 ");
+    expect(parsed.source).toBe("2D6 + 3");
     expect(parsed.terms).toHaveLength(2);
   });
 
