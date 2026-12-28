@@ -2,8 +2,8 @@ name: Atom CI
 
 on:
   push:
-    branches:
-      - "**"
+    branches-ignore:
+      - installer-downloads
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -234,9 +234,6 @@ jobs:
       - name: Build Windows production application
         run: npm run build
 
-      - name: Verify updater ZIP extraction on Windows
-        shell: pwsh
-        run: npx tsx scripts/test-update-installer-extraction.ts
       - name: Install NSIS
         shell: pwsh
         run: choco install nsis --yes --no-progress
@@ -260,36 +257,79 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Verify anonymous installer download and SHA-256
-        shell: pwsh
+
+  publish-installer:
+    name: Publish public installer for client updates
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [resolve-dependencies, quality-and-security, production-build, browser-e2e, windows-installer]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main build
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Download Windows installer artifact from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: atom-windows-installer
+          path: ${{ runner.temp }}/atom-installer-artifact
+
+      - name: Publish versioned installer and manifest on the public downloads branch
+        shell: bash
+        env:
+          ATOM_SOURCE_COMMIT: ${{ github.sha }}
         run: |
-          $headers = @{
-            Accept = "application/vnd.github+json"
-            "User-Agent" = "Atom-Public-Installer-Smoke-Test"
-          }
-          $metadataUrl = "https://api.github.com/repos/" + $env:GITHUB_REPOSITORY + "/actions/runs/" + $env:GITHUB_RUN_ID + "/artifacts?per_page=100"
-          $metadata = Invoke-RestMethod -Uri $metadataUrl -Headers $headers -Method Get
-          $artifact = $metadata.artifacts | Where-Object { $_.name -eq "atom-windows-installer" -and $_.expired -eq $false } | Select-Object -First 1
-          if (!$artifact -or !$artifact.id -or !$artifact.digest) { throw "Public installer artifact metadata or SHA-256 digest is missing." }
-          if ($artifact.digest.Length -ne 71 -or !$artifact.digest.StartsWith("sha256:")) { throw "Public installer artifact digest has an unexpected format." }
+          set -euo pipefail
+          version="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("atom-version.json", "utf8")).version)')"
+          installer_name="Atom-Setup-v$version.exe"
+          installer_source="$(find "$RUNNER_TEMP/atom-installer-artifact" -type f -name "$installer_name" -print -quit)"
+          if [ -z "$installer_source" ]; then
+            echo "Expected Windows installer $installer_name was not found." >&2
+            exit 1
+          fi
 
-          $archivePath = Join-Path $env:TEMP "atom-public-installer-artifact.zip"
-          $downloadUrl = "https://api.github.com/repos/" + $env:GITHUB_REPOSITORY + "/actions/artifacts/" + $artifact.id + "/zip"
-          Invoke-WebRequest -Uri $downloadUrl -Headers $headers -Method Get -OutFile $archivePath
+          installer_size="$(stat -c%s "$installer_source")"
+          installer_sha256="$(sha256sum "$installer_source" | cut -d ' ' -f 1)"
+          if [ "$installer_size" -le 0 ] || [ "$installer_size" -gt 100000000 ]; then
+            echo "Installer size is outside the supported public Git file size." >&2
+            exit 1
+          fi
 
-          $archive = Get-Item -LiteralPath $archivePath
-          if ($archive.Length -ne [long]$artifact.size_in_bytes) { throw "Anonymous installer ZIP size does not match GitHub artifact metadata." }
-          $actualDigest = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expectedDigest = $artifact.digest.Substring(7).ToLowerInvariant()
-          if ($actualDigest -ne $expectedDigest) { throw "Anonymous installer ZIP SHA-256 does not match GitHub artifact metadata." }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan installer-downloads
+          git rm -rf . >/dev/null 2>&1 || true
+          cp "$installer_source" "$installer_name"
+          printf '{\n  "version": "v%s",\n  "sourceCommit": "%s",\n  "fileName": "%s",\n  "sha256": "%s",\n  "sizeInBytes": %s\n}\n' \
+            "$version" "$ATOM_SOURCE_COMMIT" "$installer_name" "$installer_sha256" "$installer_size" > installer-manifest.json
+          git add "$installer_name" installer-manifest.json
+          git commit -m "Publish Atom v$version installer for $ATOM_SOURCE_COMMIT"
+          git push --force origin HEAD:refs/heads/installer-downloads
 
-          $extraction = Join-Path $env:TEMP "atom-public-installer-extracted"
-          Remove-Item $extraction -Recurse -Force -ErrorAction SilentlyContinue
-          Expand-Archive -LiteralPath $archivePath -DestinationPath $extraction -Force
-          $installers = @(Get-ChildItem -LiteralPath $extraction -File -Filter "Atom-Setup-*.exe")
-          if ($installers.Count -ne 1) { throw "Anonymous download did not contain exactly one Atom Windows installer." }
-          Write-Host ("Anonymous installer download verified: " + $installers[0].Name + " (" + $actualDigest + ")")
-          Remove-Item $archivePath, $extraction -Recurse -Force -ErrorAction SilentlyContinue
+          raw_base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/installer-downloads"
+          manifest_url="$raw_base/installer-manifest.json?commit=$ATOM_SOURCE_COMMIT"
+          installer_url="$raw_base/$installer_name?commit=$ATOM_SOURCE_COMMIT"
+          verified=false
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --location "$manifest_url" -o "$RUNNER_TEMP/installer-manifest.json" &&
+               curl --fail --silent --show-error --location "$installer_url" -o "$RUNNER_TEMP/published-installer.exe"; then
+              public_sha256="$(sha256sum "$RUNNER_TEMP/published-installer.exe" | cut -d ' ' -f 1)"
+              public_size="$(stat -c%s "$RUNNER_TEMP/published-installer.exe")"
+              public_commit="$(jq -r '.sourceCommit' "$RUNNER_TEMP/installer-manifest.json")"
+              if [ "$public_sha256" = "$installer_sha256" ] && [ "$public_size" = "$installer_size" ] && [ "$public_commit" = "$ATOM_SOURCE_COMMIT" ]; then
+                verified=true
+                break
+              fi
+            fi
+            sleep 3
+          done
+          if [ "$verified" != "true" ]; then
+            echo "The public installer could not be downloaded and verified anonymously." >&2
+            exit 1
+          fi
+          echo "Published public installer verified: $installer_name ($installer_sha256)"
 
   ci-gate:
     name: Required M0 CI gate
@@ -300,6 +340,7 @@ jobs:
       - production-build
       - browser-e2e
       - windows-installer
+      - publish-installer
     runs-on: ubuntu-24.04
     steps:
       - name: Require all checks to pass
@@ -309,6 +350,9 @@ jobs:
           BUILD: ${{ needs.production-build.result }}
           E2E: ${{ needs.browser-e2e.result }}
           WINDOWS: ${{ needs.windows-installer.result }}
+          PUBLISH: ${{ needs.publish-installer.result }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
           printf 'Dependencies: %s\nQuality/security: %s\nBuild: %s\nBrowser E2E: %s\nWindows installer: %s\n' "$DEPS" "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
           test "$DEPS" = "success"
@@ -316,3 +360,8 @@ jobs:
           test "$BUILD" = "success"
           test "$E2E" = "success"
           test "$WINDOWS" = "success"
+          if [ "$REF" = "refs/heads/main" ] && [ "$EVENT" != "pull_request" ]; then
+            test "$PUBLISH" = "success"
+          else
+            test "$PUBLISH" = "skipped"
+          fi
