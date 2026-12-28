@@ -11,138 +11,114 @@ const installed: BuildInfo = {
 };
 const latestCommit = "2222222222222222222222222222222222222222";
 const version = "v0.3.0.0";
-const installerZip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x10, 0x20, 0x30, 0x40, 0x50]);
-const sha256 = createHash("sha256").update(installerZip).digest("hex");
+const fileName = "Atom-Setup-v0.3.0.0.exe";
+const installer = Buffer.from("MZ-ATOM-WINDOWS-INSTALLER-BYTES");
+const sha256 = createHash("sha256").update(installer).digest("hex");
+const downloadUrl = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/" + fileName + "?source=" + latestCommit;
 const buildUrl = "https://github.com/snowep/Atom/actions/runs/123456789";
 
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } });
 }
-
-function updateResponses(digest = "sha256:" + sha256): Response[] {
+function updateResponses(digest = sha256, sizeInBytes = installer.length): Response[] {
   return [
     jsonResponse({ sha: latestCommit }),
-    jsonResponse({
-      workflow_runs: [{
-        id: 123456789,
-        head_sha: latestCommit,
-        event: "push",
-        status: "completed",
-        conclusion: "success",
-        html_url: buildUrl,
-      }],
-    }),
+    jsonResponse({ workflow_runs: [{
+      id: 123456789, head_sha: latestCommit, event: "push", status: "completed",
+      conclusion: "success", html_url: buildUrl,
+    }] }),
     jsonResponse({
       encoding: "base64",
       content: Buffer.from(JSON.stringify({ version: "0.3.0.0" })).toString("base64"),
     }),
     jsonResponse({
-      artifacts: [{
-        id: 987654,
-        name: "atom-windows-installer",
-        expired: false,
-        size_in_bytes: installerZip.length,
-        digest,
-      }],
+      version, sourceCommit: latestCommit, fileName, sha256: digest, sizeInBytes,
     }),
-    new Response(installerZip, {
-      status: 200,
-      headers: { "Content-Length": String(installerZip.length) },
-    }),
+    new Response(installer, { status: 200, headers: { "Content-Length": String(installer.length) } }),
   ];
 }
 
 describe("direct installer update", () => {
   it("rejects install attempts outside the packaged Windows client", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    await expect(downloadAndLaunchLatestUpdate({
-      fetcher, installed, platform: "linux",
-    })).rejects.toMatchObject({ statusCode: 501 });
+    await expect(downloadAndLaunchLatestUpdate({ fetcher, installed, platform: "linux" }))
+      .rejects.toMatchObject({ statusCode: 501 });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("downloads, verifies, extracts and launches the exact successful main artifact", async () => {
+  it("downloads the public EXE, verifies it, saves it, and launches the interactive installer", async () => {
     const fetcher = vi.fn<typeof fetch>();
     for (const response of updateResponses()) fetcher.mockResolvedValueOnce(response);
-    const extractInstaller = vi.fn(async () => "C:\\Temp\\Atom-Setup-v0.3.0.0.exe");
+    const saveInstaller = vi.fn(async () => "C:\\Temp\\Atom-Setup-v0.3.0.0.exe");
     const launchInstaller = vi.fn(async () => undefined);
 
     const result = await downloadAndLaunchLatestUpdate({
-      fetcher, installed, platform: "win32", extractInstaller, launchInstaller,
+      fetcher, installed, platform: "win32", saveInstaller, launchInstaller,
     });
 
-    expect(result).toMatchObject({
-      version,
-      fileName: "Atom-Setup-v0.3.0.0.exe",
-      sha256,
-      sizeInBytes: installerZip.length,
-    });
-    expect(extractInstaller).toHaveBeenCalledWith(installerZip, version);
+    expect(result).toMatchObject({ version, fileName, sha256, sizeInBytes: installer.length });
+    expect(saveInstaller).toHaveBeenCalledWith(installer, fileName);
     expect(launchInstaller).toHaveBeenCalledWith("C:\\Temp\\Atom-Setup-v0.3.0.0.exe");
     expect(fetcher).toHaveBeenCalledTimes(5);
-    expect(String(fetcher.mock.calls[4]?.[0])).toContain("/actions/artifacts/987654/zip");
+    expect(String(fetcher.mock.calls[4]?.[0])).toBe(downloadUrl);
   });
 
-  it("rejects a tampered artifact before extraction or launch", async () => {
+  it("rejects a tampered installer before saving or launching it", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    for (const response of updateResponses("sha256:" + "f".repeat(64))) fetcher.mockResolvedValueOnce(response);
-    const extractInstaller = vi.fn(async () => "unused.exe");
+    for (const response of updateResponses("f".repeat(64))) fetcher.mockResolvedValueOnce(response);
+    const saveInstaller = vi.fn(async () => "unused.exe");
     const launchInstaller = vi.fn(async () => undefined);
-
     await expect(downloadAndLaunchLatestUpdate({
-      fetcher, installed, platform: "win32", extractInstaller, launchInstaller,
+      fetcher, installed, platform: "win32", saveInstaller, launchInstaller,
     })).rejects.toThrow("integrity verification failed");
-    expect(extractInstaller).not.toHaveBeenCalled();
+    expect(saveInstaller).not.toHaveBeenCalled();
     expect(launchInstaller).not.toHaveBeenCalled();
   });
 
-  it("rejects an archive whose size differs from GitHub's metadata", async () => {
+  it("rejects a response with a mismatched content length", async () => {
     const fetcher = vi.fn<typeof fetch>();
     const responses = updateResponses();
-    responses[3] = jsonResponse({
-      artifacts: [{
-        id: 987654,
-        name: "atom-windows-installer",
-        expired: false,
-        size_in_bytes: installerZip.length + 1,
-        digest: "sha256:" + sha256,
-      }],
+    responses[4] = new Response(installer, {
+      status: 200, headers: { "Content-Length": String(installer.length + 1) },
     });
     for (const response of responses) fetcher.mockResolvedValueOnce(response);
-
     await expect(downloadAndLaunchLatestUpdate({
       fetcher, installed, platform: "win32",
-      extractInstaller: vi.fn(async () => "unused.exe"),
+      saveInstaller: vi.fn(async () => "unused.exe"),
       launchInstaller: vi.fn(async () => undefined),
-    })).rejects.toThrow("size does not match");
+    })).rejects.toThrow("response size does not match");
   });
 
-  it("rejects a missing validated installer and never downloads an arbitrary artifact", async () => {
-    const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse({ sha: latestCommit }))
-      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [{
-        id: 123456789,
-        head_sha: latestCommit,
-        event: "push",
-        status: "completed",
-        conclusion: "success",
-        html_url: buildUrl,
-      }] }))
-      .mockResolvedValueOnce(jsonResponse({
-        encoding: "base64",
-        content: Buffer.from(JSON.stringify({ version: "0.3.0.0" })).toString("base64"),
-      }))
-      .mockResolvedValueOnce(jsonResponse({ artifacts: [] }));
+  it("rejects an invalid executable header before writing the file", async () => {
+    const notExecutable = Buffer.from("PK-not-an-exe");
+    const fetcher = vi.fn<typeof fetch>();
+    const responses = updateResponses(createHash("sha256").update(notExecutable).digest("hex"), notExecutable.length);
+    responses[4] = new Response(notExecutable, {
+      status: 200, headers: { "Content-Length": String(notExecutable.length) },
+    });
+    for (const response of responses) fetcher.mockResolvedValueOnce(response);
+    const saveInstaller = vi.fn(async () => "unused.exe");
+    await expect(downloadAndLaunchLatestUpdate({
+      fetcher, installed, platform: "win32", saveInstaller,
+      launchInstaller: vi.fn(async () => undefined),
+    })).rejects.toThrow("not a valid Windows executable");
+    expect(saveInstaller).not.toHaveBeenCalled();
+  });
 
+  it("rejects a manifest size mismatch before downloading the EXE", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const response of updateResponses(sha256, installer.length + 1).slice(0, 4)) {
+      fetcher.mockResolvedValueOnce(response);
+    }
     await expect(downloadAndLaunchLatestUpdate({
       fetcher, installed, platform: "win32",
-      extractInstaller: vi.fn(async () => "unused.exe"),
+      saveInstaller: vi.fn(async () => "unused.exe"),
       launchInstaller: vi.fn(async () => undefined),
     })).rejects.toMatchObject({ statusCode: 409 });
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
-  it("exposes typed install errors for API status mapping", () => {
+  it("maps install errors to stable HTTP status codes", () => {
     const error = new UpdateInstallError("integrity failed", 502);
     expect(error.statusCode).toBe(502);
     expect(error.name).toBe("UpdateInstallError");
