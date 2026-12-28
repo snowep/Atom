@@ -114,7 +114,12 @@ function executeEconomyAction(
   try {
     runWorldAction(hours, (tx, world) => {
       const duplicate = tx.select().from(characterEconomyEvents).where(eq(characterEconomyEvents.actionId, actionId)).get();
-      if (duplicate) throw new EconomyReplaySignal();
+      if (duplicate) {
+        if (duplicate.characterId !== characterId || JSON.stringify(readPayload(duplicate.payload).request) !== JSON.stringify(request)) {
+          throw new EconomyError("This action ID has already been used for a different transaction.", 409);
+        }
+        throw new EconomyReplaySignal();
+      }
       const result = apply(tx, world, now);
       tx.insert(characterEconomyEvents).values({
         id: randomUUID(), characterId, actionId, eventType,
