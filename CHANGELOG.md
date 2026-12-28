@@ -14,7 +14,7 @@ All notable player-facing application changes will be recorded here.
 
 ### Verification
 - Added tests for persistent Downloads-folder writes, invalid local filenames, update diagnostics, rate-limit handling, and loopback origin validation.
-- Full CI and public installer verification are pending.
+- PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed, including public installer publication and anonymous integrity verification.
 - v0.2.1.0 must be manually upgraded to v0.3.0.1 once; subsequent Download & Update operations use the corrected flow.
 
 ## v0.3.0.0 — M2 Living World (merged development build)
