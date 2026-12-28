@@ -44,7 +44,7 @@ export default function HomePage() {
           <Stack spacing={2}>
             <Typography variant="h5" component="h2">Character and rules</Typography>
             <Typography color="text.secondary">
-              Create and persist a character, review equipment, and exercise the deterministic SRD-derived rules engine.
+              Create and persist a character, review equipment, and exercise the deterministic SRD-derived rules engine. The interface uses React with vanilla MUI v9 components.
             </Typography>
             <Button href="/characters" variant="outlined" sx={{ alignSelf: "flex-start" }}>
               Open character workspace
