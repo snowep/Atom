@@ -88,13 +88,13 @@ describe("versioned quest lifecycle", () => {
     const craftStatus = interactWithNpc(character.id, "npc-li-xue", "ask-staff-status", db);
     expect(craftStatus.reply).toContain("Crafted: 0 of 1");
 
-    const crafted = craftItem({
+    craftItem({
       characterId: character.id,
       actionId: "5e3e76b7-18c4-4d59-93a5-e97c48ad8f43",
       recipeId: "craft-wooden-staff",
     }, db);
-    expect(crafted.inventory.items.find((item) => item.itemId === "wooden-staff")?.quantity).toBe(1);
     const snapshot = getPlayerWorldSnapshot(character.id, db);
+    expect(snapshot.inventory.items.find((item) => item.itemId === "wooden-staff")?.quantity).toBe(1);
     expect(snapshot.quests.find((quest) => quest.id === "gather-spirit-bamboo"))
       .toMatchObject({ status: "completed", progress: 3 });
     expect(snapshot.quests.find((quest) => quest.id === "craft-training-staff"))

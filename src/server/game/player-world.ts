@@ -238,18 +238,12 @@ export function interactWithNpc(
     const options = dialogueOptionsFor(npcId, questRows);
     if (!options.some((option) => option.id === choiceId)) throw new PlayerWorldError("That dialogue choice is not available.", 409);
 
-    const offeredQuest = Object.values(QUEST_CATALOG).find((definition) => definition.giverNpcId === npcId && definition.acceptanceChoiceId === choiceId);
+    const offeredQuest = Object.values(QUEST_CATALOG).find(
+      (definition) => definition.giverNpcId === npcId && definition.acceptanceChoiceId === choiceId,
+    );
     if (offeredQuest) {
       acceptQuestTx(tx, characterId, offeredQuest, world.clockHour + 1, now);
       reply = offeredQuest.acceptanceReply;
-    } else if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId && choiceId.startsWith("ask-") && choiceId.endsWith("-status")) {
-      const questId = choiceId === "ask-quest-status" ? "restock-herbs" : choiceId === "ask-bandit-status" ? "clear-bandit" : "craft-salve";
-      const quest = questRows.find((entry) => entry.questId === questId);
-      const definition = getQuestDefinition(questId);
-      if (!quest || !definition) throw new PlayerWorldError("Quest status could not be found.", 404);
-      reply = definition.progressReply
-        .replace("{progress}", String(quest.progress))
-        .replace("{goal}", String(definition.objective.quantity));
     } else {
       const statusDefinition = Object.values(QUEST_CATALOG).find(
         (definition) => definition.giverNpcId === npcId && definition.statusChoiceId === choiceId,
@@ -262,9 +256,14 @@ export function interactWithNpc(
           .replace("{goal}", String(statusDefinition.objective.quantity));
       } else if (npcId === QUEST_CATALOG["restock-herbs"].giverNpcId) {
         reply = QUEST_CATALOG["restock-herbs"].completionReply;
-      } else if (npcId === "npc-chen-wei") reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
-      else if (npcId === "npc-old-du") reply = "Old Du says travelers have reported unusual movement near the bamboo grove after dusk.";
-      else reply = "Shen Rui studies your stance and suggests steady practice before attempting the mountain path.";
+      } else if (npcId === "npc-chen-wei") {
+        reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
+      } else if (npcId === "npc-old-du") {
+        reply = "Old Du says travelers have reported unusual movement near the bamboo grove after dusk.";
+      } else {
+        reply = "Shen Rui studies your stance and suggests steady practice before attempting the mountain path.";
+      }
+    }
 
     const relation = tx.select().from(characterNpcRelationships).where(and(
       eq(characterNpcRelationships.characterId, characterId), eq(characterNpcRelationships.npcId, npcId),
