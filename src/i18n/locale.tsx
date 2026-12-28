@@ -37,7 +37,25 @@ const messages = {
     "Equipment and inventory": "Equipment and inventory", "Inventory is empty.": "Inventory is empty.",
     "Loading inventory…": "Loading inventory…", "Add item": "Add item",
     "Quantity": "Quantity", "Equipment item": "Equipment item",
-    "Loading saved characters…": "Loading saved characters…"
+    "Loading saved characters…": "Loading saved characters…",
+    "Atom advances up to 72 elapsed hours after restart; excess offline time is skipped to keep catch-up bounded. This view refreshes when the saved world changes.": "Atom advances up to 72 elapsed hours after restart; excess offline time is skipped to keep catch-up bounded. This view refreshes when the saved world changes.",
+    "locations": "locations",
+    "autonomous NPCs": "autonomous NPCs",
+    "factions": "factions",
+    "relationships": "relationships",
+    "Offline cap": "Offline cap",
+    "Location:": "Location:",
+    "Goal:": "Goal:",
+    "Fatigue": "Fatigue",
+    "Hunger": "Hunger",
+    "Qi": "Qi",
+    "Profession": "Profession",
+    "Martial": "Martial",
+    "Memories": "Memories",
+    "Influence": "Influence",
+    "Treasury": "Treasury",
+    "Stock": "Stock",
+    "coins": "coins"
   },
   "zh-CN": {
     "English": "English", "简体中文": "简体中文",
@@ -72,7 +90,25 @@ const messages = {
     "Equipment and inventory": "装备与背包", "Inventory is empty.": "背包为空。",
     "Loading inventory…": "正在加载背包…", "Add item": "添加物品",
     "Quantity": "数量", "Equipment item": "装备物品",
-    "Loading saved characters…": "正在加载已保存的角色…"
+    "Loading saved characters…": "正在加载已保存的角色…",
+    "Atom advances up to 72 elapsed hours after restart; excess offline time is skipped to keep catch-up bounded. This view refreshes when the saved world changes.": "Atom 重启后最多推进 72 小时的离线时间；超出部分会跳过，以限制追赶计算量。世界状态保存后，此界面会自动刷新。",
+    "locations": "个地点",
+    "autonomous NPCs": "名自主 NPC",
+    "factions": "个势力",
+    "relationships": "条关系",
+    "Offline cap": "离线推进上限",
+    "Location:": "地点：",
+    "Goal:": "目标：",
+    "Fatigue": "疲劳",
+    "Hunger": "饥饿",
+    "Qi": "气",
+    "Profession": "职业",
+    "Martial": "武学",
+    "Memories": "记忆",
+    "Influence": "影响力",
+    "Treasury": "资金",
+    "Stock": "库存",
+    "coins": "金币"
   }
 } as const;
 
