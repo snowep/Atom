@@ -88,5 +88,5 @@ test("applies the selected martial-path training package on character creation",
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
   await expect(page.getByText("Cloud Archer · Level 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("Perception +2", { exact: true })).toBeVisible();
+  await expect(page.getByText("Perception +2", { exact: true }).first()).toBeVisible();
 });
