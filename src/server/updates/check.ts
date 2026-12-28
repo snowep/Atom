@@ -31,6 +31,7 @@ export type UpdateCheckResult = {
   state: "current" | "available" | "source-ahead" | "unavailable" | "not-applicable";
   message: string;
   installedVersion: string;
+  installedCommit: string;
   latestCommit?: string;
   availableVersion?: string;
   changelogUrl?: string;
@@ -43,6 +44,8 @@ const GITHUB_HEADERS = {
   Accept: "application/vnd.github+json",
   "User-Agent": "Atom-Update-Notification",
 };
+const GITHUB_REQUEST_TIMEOUT_MS = 20_000;
+const MANIFEST_REQUEST_TIMEOUT_MS = 30_000;
 const MAX_INSTALLER_BYTES = 100_000_000;
 const RAW_BASE = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads";
 
@@ -79,6 +82,13 @@ function isSuccessfulMainBuild(value: unknown, commit: string): value is GithubW
     run.html_url.startsWith("https://github.com/snowep/Atom/actions/runs/");
 }
 
+function describeHttpFailure(label: string, response: Response): string {
+  if (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") {
+    return label + " was blocked by GitHub's unauthenticated API rate limit.";
+  }
+  return label + " returned HTTP " + response.status + ".";
+}
+
 function validateInstallerManifest(
   value: unknown,
   expectedCommit: string,
@@ -112,12 +122,15 @@ export async function checkForUpdates(
   fetcher: typeof fetch = fetch,
   installed: BuildInfo = buildInfo,
 ): Promise<UpdateCheckResult> {
-  const common = { installedVersion: installed.version };
+  const common = {
+    installedVersion: installed.version,
+    installedCommit: installed.commit,
+  };
 
   if (!isCommitSha(installed.commit)) {
     return {
       state: "not-applicable",
-      message: "This development build has no source commit to compare. Update notifications remain available in installed builds.",
+      message: "This installation does not contain a valid source commit, so Atom cannot identify its update baseline. Reinstall using an official Atom installer.",
       ...common,
     };
   }
@@ -125,16 +138,28 @@ export async function checkForUpdates(
   try {
     const response = await fetcher(
       "https://api.github.com/repos/snowep/Atom/commits/main",
-      { headers: GITHUB_HEADERS, cache: "no-store", signal: AbortSignal.timeout(5000) },
+      {
+        headers: GITHUB_HEADERS,
+        cache: "no-store",
+        signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+      },
     );
 
     if (!response.ok) {
-      return { state: "unavailable", message: "GitHub could not be checked. Gameplay remains available.", ...common };
+      return {
+        state: "unavailable",
+        message: describeHttpFailure("GitHub's main-branch lookup", response) + " Gameplay remains available.",
+        ...common,
+      };
     }
 
     const payload = (await response.json()) as GithubCommitResponse;
     if (!isCommitSha(payload.sha)) {
-      return { state: "unavailable", message: "GitHub returned invalid version metadata. Gameplay remains available.", ...common };
+      return {
+        state: "unavailable",
+        message: "GitHub returned invalid main-branch commit metadata. Gameplay remains available.",
+        ...common,
+      };
     }
 
     const latestCommit = payload.sha;
@@ -158,17 +183,30 @@ export async function checkForUpdates(
         "https://api.github.com/repos/snowep/Atom/actions/workflows/470206230/runs?head_sha=" +
           encodeURIComponent(latestCommit) +
           "&event=push&per_page=5",
-        { headers: GITHUB_HEADERS, cache: "no-store", signal: AbortSignal.timeout(5000) },
+        {
+          headers: GITHUB_HEADERS,
+          cache: "no-store",
+          signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+        },
       ),
       fetcher(
         "https://api.github.com/repos/snowep/Atom/contents/atom-version.json?ref=main",
-        { headers: GITHUB_HEADERS, cache: "no-store", signal: AbortSignal.timeout(5000) },
+        {
+          headers: GITHUB_HEADERS,
+          cache: "no-store",
+          signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+        },
       ),
     ]);
+
+    const lookupProblems: string[] = [];
+    if (!runsResponse.ok) lookupProblems.push(describeHttpFailure("GitHub's CI lookup", runsResponse));
+    if (!versionResponse.ok) lookupProblems.push(describeHttpFailure("GitHub's version lookup", versionResponse));
 
     let availableVersion: string | undefined;
     if (versionResponse.ok) {
       availableVersion = decodeVersionManifest((await versionResponse.json()) as GithubVersionResponse);
+      if (!availableVersion) lookupProblems.push("GitHub's atom-version.json did not contain a valid four-part version.");
     }
 
     let successfulRun: GithubWorkflowRun | undefined;
@@ -176,13 +214,19 @@ export async function checkForUpdates(
       const runPayload = (await runsResponse.json()) as GithubWorkflowRunsResponse;
       const runs = Array.isArray(runPayload.workflow_runs) ? runPayload.workflow_runs : [];
       successfulRun = runs.find((run) => isSuccessfulMainBuild(run, latestCommit));
+      if (!successfulRun) {
+        lookupProblems.push("No completed successful main-branch CI run was found for the latest commit.");
+      }
     }
 
     let installer: InstallerArtifact | undefined;
     if (successfulRun && availableVersion) {
       const manifestResponse = await fetcher(
         RAW_BASE + "/installer-manifest.json?source=" + latestCommit,
-        { cache: "no-store", signal: AbortSignal.timeout(10_000) },
+        {
+          cache: "no-store",
+          signal: AbortSignal.timeout(MANIFEST_REQUEST_TIMEOUT_MS),
+        },
       );
       if (manifestResponse.ok) {
         installer = validateInstallerManifest(
@@ -190,6 +234,9 @@ export async function checkForUpdates(
           latestCommit,
           availableVersion,
         );
+        if (!installer) lookupProblems.push("The public installer manifest does not match the latest commit and version.");
+      } else {
+        lookupProblems.push("The public installer manifest returned HTTP " + manifestResponse.status + ".");
       }
     }
 
@@ -207,21 +254,26 @@ export async function checkForUpdates(
       };
     }
 
+    const detail = lookupProblems.length > 0
+      ? " " + lookupProblems.join(" ")
+      : "";
     return {
       state: "source-ahead",
-      message: successfulRun
-        ? "A successful build exists, but its public installer manifest is missing, expired, or does not match the exact main commit."
-        : "A newer main-branch commit exists, but its Windows installer has not passed the required CI gate. No installable update is available yet.",
+      message: "A newer main-branch commit exists, but a verified installer is not available yet." + detail,
       latestCommit,
       ...(availableVersion ? { availableVersion } : {}),
       changelogUrl: "https://github.com/snowep/Atom/blob/main/CHANGELOG.md",
       compareUrl,
       ...common,
     };
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "request failed";
+    const timedOut = reason.toLowerCase().includes("timeout") || reason.toLowerCase().includes("timed out");
     return {
       state: "unavailable",
-      message: "GitHub could not be reached. Gameplay remains available.",
+      message: timedOut
+        ? "The GitHub update check timed out. Check the internet connection and try again. Gameplay remains available."
+        : "GitHub could not be reached (" + reason + "). Gameplay remains available.",
       ...common,
     };
   }

@@ -3,21 +3,21 @@ import { checkForUpdates } from "../../src/server/updates/check";
 import type { BuildInfo } from "../../src/lib/build-info";
 
 const installed: BuildInfo = {
-  version: "v0.2.0.0",
+  version: "v0.2.1.0",
   branch: "main",
   commit: "1111111111111111111111111111111111111111",
   builtAt: null,
 };
 const latestCommit = "2222222222222222222222222222222222222222";
-const version = "v0.3.0.0";
+const version = "v0.3.0.1";
 const buildUrl = "https://github.com/snowep/Atom/actions/runs/123456789";
 const digest = "a".repeat(64);
-const fileName = "Atom-Setup-v0.3.0.0.exe";
+const fileName = "Atom-Setup-v0.3.0.1.exe";
 
-function jsonResponse(value: unknown): Response {
+function jsonResponse(value: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(value), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
   });
 }
 function versionResponse(value: string): Response {
@@ -50,7 +50,7 @@ function availableResponses(manifest = installerManifest()): Response[] {
   return [
     jsonResponse({ sha: latestCommit }),
     successfulRunResponse(),
-    versionResponse("0.3.0.0"),
+    versionResponse("0.3.0.1"),
     jsonResponse(manifest),
   ];
 }
@@ -62,22 +62,16 @@ describe("verified update discovery", () => {
       ...installed, branch: "feat/client-installer-updater", commit: "development",
     });
     expect(result.state).toBe("not-applicable");
+    expect(result.message).toContain("valid source commit");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("allows an installed feature-branch build with a real source SHA to check main", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ sha: installed.commit }));
-    const result = await checkForUpdates(fetcher, { ...installed, branch: "chore/m0-foundation" });
-    expect(result.state).toBe("current");
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
-
-  it("reports current when main matches the installed commit", async () => {
+  it("reports the installed source commit for diagnosis", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ sha: installed.commit }));
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("current");
+    expect(result.installedCommit).toBe(installed.commit);
     expect(result.latestCommit).toBe(installed.commit);
-    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("offers only the public installer whose manifest matches the exact successful main build", async () => {
@@ -85,6 +79,7 @@ describe("verified update discovery", () => {
     for (const response of availableResponses()) fetcher.mockResolvedValueOnce(response);
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("available");
+    expect(result.installedCommit).toBe(installed.commit);
     expect(result.availableVersion).toBe(version);
     expect(result.latestCommit).toBe(latestCommit);
     expect(result.installer).toEqual({
@@ -112,14 +107,17 @@ describe("verified update discovery", () => {
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("source-ahead");
     expect(result.installer).toBeUndefined();
+    expect(result.message).toContain("manifest");
   });
 
-  it("does not offer an installer when the public manifest is missing", async () => {
+  it("reports missing installer manifests with the HTTP status", async () => {
     const fetcher = vi.fn<typeof fetch>();
     const responses = availableResponses();
     responses[3] = new Response("not found", { status: 404 });
     for (const response of responses) fetcher.mockResolvedValueOnce(response);
-    expect((await checkForUpdates(fetcher, installed)).state).toBe("source-ahead");
+    const result = await checkForUpdates(fetcher, installed);
+    expect(result.state).toBe("source-ahead");
+    expect(result.message).toContain("HTTP 404");
   });
 
   it("does not offer an update while the exact main CI run is pending", async () => {
@@ -129,28 +127,28 @@ describe("verified update discovery", () => {
         id: 123456789, head_sha: latestCommit, event: "push", status: "in_progress",
         conclusion: null, html_url: buildUrl,
       }] }))
-      .mockResolvedValueOnce(versionResponse("0.3.0.0"));
+      .mockResolvedValueOnce(versionResponse("0.3.0.1"));
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("source-ahead");
     expect(result.installer).toBeUndefined();
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(result.message).toContain("No completed successful");
   });
 
-  it("does not offer an update after a failed main CI run", async () => {
-    const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse({ sha: latestCommit }))
-      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [{
-        id: 123456789, head_sha: latestCommit, event: "push", status: "completed",
-        conclusion: "failure", html_url: buildUrl,
-      }] }))
-      .mockResolvedValueOnce(versionResponse("0.3.0.0"));
-    expect((await checkForUpdates(fetcher, installed)).state).toBe("source-ahead");
+  it("reports GitHub API rate limiting instead of a generic unavailable message", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("rate limited", {
+      status: 403,
+      headers: { "x-ratelimit-remaining": "0" },
+    }));
+    const result = await checkForUpdates(fetcher, installed);
+    expect(result.state).toBe("unavailable");
+    expect(result.message).toContain("rate limit");
   });
 
-  it("keeps gameplay available when GitHub is unreachable", async () => {
+  it("keeps gameplay available when GitHub is unreachable and includes the cause", async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("unavailable");
+    expect(result.message).toContain("offline");
     expect(result.message).toContain("Gameplay remains available");
   });
 

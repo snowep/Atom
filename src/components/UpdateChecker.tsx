@@ -14,7 +14,9 @@ type UpdateResult = {
   state: "current" | "available" | "source-ahead" | "unavailable" | "not-applicable";
   message: string;
   installedVersion?: string;
+  installedCommit?: string;
   availableVersion?: string;
+  latestCommit?: string;
   changelogUrl?: string;
   compareUrl?: string;
   buildUrl?: string;
@@ -23,15 +25,19 @@ type UpdateResult = {
 
 async function requestUpdateStatus(): Promise<UpdateResult> {
   const response = await fetch("/api/updates/check", { cache: "no-store" });
-  if (!response.ok) throw new Error("Update check request failed.");
+  if (!response.ok) throw new Error("Update check request failed (HTTP " + response.status + ").");
   return (await response.json()) as UpdateResult;
 }
 
 function unavailableResult(): UpdateResult {
   return {
     state: "unavailable",
-    message: "GitHub could not be checked. Gameplay remains available.",
+    message: "GitHub could not be checked. Gameplay remains available. Check the local Atom connection and try again.",
   };
+}
+
+function shortCommit(value: string | undefined): string {
+  return value && /^[a-f0-9]{40}$/i.test(value) ? value.slice(0, 8) : "unknown";
 }
 
 export function UpdateChecker() {
@@ -57,6 +63,8 @@ export function UpdateChecker() {
 
   const check = useCallback(async () => {
     setLoading(true);
+    setUpdateError(null);
+    setUpdateMessage(null);
     try {
       setResult(await requestUpdateStatus());
     } catch {
@@ -69,12 +77,16 @@ export function UpdateChecker() {
   const downloadAndUpdate = useCallback(async () => {
     setUpdating(true);
     setUpdateError(null);
-    setUpdateMessage("Downloading the installer and verifying its SHA-256 integrity...");
+    setUpdateMessage("Downloading the installer and verifying its SHA-256 integrity. The file will be saved in Downloads\\Atom.");
     try {
       const response = await fetch("/api/updates/install", { method: "POST", cache: "no-store" });
-      const payload = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "Atom could not start the installer update.");
-      setUpdateMessage(payload.message ?? "The verified Atom installer has been launched.");
+      const payload = (await response.json()) as { message?: string; error?: string; downloadPath?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Atom could not start the installer update (HTTP " + response.status + ").");
+      setUpdateMessage(payload.message ?? (
+        payload.downloadPath
+          ? "The verified installer was saved to " + payload.downloadPath + " and opened."
+          : "The verified Atom installer has been downloaded and opened."
+      ));
     } catch (error) {
       setUpdateMessage(null);
       setUpdateError(error instanceof Error ? error.message : "Atom could not start the installer update.");
@@ -86,27 +98,31 @@ export function UpdateChecker() {
   const severity =
     result?.state === "available"
       ? "info"
-      : result?.state === "unavailable" || result?.state === "source-ahead"
+      : result?.state === "unavailable" || result?.state === "source-ahead" || result?.state === "not-applicable"
         ? "warning"
         : "success";
 
   return (
-    <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
+    <Stack spacing={2} sx={{ alignItems: "flex-start", width: "100%" }}>
       <Button
         variant="outlined"
         onClick={() => void check()}
-        disabled={loading}
+        disabled={loading || updating}
         startIcon={loading ? <CircularProgress size={16} /> : undefined}
       >
         {loading ? "Checking..." : "Check for updates"}
       </Button>
       {result ? (
         <Alert severity={severity} sx={{ width: "100%" }}>
-          <Stack spacing={0.5}>
+          <Stack spacing={0.75}>
             <Typography variant="body2">{result.message}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              Installed: {result.installedVersion ?? "unknown"} · commit {shortCommit(result.installedCommit)}
+              {result.latestCommit ? " · Latest main: " + shortCommit(result.latestCommit) : ""}
+            </Typography>
             {result.state === "available" && result.availableVersion ? (
               <Typography variant="caption" color="text.secondary">
-                Installed: {result.installedVersion ?? "unknown"} · Available: {result.availableVersion}
+                Available version: {result.availableVersion}
               </Typography>
             ) : null}
             {result.state === "available" && result.installer ? (
@@ -117,7 +133,7 @@ export function UpdateChecker() {
                 <Button
                   variant="contained"
                   onClick={() => void downloadAndUpdate()}
-                  disabled={updating}
+                  disabled={updating || loading}
                   startIcon={updating ? <CircularProgress size={16} color="inherit" /> : undefined}
                 >
                   {updating ? "Downloading & verifying..." : "Download & Update"}

@@ -2,6 +2,21 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.3.0.1 — Updater reliability fix (development build)
+
+### Fixed
+- Save the SHA-256 verified installer into the user's persistent `Downloads/Atom` folder instead of an opaque temporary directory.
+- Launch the verified NSIS executable directly and return success only after Windows reports that the installer process has spawned.
+- Expose the exact saved installer path in the client after download.
+- Increase GitHub update metadata timeouts and report HTTP failures, unauthenticated API rate limits, timeouts, CI status, and manifest mismatch reasons.
+- Display installed version/commit and latest main commit in the update panel.
+- Normalize bracketed IPv6 loopback hostnames in same-origin updater request validation.
+
+### Verification
+- Added tests for persistent Downloads-folder writes, invalid local filenames, update diagnostics, rate-limit handling, and loopback origin validation.
+- Full CI and public installer verification are pending.
+- v0.2.1.0 must be manually upgraded to v0.3.0.1 once; subsequent Download & Update operations use the corrected flow.
+
 ## v0.3.0.0 — M2 Living World (merged development build)
 
 ### Added
@@ -21,6 +36,8 @@ All notable player-facing application changes will be recorded here.
 - No external AI model, network service or online dependency is used for world simulation.
 
 ## v0.2.1.0 — Direct client updater (development build)
+
+> Superseded by v0.3.0.1 after the updater reliability fix.
 
 ### Added
 - Download & Update action in the Atom client for the latest successful main-branch Windows build.
