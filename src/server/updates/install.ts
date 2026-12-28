@@ -120,11 +120,24 @@ export async function extractWindowsInstaller(archive: Buffer, version: string):
 
 export async function launchWindowsInstaller(installerPath: string): Promise<void> {
   await new Promise<void>((resolveSpawn, rejectSpawn) => {
-    const child = spawn(installerPath, [], {
-      detached: true,
-      stdio: "ignore",
-      windowsHide: false,
-    });
+    // Delay launch slightly so the local API can return its response before NSIS stops the current server.
+    const child = spawn(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "Start-Sleep -Seconds 2; Start-Process -FilePath $env:ATOM_INSTALLER_PATH",
+      ],
+      {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+        env: { ...process.env, ATOM_INSTALLER_PATH: installerPath },
+      },
+    );
     child.once("error", () => rejectSpawn(
       new UpdateInstallError("Windows could not start the Atom installer.", 500),
     ));
@@ -178,7 +191,31 @@ export async function downloadAndLaunchLatestUpdate(
     throw new UpdateInstallError("The installer download size does not match GitHub's artifact metadata.", 502);
   }
 
-  const archive = Buffer.from(await downloadResponse.arrayBuffer());
+  const reader = downloadResponse.body?.getReader();
+  if (!reader) {
+    throw new UpdateInstallError("GitHub returned an empty installer download.", 502);
+  }
+  const chunks: Buffer[] = [];
+  let downloadedBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      downloadedBytes += value.byteLength;
+      if (downloadedBytes > MAX_ARCHIVE_BYTES || downloadedBytes > update.installer.sizeInBytes) {
+        await reader.cancel();
+        throw new UpdateInstallError("The installer download exceeded its declared size limit.", 502);
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } catch (error) {
+    if (error instanceof UpdateInstallError) throw error;
+    throw new UpdateInstallError("The installer download was interrupted before verification completed.", 502);
+  } finally {
+    reader.releaseLock();
+  }
+  const archive = Buffer.concat(chunks, downloadedBytes);
   verifyInstallerArchive(archive, update.installer.sizeInBytes, update.installer.sha256);
 
   const extractInstaller = dependencies.extractInstaller ?? extractWindowsInstaller;

@@ -12,7 +12,7 @@
 4. Node.js local server bound to 127.0.0.1.
 5. SQLite persistence via better-sqlite3 and Drizzle.
 6. Versioned SQLite migrations and isolated test databases.
-7. GitHub main-branch update notification only; no automatic download, install, replacement, Git pull, or restart.
+7. GitHub main-branch update notifications plus a user-initiated Windows installer download flow with SHA-256 verification and interactive installer handoff. No automatic silent installation, Git pull, or in-place executable replacement.
 8. Windows NSIS installer with bundled, SHA-256-verified Node.js LTS runtime.
 9. Local launcher, health endpoint, stop/restart, and save-data separation.
 10. Comprehensive GitHub Actions CI for quality, security, unit/integration, browser E2E, Windows packaging, and installed-app smoke tests.
@@ -62,7 +62,7 @@ If a migration is pending, Atom creates the configured backup directory and runs
 
 Production builds from main compare their embedded source commit against the public GitHub main commit. If main has advanced, Atom also checks the exact commit’s main-branch CI run and reads the main version manifest. A build is offered as installable only after the required CI workflow has completed successfully; the notification links to that workflow run and its installer artifact. A newer source commit without a successful CI run is reported as source-ahead, not as an installable update. Unstamped development builds without a real source commit report that the check is not applicable. An installed build from a feature branch can still compare its recorded source commit against main. Network errors and GitHub rate limits are non-fatal.
 
-Atom never performs automatic Git pulls, downloads, installations, file replacements, migrations, restarts, or rollbacks.
+Atom never performs automatic Git pulls, silent installations, in-place executable replacement, migrations, restarts, or rollbacks. The user may explicitly select Download & Update; Atom then downloads the installer, verifies the artifact's SHA-256 digest, safely extracts it, and launches the existing interactive NSIS installer. The installer stops the running server, replaces application-owned directories, and restarts Atom from its Finish page. Player data remains outside the replaced directories.
 
 ## Required CI coverage
 

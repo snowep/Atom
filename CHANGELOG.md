@@ -2,6 +2,23 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.2.1.0 — Direct client updater (development build)
+
+### Added
+- Download & Update action in the Atom client for the latest successful main-branch Windows build.
+- Server-side installer discovery tied to the exact main commit and CI run.
+- Direct artifact download, size validation, SHA-256 verification, safe extraction, and interactive installer launch.
+- Windows CI coverage for the real installer ZIP extraction path.
+
+### Changed
+- Update notifications now offer a direct client download only when the exact installer artifact is present, unexpired, and has a valid SHA-256 digest.
+- The updater keeps the normal interactive Windows installer wizard; the user confirms installation before the app is replaced.
+
+### Notes
+- Development build v0.2.1.0; no stable release tag is created.
+- Existing v0.2.0.0 installations need one manual bootstrap installer run because that version does not contain the Download & Update client code. Subsequent updates can be started directly inside Atom.
+
+
 ## v0.2.0.0 — M1 Character and Rules Engine (development build)
 
 ### Added

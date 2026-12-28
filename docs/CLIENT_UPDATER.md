@@ -35,3 +35,8 @@ The installer endpoint is Windows-only. Other platforms continue to receive upda
 ## Verification
 
 Unit tests cover exact successful workflow/artifact selection, expired or malformed-digest artifacts, valid archive digest and byte-length verification, tampered archive rejection before extraction or launch, missing artifacts and non-Windows rejection. Playwright verifies the Download & Update UI action and API handoff. Windows CI verifies the actual ZIP extraction path.
+
+
+## Bootstrap limitation
+
+The v0.2.0.0 client was built before the Download & Update UI and service existed. It cannot self-update through a feature it does not contain. Its first upgrade to v0.2.1.0 must be installed from the successful GitHub Actions installer artifact. Once v0.2.1.0 is installed, subsequent updates use the direct client flow.
