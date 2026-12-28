@@ -95,7 +95,7 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
                   <Stack spacing={1}>
                     <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between" }} spacing={1}>
                       <Stack spacing={0.25}>
-                        <Typography fontWeight={600}>{recipe.name}</Typography>
+                        <Typography sx={{ fontWeight: 600 }}>{recipe.name}</Typography>
                         <Typography variant="caption" color="text.secondary">{recipe.station} · Recipe v{recipe.version}</Typography>
                       </Stack>
                       <Chip size="small" label={recipe.available ? "Ready to craft" : "Requirements missing"} color={recipe.available ? "success" : "default"} />
