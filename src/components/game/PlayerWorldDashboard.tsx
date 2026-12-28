@@ -7,6 +7,7 @@ import {
 } from "@mui/material";
 import type { CharacterRecord } from "@/game/character/types";
 import { EncounterPanel } from "@/components/game/EncounterPanel";
+import { EconomyPanel } from "@/components/game/EconomyPanel";
 import type { PlayerWorldSnapshot } from "@/server/game/player-world";
 
 type Props = { characters: CharacterRecord[]; initialSnapshot: PlayerWorldSnapshot };
@@ -185,6 +186,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
         </Stack>
       </Stack>
 
+      <EconomyPanel key={characterId + ":" + snapshot.player.locationId} characterId={characterId} locationId={snapshot.player.locationId} onRefresh={() => void request("/api/player-world?characterId=" + encodeURIComponent(characterId))} />
       <EncounterPanel key={characterId} characterId={characterId} locationId={snapshot.player.locationId} />
     </Stack>
   );
