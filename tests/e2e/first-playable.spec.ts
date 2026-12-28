@@ -38,12 +38,20 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   const afterSaleData = await afterSale.json() as { economy: { recentTransactions: Array<{ eventType: string }> } };
   expect(afterSaleData.economy.recentTransactions.some((event) => event.eventType === "sell")).toBeTruthy();
 
-  const swordPurchase = await page.request.post("/api/economy/buy", {
-    data: { characterId, actionId: crypto.randomUUID(), itemId: "straight-sword", quantity: 1 },
+  const tradeEconomy = await page.request.get("/api/economy?characterId=" + characterId);
+  const tradeData = await tradeEconomy.json() as { economy: { player: { currency: number }; markets: Array<{ itemId: string; stock: number; unitPrice: number }> } };
+  const weapon = tradeData.economy.markets
+    .filter((item) => ["straight-sword", "spear", "wooden-staff", "shortbow"].includes(item.itemId)
+      && item.stock > 0 && item.unitPrice <= tradeData.economy.player.currency)
+    .sort((left, right) => left.unitPrice - right.unitPrice)[0];
+  expect(weapon).toBeTruthy();
+  const weaponId = weapon.itemId;
+  const weaponPurchase = await page.request.post("/api/economy/buy", {
+    data: { characterId, actionId: crypto.randomUUID(), itemId: weaponId, quantity: 1 },
   });
-  expect(swordPurchase.ok()).toBeTruthy();
+  expect(weaponPurchase.ok()).toBeTruthy();
   const equipSword = await page.request.patch("/api/characters/inventory", {
-    data: { characterId, itemId: "straight-sword", equipped: true },
+    data: { characterId, itemId: weaponId, equipped: true },
   });
   expect(equipSword.ok()).toBeTruthy();
 
@@ -60,6 +68,9 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await page.getByRole("button", { name: "Craft Medicinal Salve" }).click();
   await expect(page.getByText("Transaction completed. World time advanced.")).toBeVisible();
   await expect(page.getByText("Medicinal Salve × 1", { exact: true })).toBeVisible();
+  const equippedResponse = await page.request.get("/api/characters/inventory?characterId=" + characterId);
+  const equippedData = await equippedResponse.json() as { inventory: { items: Array<{ itemId: string; equippedSlot: string | null }> } };
+  expect(equippedData.inventory.items.find((item) => item.itemId === weaponId)?.equippedSlot).toBe("main-hand");
 
   const returnToGrove = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
   await returnToGrove.getByRole("button", { name: "Travel · 2 hours" }).click();
