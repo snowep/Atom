@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { characterWorldStates } from "@/server/db/schema";
+import { characterConditions, characterHealth, characterWorldStates } from "@/server/db/schema";
 import { createCharacter } from "@/server/game/characters";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
@@ -48,6 +48,8 @@ describe("persistent turn-based encounters", () => {
     expect(victory.enemy.hitPoints).toBe(0);
     expect(victory.enemy.defeated).toBe(true);
     expect(victory.log.some((entry) => entry.kind === "victory")).toBe(true);
+    const replay = attackEncounter(character.id, actionId, db, new SequenceRandomSource([]));
+    expect(replay.status).toBe("victory");
     expect(getActiveEncounter(character.id, db)).toBeNull();
 
     const history = listEncounterHistory(character.id, 5, db);
