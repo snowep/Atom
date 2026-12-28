@@ -44,7 +44,7 @@ describe("versioned quest lifecycle", () => {
     addInventoryItem(character.id, "herb-bundle", 2, db);
     addInventoryItem(character.id, "mountain-ginseng", 1, db);
     craftItem({ characterId: character.id, actionId: "faea8a5a-b4bd-4c57-bad6-2c48b5ac42d1", recipeId: "medicinal-salve" }, db);
-    const snapshot = getPlayerWorldSnapshot(character.id, db);
+    let snapshot = getPlayerWorldSnapshot(character.id, db);
     expect(snapshot.quests.find((quest) => quest.id === "craft-salve")).toMatchObject({ status: "completed", progress: 1 });
     expect(snapshot.player.currency).toBe(85);
 
