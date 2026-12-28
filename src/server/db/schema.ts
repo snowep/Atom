@@ -377,7 +377,7 @@ export const characterEncounters = sqliteTable(
   {
     id: text("id").primaryKey(),
     characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
-    activeCharacterId: text("active_character_id").unique(),
+    activeCharacterId: text("active_character_id"),
     locationId: text("location_id").notNull(),
     status: text("status").notNull(),
     round: integer("round").notNull(),
@@ -390,6 +390,7 @@ export const characterEncounters = sqliteTable(
     check("character_encounters_status_valid", sql.raw("\"status\" IN ('active', 'victory', 'defeat', 'retreated')")),
     check("character_encounters_round_positive", sql.raw('"round" >= 1')),
     check("character_encounters_actor_valid", sql.raw("\"active_actor\" IN ('player', 'enemy', 'none')")),
+    uniqueIndex("character_encounters_active_character_uq").on(table.activeCharacterId),
     index("character_encounters_character_created_at_idx").on(table.characterId, table.createdAt),
   ],
 );
