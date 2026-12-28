@@ -13,9 +13,10 @@ All notable player-facing application changes will be recorded here.
 ### Notes
 - M3.1 exploration and quest vertical slice merged through PR #13 as `d7de4b3b23ed5468b4aeec21c853eb715e27d43a`.
 - M3.3 combat foundation merged through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`.
-- M3.2/M3.3 quest-combat integration is under implementation: versioned gather/defeat/craft objectives, prerequisite chains, deadline failure states, transactional rewards, encounter victory progress, and timed condition expiry.
-- M3.4 economy/crafting core merged through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`: persistent buy/sell transactions, dynamic market stock/prices, starter equipment for existing and new saves, versioned Medicinal Salve and Iron Ingot recipes, and the MUI market/crafting panel. Full M3 acceptance and M3.5 save/relaunch verification remain outstanding.
-- Application version remains `v0.3.0.1`; no M3 release or installer version bump until full M3 acceptance.
+- M3.2 quest lifecycle and M3.3 quest/combat integration merged through PR #18 as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`: versioned gather/defeat/craft objectives, prerequisites, NPC offers, deadlines, transactional idempotent rewards, encounter victory progress, and timed condition expiry.
+- M3.4 economy/crafting core merged through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`: persistent buy/sell transactions, dynamic market stock/prices, starter equipment, versioned recipes, and the MUI market/crafting panel.
+- M3.5 complete Playwright and Windows installer acceptance merged through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`. PR CI run `52284588714` passed all required feature gates, including the full browser loop and installer upgrade/save-preservation test.
+- Post-merge main CI run `52290613415` is the final integration gate. Keep application version at `v0.3.0.1` until it passes; then prepare a separate consistent `v0.4.0.0` development build and publish its installer.
 
 ## v0.3.0.1 — Updater reliability fix (development build)
 
