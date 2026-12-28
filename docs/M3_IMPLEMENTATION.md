@@ -1,8 +1,8 @@
 # M3 — Gameplay / First Playable Implementation
 
-**Status:** Implementation and acceptance integrated; post-merge main CI pending  
-**Base:** main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117`  
-**Target application version:** `v0.4.0.0` (development build; only after M3 acceptance)
+**Status:** Complete — implementation and acceptance integrated and verified on main  
+**Base:** main at `1c5804547b31134097f5cbea6286b19b776003a1  
+**Application version:** `v0.4.0.0` (M3 development build; not a stable release)
 
 ## Goal
 
