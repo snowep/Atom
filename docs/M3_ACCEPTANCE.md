@@ -51,8 +51,10 @@
 - [x] Character names are trimmed, NFC-normalized, length-bounded, and reject control characters.
 - [x] Mutating gameplay API routes have a route-scoped request limiter.
 - [x] The local world scheduler guards against overlapping ticks within one Node.js process.
-- [ ] Multi-process scheduler exclusion via a persistent SQLite lock row.
+- [x] Multi-process scheduler exclusion via an atomic SQLite lease stored in app metadata; expired leases permit crash recovery.
 - [ ] Expanded authored quest and crafting catalog beyond the initial vertical slice.
+- [x] Direct NPC simulation coverage for training, travel, rest, work, gathering, and social relationships.
+- [x] Scheduler lease coverage for contention, release, stale-owner takeover, and invalid lease inputs.
 
 ## Verification policy
 
