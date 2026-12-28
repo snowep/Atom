@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
+import { threadId } from "node:worker_threads";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   archiveWorldEventsInWorker,
@@ -59,6 +60,7 @@ describe("SQLite worker thread", () => {
   it("validates a database without opening it on the application thread", async () => {
     const result = await validateDatabaseInWorker(databasePath);
     expect(result.valid).toBe(true);
+    expect(result.workerThreadId).not.toBe(threadId);
     expect(result.tables).toBeGreaterThanOrEqual(6);
     expect(result.sizeInBytes).toBeGreaterThan(0);
   });
