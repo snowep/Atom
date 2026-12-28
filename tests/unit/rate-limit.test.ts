@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { __resetRateLimitsForTests, consumeApiRateLimit } from "@/server/http/rate-limit";
+import { getApiRateLimitRule } from "@/server/http/rate-limit-rules";
 
 describe("API sliding-window rate limiter", () => {
   beforeEach(() => __resetRateLimitsForTests());
+
+  it("keeps the production character-creation limit scoped to ten requests", () => {
+    expect(getApiRateLimitRule("POST /api/characters")).toEqual({ limit: 10, windowMs: 60_000 });
+  });
 
   it("allows requests up to the configured limit and rejects the next", () => {
     const rule = { limit: 3, windowMs: 60_000 };

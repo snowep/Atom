@@ -22,5 +22,10 @@ export const RATE_LIMITS = {
 } satisfies Record<string, RateLimitRule>;
 
 export function getApiRateLimitRule(routeKey: string): RateLimitRule | undefined {
-  return RATE_LIMITS[routeKey as keyof typeof RATE_LIMITS];
+  const rule = RATE_LIMITS[routeKey as keyof typeof RATE_LIMITS];
+  if (!rule || process.env.ATOM_E2E_TEST_MODE !== "1") return rule;
+
+  // Browser projects share one local Next.js server; keep requests independent
+  // of test scheduling while unit tests continue to exercise production limits.
+  return { ...rule, limit: Math.max(rule.limit, 120) };
 }

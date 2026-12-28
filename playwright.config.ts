@@ -33,6 +33,7 @@ export default defineConfig({
       ATOM_BUILD_BRANCH: "test",
       ATOM_BUILD_COMMIT: "development",
       ATOM_DATA_DIR: resolve(process.cwd(), ".tmp", "playwright-data"),
+      ATOM_E2E_TEST_MODE: "1",
     },
   },
 });
