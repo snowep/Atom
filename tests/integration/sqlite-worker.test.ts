@@ -76,9 +76,9 @@ describe("SQLite worker thread", () => {
 
     const db = new Database(databasePath, { readonly: true });
     try {
-      expect(db.prepare("SELECT id FROM world_events").all().map((row) => row.id).sort())
+      expect((db.prepare("SELECT id FROM world_events").all() as Array<{ id: string }>).map((row) => row.id).sort())
         .toEqual(["old-referenced", "recent"]);
-      expect(db.prepare("SELECT id FROM world_events_archive").all().map((row) => row.id))
+      expect((db.prepare("SELECT id FROM world_events_archive").all() as Array<{ id: string }>).map((row) => row.id))
         .toEqual(["old-unreferenced"]);
     } finally {
       db.close();
