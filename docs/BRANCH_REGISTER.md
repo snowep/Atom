@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-28 (M3.1–M3.4 core integrated; quest lifecycle and combat condition integration active)
+Last reconciled: 2026-12-28 (M3.1–M3.5 implementation and acceptance integrated; post-merge main CI run 52290613415 passed)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | Latest verified main at `43cc968d88a2fbc34aae18ff7434dd229cc99ac1` | Active/default | M0–M2, updater reliability fix, and critical pre-M3 cleanup integrated |
+| main | Default integration and release branch | Latest main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Active/default; post-merge CI run 52290613415 passed | M0–M3 implementation and M3 acceptance integrated |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
 | docs/reconcile-m2-merge | Reconcile M2 completion, CI acceptance, version and installer records | main at `462823ba622b632ebac0064a04705c5ac66021b2` | Merged into main through PR #10 on 2026-12-28; branch retained (merge commit recorded on PR) | [PR #10](https://github.com/snowep/Atom/pull/10) |
@@ -25,7 +25,9 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/m3-persistent-combat | Implement M3.3 persistent turn-based encounters, initiative, player/enemy turns, damage, encounter history and MUI combat panel | main at `d7de4b3b23ed5468b4aeec21c853eb715e27d43a` | Merged into main through PR #14 as `b44b7cad67ea0ef66d18faea68a396f1a6c792a8`; branch retained | [PR #14](https://github.com/snowep/Atom/pull/14) |
 | feat/m3-economy-crafting | Implement M3.4 persistent local market buy/sell, dynamic stock/prices, versioned crafting recipes and economy UI | main at `b44b7cad67ea0ef66d18faea68a396f1a6c792a8` | Merged into main through PR #16 as `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf`; branch retained | [PR #16](https://github.com/snowep/Atom/pull/16) |
 | docs/reconcile-m3-economy-merge | Reconcile M3.4 completion, branch state, and changelog after PR #16 | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Merged into main through PR #17 as `43cc968d88a2fbc34aae18ff7434dd229cc99ac1`; branch retained | [PR #17](https://github.com/snowep/Atom/pull/17) |
-| feat/m3-quest-combat-integration | Complete M3.2 quest prerequisites/objectives/deadlines and M3.3 combat quest progress/condition durations | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Active implementation; CI pending | Pending |
+| feat/m3-quest-combat-integration | Complete M3.2 quest prerequisites/objectives/deadlines and M3.3 combat quest progress/condition durations | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Merged through PR #18 as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`; branch retained | [PR #18](https://github.com/snowep/Atom/pull/18) |
+| feat/m3-first-playable-acceptance | Complete M3.5 Playwright vertical slice and Windows installer upgrade/save-preservation acceptance | main at `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359` | Merged through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; branch retained | [PR #19](https://github.com/snowep/Atom/pull/19) |
+| docs/reconcile-m3-acceptance | Reconcile M3.5 acceptance, roadmap, changelog, version policy, and branch ledger | main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Active documentation reconciliation | Pending |
 
 ## Version baseline
 
@@ -36,17 +38,19 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M2 baseline: v0.3.0.0 (merged development build; not a stable release). 
 - Updater reliability fix: v0.3.0.1 (development patch; merged and published through PR #11).
 - Critical pre-M3 cleanup merged through PR #12 as `91837d703b5a152742d34c4d278aed6249900410`; application version remains v0.3.0.1 because this was a non-feature refactor.
-- M3 first playable target: v0.4.0.0 after M3 acceptance.
+- M3 development build target: v0.4.0.0; post-merge main CI run 52290613415 passed, and a separate version/installer metadata update is the next release-preparation task.
 - The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
 ## Current integration state
 
-- Latest verified main: `91837d703b5a152742d34c4d278aed6249900410` (PR #12 critical pre-M3 cleanup; application version remains v0.3.0.1).
-- M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, and critical pre-M3 cleanup are integrated into main.
+- Latest main: `0ccd758433f3a4591d42f8d982decb1a4c8a9117` (PR #19 M3.5 acceptance; post-merge CI run 52290613415 pending; current application version v0.3.0.1).
+- M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, and M3.1–M3.5 implementation/acceptance are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
 - Critical pre-M3 cleanup PR #12 merged into main as `91837d703b5a152742d34c4d278aed6249900410`; PR CI run `52265968346` passed all required gates.
+- Quest lifecycle/combat integration PR #18 merged as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`; PR CI run `52281963415` passed.
+- M3.5 acceptance PR #19 merged as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; PR CI run `52284588714` passed all required feature gates. Main CI run `52290613415` passed all required gates, including installer publication.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
 
