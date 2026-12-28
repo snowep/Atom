@@ -1,0 +1,26 @@
+import { z } from "zod";
+import { PlayerWorldError, PlayerWorldNpcIdSchema, interactWithNpc } from "@/server/game/player-world";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const RequestSchema = z.object({
+  characterId: z.string().uuid(),
+  npcId: PlayerWorldNpcIdSchema,
+  choiceId: z.string().min(1).max(80),
+}).strict();
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try { body = await request.json() as unknown; }
+  catch { return Response.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
+  const parsed = RequestSchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "Dialogue request is invalid." }, { status: 400 });
+  try {
+    return Response.json(interactWithNpc(parsed.data.characterId, parsed.data.npcId, parsed.data.choiceId), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (error instanceof PlayerWorldError) return Response.json({ error: error.message }, { status: error.status });
+    if (error instanceof z.ZodError || error instanceof RangeError) return Response.json({ error: "Dialogue request is invalid." }, { status: 400 });
+    return Response.json({ error: "The conversation could not be completed." }, { status: 500 });
+  }
+}
