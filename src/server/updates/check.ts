@@ -17,6 +17,7 @@ export type UpdateCheckResult = {
   installedVersion: string;
   latestCommit?: string;
   availableVersion?: string;
+  changelogUrl?: string;
   compareUrl?: string;
   buildUrl?: string;
 };
@@ -138,6 +139,7 @@ export async function checkForUpdates(
             : "A validated Atom Windows build is available. Open the build workflow and download its installer artifact to update manually.",
           latestCommit: payload.sha,
           ...(availableVersion ? { availableVersion } : {}),
+          changelogUrl: "https://github.com/snowep/Atom/blob/main/CHANGELOG.md",
           compareUrl,
           buildUrl: successfulRun.html_url,
           ...common,
@@ -150,6 +152,7 @@ export async function checkForUpdates(
       message: "A newer main-branch commit exists, but its Windows installer has not passed the required CI gate. No installable update is available yet.",
       latestCommit: payload.sha,
       ...(availableVersion ? { availableVersion } : {}),
+      changelogUrl: "https://github.com/snowep/Atom/blob/main/CHANGELOG.md",
       compareUrl,
       ...common,
     };

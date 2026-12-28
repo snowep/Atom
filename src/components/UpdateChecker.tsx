@@ -13,7 +13,9 @@ import {
 type UpdateResult = {
   state: "current" | "available" | "source-ahead" | "unavailable" | "not-applicable";
   message: string;
+  installedVersion: string;
   availableVersion?: string;
+  changelogUrl?: string;
   compareUrl?: string;
   buildUrl?: string;
 };
@@ -87,9 +89,19 @@ export function UpdateChecker() {
         <Alert severity={severity} sx={{ width: "100%" }}>
           <Stack spacing={0.5}>
             <Typography variant="body2">{result.message}</Typography>
+            {result.state === "available" && result.availableVersion ? (
+              <Typography variant="caption" color="text.secondary">
+                Installed: {result.installedVersion} · Available: {result.availableVersion}
+              </Typography>
+            ) : null}
             {result.state === "available" && result.buildUrl ? (
               <Link href={result.buildUrl} target="_blank" rel="noreferrer">
                 Open validated build and download installer artifact
+              </Link>
+            ) : null}
+            {result.changelogUrl ? (
+              <Link href={result.changelogUrl} target="_blank" rel="noreferrer">
+                View changelog
               </Link>
             ) : null}
             {result.compareUrl ? (

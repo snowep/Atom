@@ -61,6 +61,7 @@ describe("update notification policy", () => {
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("available");
     expect(result.availableVersion).toBe("v0.2.0.0");
+    expect(result.changelogUrl).toContain("/CHANGELOG.md");
     expect(result.latestCommit).toBe(latestCommit);
     expect(result.buildUrl).toBe(buildUrl);
     expect(result.compareUrl).toContain(installed.commit);
