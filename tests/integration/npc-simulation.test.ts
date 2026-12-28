@@ -104,8 +104,16 @@ describe("authoritative NPC simulation actions", () => {
   });
 
   it("creates directional relationship records during scheduled social activity", () => {
+    const db = getDatabase();
+    const host = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-old-du")).get();
+    if (!host) throw new Error("NPC fixture not found: npc-old-du");
+    // Social interaction only forms relationships with NPCs at the same location.
+    db.update(worldNpcs).set({ locationId: host.locationId })
+      .where(eq(worldNpcs.id, "npc-shen-rui")).run();
+
     runAction("npc-old-du", 12);
-    expect(getDatabase().select().from(worldRelationships)
+    expect(db.select().from(worldRelationships)
       .where(eq(worldRelationships.fromNpcId, "npc-old-du")).all().length).toBeGreaterThan(0);
+    expect(readNpc("npc-old-du").activity).toContain("Talking with other locals");
   });
 });
