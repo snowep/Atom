@@ -33,7 +33,7 @@ import type { DiceRollRecord } from "@/game/rules/dice/types";
 import type { D20TestKind } from "@/game/rules/d20/types";
 import { getPointBuyCost, POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { D20TestRecord } from "@/game/rules/d20/schema";
-import { WEAPON_CATALOG, WEAPON_IDS, type WeaponAttackRecord, type WeaponId } from "@/game/rules/combat/weapons";
+import type { WeaponAttackRecord, WeaponId } from "@/game/rules/combat/weapons";
 import { getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
 import type { HitDie } from "@/game/character/health";
 import { MARTIAL_PATH_CATALOG, type MartialPathId } from "@/game/character/martial-paths";
@@ -42,6 +42,8 @@ import { HealthConditionPanel } from "@/components/game/HealthConditionPanel";
 import { SavedCharactersPanel } from "@/components/game/SavedCharactersPanel";
 import { CharacterSummaryPanel } from "@/components/game/CharacterSummaryPanel";
 import { CharacterCreationPanel } from "@/components/game/CharacterCreationPanel";
+import { WeaponCombatPanel } from "@/components/game/WeaponCombatPanel";
+import { RecentCombatHistoryPanel } from "@/components/game/RecentCombatHistoryPanel";
 
 type CharacterListResponse = { characters: CharacterRecord[]; error?: string };
 type CharacterResponse = { character?: CharacterRecord; error?: string };
@@ -746,140 +748,30 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         conditionEffects={conditionEffects}
       />
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h5" component="h2">Weapon combat</Typography>
-          <Typography color="text.secondary" variant="body2">
-            Resolve an attack using the active character&apos;s attributes and saved weapon proficiency.
-            Hits roll weapon damage automatically. Critical hits double damage dice, not flat modifiers.
-          </Typography>
-          {!activeCharacter ? (
-            <Alert severity="info">Load or create a character to use weapon combat.</Alert>
-          ) : (
-            <Stack component="form" spacing={2} onSubmit={handleWeaponAttack}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <FormControl fullWidth size="small">
-                  <InputLabel id="weapon-choice-label">Weapon</InputLabel>
-                  <Select
-                    labelId="weapon-choice-label"
-                    label="Weapon"
-                    value={selectedWeapon}
-                    onChange={(event) => {
-                      const nextWeapon = event.target.value as WeaponId;
-                      setSelectedWeapon(nextWeapon);
-                      setWeaponGrip(WEAPON_CATALOG[nextWeapon].properties.includes("two-handed") ? "two-handed" : "one-handed");
-                    }}
-                  >
-                    {WEAPON_IDS.map((id) => (
-                      <MenuItem key={id} value={id}>
-                        {WEAPON_CATALOG[id].name} · {WEAPON_CATALOG[id].damageExpression}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField
-                  label="Target distance (ft)"
-                  type="number"
-                  value={weaponTargetDistance}
-                  onChange={(event) => setWeaponTargetDistance(event.target.value)}
-                  slotProps={{ htmlInput: { min: 0, step: 1 } }}
-                  size="small"
-                  fullWidth
-                />
-                {WEAPON_CATALOG[selectedWeapon].properties.includes("versatile") ? (
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="weapon-grip-label">Grip</InputLabel>
-                    <Select labelId="weapon-grip-label" label="Grip" value={weaponGrip} onChange={(event) => setWeaponGrip(event.target.value as "one-handed" | "two-handed")}>
-                      <MenuItem value="one-handed">One-handed · {WEAPON_CATALOG[selectedWeapon].damageExpression}</MenuItem>
-                      <MenuItem value="two-handed">Two-handed · {WEAPON_CATALOG[selectedWeapon].versatileDamageExpression}</MenuItem>
-                    </Select>
-                  </FormControl>
-                ) : null}
-                <TextField
-                  label="Target defense"
-                  type="number"
-                  value={weaponTargetDefense}
-                  onChange={(event) => setWeaponTargetDefense(event.target.value)}
-                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
-                  size="small"
-                  fullWidth
-                />
-                <FormControl fullWidth size="small">
-                  <InputLabel id="weapon-roll-mode-label">Roll mode</InputLabel>
-                  <Select
-                    labelId="weapon-roll-mode-label"
-                    label="Roll mode"
-                    value={testMode}
-                    onChange={(event) => setTestMode(event.target.value as "normal" | "advantage" | "disadvantage")}
-                  >
-                    <MenuItem value="normal">Normal</MenuItem>
-                    <MenuItem value="advantage">Advantage</MenuItem>
-                    <MenuItem value="disadvantage">Disadvantage</MenuItem>
-                  </Select>
-                </FormControl>
-              </Stack>
-              <Button type="submit" variant="contained" disabled={weaponAttackPending} sx={{ alignSelf: "flex-start" }}>
-                {weaponAttackPending ? "Resolving attack..." : "Make weapon attack"}
-              </Button>
-              {weaponAttackError ? <Alert severity="error">{weaponAttackError}</Alert> : null}
-              {weaponAttackResult ? (
-                <Alert severity={weaponAttackResult.attack.result.success ? "success" : "warning"}>
-                  <Stack spacing={0.5}>
-                    <Typography sx={{ fontWeight: 700 }}>
-                      {weaponAttackResult.attack.result.criticalHit
-                        ? "Critical hit"
-                        : weaponAttackResult.attack.result.success
-                          ? "Hit"
-                          : "Miss"} · {weaponAttackResult.weaponName}
-                    </Typography>
-                    <Typography variant="body2">
-                      Attack total {weaponAttackResult.attack.result.total} vs defense {weaponAttackResult.targetDefense}
-                      {" · "}d20 {weaponAttackResult.attack.result.naturalRoll}
-                      {weaponAttackResult.attackMode ? " · " + weaponAttackResult.attackMode : ""}
-                      {weaponAttackResult.targetDistance !== undefined ? " · " + weaponAttackResult.targetDistance + " ft" : ""}
-                    </Typography>
-                    {weaponAttackResult.damage ? (
-                      <Typography variant="body2">
-                        Damage: {weaponAttackResult.damage.rolledExpression} = {weaponAttackResult.damage.roll.total}
-                        {" · "}{WEAPON_CATALOG[weaponAttackResult.weaponId].damageType}
-                      </Typography>
-                    ) : null}
-                    <Typography variant="caption" color="text.secondary">Combat event ID: {weaponAttackResult.id}</Typography>
-                  </Stack>
-                </Alert>
-              ) : null}
-            </Stack>
-          )}
-        </Stack>
-      </Paper>
+      <WeaponCombatPanel
+        hasActiveCharacter={Boolean(activeCharacter)}
+        testMode={testMode}
+        setTestMode={setTestMode}
+        selectedWeapon={selectedWeapon}
+        setSelectedWeapon={setSelectedWeapon}
+        weaponTargetDistance={weaponTargetDistance}
+        setWeaponTargetDistance={setWeaponTargetDistance}
+        weaponGrip={weaponGrip}
+        setWeaponGrip={setWeaponGrip}
+        weaponTargetDefense={weaponTargetDefense}
+        setWeaponTargetDefense={setWeaponTargetDefense}
+        weaponAttackPending={weaponAttackPending}
+        weaponAttackError={weaponAttackError}
+        weaponAttackResult={weaponAttackResult}
+        handleWeaponAttack={handleWeaponAttack}
+      />
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Stack spacing={2}>
-          <Typography variant="h5" component="h2">Recent combat history</Typography>
-          {weaponHistoryLoading ? <Typography color="text.secondary" variant="body2">Loading combat history…</Typography> : null}
-          {weaponHistoryError ? <Alert severity="error">{weaponHistoryError}</Alert> : null}
-          {!weaponHistoryLoading && !weaponHistoryError && activeCharacter && weaponAttackHistory.length === 0 ? (
-            <Typography color="text.secondary" variant="body2">No saved weapon attacks for this character yet.</Typography>
-          ) : null}
-          {activeCharacter ? (
-            <List disablePadding>
-              {weaponAttackHistory.map((attack) => (
-                <ListItem key={attack.id} divider alignItems="flex-start" disableGutters>
-                  <ListItemText
-                    primary={(attack.attack.result.criticalHit ? "Critical hit" : attack.attack.result.success ? "Hit" : "Miss") + " · " + attack.weaponName}
-                    secondary={
-                      "Attack " + attack.attack.result.total + " vs " + attack.targetDefense +
-                      (attack.damage ? " · Damage " + attack.damage.roll.total : " · No damage")
-                    }
-                  />
-                </ListItem>
-              ))}
-            </List>
-          ) : (
-            <Alert severity="info">Load a character to view saved combat history.</Alert>
-          )}
-        </Stack>
-      </Paper>
+      <RecentCombatHistoryPanel
+        hasActiveCharacter={Boolean(activeCharacter)}
+        weaponAttackHistory={weaponAttackHistory}
+        weaponHistoryLoading={weaponHistoryLoading}
+        weaponHistoryError={weaponHistoryError}
+      />
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
