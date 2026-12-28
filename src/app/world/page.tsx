@@ -16,7 +16,7 @@ export default function WorldPage() {
           <Typography color="text.secondary">
             A locally simulated world. NPCs follow schedules, pursue goals, travel, work, gather, train and form relationships without player prompts.
           </Typography>
-          <Button component={Link} href="/play" variant="contained" sx={{ alignSelf: "flex-start" }}>Enter the world</Button>
+          <Link href="/play" style={{ textDecoration: "none", alignSelf: "flex-start" }}><Button variant="contained">Enter the world</Button></Link>
         </Stack>
         <WorldDashboard initialWorld={getWorldSnapshot()} />
       </Stack>
