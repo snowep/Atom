@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Card, CardContent, Chip, Divider, Stack, Typography } from "@mui/material";
 import type { EconomySnapshot } from "@/server/game/economy";
 
@@ -13,17 +13,7 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const response = await fetch("/api/economy?characterId=" + encodeURIComponent(characterId), { cache: "no-store" });
-      const result = await response.json() as ApiResponse;
-      if (!response.ok || !result.economy) throw new Error(result.error ?? "Economy state could not be loaded.");
-      setSnapshot(result.economy);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Economy state could not be loaded.");
-    }
-  }, [characterId]);
+
 
   async function act(path: string, body: Record<string, string | number>) {
     setBusy(path + JSON.stringify(body));
@@ -48,8 +38,19 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
   }
 
   useEffect(() => {
-    void load();
-  }, [load, locationId]);
+    let cancelled = false;
+    setError("");
+    void fetch("/api/economy?characterId=" + encodeURIComponent(characterId), { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as ApiResponse;
+        if (!response.ok || !result.economy) throw new Error(result.error ?? "Economy state could not be loaded.");
+        if (!cancelled) setSnapshot(result.economy);
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setError(caught instanceof Error ? caught.message : "Economy state could not be loaded.");
+      });
+    return () => { cancelled = true; };
+  }, [characterId, locationId]);
 
   const inventory = snapshot?.inventory ?? [];
   const quantityOf = (itemId: string) => inventory.find((item) => item.itemId === itemId)?.quantity ?? 0;
