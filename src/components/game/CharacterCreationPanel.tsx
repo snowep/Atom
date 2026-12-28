@@ -51,17 +51,12 @@ export function CharacterCreationPanel(props: Props) {
                 label="Character name"
                 value={characterName}
                 onChange={(event) => setCharacterName(event.target.value)}
+                disabled={loadingCharacters || savingCharacter}
                 required
                 fullWidth
-                slotProps={{
-                  htmlInput: {
-                    maxLength: 40,
-                    onInput: (event: FormEvent<HTMLInputElement>) =>
-                      setCharacterName(event.currentTarget.value),
-                  },
-                }}
+                slotProps={{ htmlInput: { maxLength: 40 } }}
               />
-              <FormControl fullWidth size="small">
+              <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
                 <InputLabel id="martial-path-label">Martial path</InputLabel>
                 <Select
                   labelId="martial-path-label"
@@ -89,7 +84,7 @@ export function CharacterCreationPanel(props: Props) {
             <Typography color="text.secondary" variant="caption">
               {getMartialPathDefinition(martialPath).trainingSource} {getMartialPathDefinition(martialPath).hitDieSource} {getMartialPathDefinition(martialPath).progressionSource}
             </Typography>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
               <InputLabel id="training-hit-die-label">Training Hit Die</InputLabel>
               <Select
                 labelId="training-hit-die-label"
@@ -104,7 +99,7 @@ export function CharacterCreationPanel(props: Props) {
             </FormControl>
             <Typography variant="subtitle2">Training and proficiencies</Typography>
             <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-              <FormControl fullWidth size="small">
+              <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
                 <InputLabel id="skill-proficiency-label">Skill proficiencies</InputLabel>
                 <Select
                   labelId="skill-proficiency-label"
@@ -124,7 +119,7 @@ export function CharacterCreationPanel(props: Props) {
                   ))}
                 </Select>
               </FormControl>
-              <FormControl fullWidth size="small">
+              <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
                 <InputLabel id="expertise-label">Expertise</InputLabel>
                 <Select
                   labelId="expertise-label"
@@ -143,7 +138,7 @@ export function CharacterCreationPanel(props: Props) {
                 </Select>
               </FormControl>
             </Stack>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
               <InputLabel id="saving-proficiency-label">Saving throw proficiencies</InputLabel>
               <Select
                 labelId="saving-proficiency-label"
@@ -161,7 +156,7 @@ export function CharacterCreationPanel(props: Props) {
                 ))}
               </Select>
             </FormControl>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" disabled={loadingCharacters || savingCharacter}>
               <InputLabel id="weapon-proficiency-label">Weapon proficiencies</InputLabel>
               <Select
                 labelId="weapon-proficiency-label"
@@ -201,6 +196,7 @@ export function CharacterCreationPanel(props: Props) {
                   label={ABILITY_LABELS[key]}
                   type="number"
                   value={abilityScores[key]}
+                  disabled={loadingCharacters || savingCharacter}
                   onChange={(event) => {
                     const value = Number(event.target.value);
                     setAbilityScores((current) => ({ ...current, [key]: value }));

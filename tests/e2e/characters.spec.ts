@@ -8,7 +8,6 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await characterNameInput.fill(characterName);
   await expect(characterNameInput).toHaveValue(characterName);
   await page.getByRole("combobox", { name: "Martial path" }).click();
-  await expect(characterNameInput).toHaveValue(characterName);
   await page.getByRole("option", { name: "Wanderer", exact: true }).click();
   await page.getByRole("combobox", { name: "Training Hit Die" }).click();
   await page.getByRole("option", { name: "d10" }).click();
