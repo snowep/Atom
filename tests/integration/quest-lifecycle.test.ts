@@ -65,7 +65,7 @@ describe("versioned quest lifecycle", () => {
     getPlayerWorldSnapshot(character.id, db);
     interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
     for (let i = 0; i < 12; i += 1) advanceWorldHours(6, db, new Date());
-    let snapshot = getPlayerWorldSnapshot(character.id, db);
+    const snapshot = getPlayerWorldSnapshot(character.id, db);
     expect(snapshot.quests.find((quest) => quest.id === "restock-herbs")).toMatchObject({
       status: "failed", failureReason: "deadline-expired", progress: 0,
     });
