@@ -10,6 +10,7 @@ import {
   type AbilityKey, type AbilityScores, type SkillKey,
 } from "@/game/character/types";
 import { MARTIAL_PATH_IDS, getMartialPathDefinition, type MartialPathId } from "@/game/character/martial-paths";
+import { POINT_BUY_BUDGET } from "@/game/character/creation";
 import type { HitDie } from "@/game/character/health";
 import { SKILL_KEYS, SKILL_LABELS } from "@/game/character/types";
 import { WEAPON_CATALOG, WEAPON_IDS, type WeaponId } from "@/game/rules/combat/weapons";
