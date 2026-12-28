@@ -44,10 +44,10 @@ describe("character attributes", () => {
   it("trims and normalizes names while rejecting control characters", () => {
     const result = CharacterCreateInputSchema.parse({ name: "  Lin  " });
     expect(result.name).toBe("Lin");
-    expect(CharacterCreateInputSchema.parse({ name: "Jose\\u0301" }).name).toBe("José");
+    expect(CharacterCreateInputSchema.parse({ name: "Jose\u0301" }).name).toBe("José");
     expect(CharacterCreateInputSchema.safeParse({ name: " " }).success).toBe(false);
-    expect(CharacterCreateInputSchema.safeParse({ name: "Bad\\nName" }).success).toBe(false);
-    expect(CharacterCreateInputSchema.safeParse({ name: "Bad\\u007fName" }).success).toBe(false);
+    expect(CharacterCreateInputSchema.safeParse({ name: "Bad\nName" }).success).toBe(false);
+    expect(CharacterCreateInputSchema.safeParse({ name: "Bad\u007fName" }).success).toBe(false);
     expect(CharacterCreateInputSchema.safeParse({ name: "Unknown", martialPath: "Unlisted Path" }).success).toBe(false);
   });
 
