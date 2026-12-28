@@ -27,8 +27,7 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await gatherButton.click();
   await expect(page.getByText("3 / 3 · Reward: 25 copper")).toBeVisible();
 
-  const cityCard = page.getByRole("heading", { name: "Kaifeng", exact: true }).nth(1)
-    .locator("xpath=ancestor::div[contains(@class, 'MuiCard-root')][1]");
+  const cityCard = page.locator(".MuiCard-root").filter({ hasText: "Kaifeng" });
   await cityCard.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
 
@@ -62,8 +61,7 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await expect(page.getByText("Transaction completed. World time advanced.")).toBeVisible();
   await expect(page.getByText("Medicinal Salve × 1", { exact: true })).toBeVisible();
 
-  const returnToGrove = page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true }).nth(1)
-    .locator("xpath=ancestor::div[contains(@class, 'MuiCard-root')][1]");
+  const returnToGrove = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
   await returnToGrove.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Challenge the bandit" }).click();
