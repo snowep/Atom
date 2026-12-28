@@ -208,6 +208,24 @@ export function getActiveEncounter(characterId: string, db: GameDatabase = getDa
   return snapshotForCharacter(characterId, db);
 }
 
+export function getLatestEncounter(characterId: string, db: GameDatabase = getDatabase()): EncounterSnapshot | null {
+  const row = db.select().from(characterEncounters).where(eq(characterEncounters.characterId, characterId))
+    .orderBy(desc(characterEncounters.createdAt)).limit(1).get();
+  return row ? parseSnapshot(row.payload) : null;
+}
+
+function findEncounterAction(characterId: string, actionId: string, db: GameDatabase): EncounterSnapshot | null {
+  const rows = db.select().from(characterEncounters).where(eq(characterEncounters.characterId, characterId))
+    .orderBy(desc(characterEncounters.createdAt)).limit(50).all();
+  for (const row of rows) {
+    const event = db.select().from(characterEncounterEvents).where(and(
+      eq(characterEncounterEvents.encounterId, row.id), eq(characterEncounterEvents.actionId, actionId),
+    )).get();
+    if (event) return parseSnapshot(row.payload);
+  }
+  return null;
+}
+
 export function startEncounter(
   characterId: string,
   db: GameDatabase = getDatabase(),
@@ -287,12 +305,10 @@ export function attackEncounter(
   now = new Date(),
 ): EncounterSnapshot {
   z.string().uuid().parse(actionId);
+  const replay = findEncounterAction(characterId, actionId, db);
+  if (replay) return replay;
   const snapshot = snapshotForCharacter(characterId, db);
   if (!snapshot) throw new EncounterError("There is no active encounter.", 404);
-  const prior = db.select().from(characterEncounterEvents).where(and(
-    eq(characterEncounterEvents.encounterId, snapshot.id), eq(characterEncounterEvents.actionId, actionId),
-  )).get();
-  if (prior) return snapshot;
   if (snapshot.status !== "active" || snapshot.activeActor !== "player") throw new EncounterError("It is not the player's turn.");
   if (!snapshot.player.actionAvailable) throw new EncounterError("The Action has already been used this turn.");
   const character = loadCharacter(characterId, db);

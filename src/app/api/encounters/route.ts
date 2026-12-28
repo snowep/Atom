@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { EncounterError, getActiveEncounter, startEncounter } from "@/server/game/encounters";
+import { EncounterError, getLatestEncounter, startEncounter } from "@/server/game/encounters";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "A valid characterId query parameter is required." }, { status: 400 });
   }
   try {
-    return NextResponse.json({ encounter: getActiveEncounter(characterId) }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ encounter: getLatestEncounter(characterId) }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Encounter state could not be loaded." }, { status: 503 });
   }

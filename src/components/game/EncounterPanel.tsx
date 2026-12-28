@@ -111,6 +111,9 @@ export function EncounterPanel({ characterId, locationId }: Props) {
                 </Stack>
               ) : null}
               {finished ? (
+                <Button variant="outlined" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>Challenge another bandit</Button>
+              ) : null}
+              {finished ? (
                 <Alert severity={encounter.status === "victory" ? "success" : "error"}>
                   {encounter.status === "victory" ? "You won and received " + encounter.rewardCurrency + " copper." : "You were defeated. Recover before entering another fight."}
                 </Alert>
