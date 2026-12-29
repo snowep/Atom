@@ -89,7 +89,7 @@ describe("direct installer update", () => {
     }
   });
 
-  it("atomically replaces an older installer without leaving a partial file", async () => {
+  it("replaces an older installer without leaving a partial file", async () => {
     const directory = await mkdtemp(join(tmpdir(), "atom-updater-replace-test-"));
     try {
       const target = join(directory, fileName);
