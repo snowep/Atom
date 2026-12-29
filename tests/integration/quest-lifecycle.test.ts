@@ -123,11 +123,12 @@ describe("versioned quest lifecycle", () => {
     interactWithNpc(character.id, "npc-chen-wei", "ask-for-iron-sand", db);
     travelPlayer(character.id, "loc-jade-river", db);
     gatherPlayerResource(character.id, "iron-sand", 4, db);
-    travelPlayer(character.id, "loc-kaifeng", db);
 
     const guard = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-chen-wei");
+    expect(guard?.locationId).toBe("loc-jade-river");
     expect(guard?.dialogueOptions.map((option) => option.id)).toContain("ask-about-spear");
     interactWithNpc(character.id, "npc-chen-wei", "ask-about-spear", db);
+    travelPlayer(character.id, "loc-kaifeng", db);
 
     craftItem({
       characterId: character.id,
