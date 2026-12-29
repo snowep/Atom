@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
@@ -11,6 +12,7 @@ import {
   validateDatabaseInWorker,
 } from "../../src/server/db/worker";
 
+type Journal = { entries: Array<{ when: number; tag: string }> };
 let directory = "";
 let databasePath = "";
 
@@ -18,29 +20,23 @@ beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), "atom-worker-test-"));
   databasePath = join(directory, "atom.db");
   const db = new Database(databasePath);
-  db.exec(`
-    CREATE TABLE "__drizzle_migrations" ("id" INTEGER PRIMARY KEY, "hash" TEXT, "created_at" INTEGER);
-    CREATE TABLE "characters" ("id" TEXT PRIMARY KEY);
-    CREATE TABLE "dice_rolls" ("id" TEXT PRIMARY KEY);
-    CREATE TABLE "worlds" ("id" TEXT PRIMARY KEY, "clock_hour" INTEGER NOT NULL);
-    CREATE TABLE "world_events" (
-      "id" TEXT PRIMARY KEY, "world_id" TEXT NOT NULL, "location_id" TEXT,
-      "event_type" TEXT NOT NULL, "title" TEXT NOT NULL, "description" TEXT NOT NULL,
-      "clock_hour" INTEGER NOT NULL, "payload" TEXT NOT NULL, "created_at" INTEGER NOT NULL
-    );
-    CREATE TABLE "world_memories" (
-      "id" TEXT PRIMARY KEY, "event_id" TEXT NOT NULL REFERENCES "world_events"("id")
-    );
-    CREATE TABLE "world_events_archive" (
-      "id" TEXT PRIMARY KEY, "world_id" TEXT NOT NULL, "location_id" TEXT,
-      "event_type" TEXT NOT NULL, "title" TEXT NOT NULL, "description" TEXT NOT NULL,
-      "clock_hour" INTEGER NOT NULL, "payload" TEXT NOT NULL, "created_at" INTEGER NOT NULL,
-      "archived_at" INTEGER NOT NULL
-    );
-    CREATE INDEX "world_events_archive_world_clock_idx"
-      ON "world_events_archive" ("world_id", "clock_hour");
-  `);
-  db.prepare("INSERT INTO worlds (id, clock_hour) VALUES (?, ?)").run("world-1", 2000);
+  const migrationDirectory = join(process.cwd(), "drizzle");
+  const journal = JSON.parse(readFileSync(join(migrationDirectory, "meta", "_journal.json"), "utf8")) as Journal;
+  for (const entry of journal.entries) {
+    const migration = readFileSync(join(migrationDirectory, entry.tag + ".sql"), "utf8");
+    for (const statement of migration.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean)) {
+      db.exec(statement);
+    }
+  }
+  db.exec('CREATE TABLE "__drizzle_migrations" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "hash" TEXT NOT NULL, "created_at" numeric)');
+  const insertMigration = db.prepare('INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES (?, ?)');
+  for (const entry of journal.entries) {
+    const migration = readFileSync(join(migrationDirectory, entry.tag + ".sql"));
+    insertMigration.run(createHash("sha256").update(migration).digest("hex"), entry.when);
+  }
+
+  db.prepare("INSERT INTO worlds (id, name, seed, clock_hour, last_simulated_at, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run("world-1", "Test world", "seed", 2000, 1, "{}", 1, 1);
   const insertEvent = db.prepare(
     "INSERT INTO world_events (id, world_id, location_id, event_type, title, description, clock_hour, payload, created_at) " +
     "VALUES (?, 'world-1', NULL, 'test', ?, 'test description', ?, '{}', 1)",
@@ -48,7 +44,8 @@ beforeAll(() => {
   insertEvent.run("old-unreferenced", "Old event", 100);
   insertEvent.run("old-referenced", "Memory event", 90);
   insertEvent.run("recent", "Recent event", 1900);
-  db.prepare("INSERT INTO world_memories (id, event_id) VALUES (?, ?)").run("memory-1", "old-referenced");
+  db.prepare("INSERT INTO world_memories (id, world_id, npc_id, event_id, knowledge_kind, source_npc_id, clock_hour, payload, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)")
+    .run("memory-1", "world-1", "npc-1", "old-referenced", "witnessed", 90, "{}", 1);
   db.close();
 });
 
@@ -57,7 +54,7 @@ afterAll(() => {
 });
 
 describe("SQLite worker thread", () => {
-  it("validates a database without opening it on the application thread", async () => {
+  it("validates a complete database without opening it on the application thread", async () => {
     const result = await validateDatabaseInWorker(databasePath);
     expect(result.valid).toBe(true);
     expect(result.workerThreadId).not.toBe(threadId);
@@ -70,7 +67,7 @@ describe("SQLite worker thread", () => {
     const result = await createDatabaseBackupInWorker(databasePath, targetPath);
     expect(result.valid).toBe(true);
     expect(result.path).toBe(targetPath);
-    expect(await validateDatabaseInWorker(targetPath)).toMatchObject({ valid: true });
+    await expect(validateDatabaseInWorker(targetPath)).resolves.toMatchObject({ valid: true });
   });
 
   it("compacts the database and verifies integrity after maintenance", async () => {
@@ -83,7 +80,6 @@ describe("SQLite worker thread", () => {
   it("archives old unreferenced world events but preserves events with NPC memories", async () => {
     const result = await archiveWorldEventsInWorker(databasePath, 720);
     expect(result).toEqual({ archived: 1, cutoffClockHour: 1280 });
-
     const db = new Database(databasePath, { readonly: true });
     try {
       expect((db.prepare("SELECT id FROM world_events").all() as Array<{ id: string }>).map((row) => row.id).sort())
