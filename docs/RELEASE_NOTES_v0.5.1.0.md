@@ -31,3 +31,12 @@ The app's Playwright setup already runs all E2E tests against Chromium, Firefox 
 - Existing inventory item IDs and persisted inventory rows are unchanged.
 - The build remains local-first and on the development channel.
 - No stable release tag is created. Stable v1.0.0.0 remains gated on M6 acceptance.
+
+## RIME free-text dialogue extension
+
+- Added deterministic, no-LLM free-text NPC interaction with the RIME pipeline.
+- Added curated English, pinyin and selected Simplified Chinese patterns; unsupported phrasing returns an authored fallback.
+- Added authored Li Xue quest dialogue plus data-driven quest offer/status/acceptance nodes for other quest-giving NPCs.
+- Added persisted character/NPC conversation turns, API endpoint and MUI v9 text entry, history and suggested prompts.
+- Added migration 0015. Existing saves are upgraded with the normal pre-migration backup path; the change is additive.
+- No change to the v0.5.1.0 development version or release channel.

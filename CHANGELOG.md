@@ -5,6 +5,9 @@ All notable player-facing application changes will be recorded here.
 ## v0.5.1.0 — M3 content depth and item economy (development build)
 
 ### Added
+- Deterministic RIME free-text NPC conversation pipeline with Unicode-aware normalization, JSON/Zod-validated intent patterns, contextual quest/topic resolution, seeded authored dialogue graphs, and no LLM/model/network dependency.
+- Persisted character/NPC conversation turns, a versioned SQLite migration, a rate-limited free-text dialogue API, and MUI v9 text-entry/history/suggested-reply UI.
+- Free-text conversation regression tests for the Li Xue road-bandit example, negation, pinyin/Simplified Chinese phrases, context follow-ups, persistence, and cross-browser UI acceptance.
 - Expanded crafting from 4 to 12 versioned recipes, covering food preparation, herbal processing, weapons, shields and armor.
 - Expanded the quest catalog from 5 to 15 versioned quests, adding gather-to-craft chains across the Central Plains, river crossing, bamboo grove and Azure Peak.
 - Added validated rarity, weight in kilograms and base coin value directly to all 20 equipment catalog definitions. The existing `ITEM_ECONOMICS` export remains as a derived compatibility map.
