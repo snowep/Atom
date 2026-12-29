@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
 import type { DiceRollRecord } from "@/game/rules/dice/types";
 import { getDatabase } from "@/server/db";
@@ -40,4 +40,19 @@ export function loadDiceRoll(
 ): DiceRollRecord | null {
   const row = db.select().from(diceRolls).where(eq(diceRolls.id, id)).get();
   return row ? parseRollPayload(row.payload) : null;
+}
+
+export function listRecentDiceRolls(
+  limit = 10,
+  db: GameDatabase = getDatabase(),
+): DiceRollRecord[] {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+    throw new RangeError("Dice roll history limit must be an integer between 1 and 50.");
+  }
+
+  return db.select().from(diceRolls)
+    .orderBy(desc(diceRolls.createdAt))
+    .limit(limit)
+    .all()
+    .map((row) => parseRollPayload(row.payload));
 }
