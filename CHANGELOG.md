@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.5.3.0 — Audit follow-ups and rules/API usability (development build)
+
+### Added
+- Added a server-authoritative derived-character-statistics endpoint so clients can request one consistent calculation.
+- Added a bounded recent-dice-roll history endpoint and a MUI history panel with an animated result reveal.
+- Added contested ability-check resolution, including advantage/disadvantage support and explicit tie handling.
+- Added generated parser round-trip coverage, database history coverage, and browser acceptance checks for derived stats and dice history.
+- Added GitHub bug-report and feature-request issue templates.
+
+### Fixed
+- Made inventory unequip mutations transactional, matching equip/add/remove transaction boundaries.
+- Reconciled README milestone, current version, RIME, and manual installer update descriptions.
+
+### Verification
+- Development channel only. Main-branch publication remains gated on merge and successful full CI, including browser and Windows installer acceptance.
+- No external AI dependency or new runtime package is introduced.
+- No stable release tag is created; v1.0.0.0 remains gated on M6 acceptance.
+
 All notable player-facing application changes will be recorded here.
 
 ## v0.5.1.0 — M3 content depth and item economy (development build)
