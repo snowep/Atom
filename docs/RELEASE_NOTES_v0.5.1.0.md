@@ -1,9 +1,17 @@
-# Atom v0.5.1.0 — M3 Content Depth and Item Economy
+# Atom v0.5.1.0 — M3 Content Depth, Item Economy and Free-text Dialogue
 
 **Channel:** Development  
 **Package version:** 0.5.1  
 **Application version:** v0.5.1.0  
 **Base:** v0.5.0.0
+
+
+## NPC conversation
+
+- Added deterministic RIME free-text NPC conversation using Unicode-aware normalization, curated intent patterns, contextual topic resolution and authored dialogue graphs.
+- Conversation history persists per character and NPC in SQLite migration 0015; the MUI v9 player-world interface includes text input, recent history and suggested replies.
+- Quest and relationship effects use validated game transactions. Existing structured dialogue remains available.
+- No external LLM, model, hosted inference or runtime network dependency is introduced.
 
 ## Content expansion
 
