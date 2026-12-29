@@ -65,13 +65,15 @@ describe("M1 character and dice persistence", () => {
 
   it("persists a dice audit record and retrieves the exact result", async () => {
     const { rollDiceExpression } = await import("../../src/game/rules/dice");
-    const { loadDiceRoll, saveDiceRoll } = await import("../../src/server/game/dice-rolls");
+    const { listRecentDiceRolls, loadDiceRoll, saveDiceRoll } = await import("../../src/server/game/dice-rolls");
     const roll = rollDiceExpression("2d6+3", {
       randomSource: { nextInt: (minInclusive) => minInclusive },
       context: { purpose: "integration-test" },
     });
     saveDiceRoll(roll, getDatabase());
     expect(loadDiceRoll(roll.id, getDatabase())).toEqual(roll);
+    expect(listRecentDiceRolls(10, getDatabase())).toContainEqual(roll);
+    expect(() => listRecentDiceRolls(51, getDatabase())).toThrow(RangeError);
   });
 });
 

@@ -1,0 +1,31 @@
+name: Feature request
+description: Propose a gameplay or application improvement.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the player problem and desired behavior. Avoid prescribing a particular implementation unless necessary.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What should the player be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the desired outcome and relevant game context.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable behavior that would demonstrate completion.
+    validations:
+      required: false

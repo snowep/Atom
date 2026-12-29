@@ -2,7 +2,7 @@ import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rollDiceExpression } from "@/game/rules/dice";
-import { saveDiceRoll } from "@/server/game/dice-rolls";
+import { listRecentDiceRolls, saveDiceRoll } from "@/server/game/dice-rolls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +16,33 @@ const RollRequestSchema = z.object({
     source: z.string().max(120).optional(),
   }).strict().optional(),
 }).strict();
+
+
+const HistoryQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+}).strict();
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const parsed = HistoryQuerySchema.safeParse(
+    Object.fromEntries(url.searchParams.entries()),
+  );
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Dice history query is invalid." }, { status: 400 });
+  }
+
+  try {
+    return NextResponse.json(
+      { rolls: listRecentDiceRolls(parsed.data.limit) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Dice roll history is temporarily unavailable." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+}
 
 export async function POST(request: Request) {
   const rateLimitResponse = apiRateLimitResponse("POST /api/dice/roll");

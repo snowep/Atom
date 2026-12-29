@@ -209,14 +209,16 @@ export function unequipInventoryItem(
 ): CharacterInventoryView {
   const validItemId = EquipmentItemIdSchema.parse(itemId);
   assertCharacterExists(characterId, db);
-  const item = db.select().from(characterInventory).where(and(
-    eq(characterInventory.characterId, characterId),
-    eq(characterInventory.itemId, validItemId),
-  )).get();
-  if (!item) throw new InventoryItemNotFoundError();
+  db.transaction((tx) => {
+    const item = tx.select().from(characterInventory).where(and(
+      eq(characterInventory.characterId, characterId),
+      eq(characterInventory.itemId, validItemId),
+    )).get();
+    if (!item) throw new InventoryItemNotFoundError();
 
-  db.update(characterInventory).set({ equippedSlot: null, updatedAt: new Date() })
-    .where(eq(characterInventory.id, item.id)).run();
+    tx.update(characterInventory).set({ equippedSlot: null, updatedAt: new Date() })
+      .where(eq(characterInventory.id, item.id)).run();
+  });
   return getCharacterInventory(characterId, db);
 }
 
