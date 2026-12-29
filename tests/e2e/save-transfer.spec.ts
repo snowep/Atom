@@ -11,7 +11,9 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
   expect(bytes.byteLength).toBeGreaterThan(0);
   expect(bytes.subarray(0, 16).toString("utf8")).toBe("SQLite format 3\u0000");
 
-  const sameOriginHeaders = { Origin: new URL(page.url()).origin, "Sec-Fetch-Site": "same-origin" };
+  // Use the API request's resolved origin, not the page URL: Playwright's
+  // request context may resolve its baseURL independently of page navigation.
+  const sameOriginHeaders = { Origin: new URL(response.url()).origin, "Sec-Fetch-Site": "same-origin" };
   const importResponse = await page.request.post("/api/save/import", {
     headers: sameOriginHeaders,
     multipart: {
@@ -28,8 +30,14 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
 
 test("rejects a corrupt save upload without replacing the current database", async ({ page }) => {
   await page.goto("/");
+  const exportResponse = await page.request.get("/api/save/export");
+  expect(exportResponse.status()).toBe(200);
+  const sameOriginHeaders = {
+    Origin: new URL(exportResponse.url()).origin,
+    "Sec-Fetch-Site": "same-origin",
+  };
   const invalidImport = await page.request.post("/api/save/import", {
-    headers: { Origin: new URL(page.url()).origin, "Sec-Fetch-Site": "same-origin" },
+    headers: sameOriginHeaders,
     multipart: {
       save: {
         name: "corrupt-atom-save.sqlite",

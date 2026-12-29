@@ -24,6 +24,20 @@ describe("local destructive-request protection", () => {
     }))).toBe(false);
   });
 
+  it("rejects a matching loopback hostname with a different port", () => {
+    expect(isSameOriginLocalRequest(new Request("http://127.0.0.1:3100/api/save/import", {
+      method: "POST",
+      headers: { Origin: "http://127.0.0.1:3101", "Sec-Fetch-Site": "same-origin" },
+    }))).toBe(false);
+  });
+
+  it("rejects cross-site fetch metadata even when the Origin header matches", () => {
+    expect(isSameOriginLocalRequest(new Request("http://localhost:3000/api/save/import", {
+      method: "POST",
+      headers: { Origin: "http://localhost:3000", "Sec-Fetch-Site": "cross-site" },
+    }))).toBe(false);
+  });
+
   it("rejects a declared oversized body before reading it", async () => {
     const request = new Request("http://localhost/import", {
       method: "POST",
@@ -43,10 +57,18 @@ describe("local destructive-request protection", () => {
           controller.close();
         },
       }),
-      // Node's Request implementation requires duplex for a stream body.
       duplex: "half",
     } as RequestInit);
     await expect(readRequestBodyWithLimit(request, 100)).rejects.toBeInstanceOf(RequestBodyTooLargeError);
+  });
+
+  it("accepts a body exactly at the configured byte limit", async () => {
+    const request = new Request("http://localhost/import", {
+      method: "POST",
+      body: new Uint8Array(100),
+    });
+    const bounded = await readRequestBodyWithLimit(request, 100);
+    expect((await bounded.arrayBuffer()).byteLength).toBe(100);
   });
 
   it("returns a bounded replayable request body", async () => {

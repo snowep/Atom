@@ -60,4 +60,11 @@ describe("SQLite save validation", () => {
     db.close();
     await expect(validateDatabaseInWorker(filePath)).rejects.toThrow(/migration history/);
   });
+  it("rejects extra tables even when the migration history is unchanged", async () => {
+    const filePath = await createCandidate();
+    const db = new Database(filePath);
+    db.exec('CREATE TABLE "unexpected_extension" ("id" TEXT PRIMARY KEY)');
+    db.close();
+    await expect(validateDatabaseInWorker(filePath)).rejects.toThrow(/schema does not match/);
+  });
 });
