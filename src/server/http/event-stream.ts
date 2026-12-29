@@ -8,12 +8,19 @@ type JsonEventStreamOptions<T> = {
   heartbeatMs?: number;
 };
 
+type EventStreamGlobal = typeof globalThis & { __atomActiveJsonEventStreams?: number };
+const streamGlobal = globalThis as EventStreamGlobal;
+export const MAX_ACTIVE_JSON_EVENT_STREAMS = 32;
 const encoder = new TextEncoder();
 
-/**
- * Stream changed JSON snapshots over Server-Sent Events.
- * The client receives a fresh snapshot on connect and after each observed change.
- */
+function unavailableResponse(): Response {
+  return Response.json(
+    { error: "The live-update connection limit has been reached. Retry shortly." },
+    { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } },
+  );
+}
+
+/** Stream changed JSON snapshots over SSE, with a process-wide connection ceiling. */
 export function createJsonEventStream<T>(
   request: Request,
   options: JsonEventStreamOptions<T>,
@@ -31,9 +38,14 @@ export function createJsonEventStream<T>(
     throw new RangeError("SSE heartbeat interval must be between 1000 and 120000 milliseconds.");
   }
 
+  if ((streamGlobal.__atomActiveJsonEventStreams ?? 0) >= MAX_ACTIVE_JSON_EVENT_STREAMS) {
+    return unavailableResponse();
+  }
+
   let closeStream: () => void = () => undefined;
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
+      streamGlobal.__atomActiveJsonEventStreams = (streamGlobal.__atomActiveJsonEventStreams ?? 0) + 1;
       let closed = false;
       let lastPayload: string | undefined;
       let errorSent = false;
@@ -44,6 +56,7 @@ export function createJsonEventStream<T>(
         clearInterval(pollTimer);
         clearInterval(heartbeatTimer);
         request.signal.removeEventListener("abort", onAbort);
+        streamGlobal.__atomActiveJsonEventStreams = Math.max(0, (streamGlobal.__atomActiveJsonEventStreams ?? 1) - 1);
         try {
           controller.close();
         } catch {

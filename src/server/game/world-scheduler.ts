@@ -5,6 +5,7 @@ import { logEvent } from "@/server/logging";
 import {
   acquireWorldSchedulerLock,
   releaseWorldSchedulerLock,
+  renewWorldSchedulerLock,
 } from "@/server/game/world/scheduler-lock";
 
 type WorldSchedulerGlobal = typeof globalThis & {
@@ -15,7 +16,6 @@ type WorldSchedulerGlobal = typeof globalThis & {
 const schedulerGlobal = globalThis as WorldSchedulerGlobal;
 const SCHEDULER_INTERVAL_MS = 60_000;
 
-/** Prevent overlapping simulation ticks within this process and across processes. */
 export function runWorldSchedulerTick(initialize = false): void {
   if (schedulerGlobal.__atomWorldSchedulerRunning) {
     logEvent("debug", "world.scheduler.tick_skipped", { reason: "tick_already_running" });
@@ -33,8 +33,14 @@ export function runWorldSchedulerTick(initialize = false): void {
       logEvent("debug", "world.scheduler.tick_skipped", { reason: "scheduler_lock_held" });
       return;
     }
+    if (!renewWorldSchedulerLock(ownerToken, db)) {
+      throw new Error("World scheduler lease could not be renewed before simulation.");
+    }
     if (initialize) ensureWorld(db);
     catchUpWorld(db);
+    if (!renewWorldSchedulerLock(ownerToken, db)) {
+      throw new Error("World scheduler lease ownership was lost during simulation.");
+    }
     logEvent("debug", "world.scheduler.tick_completed", { initialize });
   } catch (error) {
     logEvent(
@@ -52,7 +58,6 @@ export function runWorldSchedulerTick(initialize = false): void {
   }
 }
 
-/** Run world-hour catch-up in the local Node process, independent of browser requests. */
 export function startWorldScheduler(): void {
   if (schedulerGlobal.__atomWorldScheduler) return;
 

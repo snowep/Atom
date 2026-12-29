@@ -12,12 +12,15 @@ import {
 } from "@/server/db";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { createDatabaseBackupInWorker, validateDatabaseInWorker } from "@/server/db/worker";
+import { isSameOriginLocalRequest, readRequestBodyWithLimit, RequestBodyTooLargeError } from "@/server/http/request-security";
 import { logEvent } from "@/server/logging";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_SAVE_BYTES = 100 * 1024 * 1024;
+const MAX_MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
+const MAX_REQUEST_BYTES = MAX_SAVE_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
 
 async function removeSqliteSidecars(databasePath: string): Promise<void> {
   await Promise.all([
@@ -29,6 +32,12 @@ async function removeSqliteSidecars(databasePath: string): Promise<void> {
 export async function POST(request: Request) {
   const rateLimitResponse = apiRateLimitResponse("POST /api/save/import");
   if (rateLimitResponse) return rateLimitResponse;
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Save import requires a same-origin request from the local Atom application." }, {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
 
   let temporaryDirectory: string | null = null;
   let databasePath: string | null = null;
@@ -38,7 +47,8 @@ export async function POST(request: Request) {
   let replacementLocked = false;
 
   try {
-    const form = await request.formData();
+    const boundedRequest = await readRequestBodyWithLimit(request, MAX_REQUEST_BYTES);
+    const form = await boundedRequest.formData();
     const uploaded = form.get("save");
     if (!(uploaded instanceof File)) {
       return NextResponse.json({ error: "Select an Atom save file to import." }, { status: 400 });
@@ -109,6 +119,12 @@ export async function POST(request: Request) {
       backupCreated: true,
     }, { status: 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "Save import request exceeds the 100 MB upload limit." }, {
+        status: 413,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     logEvent("error", "save.import_failed", { previousMoved, candidateInstalled, preservedOriginalPath: previousMoved ? previousPath : null }, error);
     return NextResponse.json({
       error: "The Atom save could not be imported. The previous save was preserved.",
