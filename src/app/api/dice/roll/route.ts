@@ -2,7 +2,7 @@ import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rollDiceExpression } from "@/game/rules/dice";
-import { saveDiceRoll } from "@/server/game/dice-rolls";
+import { listRecentDiceRolls, saveDiceRoll } from "@/server/game/dice-rolls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +32,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { listRecentDiceRolls } = await import("@/server/game/dice-rolls");
     return NextResponse.json(
       { rolls: listRecentDiceRolls(parsed.data.limit) },
       { headers: { "Cache-Control": "no-store" } },
