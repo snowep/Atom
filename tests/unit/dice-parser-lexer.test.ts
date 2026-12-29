@@ -27,6 +27,28 @@ describe("dice expression lexer", () => {
     }
   });
 
+  it("round-trips a deterministic generated matrix of valid dice expressions", () => {
+    const sides = [3, 4, 6, 8, 10, 12, 20, 100] as const;
+
+    for (let index = 1; index <= 160; index += 1) {
+      const count = (index % 20) + 1;
+      const dieSides = sides[index % sides.length]!;
+      const modifier = (index % 41) - 20;
+      const keepCount = Math.max(1, Math.floor(count / 2));
+      const sign = modifier >= 0 ? "+" : "";
+      const expression = `${count}d${dieSides}kh${keepCount}${sign}${modifier}`;
+      const parsed = parseDiceExpression(expression);
+
+      expect(parsed.terms[0]).toMatchObject({
+        kind: "dice",
+        count,
+        sides: dieSides,
+        keep: { mode: "highest", count: keepCount },
+      });
+      expect(parseDiceExpression(parsed.source)).toEqual(parsed);
+    }
+  });
+
   it("keeps the original trimmed expression for audit display", () => {
     const parsed = parseDiceExpression(" 2D6 + 3 ");
     expect(parsed.source).toBe("2D6 + 3");
