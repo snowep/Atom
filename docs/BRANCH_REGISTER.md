@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-29 (v0.5.0.0 merged and published; v0.5.1.0 content-depth implementation active)
+Last reconciled: 2026-12-29 (v0.5.1.0 content-depth PR #26 and RIME dialogue PR #27 CI-verified; both remain open and unmerged)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -30,7 +30,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | docs/reconcile-m3-acceptance | Reconcile M3.5 acceptance, roadmap, changelog, version policy, and branch ledger | main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Merged through PR #20 as `1c5804547b31134097f5cbea6286b19b776003a1`; branch retained | [PR #20](https://github.com/snowep/Atom/pull/20) |
 | release/v0.4.0.0 | Prepare and validate the M3 first-playable development build, version metadata, release notes, and installer publication | main at `1c5804547b31134097f5cbea6286b19b776003a1` | Superseded by v0.5.0.0 release preparation | Pending |
 | release/v0.5.0.0 | Major hardening increment and updater reliability validation | main at `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` | Merged through PR #25 as `9649fdac13aa2ca2a949992397bbe99bb259ceee`; main CI run 52466500308 and installer publication passed | [PR #25](https://github.com/snowep/Atom/pull/25) |
-| feat/m3-content-depth | Expand recipes to 12, quests to 15, inline economic metadata on all 20 items, and add explicit Chromium/Firefox/WebKit smoke coverage; prepare v0.5.1.0 | main at `9649fdac13aa2ca2a949992397bbe99bb259ceee` | Active; PR #26 open; CI run 52508189243 queued | [PR #26](https://github.com/snowep/Atom/pull/26) |
+| feat/m3-content-depth | Expand recipes to 12, quests to 15, inline economic metadata on all 20 items, and add explicit Chromium/Firefox/WebKit smoke coverage; prepare v0.5.1.0 | main at `9649fdac13aa2ca2a949992397bbe99bb259ceee` | Active; PR #26 open and unmerged; latest verified CI run 52508631254 passed all required PR checks | [PR #26](https://github.com/snowep/Atom/pull/26) |
+| feat/rime-dialogue-engine | Deterministic no-LLM RIME normalizer, JSON intent patterns, contextual quest resolution, authored NPC graphs, persisted conversation turns, free-text API/UI and SQLite migration 0015 | `feat/m3-content-depth` at `257f10c74ed323f75f57420d0261d500850a259e` | Active stacked branch; PR #27 open and unmerged; CI run 52553665753 passed all quality, database, build, Chromium/Firefox/WebKit and Windows installer gates; retarget to main after PR #26 merges | [PR #27](https://github.com/snowep/Atom/pull/27) |
 
 ## Version baseline
 
@@ -43,7 +44,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - Critical pre-M3 cleanup merged through PR #12 as `91837d703b5a152742d34c4d278aed6249900410`; application version remains v0.3.0.1 because this was a non-feature refactor.
 - M3 development build: v0.4.0.0.
 - Major hardening development build: v0.5.0.0; merged and published with post-merge CI run 52466500308 successful.
-- M3 content-depth minor development build: v0.5.1.0; implementation active on `feat/m3-content-depth`; branch CI pending.
+- M3 content-depth minor development build: v0.5.1.0; PR #26 is open and unmerged; latest verified PR CI run `52508631254` passed all required checks.
+- RIME free-text conversation is an M3 gameplay extension on stacked branch `feat/rime-dialogue-engine`; it retains v0.5.1.0 and adds migration 0015. PR #27 CI run `52553665753` passed all required feature gates; PR #27 remains open until PR #26 is merged.
 - The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
@@ -57,6 +59,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - Quest lifecycle/combat integration PR #18 merged as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`; PR CI run `52281963415` passed.
 - M3.5 acceptance PR #19 merged as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; PR CI run `52284588714` passed all required feature gates.
 - PR #24 merged as `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1`; PR CI run `52417829407` passed all required jobs.
+- PR #26 `feat/m3-content-depth` remains open and unmerged; it is based on main at `9649fdac13aa2ca2a949992397bbe99bb259ceee` and its CI run `52508631254` passed.
+- PR #27 `feat/rime-dialogue-engine` remains open and unmerged; it is stacked on PR #26 head `257f10c74ed323f75f57420d0261d500850a259e` and its CI run `52553665753` passed. Retarget PR #27 to main only after PR #26 is merged.
 - PR #25 merged as `9649fdac13aa2ca2a949992397bbe99bb259ceee`; PR CI and post-merge main CI run `52466500308` passed, including public v0.5.0.0 installer publication and anonymous integrity verification.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
