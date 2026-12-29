@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-29 (PR #27 merged; v0.5.2.0 post-merge CI #682 passed; public installer SHA-256 and source commit verified)
+Last reconciled: 2026-12-30 (main c9c537a; PR #28 merged; main CI #691 passed; v0.5.2.0 installer verified; v0.5.3.0 audit follow-up branch active)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | Latest main at `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` | Active/default; post-merge CI run 52559572929 (#682) passed all gates, including public installer publication and anonymous integrity verification | M0–M3, v0.5.1.0 content depth and v0.5.2.0 RIME integrated; v0.5.2.0 installer verified |
+| main | Default integration and release branch | Latest main at `c9c537a2e161ed67d59b2219228700ae9b2bdc81` | Active/default; main CI run 52561725713 (#691) passed all required gates. v0.5.2.0 public installer remains verified | M0–M3, v0.5.1.0 content depth and v0.5.2.0 RIME integrated |\n| chore/audit-followups-v0.5.2 | Reconcile the historical v0.2.1 audit against current main; transactional unequip, derived-stat API, contested checks, dice roll history, issue templates, and docs; prepare v0.5.3.0 | main at `c9c537a2e161ed67d59b2219228700ae9b2bdc81` | Active; implementation and tests added; full PR CI pending | Pending |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
 | docs/reconcile-m2-merge | Reconcile M2 completion, CI acceptance, version and installer records | main at `462823ba622b632ebac0064a04705c5ac66021b2` | Merged into main through PR #10 on 2026-12-28; branch retained (merge commit recorded on PR) | [PR #10](https://github.com/snowep/Atom/pull/10) |
