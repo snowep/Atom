@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-28 (M3 complete; main CI run 52290613415 passed; v0.4.0.0 release preparation active)
+Last reconciled: 2026-12-29 (18-item hardening merged; v0.5.0.0 release preparation active; post-merge main CI pending)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -28,7 +28,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/m3-quest-combat-integration | Complete M3.2 quest prerequisites/objectives/deadlines and M3.3 combat quest progress/condition durations | main at `3f3a15c352cfcec79f9f882e7492a60f66c0e7bf` | Merged through PR #18 as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`; branch retained | [PR #18](https://github.com/snowep/Atom/pull/18) |
 | feat/m3-first-playable-acceptance | Complete M3.5 Playwright vertical slice and Windows installer upgrade/save-preservation acceptance | main at `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359` | Merged through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; branch retained | [PR #19](https://github.com/snowep/Atom/pull/19) |
 | docs/reconcile-m3-acceptance | Reconcile M3.5 acceptance, roadmap, changelog, version policy, and branch ledger | main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Merged through PR #20 as `1c5804547b31134097f5cbea6286b19b776003a1`; branch retained | [PR #20](https://github.com/snowep/Atom/pull/20) |
-| release/v0.4.0.0 | Prepare and validate the M3 first-playable development build, version metadata, release notes, and installer publication | main at `1c5804547b31134097f5cbea6286b19b776003a1` | Active release preparation | Pending |
+| release/v0.4.0.0 | Prepare and validate the M3 first-playable development build, version metadata, release notes, and installer publication | main at `1c5804547b31134097f5cbea6286b19b776003a1` | Superseded by v0.5.0.0 release preparation | Pending |
+| release/v0.5.0.0 | Major hardening increment and updater reliability validation | main at `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` | Active; version bump and safe installer replacement implemented; CI pending | Pending |
 
 ## Version baseline
 
@@ -39,19 +40,21 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M2 baseline: v0.3.0.0 (merged development build; not a stable release). 
 - Updater reliability fix: v0.3.0.1 (development patch; merged and published through PR #11).
 - Critical pre-M3 cleanup merged through PR #12 as `91837d703b5a152742d34c4d278aed6249900410`; application version remains v0.3.0.1 because this was a non-feature refactor.
-- M3 development build: v0.4.0.0; main CI run 52290613415 passed; release preparation is active on `release/v0.4.0.0`.
+- M3 development build: v0.4.0.0.
+- Major hardening development build: v0.5.0.0; release preparation is active on `release/v0.5.0.0`; CI validation pending.
 - The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
 ## Current integration state
 
-- Latest main: `1c5804547b31134097f5cbea6286b19b776003a1` (PR #20 documentation reconciliation; M3 main CI run 52290613415 passed; v0.4.0.0 release preparation active).
+- Latest main: `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` (PR #24 18-item hardening merge; post-merge main CI run 52463002096 was in progress at release-branch creation).
 - M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, and M3.1–M3.5 implementation/acceptance are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
 - Critical pre-M3 cleanup PR #12 merged into main as `91837d703b5a152742d34c4d278aed6249900410`; PR CI run `52265968346` passed all required gates.
 - Quest lifecycle/combat integration PR #18 merged as `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359`; PR CI run `52281963415` passed.
-- M3.5 acceptance PR #19 merged as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; PR CI run `52284588714` passed all required feature gates. Main CI run `52290613415` passed all required gates, including installer publication.
+- M3.5 acceptance PR #19 merged as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; PR CI run `52284588714` passed all required feature gates.
+- PR #24 merged as `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1`; latest PR CI run `52417829407` passed all required jobs. Post-merge main CI run `52463002096` was still running when v0.5.0.0 preparation began.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
 
