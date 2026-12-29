@@ -232,7 +232,18 @@ jobs:
 
   publish-installer:
     name: Publish public installer for client updates
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'push' &&
+          (
+            contains(github.event.head_commit.modified, 'atom-version.json') ||
+            contains(github.event.head_commit.added, 'atom-version.json')
+          )
+        )
+      )
     needs: [quality-and-security, production-build, browser-e2e, windows-installer]
     permissions:
       contents: write
@@ -323,6 +334,7 @@ jobs:
           PUBLISH: ${{ needs.publish-installer.result }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          VERSION_CHANGED: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.modified, 'atom-version.json') || contains(github.event.head_commit.added, 'atom-version.json'))) }}
         run: |
           printf 'Quality/security: %s\\nBuild: %s\\nBrowser E2E: %s\\nWindows installer: %s\\n' "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
           test "$QUALITY" = "success"
@@ -330,7 +342,11 @@ jobs:
           test "$E2E" = "success"
           test "$WINDOWS" = "success"
           if [ "$REF" = "refs/heads/main" ] && [ "$EVENT" != "pull_request" ]; then
-            test "$PUBLISH" = "success"
+            if [ "$VERSION_CHANGED" = "true" ]; then
+              test "$PUBLISH" = "success"
+            else
+              test "$PUBLISH" = "skipped"
+            fi
           else
             test "$PUBLISH" = "skipped"
           fi
