@@ -100,6 +100,13 @@ const messages = {
     "Your inventory is empty.": "Your inventory is empty.",
     "The action could not be completed.": "The action could not be completed.",
     "Character world state could not be loaded.": "Character world state could not be loaded.",
+    "Say something": "Say something",
+    "Write to this character…": "Write to this character…",
+    "What work do you have?": "What work do you have?",
+    "Tell me about yourself": "Tell me about yourself",
+    "Who are you?": "Who are you?",
+    "What is happening nearby?": "What is happening nearby?",
+    "Send": "Send",
   },
   "zh-CN": {
     "English": "English", "简体中文": "简体中文",
@@ -197,6 +204,13 @@ const messages = {
     "Your inventory is empty.": "背包为空。",
     "The action could not be completed.": "无法完成此操作。",
     "Character world state could not be loaded.": "无法加载角色世界状态。",
+    "Say something": "说点什么",
+    "Write to this character…": "给这位人物留言…",
+    "What work do you have?": "你有什么工作？",
+    "Tell me about yourself": "介绍一下你自己",
+    "Who are you?": "你是谁？",
+    "What is happening nearby?": "附近发生了什么？",
+    "Send": "发送",
   }
 } as const;
 
