@@ -42,7 +42,7 @@ export async function readRequestBodyWithLimit(request: Request, maxBytes: numbe
     throw new RangeError("Request body limit must be a positive safe integer.");
   }
   const contentLength = request.headers.get("content-length");
-  if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+  if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
     throw new RequestBodyTooLargeError();
   }
   if (!request.body) return new Request(request.url, { method: request.method, headers: request.headers });
