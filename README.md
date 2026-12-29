@@ -4,7 +4,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 ## Current milestone
 
-**M3 — Gameplay / First Playable (complete); the v0.5.0.0 major hardening increment adds the 18-item improvement pass.** M3.1–M3.5 are merged into main through PRs #13, #14, #16, #18, and #19. The complete vertical slice covers character creation, exploration, NPC dialogue, quests, gathering, persistent combat, market trading, equipment, crafting, and browser/installer save continuity. PR #19 CI run `52284588714` passed all required feature gates. Post-merge main CI run `52290613415` passed all required gates. The current application version is v0.5.0.0 (development build). The M3 acceptance and main CI run `52290613415` passed. No stable release tag exists.
+**M3 — Gameplay / First Playable (complete); the v0.5.0.0 major hardening increment adds the 18-item improvement pass.** M3.1–M3.5 are merged into main through PRs #13, #14, #16, #18, and #19. The complete vertical slice covers character creation, exploration, NPC dialogue, quests, gathering, persistent combat, market trading, equipment, crafting, and browser/installer save continuity. PR #19 CI run `52284588714` passed all required feature gates. Post-merge main CI run `52290613415` passed all required gates. The proposed application version is v0.5.0.0 (development release candidate; PR #25 validation pending). The M3 acceptance and main CI run `52290613415` passed. No stable release tag exists.
 
 ## Fixed constraints
 
@@ -46,4 +46,4 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 
 ## Versioning
 
-Atom uses vW.X.Y.Z. M0 was v0.1.0.0, M1 was v0.2.0.0, the updater improvement was v0.2.1.0, and M2 baseline was v0.3.0.0. The current main build is v0.5.0.0 (M3 development build). The updater validates the latest successful main build and public manifest, verifies installer size, executable header and SHA-256, atomically replaces the saved installer in `Downloads/Atom`, and launches the verified executable. A failed replacement preserves the previous installer. No stable release tag exists; the first stable release target remains v1.0.0.0 after M6 acceptance.
+Atom uses vW.X.Y.Z. M0 was v0.1.0.0, M1 was v0.2.0.0, the updater improvement was v0.2.1.0, and M2 baseline was v0.3.0.0. The proposed release build is v0.5.0.0 (major hardening development release; PR #25 validation pending). The updater validates the latest successful main build and public manifest, verifies installer size, executable header and SHA-256, atomically replaces the saved installer in `Downloads/Atom`, and launches the verified executable. A failed replacement preserves the previous installer. No stable release tag exists; the first stable release target remains v1.0.0.0 after M6 acceptance.
