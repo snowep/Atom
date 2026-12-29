@@ -24,6 +24,22 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Load character" }).first().click();
   await expect(page.getByRole("heading", { name: "Active character: " + characterName })).toBeVisible();
+  const characterListResponse = await page.request.get("/api/characters");
+  expect(characterListResponse.ok()).toBeTruthy();
+  const characterListBody = await characterListResponse.json() as {
+    characters: Array<{ id: string; name: string }>;
+  };
+  const persistedCharacter = characterListBody.characters.find((character) => character.name === characterName);
+  expect(persistedCharacter).toBeTruthy();
+  const derivedResponse = await page.request.get("/api/characters/" + persistedCharacter!.id + "/derived");
+  expect(derivedResponse.ok()).toBeTruthy();
+  const derivedBody = await derivedResponse.json() as {
+    characterId: string;
+    stats: { proficiencyBonus: number; skillModifiers: Record<string, number> };
+  };
+  expect(derivedBody.characterId).toBe(persistedCharacter!.id);
+  expect(derivedBody.stats.proficiencyBonus).toBe(2);
+  expect(Object.keys(derivedBody.stats.skillModifiers)).toHaveLength(18);
   await expect(page.getByText("Acrobatics +0", { exact: true })).toBeVisible();
   await expect(page.getByText("Agility +2", { exact: true })).toBeVisible();
   await expect(page.getByText("HP: 10 / 10")).toBeVisible();
@@ -49,6 +65,8 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await page.getByRole("textbox", { name: "Dice expression" }).fill("4d6kh3");
   await page.getByRole("button", { name: "Roll dice" }).click();
   await expect(page.getByText(/Total: (?:[3-9]|1[0-8])/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent dice rolls" })).toBeVisible();
+  await expect(page.getByText(/4d6kh3 = /)).toBeVisible();
 
   await page.getByRole("combobox", { name: "Condition" }).click();
   await page.getByRole("option", { name: "Poisoned" }).click();
