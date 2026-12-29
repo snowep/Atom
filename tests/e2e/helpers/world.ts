@@ -24,10 +24,10 @@ export async function ensureNpcAtLocation(
   const initial = await initialResponse.json() as WorldResponse;
   const npc = initial.world.npcs.find((entry) => entry.id === npcId);
   if (!npc) throw new Error("The required NPC is missing from the seeded world.");
-  if (npc.locationId === locationId) return;
-
   const currentHour = initial.world.world.clockHour;
   const hourOfDay = currentHour % 24;
+  if (hourOfDay === 19 && npc.locationId === locationId) return;
+
   let hoursUntilEveningReturn = (19 - hourOfDay + 24) % 24;
   if (hoursUntilEveningReturn === 0) hoursUntilEveningReturn = 24;
 
