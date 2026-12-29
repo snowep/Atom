@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-29 (PR #26 merged; v0.5.1.0 main CI #664 passed; PR #27 rebased onto main and CI #665 running)
+Last reconciled: 2026-12-29 (v0.5.1.0 published; RIME version advanced to v0.5.2.0 before merge; fresh CI pending)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -45,7 +45,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M3 development build: v0.4.0.0.
 - Major hardening development build: v0.5.0.0; merged and published with post-merge CI run 52466500308 successful.
 - M3 content-depth minor development build: v0.5.1.0; PR #26 merged as `0510654baf583ebf552b7d3428b116cae947828e`; post-merge main CI run #664 passed all required jobs, including public installer publication.
-- RIME free-text NPC dialogue is an M3 gameplay extension on `feat/rime-dialogue-engine`; it retains v0.5.1.0 and adds migration 0015. PR #27 is open on a main-based, merge-preserving synchronized head; CI run #665 is running.
+- RIME free-text NPC dialogue is an M3 gameplay extension prepared as v0.5.2.0 on `feat/rime-dialogue-engine`; it adds migration 0015 and is based directly on main after PR #26. PR #27 remains open pending final v0.5.2.0 CI.
 - The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
