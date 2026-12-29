@@ -146,6 +146,7 @@ Keep milestone, scope, status, blockers, branch/PR links, and acceptance evidenc
 ## 9. Current baseline
 
 - `main` is the integration branch.
+- `v0.5.0.0` is the major hardening development increment under review in PR #25; it is not the current main build or a stable release until the PR and post-merge installer publication gates pass.
 - M3 gameplay and first-playable acceptance are integrated through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; documentation reconciliation PR #20 merged as `1c5804547b31134097f5cbea6286b19b776003a1`. PR CI run `52284588714` and post-merge main CI run `52290613415` both passed all required gates, including installer publication.
 - The approved project plan remains in `docs/MASTER_PLAN.md` and the retained `docs/atom-master-plan` branch.
 - M0 foundation and hardening are merged into main.
