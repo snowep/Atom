@@ -30,7 +30,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | docs/reconcile-m3-acceptance | Reconcile M3.5 acceptance, roadmap, changelog, version policy, and branch ledger | main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Merged through PR #20 as `1c5804547b31134097f5cbea6286b19b776003a1`; branch retained | [PR #20](https://github.com/snowep/Atom/pull/20) |
 | release/v0.4.0.0 | Prepare and validate the M3 first-playable development build, version metadata, release notes, and installer publication | main at `1c5804547b31134097f5cbea6286b19b776003a1` | Superseded by v0.5.0.0 release preparation | Pending |
 | release/v0.5.0.0 | Major hardening increment and updater reliability validation | main at `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` | Merged through PR #25 as `9649fdac13aa2ca2a949992397bbe99bb259ceee`; main CI run 52466500308 and installer publication passed | [PR #25](https://github.com/snowep/Atom/pull/25) |
-| feat/m3-content-depth | Expand recipes to 12, quests to 15, inline economic metadata on all 20 items, and add explicit Chromium/Firefox/WebKit smoke coverage; prepare v0.5.1.0 | main at `9649fdac13aa2ca2a949992397bbe99bb259ceee` | Active; implementation and tests prepared; CI pending | Pending |
+| feat/m3-content-depth | Expand recipes to 12, quests to 15, inline economic metadata on all 20 items, and add explicit Chromium/Firefox/WebKit smoke coverage; prepare v0.5.1.0 | main at `9649fdac13aa2ca2a949992397bbe99bb259ceee` | Active; PR #26 open; CI run 52508189243 queued | [PR #26](https://github.com/snowep/Atom/pull/26) |
 
 ## Version baseline
 
