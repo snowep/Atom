@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
 import { PlayerWorldError, travelPlayer } from "@/server/game/player-world";
 
@@ -10,6 +11,8 @@ const RequestSchema = z.object({
 }).strict();
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/player-world/travel");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try { body = await request.json() as unknown; }
   catch { return Response.json({ error: "Request body must be valid JSON." }, { status: 400 }); }

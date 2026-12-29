@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { EncounterError, attackEncounter, endEncounterTurn } from "@/server/game/encounters";
@@ -16,6 +17,8 @@ function parseRequest(body: unknown) {
 }
 
 async function handle(request: Request, action: "attack" | "end-turn") {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/encounters/attack");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }

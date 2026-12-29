@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { WEAPON_IDS } from "@/game/rules/combat/weapons";
@@ -31,6 +32,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/combat/weapon-attack");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try {
     body = await request.json();

@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { CHARACTER_CONDITION_IDS } from "@/game/rules/conditions";
@@ -37,6 +38,8 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/conditions");
+  if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
   if (!loadCharacter(characterId)) return NextResponse.json({ error: "Character was not found." }, { status: 404 });
@@ -60,6 +63,8 @@ export async function POST(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
+  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/:id/conditions");
+  if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
   if (!loadCharacter(characterId)) return NextResponse.json({ error: "Character was not found." }, { status: 404 });
@@ -75,6 +80,8 @@ export async function DELETE(request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/:id/conditions");
+  if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
   if (!loadCharacter(characterId)) return NextResponse.json({ error: "Character was not found." }, { status: 404 });

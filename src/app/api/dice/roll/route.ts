@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rollDiceExpression } from "@/game/rules/dice";
@@ -17,6 +18,8 @@ const RollRequestSchema = z.object({
 }).strict();
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/dice/roll");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try {
     body = await request.json();

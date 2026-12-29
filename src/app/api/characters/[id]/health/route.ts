@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -56,6 +57,8 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/health");
+  if (rateLimitResponse) return rateLimitResponse;
   const { id } = await context.params;
   if (!IdSchema.safeParse(id).success) {
     return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });

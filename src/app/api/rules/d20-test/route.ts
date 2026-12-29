@@ -1,3 +1,4 @@
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ABILITY_KEYS, SKILL_KEYS } from "@/game/character/types";
@@ -39,6 +40,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/rules/d20-test");
+  if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try {
     body = await request.json();
