@@ -89,6 +89,21 @@ describe("direct installer update", () => {
     }
   });
 
+  it("atomically replaces an older installer without leaving a partial file", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "atom-updater-replace-test-"));
+    try {
+      const target = join(directory, fileName);
+      const previous = Buffer.from("MZ-OLDER-VERIFIED-INSTALLER");
+      await (await import("node:fs/promises")).writeFile(target, previous);
+      const savedPath = await saveVerifiedInstaller(installer, fileName, directory);
+      expect(savedPath).toBe(target);
+      expect(await readFile(target)).toEqual(installer);
+      expect((await import("node:fs/promises")).readdir(directory)).resolves.toEqual([fileName]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects invalid installer filenames before writing to Downloads", async () => {
     await expect(saveVerifiedInstaller(installer, "../unsafe.exe", tmpdir()))
       .rejects.toMatchObject({ statusCode: 502 });
