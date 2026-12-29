@@ -6,11 +6,14 @@ type JsonEventStreamOptions<T> = {
   errorMessage: string;
   intervalMs?: number;
   heartbeatMs?: number;
+  /** Identical snapshots sharing this key are computed once per polling window. */
+  snapshotKey?: string;
 };
 
 type EventStreamGlobal = typeof globalThis & { __atomActiveJsonEventStreams?: number };
 const streamGlobal = globalThis as EventStreamGlobal;
 export const MAX_ACTIVE_JSON_EVENT_STREAMS = 32;
+const sharedSnapshots = new Map<string, { payload: string; expiresAt: number }>();
 const encoder = new TextEncoder();
 
 function unavailableResponse(): Response {
@@ -20,27 +23,35 @@ function unavailableResponse(): Response {
   );
 }
 
-/** Stream changed JSON snapshots over SSE, with a process-wide connection ceiling. */
-export function createJsonEventStream<T>(
-  request: Request,
-  options: JsonEventStreamOptions<T>,
-): Response {
+function snapshotPayload<T>(options: JsonEventStreamOptions<T>, intervalMs: number): string {
+  const now = Date.now();
+  for (const [key, cached] of sharedSnapshots) {
+    if (cached.expiresAt <= now) sharedSnapshots.delete(key);
+  }
+  if (options.snapshotKey) {
+    const cached = sharedSnapshots.get(options.snapshotKey);
+    if (cached && cached.expiresAt > now) return cached.payload;
+  }
+  const payload = JSON.stringify(options.getSnapshot());
+  if (options.snapshotKey) sharedSnapshots.set(options.snapshotKey, { payload, expiresAt: now + intervalMs });
+  return payload;
+}
+
+/** Stream changed JSON snapshots over SSE, with bounded and coalesced polling. */
+export function createJsonEventStream<T>(request: Request, options: JsonEventStreamOptions<T>): Response {
   const intervalMs = options.intervalMs ?? 5_000;
   const heartbeatMs = options.heartbeatMs ?? 15_000;
-
-  if (!/^[a-z][a-z0-9-]*$/.test(options.eventName)) {
-    throw new TypeError("SSE event names must be lowercase identifiers.");
-  }
+  if (!/^[a-z][a-z0-9-]*$/.test(options.eventName)) throw new TypeError("SSE event names must be lowercase identifiers.");
   if (!Number.isSafeInteger(intervalMs) || intervalMs < 250 || intervalMs > 60_000) {
     throw new RangeError("SSE polling interval must be between 250 and 60000 milliseconds.");
   }
   if (!Number.isSafeInteger(heartbeatMs) || heartbeatMs < 1_000 || heartbeatMs > 120_000) {
     throw new RangeError("SSE heartbeat interval must be between 1000 and 120000 milliseconds.");
   }
-
-  if ((streamGlobal.__atomActiveJsonEventStreams ?? 0) >= MAX_ACTIVE_JSON_EVENT_STREAMS) {
-    return unavailableResponse();
+  if (options.snapshotKey !== undefined && (!options.snapshotKey.trim() || options.snapshotKey.length > 256)) {
+    throw new TypeError("SSE snapshot keys must contain 1–256 characters.");
   }
+  if ((streamGlobal.__atomActiveJsonEventStreams ?? 0) >= MAX_ACTIVE_JSON_EVENT_STREAMS) return unavailableResponse();
 
   let closeStream: () => void = () => undefined;
   const stream = new ReadableStream<Uint8Array>({
@@ -49,7 +60,6 @@ export function createJsonEventStream<T>(
       let closed = false;
       let lastPayload: string | undefined;
       let errorSent = false;
-
       const stop = () => {
         if (closed) return;
         closed = true;
@@ -57,13 +67,8 @@ export function createJsonEventStream<T>(
         clearInterval(heartbeatTimer);
         request.signal.removeEventListener("abort", onAbort);
         streamGlobal.__atomActiveJsonEventStreams = Math.max(0, (streamGlobal.__atomActiveJsonEventStreams ?? 1) - 1);
-        try {
-          controller.close();
-        } catch {
-          // The stream may already have been cancelled by the client.
-        }
+        try { controller.close(); } catch { /* Client may already have cancelled. */ }
       };
-
       const enqueue = (chunk: string) => {
         if (closed) return false;
         try {
@@ -74,12 +79,11 @@ export function createJsonEventStream<T>(
           return false;
         }
       };
-
       const onAbort = () => stop();
       const publish = () => {
         if (closed) return;
         try {
-          const payload = JSON.stringify(options.getSnapshot());
+          const payload = snapshotPayload(options, intervalMs);
           const shouldPublish = payload !== lastPayload || errorSent;
           errorSent = false;
           if (!shouldPublish) return;
@@ -93,24 +97,16 @@ export function createJsonEventStream<T>(
           }
         }
       };
-
       const pollTimer = setInterval(publish, intervalMs);
       const heartbeatTimer = setInterval(() => enqueue(": heartbeat\n\n"), heartbeatMs);
       closeStream = stop;
       request.signal.addEventListener("abort", onAbort, { once: true });
-      if (request.signal.aborted) {
-        stop();
-        return;
-      }
-
+      if (request.signal.aborted) { stop(); return; }
       enqueue("retry: 3000\n\n");
       publish();
     },
-    cancel() {
-      closeStream();
-    },
+    cancel() { closeStream(); },
   });
-
   return new Response(stream, {
     headers: {
       "Cache-Control": "no-cache, no-transform",

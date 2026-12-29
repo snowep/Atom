@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createJsonEventStream,
-  MAX_ACTIVE_JSON_EVENT_STREAMS,
-} from "@/server/http/event-stream";
+import { createJsonEventStream, MAX_ACTIVE_JSON_EVENT_STREAMS } from "@/server/http/event-stream";
 
 async function readUntil(reader: ReadableStreamDefaultReader<Uint8Array>, marker: string): Promise<string> {
   const decoder = new TextDecoder();
@@ -24,35 +21,48 @@ describe("JSON server-sent event stream", () => {
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Expected a readable event stream.");
     try {
-      const initial = await readUntil(reader, "event: world-update");
-      expect(initial).toContain('"clockHour":12');
-      const heartbeat = await readUntil(reader, ": heartbeat");
-      expect(heartbeat).not.toContain("event: world-update");
-    } finally {
-      await reader.cancel();
-    }
+      expect(await readUntil(reader, "event: world-update")).toContain('"clockHour":12');
+      expect(await readUntil(reader, ": heartbeat")).not.toContain("event: world-update");
+    } finally { await reader.cancel(); }
   });
 
   it("reports a temporary read failure and publishes again after recovery", async () => {
     let attempts = 0;
     const response = createJsonEventStream(new Request("http://localhost/api/world/stream"), {
       eventName: "world-update",
-      getSnapshot: () => {
-        attempts += 1;
-        if (attempts === 1) throw new Error("database unavailable");
-        return { clockHour: 13 };
-      },
+      getSnapshot: () => { attempts += 1; if (attempts === 1) throw new Error("database unavailable"); return { clockHour: 13 }; },
       errorMessage: "Updates unavailable.", intervalMs: 250, heartbeatMs: 1_000,
     });
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Expected a readable event stream.");
     try {
-      const failure = await readUntil(reader, "event: stream-error");
-      expect(failure).toContain("Updates unavailable.");
-      const recovered = await readUntil(reader, "event: world-update");
-      expect(recovered).toContain('"clockHour":13');
+      expect(await readUntil(reader, "event: stream-error")).toContain("Updates unavailable.");
+      expect(await readUntil(reader, "event: world-update")).toContain('"clockHour":13');
+    } finally { await reader.cancel(); }
+  });
+
+  it("coalesces identical snapshots across streams within one polling window", async () => {
+    let calls = 0;
+    const snapshotKey = "coalescing-regression-" + Date.now();
+    const options = {
+      eventName: "world-update",
+      snapshotKey,
+      getSnapshot: () => { calls += 1; return { clockHour: 42 }; },
+      errorMessage: "Updates unavailable.",
+      intervalMs: 5_000,
+      heartbeatMs: 60_000,
+    };
+    const first = createJsonEventStream(new Request("http://localhost/api/world/stream"), options);
+    const second = createJsonEventStream(new Request("http://localhost/api/world/stream"), options);
+    const firstReader = first.body?.getReader();
+    const secondReader = second.body?.getReader();
+    if (!firstReader || !secondReader) throw new Error("Expected readable event streams.");
+    try {
+      await readUntil(firstReader, "event: world-update");
+      await readUntil(secondReader, "event: world-update");
+      expect(calls).toBe(1);
     } finally {
-      await reader.cancel();
+      await Promise.all([firstReader.cancel(), secondReader.cancel()]);
     }
   });
 
@@ -74,9 +84,7 @@ describe("JSON server-sent event stream", () => {
       });
       expect(rejected.status).toBe(503);
       expect(rejected.headers.get("retry-after")).toBe("5");
-    } finally {
-      await Promise.all(readers.map((reader) => reader.cancel()));
-    }
+    } finally { await Promise.all(readers.map((reader) => reader.cancel())); }
 
     const recovered = createJsonEventStream(new Request("http://localhost/api/world/stream"), {
       eventName: "world-update", getSnapshot: () => ({}), errorMessage: "Unavailable.",
