@@ -5,6 +5,7 @@ import {
   getAppliedProficiencyBonus,
   getProficiencyBonus,
   resolveD20Test,
+  resolveContestedAbilityCheck,
 } from "@/game/rules/d20";
 import type { RandomSource } from "@/game/rules/dice";
 
@@ -137,6 +138,32 @@ describe("SRD-derived D20 rules", () => {
     expect(result.criticalHit).toBe(false);
     expect(result.total).toBe(17);
     expect(result.success).toBe(false);
+  });
+
+  it("resolves opposed ability checks and identifies the higher total", () => {
+    const result = resolveContestedAbilityCheck(
+      { abilityScore: 14, level: 1 },
+      { abilityScore: 10, level: 1 },
+      new FixedRandomSource([10, 10]),
+    );
+
+    expect(result.first.total).toBe(12);
+    expect(result.second.total).toBe(10);
+    expect(result.winner).toBe("first");
+    expect(result.tied).toBe(false);
+  });
+
+  it("treats equal contested totals as a tie with no winner", () => {
+    const result = resolveContestedAbilityCheck(
+      { abilityScore: 14, level: 1 },
+      { abilityScore: 10, level: 1 },
+      new FixedRandomSource([10, 12]),
+    );
+
+    expect(result.first.total).toBe(12);
+    expect(result.second.total).toBe(12);
+    expect(result.winner).toBeNull();
+    expect(result.tied).toBe(true);
   });
 
   it("does not treat a natural 20 as automatic success on ability checks", () => {
