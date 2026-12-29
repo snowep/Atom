@@ -45,7 +45,8 @@ describe("RIME context resolver", () => {
     const match = classifyIntent(normalizeInput("I heard there was trouble on the road."));
     const resolved = resolveContext(match, context, []);
     expect(resolved.resolvedTopic).toBe("clear-bandit");
-    expect(resolved.finalScore).toBeGreaterThan(match.score);
+    expect(resolved.finalScore).toBeGreaterThanOrEqual(match.score);
+    expect(resolved.finalScore).toBeLessThanOrEqual(1);
   });
 
   it("uses the most recently discussed NPC topic for a short acceptance", () => {
