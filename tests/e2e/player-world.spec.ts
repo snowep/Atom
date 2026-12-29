@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { ensureNpcAtLocation } from "./helpers/world";
 
 test("completes the first player exploration and herb quest loop", async ({ page }) => {
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
   const characterName = "CI Murim Traveler " + String(Date.now());
   await page.goto("/characters");
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
