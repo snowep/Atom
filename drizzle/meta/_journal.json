@@ -99,6 +99,13 @@
       "when": 1799496000000,
       "tag": "0013_m3_quest_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1799582400000,
+      "tag": "0014_m3_world_event_archive",
+      "breakpoints": true
     }
   ]
 }

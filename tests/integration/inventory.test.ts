@@ -103,6 +103,19 @@ describe("persistent character inventory", () => {
       .toThrow(InventoryItemNotFoundError);
   });
 
+  it("reports rarity, unit weight, unit value, and correct carried totals", () => {
+    const character = createCharacter({ name: "Item Economics Tester" }, getDatabase());
+    addInventoryItem(character.id, "straight-sword", 1, getDatabase());
+    addInventoryItem(character.id, "travel-rations", 3, getDatabase());
+
+    const inventory = getCharacterInventory(character.id, getDatabase());
+    expect(inventory.items.find((item) => item.itemId === "straight-sword")?.item.rarity).toBe("uncommon");
+    expect(inventory.items.find((item) => item.itemId === "straight-sword")?.item.weightKg).toBe(1.5);
+    expect(inventory.items.find((item) => item.itemId === "straight-sword")?.item.valueCoins).toBe(35);
+    expect(inventory.totalWeightKg).toBe(3);
+    expect(inventory.totalValueCoins).toBe(41);
+  });
+
   it("persists inventory and equipped armor after reloading from SQLite", () => {
     const character = createCharacter({ name: "Inventory Reload Tester" }, getDatabase());
     addInventoryItem(character.id, "leather-armor", 1, getDatabase());

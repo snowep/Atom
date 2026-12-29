@@ -41,7 +41,7 @@
 ### M3.5 — First playable
 
 - [x] MUI v9 gameplay workspace exposes the first playable systems.
-- [x] Playwright covers the player vertical slice.
+- [x] Playwright covers the player vertical slice in Chromium, Firefox, and WebKit, with a separate local server and SQLite data directory per browser project.
 - [x] Database integration tests cover persistence and transactions.
 - [x] Windows installer tests cover install, launch, upgrade, persistence, and uninstall.
 - [x] User data is preserved across in-place upgrades and uninstall.
@@ -51,8 +51,29 @@
 - [x] Character names are trimmed, NFC-normalized, length-bounded, and reject control characters.
 - [x] Mutating gameplay API routes have a route-scoped request limiter.
 - [x] The local world scheduler guards against overlapping ticks within one Node.js process.
-- [ ] Multi-process scheduler exclusion via a persistent SQLite lock row.
-- [ ] Expanded authored quest and crafting catalog beyond the initial vertical slice.
+- [x] Multi-process scheduler exclusion via an atomic SQLite lease stored in app metadata; expired leases permit crash recovery.
+- [x] Expanded authored quest and crafting catalog with a prerequisite-gated spirit bamboo gathering and training staff crafting chain.
+- [x] Direct NPC simulation coverage for training, travel, rest, work, gathering, and social relationships.
+- [x] Scheduler lease coverage for contention, release, stale-owner takeover, and invalid lease inputs.
+- [x] Direct scheduler integration coverage for startup initialization, active-lease skipping, and release after a scheduled tick.
+- [x] World, play, and character routes provide MUI loading skeletons and retryable error boundaries.
+- [x] World and character play views receive changed server snapshots over SSE, with reconnect-aware status.
+- [x] SSE transport tests cover initial delivery, unchanged snapshots, temporary failures, and recovery.
+- [x] Playwright verifies world snapshot changes reach an open dashboard and the last snapshot remains visible when the event stream disconnects.
+
+### Additional hardening delivered in the current improvement pass
+
+- [x] Dice expressions use an explicit lexer and grammar parser; malformed token boundaries, keep modifiers, and whitespace cases have unit coverage.
+- [x] A dedicated SQLite worker thread performs integrity checks, verified VACUUM snapshots, and retention-based world-event archival.
+- [x] World-event archival retains events referenced by NPC memories and records archived rows separately.
+- [x] Inventory items expose rarity, weight, and coin value; character inventory responses include aggregate carried weight and value.
+- [x] English and Simplified Chinese locale switching is persisted locally and covers the home screen, world dashboard, player-world actions, equipment/inventory labels, and save-management interface. The detailed character creation, combat, and rules panels still contain untranslated copy.
+- [x] Save export produces a verified SQLite snapshot; import validates uploads and creates a rollback backup before replacing the active database.
+- [x] E2E coverage checks valid SQLite export and rejection of corrupt imports without modifying the active save.
+- [x] Playwright defines isolated Chromium, Firefox, and WebKit projects with separate ports and SQLite directories; the full E2E suite is run in each project.
+- [x] ESLint enables TypeScript-aware unused-variable errors and import declaration sorting (warning severity during the initial cleanup pass).
+
+**Scope note:** the worker isolates database maintenance, backup, validation, and archive operations. The existing synchronous Drizzle gameplay query API has not yet been converted to asynchronous worker RPC. Chinese translations currently cover the main entry points and world dashboard; some detailed character/game panels remain English.
 
 ## Verification policy
 

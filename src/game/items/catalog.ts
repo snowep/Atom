@@ -214,3 +214,35 @@ export const EQUIPMENT_CATALOG: Record<EquipmentItemId, EquipmentItemDefinition>
     description: "A restorative salve prepared from gathered medicinal ingredients.",
   },
 };
+
+
+export type ItemRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+export type ItemEconomicProfile = {
+  rarity: ItemRarity;
+  weightKg: number;
+  valueCoins: number;
+};
+
+/** Stable item metadata used by inventory totals and the local market UI. */
+export const ITEM_ECONOMICS: Record<EquipmentItemId, ItemEconomicProfile> = {
+  "straight-sword": { rarity: "uncommon", weightKg: 1.5, valueCoins: 35 },
+  spear: { rarity: "common", weightKg: 1.8, valueCoins: 30 },
+  "wooden-staff": { rarity: "common", weightKg: 1, valueCoins: 8 },
+  shortbow: { rarity: "uncommon", weightKg: 1, valueCoins: 25 },
+  "padded-armor": { rarity: "common", weightKg: 4, valueCoins: 5 },
+  "leather-armor": { rarity: "common", weightKg: 5, valueCoins: 22 },
+  "chain-shirt": { rarity: "uncommon", weightKg: 10, valueCoins: 50 },
+  "ring-mail": { rarity: "uncommon", weightKg: 20, valueCoins: 30 },
+  "chain-mail": { rarity: "rare", weightKg: 27, valueCoins: 75 },
+  shield: { rarity: "common", weightKg: 3, valueCoins: 15 },
+  "travel-rations": { rarity: "common", weightKg: 0.5, valueCoins: 2 },
+  "herb-bundle": { rarity: "common", weightKg: 0.2, valueCoins: 3 },
+  "spirit-bamboo": { rarity: "uncommon", weightKg: 0.8, valueCoins: 4 },
+  "iron-sand": { rarity: "common", weightKg: 1, valueCoins: 2 },
+  "mountain-ginseng": { rarity: "rare", weightKg: 0.1, valueCoins: 15 },
+  "dried-herb-bundle": { rarity: "common", weightKg: 0.2, valueCoins: 8 },
+  "river-tea": { rarity: "common", weightKg: 0.2, valueCoins: 3 },
+  "iron-ingot": { rarity: "common", weightKg: 1, valueCoins: 16 },
+  "river-fish": { rarity: "common", weightKg: 0.4, valueCoins: 4 },
+  "medicinal-salve": { rarity: "uncommon", weightKg: 0.1, valueCoins: 12 },
+};

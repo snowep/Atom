@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Divider, Stack } from "@mui/material";
 import {
   DEFAULT_ABILITY_SCORES,
@@ -69,8 +69,17 @@ type CharacterManagerProps = {
   initialCharacters: CharacterRecord[];
 };
 
+const subscribeToHydration = () => () => undefined;
+const getClientReadySnapshot = () => true;
+const getServerReadySnapshot = () => false;
+
 export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [characters, setCharacters] = useState<CharacterRecord[]>(initialCharacters);
+  const clientReady = useSyncExternalStore(
+    subscribeToHydration,
+    getClientReadySnapshot,
+    getServerReadySnapshot,
+  );
   const [activeCharacter, setActiveCharacter] = useState<CharacterRecord | null>(null);
   const [characterName, setCharacterName] = useState("");
   const [martialPath, setMartialPath] = useState<MartialPathId>("Wanderer");
@@ -116,6 +125,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
   const [weaponGrip, setWeaponGrip] = useState<"one-handed" | "two-handed">("one-handed");
   const [weaponAttackHistoryState, setWeaponAttackHistoryState] = useState<{ characterId: string; attacks: WeaponAttackRecord[] } | null>(null);
   const [weaponHistoryErrorState, setWeaponHistoryErrorState] = useState<{ characterId: string; message: string } | null>(null);
+
   const [conditionState, setConditionState] = useState<{ characterId: string; items: CharacterCondition[] } | null>(null);
   const [conditionErrorState, setConditionErrorState] = useState<{ characterId: string; message: string } | null>(null);
   const [selectedCondition, setSelectedCondition] = useState<CharacterConditionId>("poisoned");
@@ -654,7 +664,7 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         pointBuyCost={pointBuyCost}
         pointBuyValid={pointBuyValid}
         savingCharacter={savingCharacter}
-        loadingCharacters={loadingCharacters}
+        loadingCharacters={loadingCharacters || !clientReady}
         characterError={characterError}
         characterMessage={characterMessage}
         handleCreateCharacter={handleCreateCharacter}

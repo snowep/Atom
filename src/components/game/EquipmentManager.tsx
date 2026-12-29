@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/i18n/locale";
 import {
   Alert,
   Button,
@@ -22,6 +23,7 @@ import {
   EQUIPMENT_ITEM_IDS,
   type EquipmentItemId,
   type EquipmentSlot,
+  type ItemEconomicProfile,
 } from "@/game/items/catalog";
 
 type InventoryItemView = {
@@ -29,12 +31,14 @@ type InventoryItemView = {
   itemId: EquipmentItemId;
   quantity: number;
   equippedSlot: EquipmentSlot | null;
-  item: (typeof EQUIPMENT_CATALOG)[EquipmentItemId];
+  item: (typeof EQUIPMENT_CATALOG)[EquipmentItemId] & ItemEconomicProfile;
 };
 
 type InventorySummary = {
   items: InventoryItemView[];
   armorClass: number;
+  totalWeightKg: number;
+  totalValueCoins: number;
 };
 
 type InventoryResponse = {
@@ -47,7 +51,8 @@ type EquipmentManagerProps = {
 };
 
 export function EquipmentManager({ characterId }: EquipmentManagerProps) {
-  const [inventory, setInventory] = useState<InventorySummary>({ items: [], armorClass: 10 });
+  const { t } = useLocale();
+  const [inventory, setInventory] = useState<InventorySummary>({ items: [], armorClass: 10, totalWeightKg: 0, totalValueCoins: 0 });
   const [selectedItem, setSelectedItem] = useState<EquipmentItemId>("straight-sword");
   const [quantity, setQuantity] = useState("1");
   const [loading, setLoading] = useState(true);
@@ -61,11 +66,11 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
     }).then(async (response) => {
       const body = await response.json() as InventoryResponse;
       if (!response.ok || !body.inventory) {
-        throw new Error(body.error ?? "Inventory could not be loaded.");
+        throw new Error(body.error ?? t("Inventory could not be loaded."));
       }
       if (active) setInventory(body.inventory);
     }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : "Inventory could not be loaded.");
+      if (active) setError(reason instanceof Error ? reason.message : t("Inventory could not be loaded."));
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -90,11 +95,11 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
       });
       const body = await response.json() as InventoryResponse;
       if (!response.ok || !body.inventory) {
-        throw new Error(body.error ?? "Inventory could not be updated.");
+        throw new Error(body.error ?? t("Inventory could not be updated."));
       }
       setInventory(body.inventory);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Inventory could not be updated.");
+      setError(reason instanceof Error ? reason.message : t("Inventory could not be updated."));
     } finally {
       setBusy(false);
     }
@@ -103,7 +108,7 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
   function addItem(): void {
     const parsedQuantity = Number(quantity);
     if (!Number.isSafeInteger(parsedQuantity) || parsedQuantity < 1 || parsedQuantity > 9999) {
-      setError("Quantity must be an integer between 1 and 9,999.");
+      setError(t("Quantity must be an integer between 1 and 9,999."));
       return;
     }
     void submitMutation("POST", { characterId, itemId: selectedItem, quantity: parsedQuantity });
@@ -113,16 +118,20 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
     <Paper variant="outlined" sx={{ p: 3 }}>
       <Stack spacing={2}>
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-          <Typography variant="h5" component="h2">Equipment and inventory</Typography>
-          <Chip label={"AC " + inventory.armorClass} />
+          <Typography variant="h5" component="h2">{t("Equipment and inventory")}</Typography>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <Chip label={t("AC") + " " + inventory.armorClass} />
+            <Chip label={inventory.totalWeightKg.toFixed(2) + " " + t("kg carried")} variant="outlined" />
+            <Chip label={inventory.totalValueCoins + " " + t("coins total")} variant="outlined" />
+          </Stack>
         </Stack>
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
           <FormControl fullWidth size="small">
-            <InputLabel id="equipment-item-label">Equipment item</InputLabel>
+            <InputLabel id="equipment-item-label">{t("Equipment item")}</InputLabel>
             <Select
               labelId="equipment-item-label"
-              label="Equipment item"
+              label={t("Equipment item")}
               value={selectedItem}
               onChange={(event) => setSelectedItem(event.target.value as EquipmentItemId)}
             >
@@ -132,7 +141,7 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
             </Select>
           </FormControl>
           <TextField
-            label="Quantity"
+            label={t("Quantity")}
             type="number"
             size="small"
             value={quantity}
@@ -145,10 +154,10 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
           </Button>
         </Stack>
 
-        {loading ? <Typography color="text.secondary" variant="body2">Loading inventory…</Typography> : null}
+        {loading ? <Typography color="text.secondary" variant="body2">{t("Loading inventory…")}</Typography> : null}
         {error ? <Alert severity="error">{error}</Alert> : null}
         {!loading && inventory.items.length === 0 ? (
-          <Typography color="text.secondary" variant="body2">Inventory is empty.</Typography>
+          <Typography color="text.secondary" variant="body2">{t("Inventory is empty.")}</Typography>
         ) : null}
 
         <List disablePadding>
@@ -168,7 +177,7 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
                         equipped: entry.equippedSlot === null,
                       })}
                     >
-                      {entry.equippedSlot ? "Unequip " : "Equip "}{entry.item.name}
+                      {entry.equippedSlot ? t("Unequip") + " " : t("Equip") + " "}{entry.item.name}
                     </Button>
                   ) : null}
                   <Button
@@ -188,10 +197,17 @@ export function EquipmentManager({ characterId }: EquipmentManagerProps) {
             >
               <ListItemText
                 primary={entry.item.name + " × " + String(entry.quantity)}
-                secondary={entry.equippedSlot
-                  ? "Equipped: " + entry.equippedSlot + " · " + entry.item.description
-                  : entry.item.description}
+                secondary={entry.item.description + " · " + entry.item.weightKg + " " + t("kg") + " " + t("each") + " · " + entry.item.valueCoins + " " + t("coins") + " " + t("each")}
               />
+              <Stack direction="row" spacing={0.5} sx={{ mr: 1, alignItems: "center" }}>
+                <Chip
+                  size="small"
+                  label={entry.item.rarity}
+                  color={entry.item.rarity === "rare" || entry.item.rarity === "epic" || entry.item.rarity === "legendary" ? "secondary" : "default"}
+                  variant="outlined"
+                />
+                {entry.equippedSlot ? <Chip size="small" label={t("Equipped") + ": " + entry.equippedSlot} /> : null}
+              </Stack>
             </ListItem>
           ))}
         </List>

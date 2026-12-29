@@ -59,6 +59,49 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.player.currency).toBe(140);
   });
 
+  it("unlocks the spirit bamboo gathering and training staff crafting quest chain", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Training Staff Quest Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+
+    const initialOptions = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue")?.dialogueOptions ?? [];
+    expect(initialOptions.map((option) => option.id)).not.toContain("ask-about-bamboo");
+
+    interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
+    travelPlayer(character.id, "loc-bamboo-grove", db);
+    gatherPlayerResource(character.id, "wild-herb", 3, db);
+    travelPlayer(character.id, "loc-kaifeng", db);
+
+    let npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
+    expect(npc?.dialogueOptions.map((option) => option.id)).toContain("ask-about-bamboo");
+    interactWithNpc(character.id, "npc-li-xue", "ask-about-bamboo", db);
+    const statusReply = interactWithNpc(character.id, "npc-li-xue", "ask-bamboo-status", db);
+    expect(statusReply.reply).toContain("Gathered: 0 of 3");
+
+    travelPlayer(character.id, "loc-bamboo-grove", db);
+    gatherPlayerResource(character.id, "spirit-bamboo", 3, db);
+    travelPlayer(character.id, "loc-kaifeng", db);
+
+    npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
+    expect(npc?.dialogueOptions.map((option) => option.id)).toContain("ask-about-staff");
+    interactWithNpc(character.id, "npc-li-xue", "ask-about-staff", db);
+    const craftStatus = interactWithNpc(character.id, "npc-li-xue", "ask-staff-status", db);
+    expect(craftStatus.reply).toContain("Crafted: 0 of 1");
+
+    craftItem({
+      characterId: character.id,
+      actionId: "5e3e76b7-18c4-4d59-93a5-e97c48ad8f43",
+      recipeId: "craft-wooden-staff",
+    }, db);
+    const snapshot = getPlayerWorldSnapshot(character.id, db);
+    expect(snapshot.inventory.items.find((item) => item.itemId === "wooden-staff")?.quantity).toBe(1);
+    expect(snapshot.quests.find((quest) => quest.id === "gather-spirit-bamboo"))
+      .toMatchObject({ status: "completed", progress: 3 });
+    expect(snapshot.quests.find((quest) => quest.id === "craft-training-staff"))
+      .toMatchObject({ status: "completed", progress: 1 });
+    expect(snapshot.player.currency).toBe(110);
+  });
+
   it("fails an expired quest when its deadline is reached", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Quest Deadline Tester" }, db);

@@ -129,6 +129,28 @@ describe("DiceEngine", () => {
     expect(() => parseDiceExpression("")).toThrow(DiceExpressionError);
   });
 
+  it("rejects malformed token boundaries and invalid keep modifiers", () => {
+    for (const expression of [
+      "1d6++2",
+      "1d6+-2",
+      "1d6-+2",
+      "1d6.5",
+      "1d6e2",
+      "1d6kh0",
+      "1d6kl2",
+      "0d6",
+      "1d6+1000001",
+    ]) {
+      expect(() => parseDiceExpression(expression), expression).toThrow(DiceExpressionError);
+    }
+  });
+
+  it("accepts normalized whitespace and case without changing the source expression", () => {
+    const parsed = parseDiceExpression(" 2D6 + 3 ");
+    expect(parsed.source).toBe("2D6 + 3");
+    expect(parsed.terms).toHaveLength(2);
+  });
+
   it("enforces expression, term and dice-count limits", () => {
     expect(() => parseDiceExpression("1d6+".repeat(12))).toThrow(DiceExpressionError);
     expect(() => parseDiceExpression("1d6+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1")).toThrow(DiceExpressionError);

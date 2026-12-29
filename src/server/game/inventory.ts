@@ -8,6 +8,8 @@ import {
   type EquipmentItemDefinition,
   type EquipmentItemId,
   type EquipmentSlot,
+  ITEM_ECONOMICS,
+  type ItemEconomicProfile,
 } from "@/game/items/catalog";
 import { getDatabase } from "@/server/db";
 import { characterInventory } from "@/server/db/schema";
@@ -28,10 +30,12 @@ export const CharacterInventoryRecordSchema = z.object({
 }).strict();
 
 export type CharacterInventoryRecord = z.infer<typeof CharacterInventoryRecordSchema>;
-export type InventoryItemView = CharacterInventoryRecord & { item: EquipmentItemDefinition };
+export type InventoryItemView = CharacterInventoryRecord & { item: EquipmentItemDefinition & ItemEconomicProfile };
 export type CharacterInventoryView = {
   items: InventoryItemView[];
   armorClass: number;
+  totalWeightKg: number;
+  totalValueCoins: number;
 };
 
 export class InventoryCharacterNotFoundError extends Error {
@@ -84,7 +88,7 @@ function mapInventoryRow(row: typeof characterInventory.$inferSelect): Inventory
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
-  return { ...record, item: EQUIPMENT_CATALOG[itemId] };
+  return { ...record, item: { ...EQUIPMENT_CATALOG[itemId], ...ITEM_ECONOMICS[itemId] } };
 }
 
 function validateQuantity(quantity: number): void {
@@ -116,7 +120,10 @@ export function getCharacterInventory(
     shieldBonus,
   }).total;
 
-  return { items, armorClass };
+  const totalWeightKg = Number(items.reduce((total, entry) => total + entry.item.weightKg * entry.quantity, 0).toFixed(2));
+  const totalValueCoins = items.reduce((total, entry) => total + entry.item.valueCoins * entry.quantity, 0);
+
+  return { items, armorClass, totalWeightKg, totalValueCoins };
 }
 
 export function addInventoryItem(

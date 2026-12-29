@@ -315,6 +315,23 @@ export const worldEvents = sqliteTable(
   (table) => [index("world_events_world_clock_idx").on(table.worldId, table.clockHour)],
 );
 
+export const worldEventsArchive = sqliteTable(
+  "world_events_archive",
+  {
+    id: text("id").primaryKey(),
+    worldId: text("world_id").notNull(),
+    locationId: text("location_id"),
+    eventType: text("event_type").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    clockHour: integer("clock_hour").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("world_events_archive_world_clock_idx").on(table.worldId, table.clockHour)],
+);
+
 export const worldMemories = sqliteTable(
   "world_memories",
   {
