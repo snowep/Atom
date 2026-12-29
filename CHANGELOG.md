@@ -2,6 +2,28 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.5.0.0 — Major hardening and updater reliability (development build)
+
+### Added
+- Persistent cross-process scheduler leases with expiry, renewal, stale-owner takeover, and regression coverage.
+- Expanded quest and crafting progression, inventory item rarity/weight/value, and world-event archival that preserves events referenced by NPC memories.
+- Explicit dice-expression lexer and grammar parser with malformed-input and keep-modifier coverage.
+- SQLite worker-thread operations for integrity checks, verified backups, archival, and compaction.
+- Save export/import with validation, pre-import backup, and rollback protection.
+- Live world/player updates over SSE with reconnect handling, bounded stream concurrency, and loading/error states.
+- English and Simplified Chinese locale preference persistence, plus Chromium, Firefox, and WebKit acceptance coverage.
+
+### Changed
+- Hardened the client updater's installer replacement: a new verified installer is written to a unique temporary file and renamed over the existing file without first deleting the previous installer. A failed replacement therefore does not intentionally remove the last usable installer.
+- Retained manifest-to-main-commit matching, successful-main-CI gating, executable-header validation, bounded download streaming, and SHA-256 verification before launch.
+- Standardized this major feature increment as v0.5.0.0.
+
+### Verification
+- The updater replacement path has a regression test for replacing an existing installer.
+- Full PR CI, Windows installer smoke tests, public installer publication, and anonymous manifest/binary integrity verification are required before this version can be considered validated or released.
+- Development build only; no stable release tag. The first stable release remains v1.0.0.0 after M6 acceptance.
+
+
 ## v0.4.0.0 — M3 First Playable (development build)
 
 ### Added
