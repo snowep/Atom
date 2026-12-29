@@ -14,12 +14,12 @@ All notable player-facing application changes will be recorded here.
 - English and Simplified Chinese locale preference persistence, plus Chromium, Firefox, and WebKit acceptance coverage.
 
 ### Changed
-- Hardened the client updater's installer replacement: a new verified installer is written to a unique temporary file and renamed over the existing file without first deleting the previous installer. A failed replacement therefore does not intentionally remove the last usable installer.
+- Hardened the client updater's installer replacement: a new verified installer is written to a unique temporary file and replaced in a single rename operation without first deleting the previous installer. If replacement fails, the previous installer remains in place.
 - Retained manifest-to-main-commit matching, successful-main-CI gating, executable-header validation, bounded download streaming, and SHA-256 verification before launch.
 - Standardized this major feature increment as v0.5.0.0.
 
 ### Verification
-- The updater replacement path has a regression test for replacing an existing installer.
+- The updater replacement path has a regression test for replacing an existing installer and confirming that no temporary partial file remains.
 - Full PR CI, Windows installer smoke tests, public installer publication, and anonymous manifest/binary integrity verification are required before this version can be considered validated or released.
 - Development build only; no stable release tag. The first stable release remains v1.0.0.0 after M6 acceptance.
 
