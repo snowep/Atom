@@ -116,7 +116,7 @@ export function resolveContestedAbilityCheck(
   secondInput: ContestedAbilityCheckInput,
   randomSource?: RandomSource,
 ): ContestedAbilityCheckResult {
-  const source = randomSource ?? new (requireCryptoRandomSource())();
+  const source = randomSource ?? new CryptoRandomSource();
   const resolveSide = (input: ContestedAbilityCheckInput, side: "first" | "second"): ContestedAbilityCheckSide => {
     const modifiers = calculateD20Modifier(input);
     const roll = rollD20Check(input.mode ?? "normal", {
@@ -140,9 +140,6 @@ export function resolveContestedAbilityCheck(
   };
 }
 
-function requireCryptoRandomSource() {
-  return CryptoRandomSource;
-}
 
 export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource): D20TestResult {
   if (!Number.isSafeInteger(input.targetNumber) || input.targetNumber < 1 || input.targetNumber > 1_000_000) {
