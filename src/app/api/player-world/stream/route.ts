@@ -18,6 +18,7 @@ export function GET(request: Request) {
   return createJsonEventStream(request, {
     eventName: "player-world-update",
     snapshotKey: "player-world:" + parsed.data,
+    intervalMs: 1_000,
     getSnapshot: () => ({ snapshot: getPlayerWorldSnapshot(parsed.data) }),
     errorMessage: "Player world updates are temporarily unavailable.",
   });

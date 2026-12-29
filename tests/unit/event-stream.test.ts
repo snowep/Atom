@@ -66,6 +66,27 @@ describe("JSON server-sent event stream", () => {
     }
   });
 
+  it("refreshes a coalesced snapshot after its polling window expires", async () => {
+    let value = 1;
+    let calls = 0;
+    const response = createJsonEventStream(new Request("http://localhost/api/player-world/stream"), {
+      eventName: "player-world-update",
+      snapshotKey: "refresh-regression-" + Date.now(),
+      getSnapshot: () => { calls += 1; return { value }; },
+      errorMessage: "Updates unavailable.",
+      intervalMs: 250,
+      heartbeatMs: 1_000,
+    });
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Expected a readable event stream.");
+    try {
+      expect(await readUntil(reader, "event: player-world-update")).toContain('"value":1');
+      value = 2;
+      expect(await readUntil(reader, '"value":2')).toContain('"value":2');
+      expect(calls).toBe(2);
+    } finally { await reader.cancel(); }
+  });
+
   it("caps concurrent streams and releases capacity when clients disconnect", async () => {
     const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
     try {
