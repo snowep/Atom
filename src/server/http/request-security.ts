@@ -15,10 +15,17 @@ export function isSameOriginLocalRequest(request: Request): boolean {
   if (!source) return false;
   try {
     const requestUrl = new URL(request.url);
+    // Next's request URL can be normalized independently of the browser's
+    // authority. Compare against the actual inbound Host header when present.
+    const hostHeader = request.headers.get("host");
+    const requestOrigin = new URL(
+      requestUrl.protocol + "//" + (hostHeader ?? requestUrl.host),
+    );
     const sourceUrl = new URL(source);
     const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-    if (!localHosts.has(requestUrl.hostname) || !localHosts.has(sourceUrl.hostname)) return false;
-    if (sourceUrl.origin !== requestUrl.origin) return false;
+    if (!localHosts.has(requestUrl.hostname) || !localHosts.has(requestOrigin.hostname) ||
+        !localHosts.has(sourceUrl.hostname)) return false;
+    if (sourceUrl.origin !== requestOrigin.origin) return false;
     const fetchSite = request.headers.get("sec-fetch-site");
     if (fetchSite !== null && fetchSite !== "same-origin") return false;
     // If Origin is absent, require browser Fetch Metadata as well as Referer.

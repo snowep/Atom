@@ -44,6 +44,28 @@ describe("local destructive-request protection", () => {
     }))).toBe(false);
   });
 
+  it("compares browser origin with the inbound Host when Next normalizes request URL", () => {
+    expect(isSameOriginLocalRequest(new Request("http://localhost:3100/api/save/import", {
+      method: "POST",
+      headers: {
+        Host: "127.0.0.1:3100",
+        Origin: "http://127.0.0.1:3100",
+        "Sec-Fetch-Site": "same-origin",
+      },
+    }))).toBe(true);
+  });
+
+  it("rejects a browser origin that does not match the inbound Host", () => {
+    expect(isSameOriginLocalRequest(new Request("http://localhost:3100/api/save/import", {
+      method: "POST",
+      headers: {
+        Host: "127.0.0.1:3100",
+        Origin: "http://localhost:3100",
+        "Sec-Fetch-Site": "same-origin",
+      },
+    }))).toBe(false);
+  });
+
   it("rejects a matching loopback hostname with a different port", () => {
     expect(isSameOriginLocalRequest(new Request("http://127.0.0.1:3100/api/save/import", {
       method: "POST",
