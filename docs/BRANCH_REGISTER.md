@@ -29,7 +29,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/m3-first-playable-acceptance | Complete M3.5 Playwright vertical slice and Windows installer upgrade/save-preservation acceptance | main at `0395c7d4ea6d76de0f23f2fb1c39d0d03561d359` | Merged through PR #19 as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; branch retained | [PR #19](https://github.com/snowep/Atom/pull/19) |
 | docs/reconcile-m3-acceptance | Reconcile M3.5 acceptance, roadmap, changelog, version policy, and branch ledger | main at `0ccd758433f3a4591d42f8d982decb1a4c8a9117` | Merged through PR #20 as `1c5804547b31134097f5cbea6286b19b776003a1`; branch retained | [PR #20](https://github.com/snowep/Atom/pull/20) |
 | release/v0.4.0.0 | Prepare and validate the M3 first-playable development build, version metadata, release notes, and installer publication | main at `1c5804547b31134097f5cbea6286b19b776003a1` | Superseded by v0.5.0.0 release preparation | Pending |
-| release/v0.5.0.0 | Major hardening increment and updater reliability validation | main at `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` | Active; version bump and safe installer replacement implemented; CI pending | Pending |
+| release/v0.5.0.0 | Major hardening increment and updater reliability validation | main at `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1` | Active; version bump and safe installer replacement implemented; CI pending | [PR #25](https://github.com/snowep/Atom/pull/25) |
 
 ## Version baseline
 
