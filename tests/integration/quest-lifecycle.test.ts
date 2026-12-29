@@ -113,4 +113,38 @@ describe("versioned quest lifecycle", () => {
       status: "failed", failureReason: "deadline-expired", progress: 0,
     });
   });
+
+  it("completes the iron-sand gathering and patrol-spear crafting quest chain", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Iron Patrol Quest Tester" }, db);
+    const initial = getPlayerWorldSnapshot(character.id, db);
+    expect(initial.npcs.find((npc) => npc.id === "npc-chen-wei")).toBeDefined();
+
+    interactWithNpc(character.id, "npc-chen-wei", "ask-for-iron-sand", db);
+    travelPlayer(character.id, "loc-jade-river", db);
+    gatherPlayerResource(character.id, "iron-sand", 4, db);
+    travelPlayer(character.id, "loc-kaifeng", db);
+
+    let guard = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-chen-wei");
+    expect(guard?.dialogueOptions.map((option) => option.id)).toContain("ask-about-spear");
+    interactWithNpc(character.id, "npc-chen-wei", "ask-about-spear", db);
+
+    craftItem({
+      characterId: character.id,
+      actionId: "f274b9ba-03ee-492a-a12b-12e3a01a12f0",
+      recipeId: "iron-ingot",
+    }, db);
+    addInventoryItem(character.id, "spirit-bamboo", 1, db);
+    const crafted = craftItem({
+      characterId: character.id,
+      actionId: "9e644b18-8b5d-4ea1-a581-7254c701d9ca",
+      recipeId: "forge-spear",
+    }, db);
+
+    expect(crafted.inventory.find((item) => item.itemId === "spear")?.quantity).toBe(1);
+    expect(getPlayerWorldSnapshot(character.id, db).quests.find((quest) => quest.id === "gather-iron-sand"))
+      .toMatchObject({ status: "completed", progress: 4 });
+    expect(getPlayerWorldSnapshot(character.id, db).quests.find((quest) => quest.id === "forge-spear"))
+      .toMatchObject({ status: "completed", progress: 1 });
+  });
 });
