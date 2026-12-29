@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   EQUIPMENT_CATALOG,
   EQUIPMENT_ITEM_IDS,
-  ItemEconomicProfileSchema,
   ITEM_ECONOMICS,
+  ItemEconomicProfileSchema,
 } from "@/game/items/catalog";
 
 describe("equipment catalog economic metadata", () => {

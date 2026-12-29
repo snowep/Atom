@@ -125,7 +125,7 @@ describe("versioned quest lifecycle", () => {
     gatherPlayerResource(character.id, "iron-sand", 4, db);
     travelPlayer(character.id, "loc-kaifeng", db);
 
-    let guard = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-chen-wei");
+    const guard = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-chen-wei");
     expect(guard?.dialogueOptions.map((option) => option.id)).toContain("ask-about-spear");
     interactWithNpc(character.id, "npc-chen-wei", "ask-about-spear", db);
 
