@@ -19,10 +19,10 @@ The manifest records the application version, exact main source commit, expected
 5. Download the versioned EXE directly from the public raw-file endpoint.
 6. Stream the response into a bounded buffer. Reject missing, short or oversized downloads.
 7. Require a Windows executable `MZ` header and verify its SHA-256 against the manifest.
-8. Save the complete, verified installer atomically to `%USERPROFILE%\\Downloads\\Atom\\Atom-Setup-vW.X.Y.Z.exe`.
+8. Save the complete, verified installer to a unique temporary file under `%USERPROFILE%\\Downloads\\Atom`, then replace the versioned destination in a single rename operation. The previous installer is not deleted before replacement succeeds.
 9. Launch the verified EXE directly as a visible Windows process. A successful response is returned only after Windows confirms that the installer process spawned.
 
-The installer is never launched on any metadata, size, file-type or digest mismatch. A failed save or launch is returned to the client as a visible error; a downloaded installer remains available in the Downloads folder even if launching it fails.
+The installer is never launched on any metadata, size, file-type or digest mismatch. A failed save or launch is returned to the client as a visible error; a downloaded installer remains available in the Downloads folder even if launching it fails. Replacing an existing versioned installer does not delete the prior file before the completed temporary file is ready to rename; a failed replacement preserves the previous installer.
 
 ## Installation behavior
 

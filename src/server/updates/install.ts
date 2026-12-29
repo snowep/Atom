@@ -63,7 +63,8 @@ export async function saveVerifiedInstaller(
   try {
     await mkdir(downloadDirectory, { recursive: true });
     await writeFile(pendingPath, installer, { flag: "wx", mode: 0o600 });
-    await rm(installerPath, { force: true });
+    // Rename the fully written temporary file over the previous installer in one filesystem operation.
+    // Do not delete the previous verified installer first: if replacement fails, it must remain usable.
     await rename(pendingPath, installerPath);
     return installerPath;
   } catch (error) {
