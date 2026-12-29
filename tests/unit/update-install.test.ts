@@ -98,7 +98,7 @@ describe("direct installer update", () => {
       const savedPath = await saveVerifiedInstaller(installer, fileName, directory);
       expect(savedPath).toBe(target);
       expect(await readFile(target)).toEqual(installer);
-      expect((await import("node:fs/promises")).readdir(directory)).resolves.toEqual([fileName]);
+      await expect((await import("node:fs/promises")).readdir(directory)).resolves.toEqual([fileName]);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
