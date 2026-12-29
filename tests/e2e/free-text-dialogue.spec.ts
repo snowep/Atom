@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { ensureNpcAtLocation } from "./helpers/world";
 
 test("uses free-text dialogue to offer and accept a quest with persisted NPC history", async ({ page }) => {
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
   const characterName = "CI RIME Traveler " + String(Date.now());
   await page.goto("/characters");
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { ensureNpcAtLocation } from "./helpers/world";
 
 test("completes the first-playable world, economy, crafting, equipment, and encounter loop", async ({ page }) => {
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
   const characterName = "CI First Playable " + String(Date.now());
   await page.goto("/characters");
   const characterNameInput = page.getByRole("textbox", { name: "Character name" });
