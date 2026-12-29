@@ -1,0 +1,421 @@
+{
+  "greet": [
+    {
+      "allTokens": [
+        "hello"
+      ],
+      "weight": 1
+    },
+    {
+      "allTokens": [
+        "hi"
+      ],
+      "weight": 0.95
+    },
+    {
+      "allTokens": [
+        "hey"
+      ],
+      "weight": 0.95
+    },
+    {
+      "phrases": [
+        "greetings",
+        "good morning",
+        "good evening",
+        "good afternoon",
+        "ni hao",
+        "你好",
+        "您好",
+        "早上好",
+        "晚上好"
+      ],
+      "weight": 1
+    }
+  ],
+  "ask_about_quest": [
+    {
+      "regex": "(?:heard(?: there was| about)?|know about|tell me about)\\s+(.+)",
+      "slots": {
+        "topic": 1
+      },
+      "weight": 1,
+      "forbidsNegation": true
+    },
+    {
+      "anyTokens": [
+        "work",
+        "job",
+        "task",
+        "quest",
+        "trouble",
+        "bandit",
+        "help"
+      ],
+      "phrases": [
+        "trouble on the road",
+        "need any help",
+        "any work",
+        "what work",
+        "heard about trouble",
+        "有什么任务",
+        "有什么工作",
+        "需要帮忙吗",
+        "有什么事情"
+      ],
+      "weight": 1,
+      "forbidsNegation": true
+    },
+    {
+      "anyTokens": [
+        "herb",
+        "request",
+        "favor",
+        "problem"
+      ],
+      "bigrams": [
+        "any work",
+        "need help",
+        "what happened",
+        "any trouble"
+      ],
+      "weight": 0.85,
+      "forbidsNegation": true
+    }
+  ],
+  "accept_quest": [
+    {
+      "anyTokens": [
+        "yes",
+        "yeah",
+        "sure",
+        "okay",
+        "accept",
+        "agree",
+        "deal",
+        "handle",
+        "take",
+        "count"
+      ],
+      "bigrams": [
+        "count me",
+        "lets go"
+      ],
+      "phrases": [
+        "i will do it",
+        "count me in",
+        "交给我",
+        "我来帮你",
+        "我接受",
+        "我会处理",
+        "算我一个"
+      ],
+      "weight": 1,
+      "forbidsNegation": true
+    },
+    {
+      "regex": "(?:i ll|i will|let me|can i)\\s+(?:help|do|take|handle|deal)",
+      "slots": {},
+      "weight": 1,
+      "forbidsNegation": true
+    }
+  ],
+  "decline_quest": [
+    {
+      "phrases": [
+        "not interested",
+        "maybe later",
+        "no thanks",
+        "can t help",
+        "cannot help",
+        "do not want to",
+        "don t want to",
+        "我不感兴趣",
+        "下次吧",
+        "不能帮忙",
+        "不，谢谢"
+      ],
+      "weight": 1
+    },
+    {
+      "anyTokens": [
+        "help",
+        "accept",
+        "interested",
+        "want",
+        "need",
+        "task",
+        "work",
+        "deal"
+      ],
+      "weight": 1,
+      "requiresNegation": true
+    }
+  ],
+  "ask_about_npc": [
+    {
+      "regex": "(?:who|what)\\s+are\\s+you",
+      "weight": 1
+    },
+    {
+      "phrases": [
+        "your name",
+        "what do you do",
+        "your story",
+        "你是谁",
+        "你叫什么"
+      ],
+      "weight": 0.95
+    }
+  ],
+  "ask_about_world": [
+    {
+      "anyTokens": [
+        "happening",
+        "news",
+        "rumors",
+        "rumours"
+      ],
+      "bigrams": [
+        "whats happening",
+        "any news",
+        "going on"
+      ],
+      "phrases": [
+        "what is happening",
+        "what is going on",
+        "附近有什么消息",
+        "最近有什么事"
+      ],
+      "weight": 1
+    }
+  ],
+  "ask_about_faction": [
+    {
+      "anyTokens": [
+        "sect",
+        "faction",
+        "guild",
+        "clan"
+      ],
+      "phrases": [
+        "tell me about the sect",
+        "iron crane",
+        "jade ledger",
+        "kaifeng watch",
+        "铁鹤派",
+        "门派"
+      ],
+      "weight": 1
+    },
+    {
+      "regex": "(?:tell me about|what is)\\s+(?:the )?(.+?)(?: sect| guild| clan)$",
+      "slots": {
+        "topic": 1
+      },
+      "weight": 0.9
+    }
+  ],
+  "trade": [
+    {
+      "anyTokens": [
+        "buy",
+        "sell",
+        "trade",
+        "shop",
+        "goods",
+        "wares",
+        "price",
+        "cost",
+        "merchant"
+      ],
+      "bigrams": [
+        "how much",
+        "what price",
+        "show me"
+      ],
+      "phrases": [
+        "buy something",
+        "show me your goods",
+        "open the shop",
+        "买东西",
+        "卖东西",
+        "多少钱",
+        "有什么货"
+      ],
+      "weight": 1
+    }
+  ],
+  "gather_info": [
+    {
+      "anyTokens": [
+        "herbs",
+        "herb",
+        "plants",
+        "resource",
+        "resources",
+        "gather",
+        "ore",
+        "iron",
+        "bamboo",
+        "ginseng"
+      ],
+      "bigrams": [
+        "where can",
+        "find herbs",
+        "grow here"
+      ],
+      "phrases": [
+        "what grows here",
+        "where can i find",
+        "what can i gather",
+        "这里有什么草药",
+        "哪里能找到铁砂"
+      ],
+      "weight": 1
+    }
+  ],
+  "smalltalk": [
+    {
+      "anyTokens": [
+        "weather",
+        "nice",
+        "day",
+        "tired",
+        "busy",
+        "fine",
+        "well"
+      ],
+      "bigrams": [
+        "how are",
+        "you doing",
+        "nice weather"
+      ],
+      "phrases": [
+        "how are you",
+        "how is your day",
+        "nice weather",
+        "天气不错"
+      ],
+      "weight": 0.85
+    }
+  ],
+  "threaten": [
+    {
+      "anyTokens": [
+        "watch",
+        "regret",
+        "hurt",
+        "kill",
+        "destroy",
+        "pay"
+      ],
+      "bigrams": [
+        "watch yourself",
+        "youll regret",
+        "better watch"
+      ],
+      "phrases": [
+        "you will regret",
+        "watch your back",
+        "小心点",
+        "你会后悔"
+      ],
+      "weight": 1
+    }
+  ],
+  "compliment": [
+    {
+      "anyTokens": [
+        "skilled",
+        "impressive",
+        "amazing",
+        "beautiful",
+        "wise",
+        "strong",
+        "kind"
+      ],
+      "bigrams": [
+        "thank you",
+        "much obliged"
+      ],
+      "phrases": [
+        "well done",
+        "you are talented",
+        "你真厉害",
+        "很佩服"
+      ],
+      "weight": 1
+    }
+  ],
+  "insult": [
+    {
+      "anyTokens": [
+        "useless",
+        "pathetic",
+        "stupid",
+        "fool",
+        "idiot",
+        "weak"
+      ],
+      "phrases": [
+        "you are useless",
+        "what a fool",
+        "真没用",
+        "废物"
+      ],
+      "weight": 1
+    }
+  ],
+  "ask_for_directions": [
+    {
+      "regex": "(?:where|how)\\s+(?:is|do|can)\\s+(?:i\\s+)?(?:get to |find )?(.+)",
+      "slots": {
+        "destination": 1
+      },
+      "weight": 1
+    },
+    {
+      "anyTokens": [
+        "where",
+        "direction",
+        "directions",
+        "nali",
+        "zenme",
+        "zou"
+      ],
+      "phrases": [
+        "how do i get",
+        "where is the",
+        "怎么去",
+        "在哪里",
+        "怎么走",
+        "去哪里"
+      ],
+      "weight": 0.85
+    }
+  ],
+  "farewell": [
+    {
+      "allTokens": [
+        "bye"
+      ],
+      "weight": 1
+    },
+    {
+      "anyTokens": [
+        "goodbye",
+        "farewell"
+      ],
+      "phrases": [
+        "see you later",
+        "zai jian",
+        "再见",
+        "告辞",
+        "回头见"
+      ],
+      "weight": 1
+    }
+  ],
+  "unknown": []
+}
