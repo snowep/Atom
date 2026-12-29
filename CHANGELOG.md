@@ -5,9 +5,6 @@ All notable player-facing application changes will be recorded here.
 ## v0.5.1.0 — M3 content depth and item economy (development build)
 
 ### Added
-- Deterministic RIME free-text NPC conversation pipeline with Unicode-aware normalization, JSON/Zod-validated intent patterns, contextual quest/topic resolution, seeded authored dialogue graphs, and no LLM/model/network dependency.
-- Persisted character/NPC conversation turns, a versioned SQLite migration, a rate-limited free-text dialogue API, and MUI v9 text-entry/history/suggested-reply UI.
-- Free-text conversation regression tests for the Li Xue road-bandit example, negation, pinyin/Simplified Chinese phrases, context follow-ups, persistence, and cross-browser UI acceptance.
 - Expanded crafting from 4 to 12 versioned recipes, covering food preparation, herbal processing, weapons, shields and armor.
 - Expanded the quest catalog from 5 to 15 versioned quests, adding gather-to-craft chains across the Central Plains, river crossing, bamboo grove and Azure Peak.
 - Added validated rarity, weight in kilograms and base coin value directly to all 20 equipment catalog definitions. The existing `ITEM_ECONOMICS` export remains as a derived compatibility map.
@@ -21,6 +18,22 @@ All notable player-facing application changes will be recorded here.
 ### Verification
 - Full unit, integration, lint, strict TypeScript, production build, three-engine E2E and Windows installer CI are required for this development build.
 - The release remains on the development channel. No stable release tag; v1.0.0.0 remains gated on M6 acceptance.
+
+## v0.5.2.0 — RIME free-text NPC dialogue (development build)
+
+### Added
+- Added deterministic RIME NPC dialogue with Unicode-aware normalization, data-driven Zod-validated intent patterns, contextual quest/topic resolution, and seeded authored dialogue graphs.
+- Persisted character/NPC conversation turns through additive SQLite migration 0015 and added a rate-limited API plus MUI v9 text-entry, history, and suggested-reply UI.
+- Added unit, integration, and browser acceptance tests for the Li Xue road-bandit interaction, negation, pinyin/Simplified Chinese phrases, contextual follow-ups, and conversation persistence.
+
+### Changed
+- Bumped the development application version to v0.5.2.0 (package version 0.5.2).
+- Preserved the existing choice-based NPC interaction endpoint and controls.
+
+### Verification
+- Requires lint, strict TypeScript, unit/integration/migration tests, production build, Chromium/Firefox/WebKit E2E, Windows installer tests, and the required M0 CI gate.
+- No external LLM, pretrained model, hosted inference, or runtime network dependency is introduced.
+- Development channel only; no stable tag. v1.0.0.0 remains gated on M6 acceptance.
 
 ## v0.5.0.0 — Major hardening and updater reliability (development build)
 
