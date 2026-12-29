@@ -1,5 +1,6 @@
 import { getAbilityModifier, type AbilityKey, type SkillKey } from "@/game/character/types";
 import { rollD20Check } from "@/game/rules/dice";
+import { CryptoRandomSource } from "@/game/rules/dice/random";
 import type { RandomSource } from "@/game/rules/dice/random";
 import type { D20TestInput, D20TestResult } from "./types";
 
@@ -85,6 +86,62 @@ export function calculateD20Modifier(input: D20ModifierInput): D20ModifierBreakd
     otherModifier,
     totalModifier: abilityModifier + proficiencyApplied + otherModifier,
   };
+}
+
+
+export type ContestedAbilityCheckInput = D20ModifierInput & {
+  mode?: "normal" | "advantage" | "disadvantage";
+  context?: import("@/game/rules/dice/types").DiceRollContext;
+};
+
+export type ContestedAbilityCheckSide = {
+  roll: import("@/game/rules/dice/types").DiceRollRecord;
+  modifiers: D20ModifierBreakdown;
+  total: number;
+};
+
+export type ContestedAbilityCheckResult = {
+  first: ContestedAbilityCheckSide;
+  second: ContestedAbilityCheckSide;
+  winner: "first" | "second" | null;
+  tied: boolean;
+};
+
+/**
+ * Resolves opposed ability checks. Equal totals produce a tie, leaving the
+ * pre-contest state unchanged as required by the contested-check procedure.
+ */
+export function resolveContestedAbilityCheck(
+  firstInput: ContestedAbilityCheckInput,
+  secondInput: ContestedAbilityCheckInput,
+  randomSource?: RandomSource,
+): ContestedAbilityCheckResult {
+  const source = randomSource ?? new (requireCryptoRandomSource())();
+  const resolveSide = (input: ContestedAbilityCheckInput, side: "first" | "second"): ContestedAbilityCheckSide => {
+    const modifiers = calculateD20Modifier(input);
+    const roll = rollD20Check(input.mode ?? "normal", {
+      randomSource: source,
+      context: {
+        ...input.context,
+        purpose: "contested-ability-check",
+        source: input.context?.source ?? "M1 contested ability check (" + side + ")",
+      },
+    });
+    return { roll, modifiers, total: roll.total + modifiers.totalModifier };
+  };
+
+  const first = resolveSide(firstInput, "first");
+  const second = resolveSide(secondInput, "second");
+  return {
+    first,
+    second,
+    winner: first.total === second.total ? null : first.total > second.total ? "first" : "second",
+    tied: first.total === second.total,
+  };
+}
+
+function requireCryptoRandomSource() {
+  return CryptoRandomSource;
 }
 
 export function resolveD20Test(input: D20TestInput, randomSource?: RandomSource): D20TestResult {
