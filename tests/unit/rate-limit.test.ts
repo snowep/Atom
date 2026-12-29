@@ -28,6 +28,7 @@ describe("API sliding-window rate limiter", () => {
       allowed: false,
       retryAfterSeconds: 1,
     });
+    expect(consumeApiRateLimit("dice", 10_001, rule).allowed).toBe(false);
     expect(consumeApiRateLimit("dice", 11_001, rule).allowed).toBe(true);
   });
 
