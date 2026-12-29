@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, CardContent, Chip, Divider, LinearProgress, Stack, Typography } from "@mui/material";
 import type { EncounterSnapshot } from "@/server/game/encounters";
 
@@ -11,8 +11,10 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
   const [encounter, setEncounter] = useState<EncounterSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const interactionStarted = useRef(false);
 
   async function send(path: string, body: Record<string, string>) {
+    interactionStarted.current = true;
     setBusy(true);
     setError("");
     try {
@@ -38,7 +40,7 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
       .then(async (response) => {
         const result = await response.json() as ResponseBody;
         if (!response.ok) throw new Error(result.error ?? "Encounter state could not be loaded.");
-        if (!cancelled) setEncounter(result.encounter ?? null);
+        if (!cancelled && !interactionStarted.current) setEncounter(result.encounter ?? null);
       })
       .catch((caught: unknown) => {
         if (!cancelled) setError(caught instanceof Error ? caught.message : "Encounter state could not be loaded.");
