@@ -11,7 +11,9 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
   expect(bytes.byteLength).toBeGreaterThan(0);
   expect(bytes.subarray(0, 16).toString("utf8")).toBe("SQLite format 3\u0000");
 
+  const sameOriginHeaders = { Origin: new URL(page.url()).origin, "Sec-Fetch-Site": "same-origin" };
   const importResponse = await page.request.post("/api/save/import", {
+    headers: sameOriginHeaders,
     multipart: {
       save: {
         name: "atom-round-trip.sqlite",
@@ -27,6 +29,7 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
 test("rejects a corrupt save upload without replacing the current database", async ({ page }) => {
   await page.goto("/");
   const invalidImport = await page.request.post("/api/save/import", {
+    headers: { Origin: new URL(page.url()).origin, "Sec-Fetch-Site": "same-origin" },
     multipart: {
       save: {
         name: "corrupt-atom-save.sqlite",
@@ -37,6 +40,14 @@ test("rejects a corrupt save upload without replacing the current database", asy
   });
   expect(invalidImport.status()).toBe(400);
   expect((await invalidImport.json()).error).toContain("previous save was preserved");
+
+  const crossOriginImport = await page.request.post("/api/save/import", {
+    headers: { Origin: "https://attacker.example", "Sec-Fetch-Site": "cross-site" },
+    multipart: {
+      save: { name: "blocked.sqlite", mimeType: "application/vnd.sqlite3", buffer: Buffer.from("not a save") },
+    },
+  });
+  expect(crossOriginImport.status()).toBe(403);
 
   const stillExportable = await page.request.get("/api/save/export");
   expect(stillExportable.status()).toBe(200);

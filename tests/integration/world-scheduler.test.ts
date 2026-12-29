@@ -11,6 +11,7 @@ import {
   releaseWorldSchedulerLock,
 } from "@/server/game/world/scheduler-lock";
 import { runWorldSchedulerTick } from "@/server/game/world-scheduler";
+import { catchUpWorld } from "@/server/game/world";
 
 let dataDirectory = "";
 
@@ -54,6 +55,24 @@ describe("world scheduler execution", () => {
     expect(after?.clockHour).toBe(before.clockHour);
 
     releaseWorldSchedulerLock("external-scheduler-owner", db);
+  });
+
+  it("fences an expired scheduler owner before committing world simulation", () => {
+    const db = getDatabase();
+    const current = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
+    if (!current) throw new Error("World fixture was not initialized.");
+
+    const leaseStartedAt = new Date();
+    const ownerToken = "expired-simulation-owner";
+    const originalClockHour = current.clockHour;
+    db.update(worlds).set({ lastSimulatedAt: new Date(leaseStartedAt.getTime() - 2 * 60 * 60 * 1000) })
+      .where(eq(worlds.id, WORLD_ID)).run();
+    expect(acquireWorldSchedulerLock(ownerToken, db, leaseStartedAt, 1)).toBe(true);
+
+    expect(() => catchUpWorld(db, new Date(leaseStartedAt.getTime() + 2), ownerToken))
+      .toThrow(/lease expired or ownership was lost/);
+    expect(db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get()?.clockHour).toBe(originalClockHour);
+    releaseWorldSchedulerLock(ownerToken, db);
   });
 
   it("releases the lease acquired for a normal scheduled tick", () => {

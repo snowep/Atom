@@ -2,7 +2,7 @@ import { recordWorldEventTx, type WorldEventInput } from "./world/events";
 import { runNpcAction, spreadLocalRumors } from "./world/npc-behavior";
 import { ensureWorld } from "./world/persistence";
 export { ensureWorld } from "./world/persistence";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
   MAX_MANUAL_ADVANCE_HOURS,
   WORLD_ID,
@@ -20,7 +20,9 @@ import {
   getWorldClockLabel,
 } from "@/game/world/simulation";
 import { getDatabase } from "@/server/db";
+import { WORLD_SCHEDULER_LOCK_LEASE_MS } from "@/server/game/world/scheduler-lock";
 import {
+  appMetadata,
   worldEvents,
   worldFactions,
   worldLocations,
@@ -37,6 +39,7 @@ type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0]
 type WorldRow = typeof worlds.$inferSelect;
 
 const HOUR_MS = 60 * 60 * 1000;
+const WORLD_SCHEDULER_LOCK_KEY = "world_scheduler_lock";
 
 function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): T {
   let parsed: unknown;
@@ -149,8 +152,22 @@ function simulateHours(
   worldId: string,
   hours: number,
   lastSimulatedAt: Date,
+  schedulerOwnerToken?: string,
 ): void {
   db.transaction((tx) => {
+    if (schedulerOwnerToken) {
+      const leaseNow = new Date();
+      const renewed = tx.update(appMetadata).set({
+        updatedAt: new Date(leaseNow.getTime() + WORLD_SCHEDULER_LOCK_LEASE_MS),
+      }).where(and(
+        eq(appMetadata.key, WORLD_SCHEDULER_LOCK_KEY),
+        eq(appMetadata.value, schedulerOwnerToken),
+        sql`${appMetadata.updatedAt} > ${leaseNow.getTime()}`,
+      )).run();
+      if (renewed.changes !== 1) {
+        throw new Error("World scheduler lease expired or ownership was lost before simulation.");
+      }
+    }
     const world = loadWorldRow(tx, worldId);
     for (let offset = 1; offset <= hours; offset += 1) {
       runWorldTick(tx, world, world.clockHour + offset, lastSimulatedAt);
@@ -166,6 +183,7 @@ function simulateHours(
 export function catchUpWorld(
   db: GameDatabase = getDatabase(),
   now = new Date(),
+  schedulerOwnerToken?: string,
 ): { hours: number; skippedHours: number } {
   ensureWorld(db, now);
   const current = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
@@ -176,7 +194,7 @@ export function catchUpWorld(
   const nextLastSimulatedAt = result.skippedHours > 0
     ? now
     : new Date(current.lastSimulatedAt.getTime() + result.hours * HOUR_MS);
-  simulateHours(db, current.id, result.hours, nextLastSimulatedAt);
+  simulateHours(db, current.id, result.hours, nextLastSimulatedAt, schedulerOwnerToken);
   return result;
 }
 

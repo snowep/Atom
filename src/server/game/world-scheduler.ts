@@ -37,7 +37,7 @@ export function runWorldSchedulerTick(initialize = false): void {
       throw new Error("World scheduler lease could not be renewed before simulation.");
     }
     if (initialize) ensureWorld(db);
-    catchUpWorld(db);
+    catchUpWorld(db, new Date(), ownerToken);
     if (!renewWorldSchedulerLock(ownerToken, db)) {
       throw new Error("World scheduler lease ownership was lost during simulation.");
     }
