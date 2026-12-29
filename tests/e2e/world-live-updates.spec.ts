@@ -5,6 +5,7 @@ type WorldApiResponse = {
     world: {
       clockHour: number;
       clockLabel: string;
+      simulationVersion: number;
     };
   };
 };
@@ -24,7 +25,8 @@ test("world dashboard receives changed snapshots over the live event stream", as
   const advanced = await advanceResponse.json() as WorldApiResponse;
 
   expect(advanced.world.world.clockLabel).not.toBe(before.world.world.clockLabel);
-  await expect(page.getByText(advanced.world.world.clockLabel, { exact: false })).toBeVisible({
+  const updatedClockSummary = advanced.world.world.clockLabel + " · deterministic simulation v" + advanced.world.world.simulationVersion;
+  await expect(page.getByText(updatedClockSummary, { exact: true })).toBeVisible({
     timeout: 15_000,
   });
 });
