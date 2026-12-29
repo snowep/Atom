@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-29 (PR #27 merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`; v0.5.2.0 post-merge main CI #682 active; installer publication pending)
+Last reconciled: 2026-12-29 (PR #27 merged; v0.5.2.0 post-merge CI #682 passed; public installer SHA-256 and source commit verified)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| main | Default integration and release branch | Latest main at `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` | Active/default; post-merge CI run #682 is validating v0.5.2.0; publisher pending | M0–M3, v0.5.1.0 content depth and v0.5.2.0 RIME integrated; v0.5.2.0 installer publication pending |
+| main | Default integration and release branch | Latest main at `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` | Active/default; post-merge CI run 52559572929 (#682) passed all gates, including public installer publication and anonymous integrity verification | M0–M3, v0.5.1.0 content depth and v0.5.2.0 RIME integrated; v0.5.2.0 installer verified |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
 | docs/reconcile-m2-merge | Reconcile M2 completion, CI acceptance, version and installer records | main at `462823ba622b632ebac0064a04705c5ac66021b2` | Merged into main through PR #10 on 2026-12-28; branch retained (merge commit recorded on PR) | [PR #10](https://github.com/snowep/Atom/pull/10) |
@@ -45,13 +45,13 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M3 development build: v0.4.0.0.
 - Major hardening development build: v0.5.0.0; merged and published with post-merge CI run 52466500308 successful.
 - M3 content-depth minor development build: v0.5.1.0; PR #26 merged as `0510654baf583ebf552b7d3428b116cae947828e`; post-merge main CI run #664 passed all required jobs, including public installer publication.
-- RIME free-text NPC dialogue is an M3 gameplay extension released as v0.5.2.0 through PR #27, merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`. PR CI run #680 passed; post-merge main CI #682 is running.
+- RIME free-text NPC dialogue is an M3 gameplay extension released as v0.5.2.0 through PR #27, merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`. PR CI #680 and post-merge main CI #682 passed; the public installer manifest source commit matches main and its SHA-256/size passed anonymous verification.
 - The public installer for v0.3.0.0 is published and verified; manifest source commit is `462823ba622b632ebac0064a04705c5ac66021b2`, SHA-256 `b3c427414eaf711b0f217de31e378aa693fd82741cde200fc10f1001891ca91c`, size 51,739,532 bytes.
 - First stable release target: v1.0.0.0 after M6 acceptance.
 
 ## Current integration state
 
-- Latest main: `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` (PR #27 v0.5.2.0 RIME merge; post-merge main CI run #682 is in progress).
+- Latest main: `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` (PR #27 v0.5.2.0 RIME merge; post-merge main CI run #682 passed and published/verified the public installer).
 - M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, and M3.1–M3.5 implementation/acceptance are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
@@ -60,7 +60,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - M3.5 acceptance PR #19 merged as `0ccd758433f3a4591d42f8d982decb1a4c8a9117`; PR CI run `52284588714` passed all required feature gates.
 - PR #24 merged as `658b29867dab38de6f5f2c2bc3b0ce7abbc048b1`; PR CI run `52417829407` passed all required jobs.
 - PR #26 `feat/m3-content-depth` merged as `0510654baf583ebf552b7d3428b116cae947828e`; post-merge run #664 passed all required gates.
-- PR #27 `feat/rime-dialogue-engine` merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`; final v0.5.2.0 PR CI run #680 passed all required gates. Post-merge main run #682 is active.
+- PR #27 `feat/rime-dialogue-engine` merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`; final v0.5.2.0 PR CI #680 and post-merge main CI #682 passed all required gates.
 - PR #25 merged as `9649fdac13aa2ca2a949992397bbe99bb259ceee`; PR CI and post-merge main CI run `52466500308` passed, including public v0.5.0.0 installer publication and anonymous integrity verification.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
