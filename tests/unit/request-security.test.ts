@@ -24,6 +24,26 @@ describe("local destructive-request protection", () => {
     }))).toBe(false);
   });
 
+  it("accepts same-origin Referer with same-origin Fetch Metadata when Origin is omitted", () => {
+    expect(isSameOriginLocalRequest(new Request("http://127.0.0.1:3100/api/save/import", {
+      method: "POST",
+      headers: {
+        Referer: "http://127.0.0.1:3100/save-management",
+        "Sec-Fetch-Site": "same-origin",
+      },
+    }))).toBe(true);
+  });
+
+  it("rejects a cross-origin Referer when Origin is omitted", () => {
+    expect(isSameOriginLocalRequest(new Request("http://127.0.0.1:3100/api/save/import", {
+      method: "POST",
+      headers: {
+        Referer: "https://attacker.example/trigger",
+        "Sec-Fetch-Site": "cross-site",
+      },
+    }))).toBe(false);
+  });
+
   it("rejects a matching loopback hostname with a different port", () => {
     expect(isSameOriginLocalRequest(new Request("http://127.0.0.1:3100/api/save/import", {
       method: "POST",

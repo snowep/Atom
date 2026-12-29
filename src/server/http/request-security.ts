@@ -8,15 +8,22 @@ export class RequestBodyTooLargeError extends Error {
 /** Only same-origin browser requests to the local Atom server may perform destructive actions. */
 export function isSameOriginLocalRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return false;
+  const referer = request.headers.get("referer");
+  // Some browser engines omit Origin on same-origin fetches. A same-origin
+  // Referer plus Fetch Metadata provides an equivalent browser provenance check.
+  const source = origin ?? referer;
+  if (!source) return false;
   try {
     const requestUrl = new URL(request.url);
-    const originUrl = new URL(origin);
+    const sourceUrl = new URL(source);
     const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-    if (!localHosts.has(requestUrl.hostname) || !localHosts.has(originUrl.hostname)) return false;
-    if (originUrl.origin !== requestUrl.origin) return false;
+    if (!localHosts.has(requestUrl.hostname) || !localHosts.has(sourceUrl.hostname)) return false;
+    if (sourceUrl.origin !== requestUrl.origin) return false;
     const fetchSite = request.headers.get("sec-fetch-site");
-    return fetchSite === null || fetchSite === "same-origin";
+    if (fetchSite !== null && fetchSite !== "same-origin") return false;
+    // If Origin is absent, require browser Fetch Metadata as well as Referer.
+    if (origin === null && fetchSite !== "same-origin") return false;
+    return true;
   } catch {
     return false;
   }
@@ -28,7 +35,7 @@ export async function readRequestBodyWithLimit(request: Request, maxBytes: numbe
     throw new RangeError("Request body limit must be a positive safe integer.");
   }
   const contentLength = request.headers.get("content-length");
-  if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+  if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
     throw new RequestBodyTooLargeError();
   }
   if (!request.body) return new Request(request.url, { method: request.method, headers: request.headers });
