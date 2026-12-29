@@ -2,6 +2,23 @@
 
 All notable player-facing application changes will be recorded here.
 
+## v0.5.1.0 — M3 content depth and item economy (development build)
+
+### Added
+- Expanded crafting from 4 to 12 versioned recipes, covering food preparation, herbal processing, weapons, shields and armor.
+- Expanded the quest catalog from 5 to 15 versioned quests, adding gather-to-craft chains across the Central Plains, river crossing, bamboo grove and Azure Peak.
+- Added validated rarity, weight in kilograms and base coin value directly to all 20 equipment catalog definitions. The existing `ITEM_ECONOMICS` export remains as a derived compatibility map.
+- Added integration coverage for the iron-sand gathering and patrol-spear crafting quest chain.
+- Added a browser-matrix smoke test that runs under the configured Chromium, Firefox and WebKit Playwright projects.
+
+### Changed
+- Bumped the development application version to v0.5.1.0 (package version 0.5.1).
+- Confirmed the existing Playwright configuration and CI already install and run the complete E2E suite under Chromium, Firefox and WebKit; this change adds explicit matrix smoke coverage rather than duplicating existing browser configuration.
+
+### Verification
+- Full unit, integration, lint, strict TypeScript, production build, three-engine E2E and Windows installer CI are required for this development build.
+- The release remains on the development channel. No stable release tag; v1.0.0.0 remains gated on M6 acceptance.
+
 ## v0.5.0.0 — Major hardening and updater reliability (development build)
 
 ### Added
@@ -20,7 +37,7 @@ All notable player-facing application changes will be recorded here.
 
 ### Verification
 - The updater replacement path has a regression test for replacing an existing installer and confirming that no temporary partial file remains.
-- Full PR CI, Windows installer smoke tests, public installer publication, and anonymous manifest/binary integrity verification are required before this version can be considered validated or released.
+- PR and post-merge CI run #649 passed all required quality, build, cross-browser, Windows installer and public installer publishing gates. The public v0.5.0.0 installer manifest and binary were downloaded anonymously and verified against the release source commit, SHA-256 and size.
 - Development build only; no stable release tag. The first stable release remains v1.0.0.0 after M6 acceptance.
 
 

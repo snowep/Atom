@@ -18,16 +18,26 @@ describe("versioned quest catalog", () => {
     });
   });
 
-  it("defines unique player-facing acceptance and status choices for every quest", () => {
+  it("contains fifteen unique, valid quests with resolvable NPCs and prerequisites", () => {
     const definitions = Object.values(QUEST_CATALOG);
+    expect(definitions).toHaveLength(15);
+    const ids = definitions.map((definition) => definition.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const npcIds = new Set(["npc-li-xue", "npc-chen-wei", "npc-old-du", "npc-shen-rui"]);
     const acceptanceChoices = definitions.map((definition) => definition.acceptanceChoiceId);
     const statusChoices = definitions.map((definition) => definition.statusChoiceId);
     expect(new Set(acceptanceChoices).size).toBe(acceptanceChoices.length);
     expect(new Set(statusChoices).size).toBe(statusChoices.length);
+
     for (const definition of definitions) {
       expect(definition.acceptanceLabel.length).toBeGreaterThan(0);
       expect(definition.statusLabel.length).toBeGreaterThan(0);
+      expect(npcIds.has(definition.giverNpcId)).toBe(true);
       expect(QuestDefinitionSchema.safeParse(definition).success).toBe(true);
+      for (const prerequisite of definition.prerequisites) {
+        expect(getQuestDefinition(prerequisite)).toBeTruthy();
+        expect(prerequisite).not.toBe(definition.id);
+      }
     }
   });
 
@@ -39,6 +49,29 @@ describe("versioned quest catalog", () => {
     expect(getQuestDefinition("craft-training-staff")).toMatchObject({
       objective: { type: "craft", itemId: "wooden-staff", quantity: 1 },
       prerequisites: ["gather-spirit-bamboo"],
+    });
+  });
+
+  it("provides new resource-to-equipment quest chains for the three-times-larger catalog", () => {
+    expect(getQuestDefinition("gather-mountain-ginseng")).toMatchObject({
+      giverNpcId: "npc-shen-rui",
+      objective: { type: "gather", resourceId: "mountain-ginseng", quantity: 2, locationId: "loc-azure-peak" },
+    });
+    expect(getQuestDefinition("craft-ginseng-salve")).toMatchObject({
+      objective: { type: "craft", itemId: "medicinal-salve", quantity: 2 },
+      prerequisites: ["gather-mountain-ginseng"],
+    });
+    expect(getQuestDefinition("gather-iron-sand")).toMatchObject({
+      giverNpcId: "npc-chen-wei",
+      objective: { type: "gather", resourceId: "iron-sand", quantity: 4, locationId: "loc-jade-river" },
+    });
+    expect(getQuestDefinition("forge-chain-mail")).toMatchObject({
+      objective: { type: "craft", itemId: "chain-mail", quantity: 1 },
+      prerequisites: ["forge-chain-shirt"],
+    });
+    expect(getQuestDefinition("pack-travel-rations")).toMatchObject({
+      giverNpcId: "npc-old-du",
+      objective: { type: "craft", itemId: "travel-rations", quantity: 2 },
     });
   });
 
