@@ -37,6 +37,11 @@ beforeAll(() => {
 
   db.prepare("INSERT INTO worlds (id, name, seed, clock_hour, last_simulated_at, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     .run("world-1", "Test world", "seed", 2000, 1, "{}", 1, 1);
+  db.prepare("INSERT INTO world_locations (id, world_id, name, category, region, description, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run("location-1", "world-1", "Test location", "town", "region", "Test", "{}", 1, 1);
+  db.prepare("INSERT INTO world_npcs (id, world_id, name, profession, location_id, activity, next_action_at, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run("npc-1", "world-1", "Test NPC", "herbalist", "location-1", "working", 1, "{}", 1, 1);
+
   const insertEvent = db.prepare(
     "INSERT INTO world_events (id, world_id, location_id, event_type, title, description, clock_hour, payload, created_at) " +
     "VALUES (?, 'world-1', NULL, 'test', ?, 'test description', ?, '{}', 1)",
