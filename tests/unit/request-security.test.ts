@@ -44,7 +44,7 @@ describe("local destructive-request protection", () => {
     }))).toBe(false);
   });
 
-  it("compares browser origin with the inbound Host when Next normalizes request URL", () => {
+  // Next may normalize Request.url; the inbound Host preserves the browser authority.\n  it("compares browser origin with the inbound Host when Next normalizes request URL", () => {
     expect(isSameOriginLocalRequest(new Request("http://localhost:3100/api/save/import", {
       method: "POST",
       headers: {
