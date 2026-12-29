@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Alert, Button, Card, CardContent, Chip, Divider, FormControl, InputLabel,
-  MenuItem, Select, Stack, Typography,
+  MenuItem, Select, Stack, TextField, Typography,
 } from "@mui/material";
 import type { CharacterRecord } from "@/game/character/types";
 import { EncounterPanel } from "@/components/game/EncounterPanel";
@@ -22,6 +22,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [reply, setReply] = useState("");
+  const [dialogueDrafts, setDialogueDrafts] = useState<Record<string, string>>({});
   const [connectionState, setConnectionState] = useState<ConnectionState>("connecting");
 
   useEffect(() => {
@@ -43,9 +44,10 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
     return () => source.close();
   }, [characterId]);
 
-  async function request(path: string, body?: Record<string, unknown>) {
+  async function request(path: string, body?: Record<string, unknown>): Promise<boolean> {
     setBusy(path);
     setError("");
+    let succeeded = false;
     try {
       const response = await fetch(path, body ? {
         method: "POST",
@@ -56,17 +58,27 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
       if (!response.ok || !result.snapshot) throw new Error(result.error ?? t("The action could not be completed."));
       setSnapshot(result.snapshot);
       if (result.reply) setReply(result.reply);
+      succeeded = true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("The action could not be completed."));
     } finally {
       setBusy("");
     }
+    return succeeded;
+  }
+
+  async function sendDialogue(npcId: string) {
+    const text = (dialogueDrafts[npcId] ?? "").trim();
+    if (!text) return;
+    const succeeded = await request("/api/player-world/dialogue", { npcId, text });
+    if (succeeded) setDialogueDrafts((current) => ({ ...current, [npcId]: "" }));
   }
 
   async function selectCharacter(nextId: string) {
     setBusy("character");
     setError("");
     setReply("");
+    setDialogueDrafts({});
     try {
       const response = await fetch("/api/player-world?characterId=" + encodeURIComponent(nextId), { cache: "no-store" });
       const result = await response.json() as ApiResponse;
@@ -156,6 +168,62 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                     <Chip size="small" label={t("Affinity") + " " + npc.affinity} />
                     <Chip size="small" label={t("Trust") + " " + npc.trust} />
                   </Stack>
+                  {npc.dialogueHistory.length > 0 ? (
+                    <Stack spacing={1} sx={{ maxHeight: 260, overflowY: "auto", py: 0.5 }}>
+                      {npc.dialogueHistory.slice(-8).map((turn) => (
+                        <Stack key={turn.createdAt + ":" + turn.nodeId} spacing={0.25}>
+                          <Typography variant="caption" color="text.secondary">{snapshot.player.characterName}</Typography>
+                          <Typography variant="body2">{turn.playerInput}</Typography>
+                          <Typography variant="caption" color="text.secondary">{npc.name}</Typography>
+                          <Typography variant="body2">{turn.npcResponse}</Typography>
+                        </Stack>
+                      ))}
+                    </Stack>
+                  ) : null}
+                  <TextField
+                    size="small"
+                    fullWidth
+                    multiline
+                    maxRows={3}
+                    label={t("Say something")}
+                    placeholder={t("Write to this character…")}
+                    value={dialogueDrafts[npc.id] ?? ""}
+                    disabled={Boolean(busy)}
+                    onChange={(event) => setDialogueDrafts((current) => ({ ...current, [npc.id]: event.target.value }))}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        void sendDialogue(npc.id);
+                      }
+                    }}
+                  />
+                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                    <Chip
+                      size="small"
+                      clickable
+                      label={t("What work do you have?")}
+                      onClick={() => setDialogueDrafts((current) => ({ ...current, [npc.id]: t("What work do you have?") }))}
+                    />
+                    <Chip
+                      size="small"
+                      clickable
+                      label={t("Tell me about yourself")}
+                      onClick={() => setDialogueDrafts((current) => ({ ...current, [npc.id]: t("Who are you?") }))}
+                    />
+                    <Chip
+                      size="small"
+                      clickable
+                      label={t("What is happening nearby?")}
+                      onClick={() => setDialogueDrafts((current) => ({ ...current, [npc.id]: t("What is happening nearby?") }))}
+                    />
+                  </Stack>
+                  <Button
+                    variant="contained"
+                    disabled={Boolean(busy) || !(dialogueDrafts[npc.id] ?? "").trim()}
+                    onClick={() => void sendDialogue(npc.id)}
+                  >
+                    {t("Send")}
+                  </Button>
                   <Divider />
                   {npc.dialogueOptions.map((option) => (
                     <Button key={option.id} variant="outlined" disabled={Boolean(busy)} onClick={() => void request("/api/player-world/interact", { npcId: npc.id, choiceId: option.id })}>

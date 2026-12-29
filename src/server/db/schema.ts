@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const appMetadata = sqliteTable("app_metadata", {
   key: text("key").primaryKey(),
@@ -276,6 +276,27 @@ export const characterNpcRelationships = sqliteTable(
     check("character_npc_relationships_trust_bounds", sql.raw('"trust" >= -100 AND "trust" <= 100')),
     uniqueIndex("character_npc_relationships_pair_uq").on(table.characterId, table.npcId),
     index("character_npc_relationships_npc_idx").on(table.npcId),
+  ],
+);
+
+export const conversationTurns = sqliteTable(
+  "conversation_turns",
+  {
+    id: text("id").primaryKey(),
+    characterId: text("character_id").notNull().references(() => characters.id, { onDelete: "cascade" }),
+    npcId: text("npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
+    playerInput: text("player_input").notNull(),
+    npcResponse: text("npc_response").notNull(),
+    nodeId: text("node_id").notNull(),
+    intent: text("intent").notNull(),
+    confidence: real("confidence").notNull(),
+    resolvedTopic: text("resolved_topic"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    check("conversation_turns_confidence_bounds", sql.raw('"confidence" >= 0 AND "confidence" <= 1')),
+    index("conversation_turns_character_npc_created_idx").on(table.characterId, table.npcId, table.createdAt),
+    index("conversation_turns_npc_created_idx").on(table.npcId, table.createdAt),
   ],
 );
 

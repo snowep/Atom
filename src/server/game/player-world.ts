@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { EquipmentItemIdSchema, EQUIPMENT_CATALOG, type EquipmentItemId } from "@/game/items/catalog";
+import type { ConversationHistoryEntry } from "@/game/dialogue/types";
 import { WorldLocationStateSchema, WORLD_ID, type WorldSnapshot } from "@/game/world/types";
 import { QUEST_CATALOG, getQuestDefinition, type QuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
-import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
+import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, conversationTurns, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { getCharacterInventory, type CharacterInventoryView } from "@/server/game/inventory";
 import { recordWorldEventTx } from "@/server/game/world/events";
@@ -13,7 +14,7 @@ import { getWorldSnapshot, runWorldAction } from "@/server/game/world";
 import { advanceQuestProgressTx, expireQuestDeadlines } from "@/server/game/quests";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
-type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
+export type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
 
 export const PlayerWorldCharacterIdSchema = z.string().uuid();
 export const PlayerWorldLocationIdSchema = z.string().min(1).max(80);
@@ -42,7 +43,7 @@ export type PlayerWorldSnapshot = {
   world: WorldSnapshot["world"];
   player: { characterId: string; characterName: string; locationId: string; locationName: string; currency: number };
   locations: Array<WorldSnapshot["locations"][number] & { connected: boolean }>;
-  npcs: Array<WorldSnapshot["npcs"][number] & { affinity: number; trust: number; dialogueOptions: DialogueOption[] }>;
+  npcs: Array<WorldSnapshot["npcs"][number] & { affinity: number; trust: number; dialogueOptions: DialogueOption[]; dialogueHistory: ConversationHistoryEntry[] }>;
   quests: QuestView[];
   inventory: CharacterInventoryView;
   recentEvents: WorldSnapshot["events"];
@@ -90,7 +91,7 @@ function dialogueOptionsFor(npcId: string, quests: Array<typeof characterQuests.
   return [];
 }
 
-function acceptQuestTx(
+export function acceptQuestTx(
   tx: GameTransaction, characterId: string, definition: QuestDefinition, clockHour: number, now: Date,
 ): void {
   const rows = tx.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
@@ -116,7 +117,7 @@ function acceptQuestTx(
   }
 }
 
-function addInventoryItemTx(tx: GameTransaction, characterId: string, itemId: EquipmentItemId, quantity: number, now: Date) {
+export function addInventoryItemTx(tx: GameTransaction, characterId: string, itemId: EquipmentItemId, quantity: number, now: Date) {
   const validItemId = EquipmentItemIdSchema.parse(itemId);
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 9999) throw new PlayerWorldError("Gathered quantity is invalid.");
   const definition = EQUIPMENT_CATALOG[validItemId];
@@ -164,7 +165,25 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
     locations: world.locations.map((location) => ({ ...location, connected: current.state.connections.includes(location.id) })),
     npcs: world.npcs.filter((npc) => npc.locationId === player.locationId).map((npc) => {
       const relation = relationshipByNpc.get(npc.id);
-      return { ...npc, affinity: relation?.affinity ?? 0, trust: relation?.trust ?? 0, dialogueOptions: dialogueOptionsFor(npc.id, questRows) };
+      const dialogueHistory = db.select().from(conversationTurns).where(and(
+        eq(conversationTurns.characterId, characterId),
+        eq(conversationTurns.npcId, npc.id),
+      )).orderBy(desc(conversationTurns.createdAt)).limit(12).all().reverse().map((turn): ConversationHistoryEntry => ({
+        playerInput: turn.playerInput,
+        npcResponse: turn.npcResponse,
+        nodeId: turn.nodeId,
+        intent: turn.intent as ConversationHistoryEntry["intent"],
+        confidence: turn.confidence,
+        resolvedTopic: turn.resolvedTopic,
+        createdAt: turn.createdAt.toISOString(),
+      }));
+      return {
+        ...npc,
+        affinity: relation?.affinity ?? 0,
+        trust: relation?.trust ?? 0,
+        dialogueOptions: dialogueOptionsFor(npc.id, questRows),
+        dialogueHistory,
+      };
     }),
     quests: questRows.map(toQuestView),
     inventory: getCharacterInventory(characterId, db),

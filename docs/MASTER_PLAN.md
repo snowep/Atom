@@ -490,7 +490,9 @@ Acceptance:
 - NPC and world simulation continue independently.
 - The rules engine remains authoritative.
 
-Implementation status — 2026-12-28: M3.1–M3.5 implementation and acceptance are integrated through PR #19. The complete Playwright first-playable flow and Windows installer upgrade/save-preservation smoke test passed in PR CI run `52284588714`. Post-merge main CI run `52290613415` passed quality/database, Chromium E2E, standalone build, Windows installer install/upgrade/persistence/uninstall, installer publication, and the required M0 gate. The `v0.4.0.0` M3 development build is being prepared on `release/v0.4.0.0`.
+Implementation status — 2026-12-28: M3.1–M3.5 implementation and acceptance are integrated through PR #19. The complete Playwright first-playable flow and Windows installer upgrade/save-preservation smoke test passed in PR CI run `52284588714`. Post-merge main CI run `52290613415` passed quality/database, Chromium E2E, standalone build, Windows installer install/upgrade/persistence/uninstall, installer publication, and the required M0 gate. The `v0.4.0.0` M3 development build was subsequently superseded by v0.5.0.0.
+
+Implementation extension — 2026-12-29: Deterministic RIME free-text NPC dialogue is implemented on `feat/rime-dialogue-engine` as an M3 gameplay capability. PR #26's v0.5.1.0 content-depth work is integrated into main at `0510654baf583ebf552b7d3428b116cae947828e`; RIME is now based directly on that main commit. RIME uses a normalizer, data-driven intent patterns, bounded player/NPC context, authored conditional dialogue graphs, and transactional effect application. Conversation turns persist in SQLite; no LLM, hosted model, pretrained model or network inference is required. Validation covers the end-to-end Li Xue example, persistent history across reload, prerequisite-safe quest mutation, unit/integration tests, and Chromium/Firefox/WebKit CI.
 
 ### M4 — Custom Intelligence
 
