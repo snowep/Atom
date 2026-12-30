@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-30 (main 04c9311; PR #31 merged; v0.5.3.0 is current development version; public installer manifest still at v0.5.2.0; PR #32 prepared to republish v0.5.3.0)
+Last reconciled: 2026-12-30 (main e1cfe768; PR #34 merged and post-merge CI passed; v0.5.3.0 is current development version; M4.1 utility NPC planner in progress)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,6 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
+| feat/m4-utility-npc-planner | M4.1 deterministic utility-based NPC action planning, feasibility-aware choice, seeded tie-breaking, held-out behavior evaluation | main @ `e1cfe7683a360f111c6682ee25b6834642339dab` | Implementing; not yet merged | Pending |
 | fix/republish-v0.5.3.0-bootstrap-installer | Republish the existing v0.5.3.0 development installer for the current main commit so v0.5.0.0 clients can bootstrap to the current updater | main @ 04c9311870525d5b93a6702cae7e217b1c4079c5 | active | [PR #32](https://github.com/snowep/Atom/pull/32) |
 | fix/installer-publish-trigger | Make installer signing/publication detection reliable for squash-merge push events by accepting an explicit commit-message marker | main @ b7deb9f0508f7ea989924413a1406aac9c1c7baa | active | PR pending |
 | main | Default integration and release branch | Latest main at `04c9311870525d5b93a6702cae7e217b1c4079c5` | Active/default; PR #31 CI passed all required gates. Current application version v0.5.3.0; public installer manifest still at v0.5.2.0 | M0–M3 gameplay security and updater follow-ups integrated |\n| chore/audit-followups-v0.5.2 | Reconcile the historical v0.2.1 audit against current main; transactional unequip, derived-stat API, contested checks, dice roll history, issue templates, and docs; prepare v0.5.3.0 | main at `c9c537a2e161ed67d59b2219228700ae9b2bdc81` | Active; implementation and tests added; full PR CI pending | Pending |
