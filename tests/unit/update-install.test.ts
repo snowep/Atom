@@ -98,7 +98,7 @@ describe("direct installer update", () => {
     await expect(downloadAndLaunchLatestUpdate({
       fetcher, installed: { ...installed, signingCertificateThumbprint: "B".repeat(40) },
       platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
-    })).rejects.toThrow("certificate is not trusted");
+    })).rejects.toThrow("The certificate is not trusted");
     expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
     expect(saveInstaller).not.toHaveBeenCalled();
     expect(launchInstaller).not.toHaveBeenCalled();
