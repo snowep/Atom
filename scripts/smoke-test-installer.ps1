@@ -71,7 +71,8 @@ function Invoke-AtomJson {
     return Invoke-RestMethod -Method $Method -Uri $Uri -TimeoutSec 30
   }
   $Json = $Body | ConvertTo-Json -Depth 10
-  return Invoke-RestMethod -Method $Method -Uri $Uri -ContentType "application/json" -Body $Json -TimeoutSec 30
+  $Headers = @{ Origin = $BaseUrl; "Sec-Fetch-Site" = "same-origin" }
+  return Invoke-RestMethod -Method $Method -Uri $Uri -Headers $Headers -ContentType "application/json" -Body $Json -TimeoutSec 30
 }
 
 # Exercise the real first-playable loop before the in-place upgrade.
