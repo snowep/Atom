@@ -1,12 +1,28 @@
 import { deterministicInt } from "./simulation";
 import type { WorldAction, WorldNpcState } from "./types";
 
+export const MAX_NPC_GOAL_ROUTE_HOPS = 4;
+
 export type NpcPlanningContext = {
   availableResourceCount: number;
   nearbyNpcCount: number;
   connectedLocationCount: number;
   goalTargetConnected: boolean;
   goalLocationReached: boolean;
+  currentLocationId?: string;
+  goalRoute?: string[] | null;
+};
+
+export type NpcGoalPlanStep =
+  | { type: "travel"; targetLocationId: string }
+  | { type: "goal-action"; action: Exclude<WorldAction, "travel">; locationId: string }
+  | { type: "arrive"; locationId: string };
+
+export type NpcGoalPlan = {
+  targetLocationId: string;
+  route: string[];
+  remainingTravelSteps: number;
+  steps: NpcGoalPlanStep[];
 };
 
 export type ScoredNpcAction = {
@@ -17,9 +33,94 @@ export type ScoredNpcAction = {
 
 export type NpcActionPlan = {
   action: WorldAction;
-  source: "schedule" | "utility";
+  source: "schedule" | "goal-plan" | "utility";
   candidates: ScoredNpcAction[];
+  goalPlan?: NpcGoalPlan;
+  destinationId?: string;
 };
+
+/**
+ * Find the deterministic shortest path to a goal without planning more than
+ * four travel actions ahead. Neighbours are sorted so equal-length paths are
+ * stable across machines and database row order.
+ */
+export function findBoundedGoalRoute(
+  currentLocationId: string,
+  targetLocationId: string,
+  connectionsByLocation: Readonly<Record<string, readonly string[]>>,
+  maxHops = MAX_NPC_GOAL_ROUTE_HOPS,
+): string[] | null {
+  if (!currentLocationId.trim() || !targetLocationId.trim()) {
+    throw new RangeError("NPC goal route locations must be non-empty.");
+  }
+  if (!Number.isSafeInteger(maxHops) || maxHops < 1 || maxHops > MAX_NPC_GOAL_ROUTE_HOPS) {
+    throw new RangeError("NPC goal route depth must be between 1 and " + MAX_NPC_GOAL_ROUTE_HOPS + ".");
+  }
+  if (currentLocationId === targetLocationId) return [currentLocationId];
+  if (!(currentLocationId in connectionsByLocation) || !(targetLocationId in connectionsByLocation)) {
+    return null;
+  }
+
+  const visited = new Set([currentLocationId]);
+  const queue: Array<{ locationId: string; route: string[] }> = [
+    { locationId: currentLocationId, route: [currentLocationId] },
+  ];
+
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const current = queue[cursor];
+    if (!current || current.route.length - 1 >= maxHops) continue;
+    const neighbours = [...new Set(connectionsByLocation[current.locationId] ?? [])]
+      .filter((locationId) => locationId in connectionsByLocation)
+      .sort((left, right) => left.localeCompare(right));
+
+    for (const neighbour of neighbours) {
+      if (visited.has(neighbour)) continue;
+      const route = [...current.route, neighbour];
+      if (neighbour === targetLocationId) return route;
+      visited.add(neighbour);
+      queue.push({ locationId: neighbour, route });
+    }
+  }
+
+  return null;
+}
+
+function usableGoalRoute(
+  state: WorldNpcState,
+  context: NpcPlanningContext,
+): string[] | null {
+  const route = context.goalRoute;
+  if (
+    !route
+    || route.length < 2
+    || route.length > MAX_NPC_GOAL_ROUTE_HOPS + 1
+    || !context.currentLocationId
+    || route[0] !== context.currentLocationId
+    || route[route.length - 1] !== state.goal.targetLocationId
+    || new Set(route).size !== route.length
+  ) {
+    return null;
+  }
+  return route;
+}
+
+function buildNpcGoalPlan(state: WorldNpcState, route: string[]): NpcGoalPlan {
+  const targetLocationId = route[route.length - 1] as string;
+  const travelSteps: NpcGoalPlanStep[] = route.slice(1).map((locationId) => ({
+    type: "travel",
+    targetLocationId: locationId,
+  }));
+  const finalStep: NpcGoalPlanStep = state.goal.kind === "travel"
+    ? { type: "arrive", locationId: targetLocationId }
+    : { type: "goal-action", action: state.goal.kind, locationId: targetLocationId };
+
+  return {
+    targetLocationId,
+    route,
+    remainingTravelSteps: route.length - 1,
+    steps: [...travelSteps, finalStep],
+  };
+}
 
 const GOAL_ALIGNMENT_BONUS = 28;
 const ACTION_ORDER: readonly WorldAction[] = [
@@ -35,9 +136,11 @@ function goalBonus(
   state: WorldNpcState,
   context: NpcPlanningContext,
   action: WorldAction,
+  goalRoute: string[] | null,
 ): number {
   if (state.goal.kind !== action) return 0;
-  if (action === "travel" && (!context.goalTargetConnected || context.goalLocationReached)) return 0;
+  if (action === "travel" && ((!context.goalTargetConnected && !goalRoute) || context.goalLocationReached)) return 0;
+  if (action !== "travel" && state.goal.targetLocationId && !context.goalLocationReached) return 0;
   return GOAL_ALIGNMENT_BONUS;
 }
 
@@ -55,10 +158,11 @@ export function scoreNpcActions(
   context: NpcPlanningContext,
 ): ScoredNpcAction[] {
   const fatigueCost = Math.max(0, state.needs.fatigue - 60);
+  const goalRoute = usableGoalRoute(state, context);
   const candidates: ScoredNpcAction[] = [];
 
   const add = (action: WorldAction, rawScore: number, reasons: string[]): void => {
-    const alignment = goalBonus(state, context, action);
+    const alignment = goalBonus(state, context, action, goalRoute);
     if (alignment > 0) reasons.push("persistent-goal-alignment");
     candidates.push({
       action,
@@ -119,13 +223,17 @@ export function scoreNpcActions(
   if (context.connectedLocationCount > 0 && !context.goalLocationReached) {
     const travelReasons = ["connected-route-available", "ambition"];
     if (context.goalTargetConnected) travelReasons.push("goal-destination-connected");
+    const routeBonus = goalRoute
+      ? Math.max(28, 40 - Math.max(0, goalRoute.length - 2) * 4)
+      : context.goalTargetConnected ? 18 : 0;
+    if (goalRoute) travelReasons.push("bounded-multi-step-goal-route");
     if (fatigueCost > 0) travelReasons.push("fatigue-cost");
     add(
       "travel",
       4
         + state.personality.ambition * 0.12
         + state.personality.diligence * 0.08
-        + (context.goalTargetConnected ? 18 : 0)
+        + routeBonus
         - fatigueCost * 0.55,
       travelReasons,
     );
@@ -181,9 +289,17 @@ export function planNpcAction(
     0,
     best.length - 1,
   );
-  return {
-    action: best[tieIndex]?.action ?? candidates[0].action,
-    source: "utility",
-    candidates,
-  };
+  const action = best[tieIndex]?.action ?? candidates[0].action;
+  const goalRoute = usableGoalRoute(state, context);
+  if (action === "travel" && goalRoute) {
+    const goalPlan = buildNpcGoalPlan(state, goalRoute);
+    return {
+      action,
+      source: "goal-plan",
+      candidates,
+      goalPlan,
+      destinationId: goalRoute[1],
+    };
+  }
+  return { action, source: "utility", candidates };
 }
