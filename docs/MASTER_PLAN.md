@@ -511,7 +511,7 @@ Acceptance:
 - Game remains functional with any optional learned model disabled.
 - No external model or inference service is introduced.
 
-Implementation progress — 2026-12-30: M4.1 utility-based NPC planning is being implemented on `feat/m4-utility-npc-planner` from main `e1cfe7683a360f111c6682ee25b6834642339dab`. Scheduled NPC actions remain unchanged; unscheduled actions are ranked using needs, personality, skills, feasible local opportunities, and persistent-goal alignment. Seeded tie-breaking and a held-out 5-profile × 12-seed unit evaluation are included. This is an initial M4 slice, not M4 acceptance; episodic memory retrieval and multi-step planning remain.
+Implementation progress — 2026-12-30: M4.1 deterministic utility NPC planning merged through PR #35 as main commit `f3ac89653af99f5adfee864caeb7aee0164e0a91`; its PR CI passed all required checks. It preserves schedules, ranks feasible unscheduled actions using needs/personality/skills/local opportunities/goal alignment, uses seeded tie-breaking, and includes a held-out 5-profile × 12-seed evaluation. M4.2 NPC-scoped episodic memory retrieval is being implemented on `feat/m4-npc-memory-retrieval`: only each NPC's persisted witnessed/rumor memories enter their dialogue context; retrieval ranks by topic relevance, recency, and knowledge type, with bounded results and authored dialogue integration. Its unit/integration coverage is added; CI validation is pending. M4 remains incomplete; bounded multi-step planning and wider held-out evaluation remain.
 
 ### M5 — Content and World Expansion
 
