@@ -115,7 +115,7 @@ export const LI_XUE_GRAPH: NpcDialogueGraph = {
     },
     "local-news": {
       id: "local-news",
-      text: "Travelers have been speaking of trouble on the road through the Whispering Bamboo Grove. The city watch cannot be everywhere at once.",
+      text: "{npcMemory} The city watch cannot be everywhere at once.",
       continues: true,
     },
     "about-faction": {
@@ -130,7 +130,7 @@ export const LI_XUE_GRAPH: NpcDialogueGraph = {
     },
     "gather-info": {
       id: "gather-info",
-      text: "Wild herbs grow throughout the Whispering Bamboo Grove. Mountain ginseng is harder to find; look along the upper trails of Azure Peak.",
+      text: "{npcMemory} Wild herbs grow throughout the Whispering Bamboo Grove. Mountain ginseng is harder to find; look along the upper trails of Azure Peak.",
       continues: true,
     },
     directions: {
