@@ -98,6 +98,7 @@ jobs:
         env:
           ATOM_BUILD_BRANCH: ${{ github.ref_name }}
           ATOM_BUILD_COMMIT: ${{ github.sha }}
+          ATOM_CODESIGN_CERT_THUMBPRINT: ${{ vars.ATOM_CODESIGN_CERT_THUMBPRINT }}
         run: pnpm run build:info
 
       - name: Build standalone application
@@ -230,6 +231,96 @@ jobs:
           retention-days: 90
 
 
+  sign-installer:
+    name: Sign and verify Windows release installer
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'push' &&
+          (
+            contains(github.event.head_commit.modified, 'atom-version.json') ||
+            contains(github.event.head_commit.added, 'atom-version.json')
+          )
+        )
+      )
+    needs: [windows-installer]
+    permissions:
+      contents: read
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Download unsigned installer artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: atom-windows-installer
+          path: ${{ runner.temp }}/atom-installer-to-sign
+
+      - name: Sign and verify installer with the release certificate
+        shell: pwsh
+        env:
+          ATOM_CODESIGN_PFX_BASE64: ${{ secrets.ATOM_CODESIGN_PFX_BASE64 }}
+          ATOM_CODESIGN_PFX_PASSWORD: ${{ secrets.ATOM_CODESIGN_PFX_PASSWORD }}
+          ATOM_CODESIGN_CERT_THUMBPRINT: ${{ vars.ATOM_CODESIGN_CERT_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          foreach ($required in @("ATOM_CODESIGN_PFX_BASE64", "ATOM_CODESIGN_PFX_PASSWORD", "ATOM_CODESIGN_CERT_THUMBPRINT")) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($required))) {
+              throw "Missing required GitHub Actions secret or variable: $required"
+            }
+          }
+          $expectedThumbprint = $env:ATOM_CODESIGN_CERT_THUMBPRINT.Replace(" ", "").ToUpperInvariant()
+          if ($expectedThumbprint -notmatch "^[A-F0-9]{40}$") {
+            throw "ATOM_CODESIGN_CERT_THUMBPRINT must be a 40-character SHA-1 certificate thumbprint."
+          }
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP "atom-code-signing.pfx"
+          try {
+            $pfxBytes = [Convert]::FromBase64String($env:ATOM_CODESIGN_PFX_BASE64)
+            [IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+            $securePassword = ConvertTo-SecureString $env:ATOM_CODESIGN_PFX_PASSWORD -AsPlainText -Force
+            $certificate = Get-PfxCertificate -FilePath $pfxPath -Password $securePassword
+            $actualThumbprint = $certificate.Thumbprint.Replace(" ", "").ToUpperInvariant()
+            if ($actualThumbprint -ne $expectedThumbprint) {
+              throw "The signing PFX certificate does not match ATOM_CODESIGN_CERT_THUMBPRINT."
+            }
+
+            $installer = Get-ChildItem "${{ runner.temp }}/atom-installer-to-sign" -File -Filter "Atom-Setup-*.exe" | Select-Object -First 1
+            if (!$installer) { throw "The unsigned Windows installer artifact is missing." }
+
+            $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
+            if (!$signtool) {
+              $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+                Sort-Object FullName -Descending | Select-Object -First 1
+            }
+            if (!$signtool) { throw "Windows SDK signtool.exe is not installed on this runner." }
+
+            & $signtool.Source sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:ATOM_CODESIGN_PFX_PASSWORD $installer.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed to sign the installer (exit $LASTEXITCODE)." }
+
+            & $signtool.Source verify /pa /all /v $installer.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signtool could not verify the signed installer (exit $LASTEXITCODE)." }
+
+            $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
+            if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Thumbprint.Replace(" ", "").ToUpperInvariant() -ne $expectedThumbprint) {
+              throw "The installer signature or publisher thumbprint failed final verification."
+            }
+          }
+          finally {
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:ATOM_CODESIGN_PFX_BASE64 -ErrorAction SilentlyContinue
+            Remove-Item Env:ATOM_CODESIGN_PFX_PASSWORD -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload signed installer artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: atom-windows-installer-signed
+          path: ${{ runner.temp }}/atom-installer-to-sign/Atom-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 90
+
   publish-installer:
     name: Publish public installer for client updates
     if: >-
@@ -244,7 +335,7 @@ jobs:
           )
         )
       )
-    needs: [quality-and-security, production-build, browser-e2e, windows-installer]
+    needs: [quality-and-security, production-build, browser-e2e, windows-installer, sign-installer]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -256,7 +347,7 @@ jobs:
       - name: Download Windows installer artifact from this run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: atom-windows-installer
+          name: atom-windows-installer-signed
           path: ${{ runner.temp }}/atom-installer-artifact
 
       - name: Publish versioned installer and manifest on the public downloads branch
