@@ -90,7 +90,7 @@ describe("authored RIME dialogue graph", () => {
       ],
     };
     const turn = processPlayerDialogue(
-      "What's happening near the bandit road?",
+      "Any news about the road?",
       memoryContext,
       [],
       "atom-rime-memory-test",
