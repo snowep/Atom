@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("buys a market item and restores the updated inventory after reload", async ({ page }) => {
   const characterName = "CI Market Trader " + String(Date.now());
   await page.goto("/characters");
+  const apiHeaders = sameOriginApiHeaders(page);
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
@@ -22,10 +24,12 @@ test("buys a market item and restores the updated inventory after reload", async
 
   const addHerbs = await page.request.post("/api/characters/inventory", {
     data: { characterId, itemId: "herb-bundle", quantity: 2 },
+    headers: apiHeaders,
   });
   expect(addHerbs.ok()).toBeTruthy();
   const addGinseng = await page.request.post("/api/characters/inventory", {
     data: { characterId, itemId: "mountain-ginseng", quantity: 1 },
+    headers: apiHeaders,
   });
   expect(addGinseng.ok()).toBeTruthy();
 
