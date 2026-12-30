@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getWeaponDefinition, resolveWeaponAttackProfile, WEAPON_IDS } from "@/game/rules/combat/weapons";
+import { CharacterRecordSchema } from "@/game/character/types";
 import { rollDamageExpression } from "@/game/rules/combat/damage";
 import { resolveD20Test } from "@/game/rules/d20";
 import { getConditionEffects, getTargetAttackEffects } from "@/game/rules/conditions";
@@ -10,7 +11,7 @@ import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import {
   characterConditions, characterEncounterEvents, characterEncounters, characterHealth,
-  characterHealthEvents, characterWorldStates, diceRolls,
+  characterHealthEvents, characterWorldStates, characters, diceRolls,
   ruleChecks,
 } from "@/server/db/schema";
 import { getCharacterHealth } from "@/server/game/health";
@@ -60,6 +61,7 @@ const EncounterSnapshotSchema = z.object({
     defeated: z.boolean(),
   }).strict(),
   rewardCurrency: z.number().int().min(0).max(1_000_000),
+  rewardExperience: z.number().int().min(0).max(1_000_000).default(0),
   log: z.array(LogEntrySchema).max(200),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -81,6 +83,7 @@ const ENEMY = {
   attackAbilityScore: 13,
   attackDamage: "1d6+1",
   rewardCurrency: 15,
+  rewardExperience: 25,
 } as const;
 
 function parseSnapshot(payload: string): EncounterSnapshot {
@@ -248,6 +251,10 @@ export function startEncounter(
 ): EncounterSnapshot {
   const existing = snapshotForCharacter(characterId, db);
   if (existing) return existing;
+  const previous = getLatestEncounter(characterId, db);
+  if (previous?.status === "defeat" && now.getTime() - new Date(previous.updatedAt).getTime() < 60_000) {
+    throw new EncounterError("You must recover and wait 60 seconds before another encounter.", 409);
+  }
   const character = loadCharacter(characterId, db);
   if (!character) throw new EncounterError("Character was not found.", 404);
   const world = getPlayerWorldSnapshot(characterId, db, now);
@@ -292,7 +299,8 @@ export function startEncounter(
       armorClass: ENEMY.armorClass, attackAbilityScore: ENEMY.attackAbilityScore,
       attackDamage: ENEMY.attackDamage, defeated: false,
     },
-    rewardCurrency: ENEMY.rewardCurrency, log: [], createdAt: nowIso, updatedAt: nowIso,
+    rewardCurrency: ENEMY.rewardCurrency, rewardExperience: ENEMY.rewardExperience,
+    log: [], createdAt: nowIso, updatedAt: nowIso,
   });
   appendLog(snapshot, "system", "initiative",
     "Initiative: " + character.name + " " + playerInitiative + ", " + ENEMY.name + " " + enemyInitiative + ".", now);
@@ -394,7 +402,22 @@ export function attackEncounter(
       current.activeActor = "none";
       tx.update(characterWorldStates).set({ currency: (tx.select().from(characterWorldStates).where(eq(characterWorldStates.characterId, characterId)).get()?.currency ?? 0) + current.rewardCurrency, updatedAt: now })
         .where(eq(characterWorldStates.characterId, characterId)).run();
-      appendLog(current, "system", "victory", "Victory. You receive " + current.rewardCurrency + " copper.", now);
+      const characterRow = tx.select().from(characters).where(eq(characters.id, characterId)).get();
+      if (!characterRow) throw new EncounterError("Character was not found.", 404);
+      let characterPayload: unknown;
+      try { characterPayload = JSON.parse(characterRow.payload) as unknown; }
+      catch { throw new EncounterError("Stored character data is invalid.", 500); }
+      const characterRecord = CharacterRecordSchema.parse(characterPayload);
+      tx.update(characters).set({
+        payload: JSON.stringify({
+          ...characterRecord,
+          experience: characterRecord.experience + current.rewardExperience,
+          updatedAt: now.toISOString(),
+        }),
+        updatedAt: now,
+      }).where(eq(characters.id, characterId)).run();
+      appendLog(current, "system", "victory",
+        "Victory. You receive " + current.rewardCurrency + " copper and " + current.rewardExperience + " XP.", now);
       advanceQuestProgressTx(tx, characterId, { type: "defeat", enemyId: current.enemy.id, quantity: 1 }, now);
     }
     current.updatedAt = nowIso;
