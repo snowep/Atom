@@ -1,3 +1,4 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { NextResponse } from "next/server";
@@ -77,6 +78,11 @@ export async function POST(request: Request, context: RouteContext) {
   const parsed = HealthActionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Health action is invalid.", issues: parsed.error.issues }, { status: 400 });
+  }
+  if (parsed.data.action.endsWith("rest") || parsed.data.action === "short-rest") {
+    if (getActiveEncounter(id)?.status === "active") {
+      return NextResponse.json({ error: "Resting is unavailable during an active encounter." }, { status: 409 });
+    }
   }
 
   if ((parsed.data.action === "damage" || parsed.data.action === "healing") && process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
