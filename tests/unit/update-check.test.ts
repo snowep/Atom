@@ -108,7 +108,7 @@ describe("verified update discovery", () => {
   });
 
   it.each([
-    ["invalid source commit", { sourceCommit: "3".repeat(40) }],
+    ["invalid source commit", { sourceCommit: "not-a-sha" }],
     ["invalid version", { version: "latest", fileName: "Atom-Setup-latest.exe" }],
     ["wrong file name", { fileName: "other.exe" }],
     ["malformed digest", { sha256: "sha256:bad" }],
