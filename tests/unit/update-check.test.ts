@@ -98,7 +98,7 @@ describe("verified update discovery", () => {
       .mockResolvedValueOnce(mainResponse())
       .mockResolvedValueOnce(jsonResponse(installerManifest()))
       .mockResolvedValueOnce(jsonResponse({ workflow_runs: [{
-        id: 123456789, head_sha: releaseCommit, event: "push", status: "in_progress",
+        id: 123456789, head_sha: releaseCommit, event: "push", head_branch: "main", status: "in_progress",
         conclusion: null, html_url: buildUrl,
       }] }));
     const result = await checkForUpdates(fetcher, installed);
