@@ -68,7 +68,7 @@ export function processPlayerDialogue(
     ? (selectedMemory.knowledgeKind === "witnessed"
       ? "I know this directly: "
       : "I heard this through a local rumor: ") + selectedMemory.summary
-    : "I have no recent account to share.";
+    : resolved.match.intent === "ask_about_world" ? "I have no recent account to share." : "";
   const graph = getGraphForNpc(ctx.npcId, ctx, LI_XUE_GRAPH);
 
   let nodeId: string | null = null;
