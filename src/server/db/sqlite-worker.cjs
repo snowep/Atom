@@ -82,6 +82,47 @@ function validateDatabase(filePath, requireAtomSchema = true, expectedMigrationH
   }
 }
 
+function migrateDatabase(filePath, expectedMigrationHistory) {
+  assertDatabaseFile(filePath);
+  if (!Array.isArray(expectedMigrationHistory) || expectedMigrationHistory.length === 0) {
+    throw new Error("Expected Atom migration history was not provided.");
+  }
+  const db = new Database(filePath, { timeout: 10000 });
+  db.pragma("busy_timeout = 10000");
+  db.pragma("foreign_keys = ON");
+  try {
+    const quickCheck = db.pragma("quick_check");
+    if (!Array.isArray(quickCheck) || quickCheck.length !== 1 || quickCheck[0].quick_check !== "ok") {
+      throw new Error("Imported save failed SQLite integrity validation.");
+    }
+    const hasJournal = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'").get();
+    if (!hasJournal) throw new Error("This save does not contain a supported Atom migration history.");
+    const applied = db.prepare('SELECT "hash", "created_at" AS createdAt FROM "__drizzle_migrations" ORDER BY "created_at"').all()
+      .map((row) => ({ when: Number(row.createdAt), hash: String(row.hash) }));
+    const expected = [...expectedMigrationHistory].sort((a, b) => a.when - b.when);
+    if (applied.length > expected.length || applied.some((entry, index) =>
+      entry.when !== expected[index].when || entry.hash !== expected[index].hash
+    )) throw new Error("Save migration history is not a compatible earlier Atom version.");
+    const migrationDirectory = process.env.ATOM_MIGRATIONS_DIR ?? join(process.cwd(), "drizzle");
+    for (const migration of expected.slice(applied.length)) {
+      const sql = readFileSync(join(migrationDirectory, migration.tag + ".sql"), "utf8");
+      const statements = sql.split("--> statement-breakpoint").map((part) => part.trim()).filter(Boolean);
+      const applyMigration = db.transaction(() => {
+        for (const statement of statements) db.exec(statement);
+        db.prepare('INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES (?, ?)').run(migration.hash, migration.when);
+      });
+      applyMigration();
+    }
+    const foreignKeyViolations = db.pragma("foreign_key_check");
+    if (Array.isArray(foreignKeyViolations) && foreignKeyViolations.length > 0) {
+      throw new Error("Migrated save contains foreign-key violations.");
+    }
+  } finally {
+    db.close();
+  }
+  return validateDatabase(filePath, true, expectedMigrationHistory);
+}
+
 function createBackup(databasePath, targetPath, expectedMigrationHistory) {
   assertDatabaseFile(databasePath);
   if (typeof targetPath !== "string" || targetPath.length === 0 || existsSync(targetPath)) throw new Error("Backup target must be a new file path.");
@@ -128,6 +169,7 @@ try {
   const { task, databasePath, expectedMigrationHistory } = workerData;
   let result;
   if (task === "validate") result = validateDatabase(databasePath, true, expectedMigrationHistory);
+  else if (task === "migrate") result = migrateDatabase(databasePath, expectedMigrationHistory);
   else if (task === "backup") result = createBackup(databasePath, workerData.targetPath, expectedMigrationHistory);
   else if (task === "archive-world-events") result = archiveWorldEvents(databasePath, workerData.retentionHours);
   else if (task === "compact") result = compactDatabase(databasePath, expectedMigrationHistory);

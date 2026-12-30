@@ -16,6 +16,7 @@ export async function ensureNpcAtLocation(
   request: APIRequestContext,
   npcId: string,
   locationId: string,
+  origin: string,
 ): Promise<void> {
   const initialResponse = await request.get("/api/world");
   if (!initialResponse.ok()) {
@@ -33,6 +34,7 @@ export async function ensureNpcAtLocation(
 
   const advanceResponse = await request.post("/api/world/advance", {
     data: { hours: hoursUntilEveningReturn },
+    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
   });
   if (!advanceResponse.ok()) {
     throw new Error("Could not advance the world to the herbalist's authored return time.");

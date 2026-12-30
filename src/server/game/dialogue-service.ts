@@ -7,7 +7,6 @@ import { getQuestDefinition, QUEST_CATALOG } from "@/game/quests/catalog";
 import { WORLD_ID } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
 import {
-  characterNpcRelationships,
   characterQuests,
   characterWorldStates,
   conversationTurns,
@@ -26,6 +25,9 @@ import {
 import { startEncounter } from "@/server/game/encounters";
 import { recordWorldEventTx } from "@/server/game/world/events";
 import { runWorldAction } from "@/server/game/world";
+import { adjustNpcRelationshipTx } from "@/server/game/relationships";
+import { grantExperienceTx } from "@/server/game/experience";
+import { validateEncounterStart } from "@/server/game/encounters";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -140,43 +142,13 @@ function buildDialogueContext(
   };
 }
 
-function adjustRelationshipTx(
-  tx: GameTransaction,
-  characterId: string,
-  npcId: string,
-  affinityDelta: number,
-  trustDelta: number,
-  now: Date,
-): void {
-  const existing = tx.select().from(characterNpcRelationships).where(and(
-    eq(characterNpcRelationships.characterId, characterId),
-    eq(characterNpcRelationships.npcId, npcId),
-  )).get();
-
-  if (existing) {
-    tx.update(characterNpcRelationships).set({
-      affinity: Math.max(-100, Math.min(100, existing.affinity + affinityDelta)),
-      trust: Math.max(-100, Math.min(100, existing.trust + trustDelta)),
-      updatedAt: now,
-    }).where(eq(characterNpcRelationships.id, existing.id)).run();
-    return;
-  }
-
-  tx.insert(characterNpcRelationships).values({
-    id: randomUUID(),
-    characterId,
-    npcId,
-    affinity: Math.max(-100, Math.min(100, affinityDelta)),
-    trust: Math.max(-100, Math.min(100, trustDelta)),
-    updatedAt: now,
-  }).run();
-}
 
 function applyDialogueEffectsTx(
   tx: GameTransaction,
   characterId: string,
   npcId: string,
   effects: DialogueEffect[],
+  gameDay: number,
   now: Date,
 ): { effectsApplied: string[]; startEncounter: boolean } {
   const effectsApplied: string[] = [];
@@ -224,6 +196,12 @@ function applyDialogueEffectsTx(
             currency: player.currency + definition.reward.currency,
             updatedAt: now,
           }).where(eq(characterWorldStates.characterId, characterId)).run();
+          grantExperienceTx(tx, {
+            characterId,
+            eventId: "quest:" + quest.id + ":" + quest.acceptedAt.getTime(),
+            amount: Math.max(10, definition.reward.currency),
+            source: "quest:" + quest.questId,
+          }, now);
         }
         effectsApplied.push("completeQuest:" + definition.id);
         break;
@@ -273,7 +251,7 @@ function applyDialogueEffectsTx(
     }
   }
 
-  adjustRelationshipTx(tx, characterId, npcId, affinityDelta, trustDelta, now);
+  adjustNpcRelationshipTx(tx, characterId, npcId, affinityDelta, trustDelta, gameDay, now);
   return { effectsApplied, startEncounter: shouldStartEncounter };
 }
 
@@ -298,6 +276,9 @@ export function processFreeTextDialogue(
   const history = loadConversationHistory(characterId, npcId, db);
   const turn = processPlayerDialogue(playerInput.trim(), context, history, world.seed);
 
+  const requestsEncounter = turn.effects.some((effect) => effect.type === "startEncounter");
+  if (requestsEncounter) validateEncounterStart(characterId, db, now);
+
   let shouldStartEncounter = false;
   let effectsApplied: string[] = [];
   runWorldAction(1, (tx, worldRow) => {
@@ -311,7 +292,9 @@ export function processFreeTextDialogue(
       throw new PlayerWorldError("That person is no longer at your current location.", 409);
     }
 
-    const result = applyDialogueEffectsTx(tx, characterId, npcId, turn.effects, now);
+    const result = applyDialogueEffectsTx(
+      tx, characterId, npcId, turn.effects, Math.floor(worldRow.clockHour / 24), now,
+    );
     effectsApplied = result.effectsApplied;
     shouldStartEncounter = result.startEncounter;
 

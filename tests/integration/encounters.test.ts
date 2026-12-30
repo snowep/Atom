@@ -5,7 +5,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { characterConditions, characterHealth, characterWorldStates } from "@/server/db/schema";
-import { createCharacter } from "@/server/game/characters";
+import { createCharacter, loadCharacter } from "@/server/game/characters";
+import { recoverAfterDefeat } from "@/server/game/health";
+import { POST as travelPost } from "@/app/api/player-world/travel/route";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
 import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
@@ -58,6 +60,24 @@ describe("persistent turn-based encounters", () => {
     const worldState = db.select().from(characterWorldStates)
       .where(eq(characterWorldStates.characterId, character.id)).get();
     expect(worldState?.currency).toBe(65);
+    expect(loadCharacter(character.id, db)?.experience).toBe(25);
+  });
+
+  it("rejects travel through the API while an encounter is active", async () => {
+    const db = getDatabase();
+    const character = prepareCharacter("Encounter Travel Lock Tester");
+    startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+    const response = await travelPost(new Request("http://127.0.0.1:3000/api/player-world/travel", {
+      method: "POST",
+      headers: {
+        Origin: "http://127.0.0.1:3000",
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ characterId: character.id, destinationId: "loc-kaifeng" }),
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "This action is unavailable during an active encounter." });
   });
 
   it("resolves an enemy-first initiative and automatically returns control to the player", () => {
@@ -78,6 +98,23 @@ describe("persistent turn-based encounters", () => {
     expect(resumed?.round).toBe(2);
     expect(resumed?.id).toBe(encounter.id);
   });
+  it("selects distinct regional enemies at Jade River and Azure Peak", () => {
+    const db = getDatabase();
+    const riverCharacter = prepareCharacter("Jade River Encounter Tester");
+    db.update(characterWorldStates).set({ locationId: "loc-jade-river" })
+      .where(eq(characterWorldStates.characterId, riverCharacter.id)).run();
+    const riverEncounter = startEncounter(riverCharacter.id, db, new SequenceRandomSource([20, 1]));
+    expect(riverEncounter.enemy.name).toBe("Jade River Marauder");
+    expect(riverEncounter.enemy.hitPoints).toBe(18);
+
+    const peakCharacter = prepareCharacter("Azure Peak Encounter Tester");
+    db.update(characterWorldStates).set({ locationId: "loc-azure-peak" })
+      .where(eq(characterWorldStates.characterId, peakCharacter.id)).run();
+    const peakEncounter = startEncounter(peakCharacter.id, db, new SequenceRandomSource([20, 1]));
+    expect(peakEncounter.enemy.name).toBe("Azure Peak Wolf");
+    expect(peakEncounter.enemy.hitPoints).toBe(12);
+  });
+
   it("persists defeat and applies Unconscious when an enemy critical hit reduces HP to zero", () => {
     const db = getDatabase();
     const character = prepareCharacter("Encounter Defeat Tester");
@@ -90,5 +127,11 @@ describe("persistent turn-based encounters", () => {
     const conditions = db.select().from(characterConditions).where(eq(characterConditions.characterId, character.id)).all();
     expect(conditions.some((condition) => condition.condition === "unconscious")).toBe(true);
     expect(listEncounterHistory(character.id)[0]?.status).toBe("defeat");
+    expect(() => startEncounter(character.id, db)).toThrow(/wait 60 seconds/);
+    const recovery = recoverAfterDefeat(character.id, db);
+    expect(recovery.health.currentHitPoints).toBe(1);
+    expect(recovery.locationId).toBe("loc-kaifeng");
+    expect(recovery.currencyPenalty).toBeGreaterThanOrEqual(0);
+    expect(getPlayerWorldSnapshot(character.id, db).player.locationId).toBe("loc-kaifeng");
   });
 });

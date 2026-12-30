@@ -18,6 +18,7 @@ import { getCharacterInventory } from "@/server/game/inventory";
 import { loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
 import { advanceQuestProgressTx } from "@/server/game/quests";
+import { grantExperienceTx } from "@/server/game/experience";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -60,6 +61,7 @@ const EncounterSnapshotSchema = z.object({
     defeated: z.boolean(),
   }).strict(),
   rewardCurrency: z.number().int().min(0).max(1_000_000),
+  rewardExperience: z.number().int().min(0).max(1_000_000).default(0),
   log: z.array(LogEntrySchema).max(200),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -73,14 +75,22 @@ export class EncounterError extends Error {
   }
 }
 
-const ENEMY = {
-  id: "bamboo-grove-bandit",
-  name: "Bamboo Grove Bandit",
-  hitPoints: 14,
-  armorClass: 12,
-  attackAbilityScore: 13,
-  attackDamage: "1d6+1",
-  rewardCurrency: 15,
+const ENEMIES = {
+  "loc-bamboo-grove": {
+    id: "bamboo-grove-bandit", name: "Bamboo Grove Bandit", hitPoints: 14,
+    armorClass: 12, attackAbilityScore: 13, attackDamage: "1d6+1",
+    rewardCurrency: 15, rewardExperience: 25,
+  },
+  "loc-jade-river": {
+    id: "jade-river-marauder", name: "Jade River Marauder", hitPoints: 18,
+    armorClass: 13, attackAbilityScore: 14, attackDamage: "1d8+1",
+    rewardCurrency: 25, rewardExperience: 40,
+  },
+  "loc-azure-peak": {
+    id: "azure-peak-wolf", name: "Azure Peak Wolf", hitPoints: 12,
+    armorClass: 13, attackAbilityScore: 15, attackDamage: "1d6+2",
+    rewardCurrency: 20, rewardExperience: 35,
+  },
 } as const;
 
 function parseSnapshot(payload: string): EncounterSnapshot {
@@ -240,6 +250,41 @@ function findEncounterAction(characterId: string, actionId: string, db: GameData
   return null;
 }
 
+export function validateEncounterStart(
+  characterId: string,
+  db: GameDatabase = getDatabase(),
+  now = new Date(),
+): {
+  character: NonNullable<ReturnType<typeof loadCharacter>>;
+  world: ReturnType<typeof getPlayerWorldSnapshot>;
+  enemy: (typeof ENEMIES)[keyof typeof ENEMIES];
+  inventory: ReturnType<typeof getCharacterInventory>;
+  equipped: NonNullable<ReturnType<typeof getCharacterInventory>["items"][number]>;
+  health: ReturnType<typeof getCharacterHealth>;
+} {
+  const previous = getLatestEncounter(characterId, db);
+  if (previous?.status === "defeat" && now.getTime() - new Date(previous.updatedAt).getTime() < 60_000) {
+    throw new EncounterError("You must recover and wait 60 seconds before another encounter.", 409);
+  }
+  const character = loadCharacter(characterId, db);
+  if (!character) throw new EncounterError("Character was not found.", 404);
+  const world = getPlayerWorldSnapshot(characterId, db, now);
+  const enemy = ENEMIES[world.player.locationId as keyof typeof ENEMIES];
+  if (!enemy) {
+    throw new EncounterError("No hostile encounter is available at this location. Explore the Whispering Bamboo Grove, Jade River Crossing, or Azure Peak.", 409);
+  }
+  const inventory = getCharacterInventory(characterId, db);
+  const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
+  if (!equipped?.item.weaponId) throw new EncounterError("Equip a weapon in the main-hand slot before starting combat.", 409);
+  if (getWeaponDefinition(equipped.item.weaponId).properties.includes("two-handed") &&
+      inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
+    throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
+  }
+  const health = getCharacterHealth(characterId, db);
+  if (health.currentHitPoints === 0) throw new EncounterError("Recover above 0 HP before entering combat.", 409);
+  return { character, world, enemy, inventory, equipped, health };
+}
+
 export function startEncounter(
   characterId: string,
   db: GameDatabase = getDatabase(),
@@ -248,21 +293,8 @@ export function startEncounter(
 ): EncounterSnapshot {
   const existing = snapshotForCharacter(characterId, db);
   if (existing) return existing;
-  const character = loadCharacter(characterId, db);
-  if (!character) throw new EncounterError("Character was not found.", 404);
-  const world = getPlayerWorldSnapshot(characterId, db, now);
-  if (world.player.locationId !== "loc-bamboo-grove") {
-    throw new EncounterError("No hostile encounter is available at this location. Travel to the Whispering Bamboo Grove.", 409);
-  }
-  const inventory = getCharacterInventory(characterId, db);
-  const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
-  if (!equipped?.item.weaponId) throw new EncounterError("Equip a weapon in the main-hand slot before starting combat.", 409);
-  if (equipped.item.weaponId && getWeaponDefinition(equipped.item.weaponId).properties.includes("two-handed") &&
-      inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
-    throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
-  }
-  const health = getCharacterHealth(characterId, db);
-  if (health.currentHitPoints === 0) throw new EncounterError("Recover above 0 HP before entering combat.", 409);
+  const { character, world, enemy, inventory, equipped, health } =
+    validateEncounterStart(characterId, db, now);
   const playerInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: character.abilityScores.agility,
     level: character.level, targetNumber: 1,
@@ -271,7 +303,7 @@ export function startEncounter(
   const enemyInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: 12,
     level: 1, targetNumber: 1,
-    context: { actorId: ENEMY.id, purpose: "encounter-initiative", source: "enemy" },
+    context: { actorId: enemy.id, purpose: "encounter-initiative", source: "enemy" },
   }, randomSource);
   const playerInitiative = playerInitiativeRoll.total;
   const enemyInitiative = enemyInitiativeRoll.total;
@@ -288,14 +320,15 @@ export function startEncounter(
       weaponId: equipped.item.weaponId, weaponName: equipped.item.name,
     },
     enemy: {
-      id: ENEMY.id, name: ENEMY.name, hitPoints: ENEMY.hitPoints, maxHitPoints: ENEMY.hitPoints,
-      armorClass: ENEMY.armorClass, attackAbilityScore: ENEMY.attackAbilityScore,
-      attackDamage: ENEMY.attackDamage, defeated: false,
+      id: enemy.id, name: enemy.name, hitPoints: enemy.hitPoints, maxHitPoints: enemy.hitPoints,
+      armorClass: enemy.armorClass, attackAbilityScore: enemy.attackAbilityScore,
+      attackDamage: enemy.attackDamage, defeated: false,
     },
-    rewardCurrency: ENEMY.rewardCurrency, log: [], createdAt: nowIso, updatedAt: nowIso,
+    rewardCurrency: enemy.rewardCurrency, rewardExperience: enemy.rewardExperience,
+    log: [], createdAt: nowIso, updatedAt: nowIso,
   });
   appendLog(snapshot, "system", "initiative",
-    "Initiative: " + character.name + " " + playerInitiative + ", " + ENEMY.name + " " + enemyInitiative + ".", now);
+    "Initiative: " + character.name + " " + playerInitiative + ", " + enemy.name + " " + enemyInitiative + ".", now);
   db.transaction((tx) => {
     saveRoll(tx, playerInitiativeRoll.roll);
     saveRoll(tx, enemyInitiativeRoll.roll);
@@ -394,7 +427,14 @@ export function attackEncounter(
       current.activeActor = "none";
       tx.update(characterWorldStates).set({ currency: (tx.select().from(characterWorldStates).where(eq(characterWorldStates.characterId, characterId)).get()?.currency ?? 0) + current.rewardCurrency, updatedAt: now })
         .where(eq(characterWorldStates.characterId, characterId)).run();
-      appendLog(current, "system", "victory", "Victory. You receive " + current.rewardCurrency + " copper.", now);
+      grantExperienceTx(tx, {
+        characterId,
+        eventId: "encounter:" + current.id,
+        amount: current.rewardExperience,
+        source: "combat",
+      }, now);
+      appendLog(current, "system", "victory",
+        "Victory. You receive " + current.rewardCurrency + " copper and " + current.rewardExperience + " XP.", now);
       advanceQuestProgressTx(tx, characterId, { type: "defeat", enemyId: current.enemy.id, quantity: 1 }, now);
     }
     current.updatedAt = nowIso;

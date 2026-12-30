@@ -5,6 +5,7 @@ export type BuildInfo = {
   branch: string;
   commit: string;
   builtAt: string | null;
+  signingCertificateThumbprint?: string | null;
 };
 
 export const buildInfo: BuildInfo = {
@@ -12,4 +13,5 @@ export const buildInfo: BuildInfo = {
   branch: rawBuildInfo.branch,
   commit: rawBuildInfo.commit,
   builtAt: rawBuildInfo.builtAt,
+  signingCertificateThumbprint: rawBuildInfo.signingCertificateThumbprint ?? null,
 };

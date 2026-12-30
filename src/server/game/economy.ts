@@ -81,6 +81,7 @@ function removeInventoryTx(tx: Tx, characterId: string, itemId: EquipmentItemId,
     eq(characterInventory.characterId, characterId), eq(characterInventory.itemId, itemId),
   )).get();
   if (!item || item.quantity < quantity) throw new EconomyError("You do not have enough " + EQUIPMENT_CATALOG[itemId].name + ".", 409);
+  if (item.equippedSlot !== null) throw new EconomyError("Unequip this item before selling or consuming it.", 409);
   if (item.quantity === quantity) tx.delete(characterInventory).where(eq(characterInventory.id, item.id)).run();
   else tx.update(characterInventory).set({ quantity: item.quantity - quantity, updatedAt: now })
     .where(eq(characterInventory.id, item.id)).run();
@@ -162,7 +163,7 @@ export function getEconomySnapshot(characterId: string, db: GameDatabase = getDa
     if (!parsed.success) return [];
     return [{
       itemId: parsed.data, name: EQUIPMENT_CATALOG[parsed.data].name, stackable: EQUIPMENT_CATALOG[parsed.data].stackable, stock: row.stock,
-      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.floor(row.currentPrice / 2)),
+      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.min(Math.floor(row.currentPrice / 4), Math.floor(row.basePrice / 4))),
     }];
   });
   const recipes = CRAFTING_RECIPES.map((recipe) => {
@@ -211,23 +212,28 @@ export function buyMarketItem(
     if (market.stock < parsed.quantity) throw new EconomyError("The market does not have enough stock.", 409);
     const definition = EQUIPMENT_CATALOG[parsed.itemId];
     if (!definition.stackable && parsed.quantity !== 1) throw new EconomyError("Non-stackable equipment can only be purchased one at a time.");
-    const total = market.currentPrice * parsed.quantity;
+    let total = 0;
+    let nextSupply = market.supply;
+    let nextDemand = market.demand;
+    let nextPrice = market.currentPrice;
+    for (let unit = 0; unit < parsed.quantity; unit += 1) {
+      total += nextPrice;
+      nextSupply = Math.max(1, nextSupply - 1);
+      nextDemand = Math.min(1000, nextDemand + 1);
+      nextPrice = calculateMarketPrice(market.basePrice, nextSupply, nextDemand);
+    }
     if (!Number.isSafeInteger(total) || total > player.currency) throw new EconomyError("You do not have enough copper.", 409);
     addInventoryTx(tx, parsed.characterId, parsed.itemId, parsed.quantity, now);
-    const nextStock = market.stock - parsed.quantity;
-    const nextSupply = Math.max(1, market.supply - parsed.quantity);
     tx.update(worldMarkets).set({
-      stock: nextStock, supply: nextSupply,
-      demand: Math.min(1000, market.demand + parsed.quantity),
-      currentPrice: calculateMarketPrice(market.basePrice, nextSupply, Math.min(1000, market.demand + parsed.quantity)),
-      updatedAt: now,
+      stock: market.stock - parsed.quantity, supply: nextSupply,
+      demand: nextDemand, currentPrice: nextPrice, updatedAt: now,
     }).where(eq(worldMarkets.id, market.id)).run();
     tx.update(characterWorldStates).set({ currency: player.currency - total, updatedAt: now })
       .where(eq(characterWorldStates.characterId, parsed.characterId)).run();
     return {
       title: "Market purchase",
       description: parsed.quantity + " " + definition.name + " purchased for " + total + " copper.",
-      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: market.currentPrice, total },
+      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: Math.floor(total / parsed.quantity), total },
     };
   }, db, now);
 }
@@ -249,21 +255,27 @@ export function sellMarketItem(
     const definition = EQUIPMENT_CATALOG[parsed.itemId];
     if (!definition.stackable && parsed.quantity !== 1) throw new EconomyError("Non-stackable equipment can only be sold one at a time.");
     if (market.stock + parsed.quantity > 9999) throw new EconomyError("The market cannot accept more stock.", 409);
-    const unitPrice = Math.max(1, Math.floor(market.currentPrice / 2));
-    const total = unitPrice * parsed.quantity;
+    let total = 0;
+    let nextSupply = market.supply;
+    let nextDemand = market.demand;
+    let nextPrice = market.currentPrice;
+    for (let unit = 0; unit < parsed.quantity; unit += 1) {
+      total += Math.max(1, Math.min(Math.floor(nextPrice / 4), Math.floor(market.basePrice / 4)));
+      nextSupply = Math.min(1000, nextSupply + 1);
+      nextDemand = Math.max(1, nextDemand - 1);
+      nextPrice = calculateMarketPrice(market.basePrice, nextSupply, nextDemand);
+    }
     removeInventoryTx(tx, parsed.characterId, parsed.itemId, parsed.quantity, now);
-    const nextSupply = Math.min(1000, market.supply + parsed.quantity);
-    const nextDemand = Math.max(1, market.demand - parsed.quantity);
     tx.update(worldMarkets).set({
       stock: market.stock + parsed.quantity, supply: nextSupply, demand: nextDemand,
-      currentPrice: calculateMarketPrice(market.basePrice, nextSupply, nextDemand), updatedAt: now,
+      currentPrice: nextPrice, updatedAt: now,
     }).where(eq(worldMarkets.id, market.id)).run();
     tx.update(characterWorldStates).set({ currency: player.currency + total, updatedAt: now })
       .where(eq(characterWorldStates.characterId, parsed.characterId)).run();
     return {
       title: "Market sale",
       description: parsed.quantity + " " + definition.name + " sold for " + total + " copper.",
-      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice, total },
+      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: Math.floor(total / parsed.quantity), total },
     };
   }, db, now);
 }

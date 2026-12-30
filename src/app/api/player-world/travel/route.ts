@@ -1,3 +1,5 @@
+import { getActiveEncounter } from "@/server/game/encounters";
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
 import { PlayerWorldError, travelPlayer } from "@/server/game/player-world";
@@ -11,12 +13,18 @@ const RequestSchema = z.object({
 }).strict();
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "Game actions require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/player-world/travel");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
   try { body = await request.json() as unknown; }
   catch { return Response.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
   const parsed = RequestSchema.safeParse(body);
+  if (parsed.success && getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return Response.json({ error: "This action is unavailable during an active encounter." }, { status: 409 });
+  }
   if (!parsed.success) return Response.json({ error: "Travel request is invalid." }, { status: 400 });
   try {
     return Response.json({ snapshot: travelPlayer(parsed.data.characterId, parsed.data.destinationId) }, { headers: { "Cache-Control": "no-store" } });

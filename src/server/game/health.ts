@@ -7,7 +7,7 @@ import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
 import { rollDiceExpression } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
-import { characterConditions, characterHealth, characterHealthEvents, characters, diceRolls } from "@/server/db/schema";
+import { characterConditions, characterHealth, characterHealthEvents, characterWorldStates, characters, diceRolls } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -303,6 +303,49 @@ export function healCharacter(
         updatedAt: now.toISOString(),
       }),
       event,
+    };
+  });
+}
+
+/** Recover a defeated character in Kaifeng, restore 1 HP, and charge a 10% currency penalty (minimum 5 copper). */
+export function recoverAfterDefeat(
+  characterId: string,
+  db: GameDatabase = getDatabase(),
+): { health: CharacterHealthRecord; currencyPenalty: number; locationId: string } {
+  getCharacterHealth(characterId, db);
+  return db.transaction((tx) => {
+    const row = tx.select().from(characterHealth)
+      .where(eq(characterHealth.characterId, characterId)).get();
+    if (!row) throw new CharacterHealthNotFoundError();
+    if (row.currentHitPoints !== 0) throw new CharacterCannotRestError();
+    const player = tx.select().from(characterWorldStates)
+      .where(eq(characterWorldStates.characterId, characterId)).get();
+    if (!player) throw new CharacterHealthNotFoundError();
+    const currencyPenalty = Math.min(player.currency, Math.max(5, Math.floor(player.currency * 0.1)));
+    const now = new Date();
+    tx.update(characterWorldStates).set({
+      locationId: "loc-kaifeng",
+      currency: player.currency - currencyPenalty,
+      updatedAt: now,
+    }).where(eq(characterWorldStates.characterId, characterId)).run();
+    tx.update(characterHealth).set({ currentHitPoints: 1, updatedAt: now })
+      .where(eq(characterHealth.characterId, characterId)).run();
+    syncUnconsciousCondition(tx, characterId, 1, now);
+    const event = CharacterHealthEventSchema.parse({
+      id: randomUUID(), characterId, eventType: "healing", amount: 1,
+      appliedHpChange: 1, previousHitPoints: 0, currentHitPoints: 1,
+      hitDiceDelta: 0, remainingHitDice: row.hitDiceRemaining,
+      source: "defeat-recovery", roll: null, createdAt: now.toISOString(),
+    });
+    recordHealthEvent(tx, event);
+    return {
+      health: CharacterHealthSchema.parse({
+        characterId, hitDie: row.hitDie, maxHitPoints: row.maxHitPoints,
+        currentHitPoints: 1, hitDiceRemaining: row.hitDiceRemaining,
+        updatedAt: now.toISOString(),
+      }),
+      currencyPenalty,
+      locationId: "loc-kaifeng",
     };
   });
 }

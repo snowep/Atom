@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { ensureNpcAtLocation } from "./helpers/world";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("completes the first-playable world, economy, crafting, equipment, and encounter loop", async ({ page }) => {
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
+  await page.goto("/");
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const characterName = "CI First Playable " + String(Date.now());
   await page.goto("/characters");
+  const apiHeaders = sameOriginApiHeaders(page);
   const characterNameInput = page.getByRole("textbox", { name: "Character name" });
   await expect(characterNameInput).toBeEnabled();
   await characterNameInput.fill(characterName);
@@ -52,19 +55,23 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   const weaponId = weapon.itemId;
   const weaponPurchase = await page.request.post("/api/economy/buy", {
     data: { characterId, actionId: crypto.randomUUID(), itemId: weaponId, quantity: 1 },
+    headers: apiHeaders,
   });
   expect(weaponPurchase.ok()).toBeTruthy();
   const equipSword = await page.request.patch("/api/characters/inventory", {
     data: { characterId, itemId: weaponId, equipped: true },
+    headers: apiHeaders,
   });
   expect(equipSword.ok()).toBeTruthy();
 
   const addHerbs = await page.request.post("/api/characters/inventory", {
     data: { characterId, itemId: "herb-bundle", quantity: 2 },
+    headers: apiHeaders,
   });
   expect(addHerbs.ok()).toBeTruthy();
   const addGinseng = await page.request.post("/api/characters/inventory", {
     data: { characterId, itemId: "mountain-ginseng", quantity: 1 },
+    headers: apiHeaders,
   });
   expect(addGinseng.ok()).toBeTruthy();
   await page.reload();
@@ -79,7 +86,7 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   const returnToGrove = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
   await returnToGrove.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Challenge the bandit" }).click();
+  await page.getByRole("button", { name: "Challenge the local threat" }).click();
   await expect(page.getByRole("heading", { name: /Bandit/ }).first()).toBeVisible();
 
   await page.reload();

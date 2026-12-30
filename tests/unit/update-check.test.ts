@@ -8,7 +8,8 @@ const installed: BuildInfo = {
   commit: "1111111111111111111111111111111111111111",
   builtAt: null,
 };
-const latestCommit = "2222222222222222222222222222222222222222";
+const releaseCommit = "2222222222222222222222222222222222222222";
+const newerMainCommit = "3333333333333333333333333333333333333333";
 const version = "v0.3.0.1";
 const buildUrl = "https://github.com/snowep/Atom/actions/runs/123456789";
 const digest = "a".repeat(64);
@@ -20,17 +21,15 @@ function jsonResponse(value: unknown, status = 200, headers: HeadersInit = {}): 
     headers: { "Content-Type": "application/json", ...headers },
   });
 }
-function versionResponse(value: string): Response {
-  return jsonResponse({
-    encoding: "base64",
-    content: Buffer.from(JSON.stringify({ version: value })).toString("base64"),
-  });
+function mainResponse(sha = newerMainCommit): Response {
+  return jsonResponse({ sha });
 }
-function successfulRunResponse(): Response {
+function successfulRunResponse(sourceCommit = releaseCommit): Response {
   return jsonResponse({ workflow_runs: [{
     id: 123456789,
-    head_sha: latestCommit,
+    head_sha: sourceCommit,
     event: "push",
+    head_branch: "main",
     status: "completed",
     conclusion: "success",
     html_url: buildUrl,
@@ -39,7 +38,7 @@ function successfulRunResponse(): Response {
 function installerManifest(overrides: Record<string, unknown> = {}) {
   return {
     version,
-    sourceCommit: latestCommit,
+    sourceCommit: releaseCommit,
     fileName,
     sha256: digest,
     sizeInBytes: 51_000_000,
@@ -47,12 +46,7 @@ function installerManifest(overrides: Record<string, unknown> = {}) {
   };
 }
 function availableResponses(manifest = installerManifest()): Response[] {
-  return [
-    jsonResponse({ sha: latestCommit }),
-    successfulRunResponse(),
-    versionResponse("0.3.0.1"),
-    jsonResponse(manifest),
-  ];
+  return [mainResponse(), jsonResponse(manifest), successfulRunResponse()];
 }
 
 describe("verified update discovery", () => {
@@ -66,37 +60,57 @@ describe("verified update discovery", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("reports the installed source commit for diagnosis", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ sha: installed.commit }));
-    const result = await checkForUpdates(fetcher, installed);
-    expect(result.state).toBe("current");
-    expect(result.installedCommit).toBe(installed.commit);
-    expect(result.latestCommit).toBe(installed.commit);
-  });
-
-  it("offers only the public installer whose manifest matches the exact successful main build", async () => {
+  it("does not hide a published installer when main has advanced past its source commit", async () => {
     const fetcher = vi.fn<typeof fetch>();
     for (const response of availableResponses()) fetcher.mockResolvedValueOnce(response);
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("available");
-    expect(result.installedCommit).toBe(installed.commit);
     expect(result.availableVersion).toBe(version);
-    expect(result.latestCommit).toBe(latestCommit);
+    expect(result.latestCommit).toBe(newerMainCommit);
     expect(result.installer).toEqual({
-      sourceCommit: latestCommit,
+      sourceCommit: releaseCommit,
       sha256: digest,
       sizeInBytes: 51_000_000,
       fileName,
-      downloadUrl: "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/" + fileName + "?source=" + latestCommit,
+      downloadUrl: "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/" + fileName + "?source=" + releaseCommit,
     });
     expect(result.buildUrl).toBe(buildUrl);
-    expect(fetcher).toHaveBeenCalledTimes(4);
-    expect(String(fetcher.mock.calls[3]?.[0])).toContain("installer-manifest.json");
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(String(fetcher.mock.calls[2]?.[0])).toContain("head_sha=" + releaseCommit);
+  });
+
+  it("uses the manifest version as the release baseline rather than the latest main commit", async () => {
+    const sameVersionManifest = installerManifest({
+      version: installed.version,
+      sourceCommit: releaseCommit,
+      fileName: "Atom-Setup-" + installed.version + ".exe",
+    });
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(mainResponse())
+      .mockResolvedValueOnce(jsonResponse(sameVersionManifest));
+    const result = await checkForUpdates(fetcher, installed);
+    expect(result.state).toBe("current");
+    expect(result.message).toContain(installed.version);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not offer an update without a successful CI run for the manifest source commit", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(mainResponse())
+      .mockResolvedValueOnce(jsonResponse(installerManifest()))
+      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [{
+        id: 123456789, head_sha: releaseCommit, event: "push", head_branch: "main", status: "in_progress",
+        conclusion: null, html_url: buildUrl,
+      }] }));
+    const result = await checkForUpdates(fetcher, installed);
+    expect(result.state).toBe("source-ahead");
+    expect(result.installer).toBeUndefined();
+    expect(result.message).toContain("no completed successful");
   });
 
   it.each([
-    ["wrong source commit", { sourceCommit: "3".repeat(40) }],
-    ["wrong version", { version: "v0.9.9.9" }],
+    ["invalid source commit", { sourceCommit: "not-a-sha" }],
+    ["invalid version", { version: "latest", fileName: "Atom-Setup-latest.exe" }],
     ["wrong file name", { fileName: "other.exe" }],
     ["malformed digest", { sha256: "sha256:bad" }],
     ["zero size", { sizeInBytes: 0 }],
@@ -107,44 +121,33 @@ describe("verified update discovery", () => {
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("source-ahead");
     expect(result.installer).toBeUndefined();
-    expect(result.message).toContain("manifest");
+    expect(result.message).toContain("manifest is invalid");
   });
 
-  it("reports missing installer manifests with the HTTP status", async () => {
-    const fetcher = vi.fn<typeof fetch>();
-    const responses = availableResponses();
-    responses[3] = new Response("not found", { status: 404 });
-    for (const response of responses) fetcher.mockResolvedValueOnce(response);
-    const result = await checkForUpdates(fetcher, installed);
-    expect(result.state).toBe("source-ahead");
-    expect(result.message).toContain("HTTP 404");
-  });
-
-  it("does not offer an update while the exact main CI run is pending", async () => {
+  it("reports a missing published installer manifest while leaving gameplay available", async () => {
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse({ sha: latestCommit }))
-      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [{
-        id: 123456789, head_sha: latestCommit, event: "push", status: "in_progress",
-        conclusion: null, html_url: buildUrl,
-      }] }))
-      .mockResolvedValueOnce(versionResponse("0.3.0.1"));
+      .mockResolvedValueOnce(mainResponse())
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }));
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("source-ahead");
-    expect(result.installer).toBeUndefined();
-    expect(result.message).toContain("No completed successful");
+    expect(result.message).toContain("does not exist yet");
+    expect(result.message).toContain("Gameplay remains available");
   });
 
-  it("reports GitHub API rate limiting instead of a generic unavailable message", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("rate limited", {
-      status: 403,
-      headers: { "x-ratelimit-remaining": "0" },
-    }));
+  it("reports CI API rate limiting instead of offering an unverified installer", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(mainResponse())
+      .mockResolvedValueOnce(jsonResponse(installerManifest()))
+      .mockResolvedValueOnce(new Response("rate limited", {
+        status: 403,
+        headers: { "x-ratelimit-remaining": "0" },
+      }));
     const result = await checkForUpdates(fetcher, installed);
-    expect(result.state).toBe("unavailable");
+    expect(result.state).toBe("source-ahead");
     expect(result.message).toContain("rate limit");
   });
 
-  it("keeps gameplay available when GitHub is unreachable and includes the cause", async () => {
+  it("keeps gameplay available when GitHub is unreachable", async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
     const result = await checkForUpdates(fetcher, installed);
     expect(result.state).toBe("unavailable");
@@ -152,8 +155,14 @@ describe("verified update discovery", () => {
     expect(result.message).toContain("Gameplay remains available");
   });
 
-  it("does not accept malformed GitHub commit metadata", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ sha: "not-a-commit" }));
-    expect((await checkForUpdates(fetcher, installed)).state).toBe("unavailable");
+  it("can still discover an already-published release when the main-branch lookup is unavailable", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("rate limited", { status: 403 }))
+      .mockResolvedValueOnce(jsonResponse(installerManifest()))
+      .mockResolvedValueOnce(successfulRunResponse());
+    const result = await checkForUpdates(fetcher, installed);
+    expect(result.state).toBe("available");
+    expect(result.installer?.sourceCommit).toBe(releaseCommit);
+    expect(result.latestCommit).toBeUndefined();
   });
 });

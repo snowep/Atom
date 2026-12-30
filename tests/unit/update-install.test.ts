@@ -16,12 +16,13 @@ const installed: BuildInfo = {
   commit: "1111111111111111111111111111111111111111",
   builtAt: null,
 };
-const latestCommit = "2222222222222222222222222222222222222222";
+const latestCommit = "3333333333333333333333333333333333333333";
+const releaseCommit = "2222222222222222222222222222222222222222";
 const version = "v0.3.0.1";
 const fileName = "Atom-Setup-v0.3.0.1.exe";
 const installer = Buffer.from("MZ-ATOM-WINDOWS-INSTALLER-BYTES");
 const sha256 = createHash("sha256").update(installer).digest("hex");
-const downloadUrl = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/" + fileName + "?source=" + latestCommit;
+const downloadUrl = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads/" + fileName + "?source=" + releaseCommit;
 const buildUrl = "https://github.com/snowep/Atom/actions/runs/123456789";
 
 function jsonResponse(value: unknown): Response {
@@ -30,17 +31,17 @@ function jsonResponse(value: unknown): Response {
 function updateResponses(digest = sha256, sizeInBytes = installer.length): Response[] {
   return [
     jsonResponse({ sha: latestCommit }),
+    jsonResponse({
+      version,
+      sourceCommit: releaseCommit,
+      fileName,
+      sha256: digest,
+      sizeInBytes,
+    }),
     jsonResponse({ workflow_runs: [{
-      id: 123456789, head_sha: latestCommit, event: "push", status: "completed",
+      id: 123456789, head_sha: releaseCommit, event: "push", head_branch: "main", status: "completed",
       conclusion: "success", html_url: buildUrl,
     }] }),
-    jsonResponse({
-      encoding: "base64",
-      content: Buffer.from(JSON.stringify({ version: "0.3.0.1" })).toString("base64"),
-    }),
-    jsonResponse({
-      version, sourceCommit: latestCommit, fileName, sha256: digest, sizeInBytes,
-    }),
     new Response(installer, { status: 200, headers: { "Content-Length": String(installer.length) } }),
   ];
 }
@@ -59,9 +60,14 @@ describe("direct installer update", () => {
     const downloadPath = "C:\\Users\\Test\\Downloads\\Atom\\Atom-Setup-v0.3.0.1.exe";
     const saveInstaller = vi.fn(async () => downloadPath);
     const launchInstaller = vi.fn(async () => undefined);
+    const verifyAuthenticode = vi.fn(async (installerPath: string, expectedThumbprint?: string | null) => {
+      expect(await readFile(installerPath)).toEqual(installer);
+      expect(expectedThumbprint).toBe("A".repeat(40));
+    });
+    const pinnedInstalled = { ...installed, signingCertificateThumbprint: "A".repeat(40) };
 
     const result = await downloadAndLaunchLatestUpdate({
-      fetcher, installed, platform: "win32", saveInstaller, launchInstaller,
+      fetcher, installed: pinnedInstalled, platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
     });
 
     expect(result).toMatchObject({
@@ -74,8 +80,28 @@ describe("direct installer update", () => {
     expect(result.message).toContain(downloadPath);
     expect(saveInstaller).toHaveBeenCalledWith(installer, fileName);
     expect(launchInstaller).toHaveBeenCalledWith(downloadPath);
-    expect(fetcher).toHaveBeenCalledTimes(5);
-    expect(String(fetcher.mock.calls[4]?.[0])).toBe(downloadUrl);
+    expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(String(fetcher.mock.calls[3]?.[0])).toBe(downloadUrl);
+  });
+
+
+  it("rejects an installer with an invalid or unexpected Authenticode signer before saving", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const response of updateResponses()) fetcher.mockResolvedValueOnce(response);
+    const saveInstaller = vi.fn(async () => "unused.exe");
+    const launchInstaller = vi.fn(async () => undefined);
+    const verifyAuthenticode = vi.fn(async () => {
+      throw new Error("The certificate is not trusted.");
+    });
+
+    await expect(downloadAndLaunchLatestUpdate({
+      fetcher, installed: { ...installed, signingCertificateThumbprint: "B".repeat(40) },
+      platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
+    })).rejects.toThrow("The certificate is not trusted");
+    expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
+    expect(saveInstaller).not.toHaveBeenCalled();
+    expect(launchInstaller).not.toHaveBeenCalled();
   });
 
   it("saves the verified EXE atomically into a persistent Downloads directory", async () => {
@@ -124,7 +150,7 @@ describe("direct installer update", () => {
   it("rejects a response with a mismatched content length", async () => {
     const fetcher = vi.fn<typeof fetch>();
     const responses = updateResponses();
-    responses[4] = new Response(installer, {
+    responses[3] = new Response(installer, {
       status: 200, headers: { "Content-Length": String(installer.length + 1) },
     });
     for (const response of responses) fetcher.mockResolvedValueOnce(response);
@@ -139,7 +165,7 @@ describe("direct installer update", () => {
     const notExecutable = Buffer.from("PK-not-an-exe");
     const fetcher = vi.fn<typeof fetch>();
     const responses = updateResponses(createHash("sha256").update(notExecutable).digest("hex"), notExecutable.length);
-    responses[4] = new Response(notExecutable, {
+    responses[3] = new Response(notExecutable, {
       status: 200, headers: { "Content-Length": String(notExecutable.length) },
     });
     for (const response of responses) fetcher.mockResolvedValueOnce(response);
@@ -161,19 +187,18 @@ describe("direct installer update", () => {
       saveInstaller: vi.fn(async () => "unused.exe"),
       launchInstaller: vi.fn(async () => undefined),
     })).rejects.toThrow("response size does not match");
-    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
   it("returns the exact updater failure reason when no validated installer is available", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse({ sha: latestCommit }))
-      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [] }))
       .mockResolvedValueOnce(jsonResponse({
-        encoding: "base64",
-        content: Buffer.from(JSON.stringify({ version: "0.3.0.1" })).toString("base64"),
-      }));
+        version, sourceCommit: releaseCommit, fileName, sha256, sizeInBytes: installer.length,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [] }));
     await expect(downloadAndLaunchLatestUpdate({ fetcher, installed, platform: "win32" }))
-      .rejects.toThrow("A newer main-branch commit exists");
+      .rejects.toThrow("no completed successful main-branch CI run");
   });
 
   it("maps install errors to stable HTTP status codes", () => {

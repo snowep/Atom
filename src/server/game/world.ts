@@ -133,6 +133,9 @@ function runWorldTick(
         world.seed, clockHour + ":" + market.id + ":demand", -1, 1,
       )));
       tx.update(worldMarkets).set({
+        stock: Math.min(9999, market.stock + deterministicInt(
+          world.seed, clockHour + ":" + market.id + ":restock", 1, 2,
+        )),
         supply,
         demand,
         currentPrice: calculateMarketPrice(market.basePrice, supply, demand),

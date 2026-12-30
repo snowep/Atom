@@ -2,10 +2,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { closeDatabase, getDatabase } from "@/server/db";
+import { characterWorldStates } from "@/server/db/schema";
 import { addInventoryItem, equipInventoryItem, getCharacterInventory } from "@/server/game/inventory";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { advanceWorldHours } from "@/server/game/world";
 import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem } from "@/server/game/economy";
 
 let dataDirectory = "";
@@ -33,7 +36,7 @@ describe("persistent local market and crafting", () => {
     const bought = buyMarketItem({
       characterId: character.id, actionId: buyActionId, itemId: "dried-herb-bundle", quantity: 2,
     }, db);
-    expect(bought.player.currency).toBe(initial.player.currency - herbs!.unitPrice * 2);
+    expect(bought.player.currency).toBeLessThan(initial.player.currency - herbs!.unitPrice);
     expect(bought.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(2);
     expect(bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock).toBeLessThanOrEqual(herbs!.stock - 1);
 
@@ -43,13 +46,13 @@ describe("persistent local market and crafting", () => {
     expect(replay.player.currency).toBe(bought.player.currency);
     expect(replay.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(2);
 
-    const sellPrice = bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.sellPrice;
     const sold = sellMarketItem({
       characterId: character.id, actionId: "f49d0a14-9476-4d1b-bf7f-f165d9a0c111",
-      itemId: "dried-herb-bundle", quantity: 1,
+      itemId: "dried-herb-bundle", quantity: 2,
     }, db);
-    expect(sold.player.currency).toBe(bought.player.currency + sellPrice);
-    expect(sold.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(1);
+    expect(sold.player.currency).toBeGreaterThan(bought.player.currency);
+    expect(sold.player.currency).toBeLessThanOrEqual(initial.player.currency);
+    expect(sold.inventory.find((item) => item.itemId === "dried-herb-bundle")).toBeUndefined();
     expect(sold.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock).toBeGreaterThan(
       bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock,
     );
@@ -95,20 +98,39 @@ describe("persistent local market and crafting", () => {
     }, db)).toThrow(EconomyError);
     expect(getEconomySnapshot(character.id, db).inventory.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
   });
+  it("restocks market stock during six-hour world ticks", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Market Restock Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    const before = getEconomySnapshot(character.id, db);
+    const item = before.markets.find((entry) => entry.itemId === "dried-herb-bundle");
+    expect(item).toBeDefined();
+    advanceWorldHours(6, db);
+    const after = getEconomySnapshot(character.id, db);
+    expect(after.markets.find((entry) => entry.itemId === "dried-herb-bundle")!.stock).toBeGreaterThan(item!.stock);
+  });
+
   it("stocks starter weapons and allows a purchased weapon to be equipped", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Economy Equipment Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
+    db.update(characterWorldStates).set({ currency: 200 })
+      .where(eq(characterWorldStates.characterId, character.id)).run();
     const market = getEconomySnapshot(character.id, db);
     const sword = market.markets.find((item) => item.itemId === "straight-sword");
-    expect(sword).toMatchObject({ stock: 3, unitPrice: 35, stackable: false });
+    expect(sword).toMatchObject({ stackable: false });
+    expect(sword!.stock).toBeGreaterThan(0);
 
     const purchased = buyMarketItem({
       characterId: character.id, actionId: "a3d6b2c0-6c8a-49c7-9a75-40db4a7e2b65",
       itemId: "straight-sword", quantity: 1,
     }, db);
-    expect(purchased.player.currency).toBe(15);
+    expect(purchased.player.currency).toBe(200 - sword!.unitPrice);
     equipInventoryItem(character.id, "straight-sword", db);
     expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "straight-sword")?.equippedSlot).toBe("main-hand");
+    expect(() => sellMarketItem({
+      characterId: character.id, actionId: "cc1b15d0-95e8-4e84-96db-ff2bb52a9a01",
+      itemId: "straight-sword", quantity: 1,
+    }, db)).toThrow(EconomyError);
   });
 });

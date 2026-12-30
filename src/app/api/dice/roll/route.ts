@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -45,6 +46,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
+  if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/dice/roll");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;

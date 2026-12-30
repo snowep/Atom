@@ -6,6 +6,7 @@ import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot, gatherPlayerResource, interactWithNpc, travelPlayer } from "@/server/game/player-world";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { processFreeTextDialogue } from "@/server/game/dialogue-service";
+import { adjustNpcRelationshipTx } from "@/server/game/relationships";
 
 let dataDirectory = "";
 
@@ -60,4 +61,28 @@ describe("persistent RIME NPC conversations", () => {
     expect(savedHistory?.[0].playerInput).toContain("trouble on the road");
     expect(savedHistory?.[1].resolvedTopic).toBe("clear-bandit");
   });
+  it("caps positive affinity and trust gains per NPC per game day", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Relationship Cap Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    const now = new Date("2026-12-30T09:00:00.000Z");
+
+    db.transaction((tx) => {
+      for (let index = 0; index < 8; index += 1) {
+        adjustNpcRelationshipTx(tx, character.id, "npc-li-xue", 1, 1, 12, now);
+      }
+    });
+
+    let npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
+    expect(npc).toMatchObject({ affinity: 3, trust: 3 });
+
+    db.transaction((tx) => {
+      adjustNpcRelationshipTx(tx, character.id, "npc-li-xue", 1, 1, 13, now);
+      adjustNpcRelationshipTx(tx, character.id, "npc-li-xue", 1, 1, 13, now);
+    });
+
+    npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
+    expect(npc).toMatchObject({ affinity: 5, trust: 5 });
+  });
+
 });

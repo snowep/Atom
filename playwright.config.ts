@@ -39,6 +39,7 @@ export default defineConfig({
       ATOM_BUILD_COMMIT: "development",
       ATOM_DATA_DIR: resolve(process.cwd(), ".tmp", "playwright-data", project.dataDirectory),
       ATOM_E2E_TEST_MODE: "1",
+      ATOM_ENABLE_DEVELOPER_TOOLS: "1",
     },
   })),
 });

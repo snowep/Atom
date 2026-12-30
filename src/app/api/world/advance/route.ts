@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { WorldAdvanceRequestSchema } from "@/game/world/types";
 import { advanceWorldHours, getWorldSnapshot } from "@/server/game/world";
@@ -6,6 +7,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/world/advance");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;

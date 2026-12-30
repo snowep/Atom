@@ -18,7 +18,7 @@ export default function CharactersPage() {
           </Typography>
           <Link href="/play" style={{ textDecoration: "none", alignSelf: "flex-start" }}><Button variant="contained">Enter the world</Button></Link>
         </Stack>
-        <CharacterManager initialCharacters={listCharacters()} />
+        <CharacterManager initialCharacters={listCharacters()} developerToolsEnabled={process.env.ATOM_ENABLE_DEVELOPER_TOOLS === "1"} />
       </Stack>
     </Container>
   );

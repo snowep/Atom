@@ -1,4 +1,6 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -7,6 +9,7 @@ import {
   healCharacter,
   listCharacterHealthEvents,
   takeLongRest,
+  recoverAfterDefeat,
   takeShortRest,
   CharacterCannotRestError,
   CharacterHealthNotFoundError,
@@ -36,6 +39,9 @@ const HealthActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("long-rest"),
   }).strict(),
+  z.object({
+    action: z.literal("defeat-recovery"),
+  }).strict(),
 ]);
 
 export async function GET(_request: Request, context: RouteContext) {
@@ -57,6 +63,9 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Health changes require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/health");
   if (rateLimitResponse) return rateLimitResponse;
   const { id } = await context.params;
@@ -71,6 +80,15 @@ export async function POST(request: Request, context: RouteContext) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Health action is invalid.", issues: parsed.error.issues }, { status: 400 });
   }
+  if (parsed.data.action.endsWith("rest") || parsed.data.action === "short-rest") {
+    if (getActiveEncounter(id)?.status === "active") {
+      return NextResponse.json({ error: "Resting is unavailable during an active encounter." }, { status: 409 });
+    }
+  }
+
+  if ((parsed.data.action === "damage" || parsed.data.action === "healing") && process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return NextResponse.json({ error: "Manual damage and healing are available only in developer mode." }, { status: 403 });
+  }
 
   try {
     const result = parsed.data.action === "damage"
@@ -79,7 +97,9 @@ export async function POST(request: Request, context: RouteContext) {
         ? healCharacter(id, parsed.data.amount, parsed.data.source ?? null)
         : parsed.data.action === "short-rest"
           ? takeShortRest(id, parsed.data.hitDiceToSpend)
-          : takeLongRest(id);
+          : parsed.data.action === "long-rest"
+            ? takeLongRest(id)
+            : recoverAfterDefeat(id);
 
     return NextResponse.json(result, {
       status: 200,

@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { ensureNpcAtLocation } from "./helpers/world";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("completes the first player exploration and herb quest loop", async ({ page }) => {
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
+  await page.goto("/");
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const characterName = "CI Murim Traveler " + String(Date.now());
   await page.goto("/characters");
+  const apiHeaders = sameOriginApiHeaders(page);
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
@@ -42,14 +45,16 @@ test("completes the first player exploration and herb quest loop", async ({ page
   expect(characterId).toBeTruthy();
   const addWeapon = await page.request.post("/api/characters/inventory", {
     data: { characterId, itemId: "straight-sword", quantity: 1 },
+    headers: apiHeaders,
   });
   expect(addWeapon.ok()).toBeTruthy();
   const equipWeapon = await page.request.patch("/api/characters/inventory", {
     data: { characterId, itemId: "straight-sword", equipped: true },
+    headers: apiHeaders,
   });
   expect(equipWeapon.ok()).toBeTruthy();
 
-  await page.getByRole("button", { name: "Challenge the bandit" }).click();
+  await page.getByRole("button", { name: "Challenge the local threat" }).click();
   await expect(page.getByRole("heading", { name: "Bamboo Grove Bandit" })).toBeVisible();
   await page.getByRole("button", { name: "Attack with Straight Sword" }).click();
   await expect(page.getByText(/You hit Bamboo Grove Bandit|Your attack misses Bamboo Grove Bandit/)).toBeVisible();

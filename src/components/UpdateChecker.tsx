@@ -77,7 +77,7 @@ export function UpdateChecker() {
   const downloadAndUpdate = useCallback(async () => {
     setUpdating(true);
     setUpdateError(null);
-    setUpdateMessage("Downloading the installer and verifying its SHA-256 integrity. The file will be saved in Downloads\\Atom.");
+    setUpdateMessage("Downloading the installer and verifying its SHA-256 integrity and Authenticode signature. The file will be saved in Downloads\\Atom.");
     try {
       const response = await fetch("/api/updates/install", { method: "POST", cache: "no-store" });
       const payload = (await response.json()) as { message?: string; error?: string; downloadPath?: string };

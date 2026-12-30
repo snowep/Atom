@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -38,7 +39,13 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/conditions");
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
+  if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
+  }
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
@@ -63,7 +70,13 @@ export async function POST(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
-  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/:id/conditions");
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
+  if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
+  }
+  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
@@ -80,7 +93,13 @@ export async function DELETE(request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/:id/conditions");
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
+  if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
+  }
+  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });

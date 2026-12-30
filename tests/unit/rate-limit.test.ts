@@ -9,6 +9,12 @@ describe("API sliding-window rate limiter", () => {
     expect(getApiRateLimitRule("POST /api/characters")).toEqual({ limit: 10, windowMs: 60_000 });
   });
 
+  it("matches condition mutation routes to their configured production limits", () => {
+    expect(getApiRateLimitRule("POST /api/characters/[id]/conditions")).toEqual({ limit: 30, windowMs: 60_000 });
+    expect(getApiRateLimitRule("PATCH /api/characters/[id]/conditions")).toEqual({ limit: 30, windowMs: 60_000 });
+    expect(getApiRateLimitRule("DELETE /api/characters/[id]/conditions")).toEqual({ limit: 30, windowMs: 60_000 });
+  });
+
   it("allows requests up to the configured limit and rejects the next", () => {
     const rule = { limit: 3, windowMs: 60_000 };
     expect(consumeApiRateLimit("dice", 1_000, rule).allowed).toBe(true);

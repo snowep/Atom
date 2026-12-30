@@ -269,6 +269,9 @@ export const characterNpcRelationships = sqliteTable(
     npcId: text("npc_id").notNull().references(() => worldNpcs.id, { onDelete: "cascade" }),
     affinity: integer("affinity").notNull().default(0),
     trust: integer("trust").notNull().default(0),
+    gainDay: integer("gain_day").notNull().default(0),
+    affinityGainToday: integer("affinity_gain_today").notNull().default(0),
+    trustGainToday: integer("trust_gain_today").notNull().default(0),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
