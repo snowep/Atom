@@ -250,14 +250,18 @@ function findEncounterAction(characterId: string, actionId: string, db: GameData
   return null;
 }
 
-export function startEncounter(
+export function validateEncounterStart(
   characterId: string,
   db: GameDatabase = getDatabase(),
-  randomSource?: RandomSource,
   now = new Date(),
-): EncounterSnapshot {
-  const existing = snapshotForCharacter(characterId, db);
-  if (existing) return existing;
+): {
+  character: NonNullable<ReturnType<typeof loadCharacter>>;
+  world: ReturnType<typeof getPlayerWorldSnapshot>;
+  enemy: (typeof ENEMIES)[keyof typeof ENEMIES];
+  inventory: ReturnType<typeof getCharacterInventory>;
+  equipped: NonNullable<ReturnType<typeof getCharacterInventory>["items"][number]>;
+  health: ReturnType<typeof getCharacterHealth>;
+} {
   const previous = getLatestEncounter(characterId, db);
   if (previous?.status === "defeat" && now.getTime() - new Date(previous.updatedAt).getTime() < 60_000) {
     throw new EncounterError("You must recover and wait 60 seconds before another encounter.", 409);
@@ -272,12 +276,25 @@ export function startEncounter(
   const inventory = getCharacterInventory(characterId, db);
   const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
   if (!equipped?.item.weaponId) throw new EncounterError("Equip a weapon in the main-hand slot before starting combat.", 409);
-  if (equipped.item.weaponId && getWeaponDefinition(equipped.item.weaponId).properties.includes("two-handed") &&
+  if (getWeaponDefinition(equipped.item.weaponId).properties.includes("two-handed") &&
       inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
     throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
   }
   const health = getCharacterHealth(characterId, db);
   if (health.currentHitPoints === 0) throw new EncounterError("Recover above 0 HP before entering combat.", 409);
+  return { character, world, enemy, inventory, equipped, health };
+}
+
+export function startEncounter(
+  characterId: string,
+  db: GameDatabase = getDatabase(),
+  randomSource?: RandomSource,
+  now = new Date(),
+): EncounterSnapshot {
+  const existing = snapshotForCharacter(characterId, db);
+  if (existing) return existing;
+  const { character, world, enemy, inventory, equipped, health } =
+    validateEncounterStart(characterId, db, now);
   const playerInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: character.abilityScores.agility,
     level: character.level, targetNumber: 1,
