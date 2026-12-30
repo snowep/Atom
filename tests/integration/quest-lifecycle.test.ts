@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { advanceWorldHours } from "@/server/game/world";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { createCharacter } from "@/server/game/characters";
+import { createCharacter, loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot, interactWithNpc, travelPlayer, gatherPlayerResource, PlayerWorldError } from "@/server/game/player-world";
 import { craftItem } from "@/server/game/economy";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
@@ -57,6 +57,18 @@ describe("versioned quest lifecycle", () => {
     snapshot = getPlayerWorldSnapshot(character.id, db);
     expect(snapshot.quests.find((quest) => quest.id === "clear-bandit")).toMatchObject({ status: "completed", progress: 1 });
     expect(snapshot.player.currency).toBe(140);
+
+    const afterRewards = loadCharacter(character.id, db);
+    expect(afterRewards?.experience).toBeGreaterThanOrEqual(75);
+    const experienceAfterVictory = afterRewards?.experience;
+    const replayed = attackEncounter(
+      character.id,
+      "bd51bb42-c4c6-4d5b-8d62-3e24f1f4a75d",
+      db,
+      new SequenceRandomSource([1]),
+    );
+    expect(replayed.status).toBe("victory");
+    expect(loadCharacter(character.id, db)?.experience).toBe(experienceAfterVictory);
   });
 
   it("unlocks the spirit bamboo gathering and training staff crafting quest chain", () => {
