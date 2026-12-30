@@ -74,10 +74,14 @@ export function retrieveRelevantNpcMemories(
   }
 
   return ranked
-    .sort((left, right) =>
-      right.relevanceScore - left.relevanceScore
-      || right.clockHour - left.clockHour
-      || (left.knowledgeKind === "witnessed" ? -1 : 1),
-    )
+    .sort((left, right) => {
+      const sourceDifference = Number(right.knowledgeKind === "witnessed")
+        - Number(left.knowledgeKind === "witnessed");
+      return right.relevanceScore - left.relevanceScore
+        || right.clockHour - left.clockHour
+        || sourceDifference
+        || left.eventType.localeCompare(right.eventType)
+        || left.summary.localeCompare(right.summary);
+    })
     .slice(0, Math.min(limit, MAX_MEMORY_RESULTS));
 }
