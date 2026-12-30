@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getWeaponDefinition, resolveWeaponAttackProfile, WEAPON_IDS } from "@/game/rules/combat/weapons";
-import { CharacterRecordSchema } from "@/game/character/types";
 import { rollDamageExpression } from "@/game/rules/combat/damage";
 import { resolveD20Test } from "@/game/rules/d20";
 import { getConditionEffects, getTargetAttackEffects } from "@/game/rules/conditions";
@@ -11,7 +10,7 @@ import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import {
   characterConditions, characterEncounterEvents, characterEncounters, characterHealth,
-  characterHealthEvents, characterWorldStates, characters, diceRolls,
+  characterHealthEvents, characterWorldStates, diceRolls,
   ruleChecks,
 } from "@/server/db/schema";
 import { getCharacterHealth } from "@/server/game/health";
@@ -19,6 +18,7 @@ import { getCharacterInventory } from "@/server/game/inventory";
 import { loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
 import { advanceQuestProgressTx } from "@/server/game/quests";
+import { grantExperienceTx } from "@/server/game/experience";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -410,20 +410,12 @@ export function attackEncounter(
       current.activeActor = "none";
       tx.update(characterWorldStates).set({ currency: (tx.select().from(characterWorldStates).where(eq(characterWorldStates.characterId, characterId)).get()?.currency ?? 0) + current.rewardCurrency, updatedAt: now })
         .where(eq(characterWorldStates.characterId, characterId)).run();
-      const characterRow = tx.select().from(characters).where(eq(characters.id, characterId)).get();
-      if (!characterRow) throw new EncounterError("Character was not found.", 404);
-      let characterPayload: unknown;
-      try { characterPayload = JSON.parse(characterRow.payload) as unknown; }
-      catch { throw new EncounterError("Stored character data is invalid.", 500); }
-      const characterRecord = CharacterRecordSchema.parse(characterPayload);
-      tx.update(characters).set({
-        payload: JSON.stringify({
-          ...characterRecord,
-          experience: characterRecord.experience + current.rewardExperience,
-          updatedAt: now.toISOString(),
-        }),
-        updatedAt: now,
-      }).where(eq(characters.id, characterId)).run();
+      grantExperienceTx(tx, {
+        characterId,
+        eventId: "encounter:" + current.id,
+        amount: current.rewardExperience,
+        source: "combat",
+      }, now);
       appendLog(current, "system", "victory",
         "Victory. You receive " + current.rewardCurrency + " copper and " + current.rewardExperience + " XP.", now);
       advanceQuestProgressTx(tx, characterId, { type: "defeat", enemyId: current.enemy.id, quantity: 1 }, now);
