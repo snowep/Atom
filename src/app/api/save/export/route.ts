@@ -6,11 +6,15 @@ import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { getDatabase, getDatabasePath } from "@/server/db";
 import { createDatabaseBackupInWorker } from "@/server/db/worker";
 import { logEvent } from "@/server/logging";
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Save export requires a same-origin local request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const rateLimitResponse = apiRateLimitResponse("GET /api/save/export");
   if (rateLimitResponse) return rateLimitResponse;
 
