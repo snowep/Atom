@@ -109,7 +109,7 @@ describe("verified update discovery", () => {
 
   it.each([
     ["invalid source commit", { sourceCommit: "3".repeat(40) }],
-    ["invalid version", { version: "v0.9.9.9" , fileName: "Atom-Setup-v0.9.9.9.exe" }],
+    ["invalid version", { version: "latest", fileName: "Atom-Setup-latest.exe" }],
     ["wrong file name", { fileName: "other.exe" }],
     ["malformed digest", { sha256: "sha256:bad" }],
     ["zero size", { sizeInBytes: 0 }],
