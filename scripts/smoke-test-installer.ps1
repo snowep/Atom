@@ -16,6 +16,8 @@ if ($RegisteredInstallDirectory -and (Test-Path -LiteralPath $RegisteredInstallD
 Remove-Item $TestRoot -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $TestRoot, $DataRoot | Out-Null
 $env:ATOM_DATA_ROOT = $DataRoot
+# Exercise the explicitly opt-in developer endpoints in this isolated CI installation only.
+$env:ATOM_ENABLE_DEVELOPER_TOOLS = "1"
 
 # Exercise the installer's actual default per-user path; do not override it with NSIS /D.
 $Install = Start-Process -FilePath $InstallerPath -ArgumentList "/S" -Wait -PassThru
