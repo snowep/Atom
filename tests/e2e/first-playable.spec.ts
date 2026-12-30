@@ -79,7 +79,7 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   const returnToGrove = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
   await returnToGrove.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Challenge the bandit" }).click();
+  await page.getByRole("button", { name: "Challenge the local threat" }).click();
   await expect(page.getByRole("heading", { name: /Bandit/ }).first()).toBeVisible();
 
   await page.reload();
