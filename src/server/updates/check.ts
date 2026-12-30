@@ -5,6 +5,7 @@ type GithubWorkflowRun = {
   id?: unknown;
   head_sha?: unknown;
   event?: unknown;
+  head_branch?: unknown;
   status?: unknown;
   conclusion?: unknown;
   html_url?: unknown;
@@ -75,6 +76,7 @@ function isSuccessfulMainBuild(value: unknown, commit: string): value is GithubW
     run.id > 0 &&
     run.head_sha === commit &&
     run.event === "push" &&
+    run.head_branch === "main" &&
     run.status === "completed" &&
     run.conclusion === "success" &&
     typeof run.html_url === "string" &&
