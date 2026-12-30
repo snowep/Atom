@@ -10,7 +10,6 @@ type GithubWorkflowRun = {
   html_url?: unknown;
 };
 type GithubWorkflowRunsResponse = { workflow_runs?: unknown };
-type GithubVersionResponse = { content?: unknown; encoding?: unknown };
 type InstallerManifest = {
   version?: unknown;
   sourceCommit?: unknown;
@@ -48,6 +47,7 @@ const GITHUB_REQUEST_TIMEOUT_MS = 20_000;
 const MANIFEST_REQUEST_TIMEOUT_MS = 30_000;
 const MAX_INSTALLER_BYTES = 100_000_000;
 const RAW_BASE = "https://raw.githubusercontent.com/snowep/Atom/installer-downloads";
+const CHANGELOG_URL = "https://github.com/snowep/Atom/blob/main/CHANGELOG.md";
 
 function isCommitSha(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{40}$/i.test(value);
@@ -58,14 +58,13 @@ function normalizeVersion(value: string): string | null {
   return /^\d+\.\d+\.\d+\.\d+$/.test(normalized) ? "v" + normalized : null;
 }
 
-function decodeVersionManifest(payload: GithubVersionResponse): string | undefined {
-  if (payload.encoding !== "base64" || typeof payload.content !== "string") return undefined;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload.content, "base64").toString("utf8")) as { version?: unknown };
-    return typeof parsed.version === "string" ? normalizeVersion(parsed.version) ?? undefined : undefined;
-  } catch {
-    return undefined;
+function compareVersions(left: string, right: string): number {
+  const leftParts = left.slice(1).split(".").map(Number);
+  const rightParts = right.slice(1).split(".").map(Number);
+  for (let index = 0; index < 4; index += 1) {
+    if (leftParts[index] !== rightParts[index]) return leftParts[index] - rightParts[index];
   }
+  return 0;
 }
 
 function isSuccessfulMainBuild(value: unknown, commit: string): value is GithubWorkflowRun {
@@ -89,17 +88,14 @@ function describeHttpFailure(label: string, response: Response): string {
   return label + " returned HTTP " + response.status + ".";
 }
 
-function validateInstallerManifest(
-  value: unknown,
-  expectedCommit: string,
-  expectedVersion: string,
-): InstallerArtifact | undefined {
+function validateInstallerManifest(value: unknown): { version: string; installer: InstallerArtifact } | undefined {
   if (!value || typeof value !== "object") return undefined;
   const manifest = value as InstallerManifest;
-  const expectedFileName = "Atom-Setup-" + expectedVersion + ".exe";
-  if (manifest.version !== expectedVersion ||
-      manifest.sourceCommit !== expectedCommit ||
-      manifest.fileName !== expectedFileName ||
+  const version = typeof manifest.version === "string" ? normalizeVersion(manifest.version) : null;
+  if (!version || !isCommitSha(manifest.sourceCommit)) return undefined;
+
+  const expectedFileName = "Atom-Setup-" + version + ".exe";
+  if (manifest.fileName !== expectedFileName ||
       typeof manifest.sha256 !== "string" ||
       !/^[a-f0-9]{64}$/i.test(manifest.sha256) ||
       typeof manifest.sizeInBytes !== "number" ||
@@ -110,11 +106,14 @@ function validateInstallerManifest(
   }
 
   return {
-    sourceCommit: expectedCommit,
-    sha256: manifest.sha256.toLowerCase(),
-    sizeInBytes: manifest.sizeInBytes,
-    fileName: expectedFileName,
-    downloadUrl: RAW_BASE + "/" + expectedFileName + "?source=" + expectedCommit,
+    version,
+    installer: {
+      sourceCommit: manifest.sourceCommit,
+      sha256: manifest.sha256.toLowerCase(),
+      sizeInBytes: manifest.sizeInBytes,
+      fileName: expectedFileName,
+      downloadUrl: RAW_BASE + "/" + expectedFileName + "?source=" + manifest.sourceCommit,
+    },
   };
 }
 
@@ -135,9 +134,81 @@ export async function checkForUpdates(
     };
   }
 
+  const installedVersion = normalizeVersion(installed.version);
+  if (!installedVersion) {
+    return {
+      state: "not-applicable",
+      message: "This installation does not contain a valid four-part application version. Reinstall using an official Atom installer.",
+      ...common,
+    };
+  }
+
   try {
-    const response = await fetcher(
-      "https://api.github.com/repos/snowep/Atom/commits/main",
+    // The downloads branch is the release catalogue. Do not require its source
+    // commit to equal the newest main commit: ordinary commits after a release
+    // must not make an already-published installer disappear.
+    const [mainResponse, manifestResponse] = await Promise.all([
+      fetcher("https://api.github.com/repos/snowep/Atom/commits/main", {
+        headers: GITHUB_HEADERS,
+        cache: "no-store",
+        signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+      }),
+      fetcher(RAW_BASE + "/installer-manifest.json", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(MANIFEST_REQUEST_TIMEOUT_MS),
+      }),
+    ]);
+
+    let latestCommit: string | undefined;
+    if (mainResponse.ok) {
+      const mainPayload = (await mainResponse.json()) as GithubCommitResponse;
+      if (isCommitSha(mainPayload.sha)) latestCommit = mainPayload.sha;
+    }
+
+    if (!manifestResponse.ok) {
+      const reason = "The published installer manifest " +
+        (manifestResponse.status === 404 ? "does not exist yet." : "returned HTTP " + manifestResponse.status + ".");
+      return {
+        state: latestCommit && latestCommit !== installed.commit ? "source-ahead" : "unavailable",
+        message: reason + " Gameplay remains available.",
+        ...(latestCommit ? { latestCommit } : {}),
+        ...common,
+      };
+    }
+
+    const published = validateInstallerManifest(await manifestResponse.json());
+    if (!published) {
+      return {
+        state: "source-ahead",
+        message: "The published installer manifest is invalid. Gameplay remains available.",
+        ...(latestCommit ? { latestCommit } : {}),
+        ...common,
+      };
+    }
+
+    const compareTarget = latestCommit ?? published.installer.sourceCommit;
+    const compareUrl = "https://github.com/snowep/Atom/compare/" +
+      encodeURIComponent(installed.commit) + "..." + encodeURIComponent(compareTarget);
+    const shared = {
+      ...(latestCommit ? { latestCommit } : {}),
+      availableVersion: published.version,
+      changelogUrl: CHANGELOG_URL,
+      compareUrl,
+      ...common,
+    };
+
+    if (compareVersions(published.version, installedVersion) <= 0) {
+      return {
+        state: "current",
+        message: "Atom is up to date with the latest published installer (" + published.version + ").",
+        ...shared,
+      };
+    }
+
+    const sourceCommit = published.installer.sourceCommit;
+    const runsResponse = await fetcher(
+      "https://api.github.com/repos/snowep/Atom/actions/workflows/470206230/runs?head_sha=" +
+        encodeURIComponent(sourceCommit) + "&event=push&per_page=10",
       {
         headers: GITHUB_HEADERS,
         cache: "no-store",
@@ -145,126 +216,32 @@ export async function checkForUpdates(
       },
     );
 
-    if (!response.ok) {
+    if (!runsResponse.ok) {
       return {
-        state: "unavailable",
-        message: describeHttpFailure("GitHub's main-branch lookup", response) + " Gameplay remains available.",
-        ...common,
+        state: "source-ahead",
+        message: "Atom " + published.version + " is published, but its source CI could not be verified. " +
+          describeHttpFailure("GitHub's CI lookup", runsResponse),
+        ...shared,
       };
     }
 
-    const payload = (await response.json()) as GithubCommitResponse;
-    if (!isCommitSha(payload.sha)) {
+    const runPayload = (await runsResponse.json()) as GithubWorkflowRunsResponse;
+    const runs = Array.isArray(runPayload.workflow_runs) ? runPayload.workflow_runs : [];
+    const successfulRun = runs.find((run) => isSuccessfulMainBuild(run, sourceCommit));
+    if (!successfulRun) {
       return {
-        state: "unavailable",
-        message: "GitHub returned invalid main-branch commit metadata. Gameplay remains available.",
-        ...common,
+        state: "source-ahead",
+        message: "Atom " + published.version + " is published, but no completed successful main-branch CI run was found for its source commit.",
+        ...shared,
       };
     }
 
-    const latestCommit = payload.sha;
-    if (latestCommit === installed.commit) {
-      return {
-        state: "current",
-        message: "Atom is using the latest checked main-branch commit.",
-        latestCommit,
-        ...common,
-      };
-    }
-
-    const compareUrl =
-      "https://github.com/snowep/Atom/compare/" +
-      encodeURIComponent(installed.commit) +
-      "..." +
-      encodeURIComponent(latestCommit);
-
-    const [runsResponse, versionResponse] = await Promise.all([
-      fetcher(
-        "https://api.github.com/repos/snowep/Atom/actions/workflows/470206230/runs?head_sha=" +
-          encodeURIComponent(latestCommit) +
-          "&event=push&per_page=5",
-        {
-          headers: GITHUB_HEADERS,
-          cache: "no-store",
-          signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-        },
-      ),
-      fetcher(
-        "https://api.github.com/repos/snowep/Atom/contents/atom-version.json?ref=main",
-        {
-          headers: GITHUB_HEADERS,
-          cache: "no-store",
-          signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-        },
-      ),
-    ]);
-
-    const lookupProblems: string[] = [];
-    if (!runsResponse.ok) lookupProblems.push(describeHttpFailure("GitHub's CI lookup", runsResponse));
-    if (!versionResponse.ok) lookupProblems.push(describeHttpFailure("GitHub's version lookup", versionResponse));
-
-    let availableVersion: string | undefined;
-    if (versionResponse.ok) {
-      availableVersion = decodeVersionManifest((await versionResponse.json()) as GithubVersionResponse);
-      if (!availableVersion) lookupProblems.push("GitHub's atom-version.json did not contain a valid four-part version.");
-    }
-
-    let successfulRun: GithubWorkflowRun | undefined;
-    if (runsResponse.ok) {
-      const runPayload = (await runsResponse.json()) as GithubWorkflowRunsResponse;
-      const runs = Array.isArray(runPayload.workflow_runs) ? runPayload.workflow_runs : [];
-      successfulRun = runs.find((run) => isSuccessfulMainBuild(run, latestCommit));
-      if (!successfulRun) {
-        lookupProblems.push("No completed successful main-branch CI run was found for the latest commit.");
-      }
-    }
-
-    let installer: InstallerArtifact | undefined;
-    if (successfulRun && availableVersion) {
-      const manifestResponse = await fetcher(
-        RAW_BASE + "/installer-manifest.json?source=" + latestCommit,
-        {
-          cache: "no-store",
-          signal: AbortSignal.timeout(MANIFEST_REQUEST_TIMEOUT_MS),
-        },
-      );
-      if (manifestResponse.ok) {
-        installer = validateInstallerManifest(
-          await manifestResponse.json(),
-          latestCommit,
-          availableVersion,
-        );
-        if (!installer) lookupProblems.push("The public installer manifest does not match the latest commit and version.");
-      } else {
-        lookupProblems.push("The public installer manifest returned HTTP " + manifestResponse.status + ".");
-      }
-    }
-
-    if (successfulRun && availableVersion && installer) {
-      return {
-        state: "available",
-        message: "Atom " + availableVersion + " is ready to download and install.",
-        latestCommit,
-        availableVersion,
-        installer,
-        changelogUrl: "https://github.com/snowep/Atom/blob/main/CHANGELOG.md",
-        compareUrl,
-        buildUrl: successfulRun.html_url as string,
-        ...common,
-      };
-    }
-
-    const detail = lookupProblems.length > 0
-      ? " " + lookupProblems.join(" ")
-      : "";
     return {
-      state: "source-ahead",
-      message: "A newer main-branch commit exists, but a verified installer is not available yet." + detail,
-      latestCommit,
-      ...(availableVersion ? { availableVersion } : {}),
-      changelogUrl: "https://github.com/snowep/Atom/blob/main/CHANGELOG.md",
-      compareUrl,
-      ...common,
+      state: "available",
+      message: "Atom " + published.version + " is ready to download and install.",
+      installer: published.installer,
+      buildUrl: successfulRun.html_url as string,
+      ...shared,
     };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "request failed";
