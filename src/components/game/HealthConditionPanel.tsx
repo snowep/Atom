@@ -20,6 +20,7 @@ type HealthAction = "damage" | "healing" | "short-rest" | "long-rest";
 type ConditionDuration = "timed" | "until-removed";
 
 type Props = {
+  developerToolsEnabled: boolean;
   hasActiveCharacter: boolean;
   characterHealth: CharacterHealthView | null;
   healthEvents: CharacterHealthEventView[];
@@ -52,7 +53,7 @@ type Props = {
 };
 
 export function HealthConditionPanel({
-  hasActiveCharacter, characterHealth, healthEvents, healthLoading, healthError,
+  developerToolsEnabled, hasActiveCharacter, characterHealth, healthEvents, healthLoading, healthError,
   healthAmount, setHealthAmount, hitDiceToSpend, setHitDiceToSpend,
   healthActionPending, healthActionError, healthActionMessage, handleHealthAction,
   activeConditions, conditionLoading, conditionError, selectedCondition,
@@ -91,7 +92,7 @@ export function HealthConditionPanel({
               ) : null}
               {healthActionError ? <Alert severity="error">{healthActionError}</Alert> : null}
               {healthActionMessage ? <Alert severity="success">{healthActionMessage}</Alert> : null}
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "flex-end" } }}>
+              {developerToolsEnabled ?               <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "flex-end" } }}>
                 <TextField
                   label="Health amount"
                   type="number"
@@ -107,7 +108,7 @@ export function HealthConditionPanel({
                 <Button variant="outlined" disabled={healthActionPending || !characterHealth} onClick={() => void handleHealthAction("healing")}>
                   Heal
                 </Button>
-              </Stack>
+              </Stack> : null}
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "flex-end" } }}>
                 <TextField
                   label="Hit Dice to spend"
@@ -149,6 +150,7 @@ export function HealthConditionPanel({
         </Stack>
       </Paper>
 
+      {developerToolsEnabled ? (
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={2}>
           <Typography variant="h5" component="h2">Character conditions</Typography>
@@ -260,7 +262,8 @@ export function HealthConditionPanel({
             </>
           )}
         </Stack>
-      </Paper>
+      </Paper
+      ) : null}>
 
 
     </>
