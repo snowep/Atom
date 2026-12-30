@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — M4 utility NPC planning
+
+### Added
+- Added deterministic utility scoring for unscheduled NPC actions, using needs, personality, skills, persistent goals, and feasible local opportunities while preserving daily schedule commitments.
+- Added held-out planner scenarios across five behavior profiles and twelve deterministic test seeds, with feasibility, fatigue-priority, diversity, and repeatability assertions.
+
+### Verification
+- This is in-progress M4 development work; no application version bump or release publication is made by this slice.
+
 ## v0.5.3.0 — Audit follow-ups and rules/API usability (development build)
 
 ### Added
