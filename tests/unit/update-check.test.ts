@@ -29,6 +29,7 @@ function successfulRunResponse(sourceCommit = releaseCommit): Response {
     id: 123456789,
     head_sha: sourceCommit,
     event: "push",
+    head_branch: "main",
     status: "completed",
     conclusion: "success",
     html_url: buildUrl,
