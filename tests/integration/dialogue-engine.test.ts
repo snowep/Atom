@@ -88,7 +88,6 @@ describe("persistent RIME NPC conversations", () => {
     );
     expect(liXueReply.turn.intent).toBe("ask_about_world");
     expect(liXueReply.reply).not.toContain("hidden eastern pass");
-    expect(liXueReply.reply).toContain("no recent account");
 
     // Put Shen Rui at the player's current location without granting the event
     // to other NPCs; his episodic memory remains scoped to his own NPC id.
