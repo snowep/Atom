@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-30 (main f3ac8965; PR #35 merged and PR CI passed; post-merge CI run #52753845966 in progress; v0.5.3.0 is current development version; M4.2 memory retrieval in progress)
+Last reconciled: 2026-12-30 (main f3ac8965; PR #35 merged and both PR and post-merge CI run #52753845966 passed; v0.5.3.0 is current development version; M4.2 memory retrieval in progress)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
