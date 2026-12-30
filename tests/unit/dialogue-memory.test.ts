@@ -23,12 +23,21 @@ const memories: NpcMemoryCandidate[] = [
 ];
 
 describe("NPC episodic memory retrieval", () => {
-  it("ranks memories by query relevance before recency", () => {
-    const results = retrieveRelevantNpcMemories(memories, "bandit on the road", 24, 3);
+  it("ranks topic relevance ahead of recency", () => {
+    const recentLessRelevant: NpcMemoryCandidate = {
+      ...memories[2],
+      summary: "A bandit was seen yesterday.",
+      knowledgeKind: "witnessed",
+    };
+    const results = retrieveRelevantNpcMemories(
+      [recentLessRelevant, memories[0]],
+      "bandit road bamboo",
+      24,
+      3,
+    );
 
-    expect(results.map((memory) => memory.eventType)).toContain("bandit-sighting");
     expect(results[0]?.eventType).toBe("bandit-sighting");
-    expect(results.some((memory) => memory.eventType === "resource-gathered")).toBe(false);
+    expect(results[0]?.clockHour).toBe(18);
   });
 
   it("prefers direct observations over rumors when relevance and recency are equal", () => {
