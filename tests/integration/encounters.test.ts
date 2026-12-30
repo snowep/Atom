@@ -7,6 +7,7 @@ import { closeDatabase, getDatabase } from "@/server/db";
 import { characterConditions, characterHealth, characterWorldStates } from "@/server/db/schema";
 import { createCharacter, loadCharacter } from "@/server/game/characters";
 import { recoverAfterDefeat } from "@/server/game/health";
+import { POST as travelPost } from "@/app/api/player-world/travel/route";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
 import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
@@ -60,6 +61,23 @@ describe("persistent turn-based encounters", () => {
       .where(eq(characterWorldStates.characterId, character.id)).get();
     expect(worldState?.currency).toBe(65);
     expect(loadCharacter(character.id, db)?.experience).toBe(25);
+  });
+
+  it("rejects travel through the API while an encounter is active", async () => {
+    const db = getDatabase();
+    const character = prepareCharacter("Encounter Travel Lock Tester");
+    startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+    const response = await travelPost(new Request("http://127.0.0.1:3000/api/player-world/travel", {
+      method: "POST",
+      headers: {
+        Origin: "http://127.0.0.1:3000",
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ characterId: character.id, destinationId: "loc-kaifeng" }),
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "This action is unavailable during an active encounter." });
   });
 
   it("resolves an enemy-first initiative and automatically returns control to the player", () => {
