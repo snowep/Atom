@@ -45,9 +45,6 @@ const HealthActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET(_request: Request, context: RouteContext) {
-  if (!isSameOriginLocalRequest(request)) {
-    return NextResponse.json({ error: "Health changes require a same-origin local request." }, { status: 403 });
-  }
   const { id } = await context.params;
   if (!IdSchema.safeParse(id).success) {
     return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
