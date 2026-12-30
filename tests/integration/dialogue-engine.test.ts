@@ -2,6 +2,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { WORLD_ID } from "@/game/world/types";
+import { worldNpcs } from "@/server/db/schema";
+import { recordObservedWorldEvent } from "@/server/game/world";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot, gatherPlayerResource, interactWithNpc, travelPlayer } from "@/server/game/player-world";
 import { closeDatabase, getDatabase } from "@/server/db";
@@ -61,6 +65,47 @@ describe("persistent RIME NPC conversations", () => {
     expect(savedHistory?.[0].playerInput).toContain("trouble on the road");
     expect(savedHistory?.[1].resolvedTopic).toBe("clear-bandit");
   });
+  it("uses only episodic memories known by the NPC being addressed", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "NPC Memory Boundary Tester" }, db);
+    const initial = getPlayerWorldSnapshot(character.id, db);
+
+    recordObservedWorldEvent({
+      worldId: WORLD_ID,
+      locationId: null,
+      eventType: "private-report",
+      title: "Hidden eastern pass",
+      description: "Shen Rui witnessed a private courier meeting about the hidden eastern pass.",
+      clockHour: initial.world.clockHour,
+      actorNpcIds: ["npc-shen-rui"],
+    }, db);
+
+    const liXueReply = processFreeTextDialogue(
+      character.id,
+      "npc-li-xue",
+      "What's happening near the hidden eastern pass?",
+      db,
+    );
+    expect(liXueReply.turn.intent).toBe("ask_about_world");
+    expect(liXueReply.reply).not.toContain("hidden eastern pass");
+    expect(liXueReply.reply).toContain("no recent account");
+
+    // Put Shen Rui at the player's current location without granting the event
+    // to other NPCs; his episodic memory remains scoped to his own NPC id.
+    db.update(worldNpcs).set({ locationId: "loc-kaifeng" })
+      .where(eq(worldNpcs.id, "npc-shen-rui")).run();
+
+    const shenRuiReply = processFreeTextDialogue(
+      character.id,
+      "npc-shen-rui",
+      "What's happening near the hidden eastern pass?",
+      db,
+    );
+    expect(shenRuiReply.turn.intent).toBe("ask_about_world");
+    expect(shenRuiReply.reply).toContain("I know this directly");
+    expect(shenRuiReply.reply).toContain("hidden eastern pass");
+  });
+
   it("caps positive affinity and trust gains per NPC per game day", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Relationship Cap Tester" }, db);
