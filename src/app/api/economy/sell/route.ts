@@ -1,3 +1,4 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
   const parsed = RequestSchema.safeParse(body);
+  if (parsed.success && getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return NextResponse.json({ error: "This action is unavailable during an active encounter." }, { status: 409 });
+  }
   if (!parsed.success) return NextResponse.json({ error: "Market transaction request is invalid." }, { status: 400 });
   try {
     return NextResponse.json({ economy: sellMarketItem(parsed.data) }, { headers: { "Cache-Control": "no-store" } });
