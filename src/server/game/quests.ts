@@ -3,6 +3,7 @@ import type { QuestObjective } from "@/game/quests/catalog";
 import { getQuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
 import { characterQuests, characterWorldStates } from "@/server/db/schema";
+import { grantExperienceTx } from "@/server/game/experience";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -46,6 +47,12 @@ export function advanceQuestProgressTx(tx: Tx, characterId: string, event: Quest
       tx.update(characterWorldStates).set({
         currency: player.currency + definition.reward.currency, updatedAt: now,
       }).where(eq(characterWorldStates.characterId, characterId)).run();
+      grantExperienceTx(tx, {
+        characterId,
+        eventId: "quest:" + quest.id + ":" + quest.acceptedAt.getTime(),
+        amount: Math.max(10, definition.reward.currency),
+        source: "quest:" + quest.questId,
+      }, now);
       completed.push(quest.questId);
     }
   }
