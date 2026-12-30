@@ -70,6 +70,38 @@ describe("authored RIME dialogue graph", () => {
     expect(turn.conversationEnded).toBe(true);
   });
 
+  it("answers world questions from this NPC's relevant episodic memories", () => {
+    const memoryContext: DialogueContext = {
+      ...context,
+      worldClockHour: 24,
+      npcMemories: [
+        {
+          summary: "A bandit was witnessed near the hidden eastern road.",
+          eventType: "bandit-sighting",
+          knowledgeKind: "witnessed",
+          clockHour: 23,
+        },
+        {
+          summary: "The herbalist collected roots by the river.",
+          eventType: "resource-gathered",
+          knowledgeKind: "witnessed",
+          clockHour: 24,
+        },
+      ],
+    };
+    const turn = processPlayerDialogue(
+      "What's happening near the bandit road?",
+      memoryContext,
+      [],
+      "atom-rime-memory-test",
+    );
+
+    expect(turn.intent).toBe("ask_about_world");
+    expect(turn.npcResponse).toContain("I know this directly");
+    expect(turn.npcResponse).toContain("bandit");
+    expect(turn.npcResponse).not.toContain("collected roots");
+  });
+
   it("returns identical authored text for the same seed and turn index", () => {
     const input = "Hey, how are you?";
     const first = processPlayerDialogue(input, context, [], "same-seed");
