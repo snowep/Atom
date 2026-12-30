@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -17,6 +18,9 @@ function parseRequest(body: unknown) {
 }
 
 async function handle(request: Request, action: "attack" | "end-turn") {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Encounter actions require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/encounters/end-turn");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
