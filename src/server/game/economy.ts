@@ -163,7 +163,7 @@ export function getEconomySnapshot(characterId: string, db: GameDatabase = getDa
     if (!parsed.success) return [];
     return [{
       itemId: parsed.data, name: EQUIPMENT_CATALOG[parsed.data].name, stackable: EQUIPMENT_CATALOG[parsed.data].stackable, stock: row.stock,
-      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.min(Math.floor(row.currentPrice / 2), Math.floor(row.basePrice / 2))),
+      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.min(Math.floor(row.currentPrice / 4), Math.floor(row.basePrice / 4))),
     }];
   });
   const recipes = CRAFTING_RECIPES.map((recipe) => {
@@ -260,7 +260,7 @@ export function sellMarketItem(
     let nextDemand = market.demand;
     let nextPrice = market.currentPrice;
     for (let unit = 0; unit < parsed.quantity; unit += 1) {
-      total += Math.max(1, Math.min(Math.floor(nextPrice / 2), Math.floor(market.basePrice / 2)));
+      total += Math.max(1, Math.min(Math.floor(nextPrice / 4), Math.floor(market.basePrice / 4)));
       nextSupply = Math.min(1000, nextSupply + 1);
       nextDemand = Math.max(1, nextDemand - 1);
       nextPrice = calculateMarketPrice(market.basePrice, nextSupply, nextDemand);
