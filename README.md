@@ -8,7 +8,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 **RIME free-text NPC dialogue is integrated.** NPC conversation uses deterministic intent matching, contextual quest resolution, authored dialogue graphs, and persisted conversation history. It does not use an external LLM, pretrained model, hosted inference, or runtime network dependency.
 
-The current main-branch application version is **v0.5.3.0** (development channel). The next planned milestone is **M4 — Custom Intelligence**, which improves NPC planning, memory retrieval, behavior diversity, and long-term goals against measurable baselines. M4 work has not yet been accepted as complete.
+The current main-branch application version is **v0.5.3.0** (development channel). **M4 — Custom Intelligence is in progress.** Its first implementation slice adds deterministic utility-based NPC action planning for unscheduled hours, while preserving authored schedules and server-authoritative action execution. See `docs/M4_IMPLEMENTATION.md`. M4 remains incomplete; memory retrieval, multi-step planning, and broader held-out evaluation remain.
 
 No stable release tag exists. The first stable release remains v1.0.0.0 after M6 acceptance.
 
