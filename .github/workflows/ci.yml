@@ -413,6 +413,7 @@ jobs:
       - production-build
       - browser-e2e
       - windows-installer
+      - sign-installer
       - publish-installer
     runs-on: ubuntu-24.04
     steps:
@@ -422,6 +423,7 @@ jobs:
           BUILD: ${{ needs.production-build.result }}
           E2E: ${{ needs.browser-e2e.result }}
           WINDOWS: ${{ needs.windows-installer.result }}
+          SIGN: ${{ needs.sign-installer.result }}
           PUBLISH: ${{ needs.publish-installer.result }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
@@ -434,8 +436,10 @@ jobs:
           test "$WINDOWS" = "success"
           if [ "$REF" = "refs/heads/main" ] && [ "$EVENT" != "pull_request" ]; then
             if [ "$VERSION_CHANGED" = "true" ]; then
+              test "$SIGN" = "success"
               test "$PUBLISH" = "success"
             else
+              test "$SIGN" = "skipped"
               test "$PUBLISH" = "skipped"
             fi
           else
