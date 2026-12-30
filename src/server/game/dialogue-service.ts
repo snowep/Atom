@@ -161,10 +161,9 @@ function buildDialogueContext(
       .filter((quest) => quest.status === "active")
       .map((quest) => ({ id: quest.id, title: quest.title, progress: quest.progress, goal: quest.goal })),
     npcActivity: npc.activity,
-    recentEvents: snapshot.recentEvents
-      .filter((event) => event.locationId === snapshot.player.locationId)
+    recentEvents: npcMemories
       .slice(0, 8)
-      .map((event) => ({ title: event.title, description: event.description })),
+      .map((memory) => ({ title: memory.eventType, description: memory.summary })),
     affinity: npc.affinity,
     trust: npc.trust,
     factionName: faction?.name ?? null,
