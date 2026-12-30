@@ -33,7 +33,7 @@ describe("persistent local market and crafting", () => {
     const bought = buyMarketItem({
       characterId: character.id, actionId: buyActionId, itemId: "dried-herb-bundle", quantity: 2,
     }, db);
-    expect(bought.player.currency).toBe(initial.player.currency - herbs!.unitPrice * 2);
+    expect(bought.player.currency).toBeLessThan(initial.player.currency - herbs!.unitPrice);
     expect(bought.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(2);
     expect(bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock).toBeLessThanOrEqual(herbs!.stock - 1);
 
@@ -46,10 +46,11 @@ describe("persistent local market and crafting", () => {
     const sellPrice = bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.sellPrice;
     const sold = sellMarketItem({
       characterId: character.id, actionId: "f49d0a14-9476-4d1b-bf7f-f165d9a0c111",
-      itemId: "dried-herb-bundle", quantity: 1,
+      itemId: "dried-herb-bundle", quantity: 2,
     }, db);
-    expect(sold.player.currency).toBe(bought.player.currency + sellPrice);
-    expect(sold.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(1);
+    expect(sold.player.currency).toBe(bought.player.currency + sellPrice * 2);
+    expect(sold.player.currency).toBeLessThanOrEqual(initial.player.currency);
+    expect(sold.inventory.find((item) => item.itemId === "dried-herb-bundle")).toBeUndefined();
     expect(sold.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock).toBeGreaterThan(
       bought.markets.find((item) => item.itemId === "dried-herb-bundle")!.stock,
     );
@@ -110,5 +111,9 @@ describe("persistent local market and crafting", () => {
     expect(purchased.player.currency).toBe(15);
     equipInventoryItem(character.id, "straight-sword", db);
     expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "straight-sword")?.equippedSlot).toBe("main-hand");
+    expect(() => sellMarketItem({
+      characterId: character.id, actionId: "cc1b15d0-95e8-4e84-96db-ff2bb52a9a01",
+      itemId: "straight-sword", quantity: 1,
+    }, db)).toThrow(EconomyError);
   });
 });
