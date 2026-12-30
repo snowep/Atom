@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -15,6 +16,9 @@ const RequestSchema = z.object({
 }).strict();
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Game actions require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/economy/sell");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
