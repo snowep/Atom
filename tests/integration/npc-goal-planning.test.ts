@@ -58,7 +58,7 @@ describe("bounded multi-step NPC goal planning", () => {
     advanceWorldHours(1, db, new Date(now.getTime() + 180_000));
     const arrived = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
     if (!arrived) throw new Error("NPC state was lost after the goal plan.");
-    const finalState = WorldNpcStateSchema.parse(arrived.payload);
+    const finalState = WorldNpcStateSchema.parse(JSON.parse(arrived.payload) as unknown);
 
     expect(arrived.locationId).toBe("loc-azure-peak");
     expect(finalState.skills.martial).toBe(1);
