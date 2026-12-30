@@ -29,7 +29,7 @@ describe("bounded multi-step NPC goal planning", () => {
 
     const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-li-xue")).get();
     if (!npc) throw new Error("Li Xue fixture was not seeded.");
-    const state = WorldNpcStateSchema.parse(npc.payload);
+    const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
     state.personality = { ...state.personality, ambition: 100, diligence: 100, sociability: 0 };
     state.needs = { fatigue: 0, hunger: 0, qi: 100, wealth: 100 };
     state.skills = { profession: 10, martial: 0 };
