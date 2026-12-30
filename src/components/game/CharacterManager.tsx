@@ -67,13 +67,14 @@ type CharacterHealthResponse = {
 
 type CharacterManagerProps = {
   initialCharacters: CharacterRecord[];
+  developerToolsEnabled: boolean;
 };
 
 const subscribeToHydration = () => () => undefined;
 const getClientReadySnapshot = () => true;
 const getServerReadySnapshot = () => false;
 
-export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
+export function CharacterManager({ initialCharacters, developerToolsEnabled }: CharacterManagerProps) {
   const [characters, setCharacters] = useState<CharacterRecord[]>(initialCharacters);
   const clientReady = useSyncExternalStore(
     subscribeToHydration,
@@ -683,14 +684,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
 
       {activeCharacter ? <EquipmentManager key={activeCharacter.id} characterId={activeCharacter.id} /> : null}
 
-      <Divider />
-      <Stack spacing={0.5}>
-        <Typography variant="overline" color="text.secondary">Developer tools</Typography>
-        <Typography variant="h5" component="h2">Rules and combat sandbox</Typography>
-        <Typography variant="body2" color="text.secondary">Manual dice, conditions, health overrides and isolated weapon tests live here, outside the playable world.</Typography>
-      </Stack>
-
       <HealthConditionPanel
+        developerToolsEnabled={developerToolsEnabled}
         hasActiveCharacter={Boolean(activeCharacter)}
         characterHealth={characterHealth}
         healthEvents={healthEvents}
@@ -722,6 +717,14 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         conditionEffects={conditionEffects}
       />
 
+      {developerToolsEnabled ? (
+        <>
+          <Divider />
+          <Stack spacing={0.5}>
+            <Typography variant="overline" color="text.secondary">Developer tools</Typography>
+            <Typography variant="h5" component="h2">Rules and combat sandbox</Typography>
+            <Typography variant="body2" color="text.secondary">Manual dice, conditions and isolated weapon tests are kept outside the playable world.</Typography>
+          </Stack>
       <WeaponCombatPanel
         hasActiveCharacter={Boolean(activeCharacter)}
         testMode={testMode}
@@ -782,6 +785,8 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
         diceResult={diceResult}
         handleRoll={handleRoll}
       />
+        </>
+      ) : null}
 
     </Stack>
   );
