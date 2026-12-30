@@ -13,7 +13,8 @@ type SqliteWorkerTaskInput =
   | { task: "validate"; databasePath: string }
   | { task: "backup"; databasePath: string; targetPath: string }
   | { task: "archive-world-events"; databasePath: string; retentionHours: number }
-  | { task: "compact"; databasePath: string };
+  | { task: "compact"; databasePath: string }
+  | { task: "migrate"; databasePath: string };
 type SqliteWorkerTask = SqliteWorkerTaskInput & { expectedMigrationHistory: ExpectedMigration[] };
 type SqliteWorkerMessage = { ok: true; result: SqliteWorkerResult } | { ok: false; error: string };
 
@@ -61,6 +62,9 @@ export function runSqliteWorker<T extends SqliteWorkerResult>(task: SqliteWorker
   });
 }
 
+export function migrateDatabaseInWorker(databasePath: string): Promise<SqliteValidationResult> {
+  return runSqliteWorker<SqliteValidationResult>({ task: "migrate", databasePath });
+}
 export function validateDatabaseInWorker(databasePath: string): Promise<SqliteValidationResult> {
   return runSqliteWorker<SqliteValidationResult>({ task: "validate", databasePath });
 }
