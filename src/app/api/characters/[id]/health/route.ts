@@ -9,6 +9,7 @@ import {
   healCharacter,
   listCharacterHealthEvents,
   takeLongRest,
+  recoverAfterDefeat,
   takeShortRest,
   CharacterCannotRestError,
   CharacterHealthNotFoundError,
@@ -37,6 +38,9 @@ const HealthActionSchema = z.discriminatedUnion("action", [
   }).strict(),
   z.object({
     action: z.literal("long-rest"),
+  }).strict(),
+  z.object({
+    action: z.literal("defeat-recovery"),
   }).strict(),
 ]);
 
@@ -96,7 +100,9 @@ export async function POST(request: Request, context: RouteContext) {
         ? healCharacter(id, parsed.data.amount, parsed.data.source ?? null)
         : parsed.data.action === "short-rest"
           ? takeShortRest(id, parsed.data.hitDiceToSpend)
-          : takeLongRest(id);
+          : parsed.data.action === "long-rest"
+            ? takeLongRest(id)
+            : recoverAfterDefeat(id);
 
     return NextResponse.json(result, {
       status: 200,
