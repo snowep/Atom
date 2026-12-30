@@ -1,3 +1,4 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { NextResponse } from "next/server";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
@@ -111,6 +112,9 @@ export async function PATCH(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Equipment request is invalid.", issues: parsed.error.issues }, { status: 400 });
   }
+  if (getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return NextResponse.json({ error: "Equipment cannot be changed during an active encounter." }, { status: 409 });
+  }
   try {
     const inventory = parsed.data.equipped
       ? equipInventoryItem(parsed.data.characterId, parsed.data.itemId)
@@ -130,6 +134,9 @@ export async function DELETE(request: Request) {
   const parsed = RemoveInventoryRequestSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Inventory removal request is invalid.", issues: parsed.error.issues }, { status: 400 });
+  }
+  if (getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return NextResponse.json({ error: "Inventory cannot be changed during an active encounter." }, { status: 409 });
   }
   try {
     return NextResponse.json(
