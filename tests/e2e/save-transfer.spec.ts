@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 async function importSaveFromBrowser(page: Page, bytes: Buffer, filename: string) {
   return page.evaluate(async ({ data, name }) => {
@@ -11,7 +12,8 @@ async function importSaveFromBrowser(page: Page, bytes: Buffer, filename: string
 
 test("exports a verified SQLite save from the local app", async ({ page }) => {
   await page.goto("/");
-  const response = await page.request.get("/api/save/export");
+  const apiHeaders = sameOriginApiHeaders(page);
+  const response = await page.request.get("/api/save/export", { headers: apiHeaders });
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("application/vnd.sqlite3");
   expect(response.headers()["content-disposition"]).toContain("atom-save.sqlite");
@@ -28,7 +30,8 @@ test("exports a verified SQLite save from the local app", async ({ page }) => {
 
 test("rejects a corrupt save upload without replacing the current database", async ({ page }) => {
   await page.goto("/");
-  const exportResponse = await page.request.get("/api/save/export");
+  const apiHeaders = sameOriginApiHeaders(page);
+  const exportResponse = await page.request.get("/api/save/export", { headers: apiHeaders });
   expect(exportResponse.status()).toBe(200);
   const invalidImport = await importSaveFromBrowser(
     page,
@@ -46,7 +49,7 @@ test("rejects a corrupt save upload without replacing the current database", asy
   });
   expect(crossOriginImport.status()).toBe(403);
 
-  const stillExportable = await page.request.get("/api/save/export");
+  const stillExportable = await page.request.get("/api/save/export", { headers: apiHeaders });
   expect(stillExportable.status()).toBe(200);
   const bytes = await stillExportable.body();
   expect(bytes.subarray(0, 16).toString("utf8")).toBe("SQLite format 3\u0000");
