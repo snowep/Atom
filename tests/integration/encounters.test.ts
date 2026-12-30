@@ -80,6 +80,23 @@ describe("persistent turn-based encounters", () => {
     expect(resumed?.round).toBe(2);
     expect(resumed?.id).toBe(encounter.id);
   });
+  it("selects distinct regional enemies at Jade River and Azure Peak", () => {
+    const db = getDatabase();
+    const riverCharacter = prepareCharacter("Jade River Encounter Tester");
+    db.update(characterWorldStates).set({ locationId: "loc-jade-river" })
+      .where(eq(characterWorldStates.characterId, riverCharacter.id)).run();
+    const riverEncounter = startEncounter(riverCharacter.id, db, new SequenceRandomSource([20, 1]));
+    expect(riverEncounter.enemy.name).toBe("Jade River Marauder");
+    expect(riverEncounter.enemy.hitPoints).toBe(18);
+
+    const peakCharacter = prepareCharacter("Azure Peak Encounter Tester");
+    db.update(characterWorldStates).set({ locationId: "loc-azure-peak" })
+      .where(eq(characterWorldStates.characterId, peakCharacter.id)).run();
+    const peakEncounter = startEncounter(peakCharacter.id, db, new SequenceRandomSource([20, 1]));
+    expect(peakEncounter.enemy.name).toBe("Azure Peak Wolf");
+    expect(peakEncounter.enemy.hitPoints).toBe(12);
+  });
+
   it("persists defeat and applies Unconscious when an enemy critical hit reduces HP to zero", () => {
     const db = getDatabase();
     const character = prepareCharacter("Encounter Defeat Tester");
