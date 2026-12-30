@@ -1,3 +1,4 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
   }
 
   const parsed = RequestSchema.safeParse(body);
+  if (parsed.success && getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return Response.json({ error: "This action is unavailable during an active encounter." }, { status: 409 });
+  }
   if (!parsed.success) return Response.json({ error: "Dialogue input is invalid." }, { status: 400 });
 
   try {
