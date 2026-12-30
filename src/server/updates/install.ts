@@ -1,12 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { execFile, spawn } from "node:child_process";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { checkForUpdates } from "./check";
-import type { BuildInfo } from "@/lib/build-info";
+import { buildInfo, type BuildInfo } from "@/lib/build-info";
 
 const MAX_INSTALLER_BYTES = 100_000_000;
+const execFileAsync = promisify(execFile);
 
 export class UpdateInstallError extends Error {
   constructor(message: string, readonly statusCode = 500) {
@@ -30,6 +32,7 @@ export type UpdateInstallDependencies = {
   platform?: NodeJS.Platform;
   saveInstaller?: (installer: Buffer, fileName: string) => Promise<string>;
   launchInstaller?: (installerPath: string) => Promise<void>;
+  verifyAuthenticode?: (installerPath: string, expectedThumbprint?: string | null) => Promise<void>;
 };
 
 function verifyInstaller(installer: Buffer, expectedSize: number, expectedSha256: string): void {
@@ -45,6 +48,65 @@ function verifyInstaller(installer: Buffer, expectedSize: number, expectedSha256
   const actualSha256 = createHash("sha256").update(installer).digest("hex");
   if (actualSha256 !== expectedSha256.toLowerCase()) {
     throw new UpdateInstallError("Installer integrity verification failed. The downloaded file was rejected.", 502);
+  }
+}
+
+async function verifyWindowsAuthenticodeSignature(
+  installerPath: string,
+  expectedThumbprint?: string | null,
+): Promise<void> {
+  const expected = (expectedThumbprint ?? "").replace(/\s+/g, "").toUpperCase();
+  if (expected && !/^[A-F0-9]{40}$/.test(expected)) {
+    throw new UpdateInstallError("Atom's pinned installer publisher thumbprint is invalid.", 502);
+  }
+
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "$signature = Get-AuthenticodeSignature -LiteralPath $env:ATOM_INSTALLER_PATH",
+    "if ($signature.Status -ne 'Valid') { Write-Error ('Installer Authenticode signature is not valid: ' + $signature.Status); exit 23 }",
+    "$expected = $env:ATOM_CODESIGN_EXPECTED_THUMBPRINT",
+    "if ($expected -and $signature.SignerCertificate.Thumbprint.Replace(' ', '').ToUpperInvariant() -ne $expected) { Write-Error 'Installer publisher does not match the Atom-pinned certificate.'; exit 24 }",
+  ].join("; ");
+
+  try {
+    await execFileAsync("powershell.exe", [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "AllSigned",
+      "-Command",
+      script,
+    ], {
+      windowsHide: true,
+      timeout: 30_000,
+      env: {
+        ...process.env,
+        ATOM_INSTALLER_PATH: installerPath,
+        ATOM_CODESIGN_EXPECTED_THUMBPRINT: expected,
+      },
+    });
+  } catch {
+    throw new UpdateInstallError(
+      "The downloaded installer does not have a valid trusted Authenticode signature from the expected Atom publisher.",
+      502,
+    );
+  }
+}
+
+async function verifyInstallerAuthenticode(
+  installer: Buffer,
+  fileName: string,
+  expectedThumbprint: string | null | undefined,
+  verifier: (installerPath: string, expectedThumbprint?: string | null) => Promise<void>,
+): Promise<void> {
+  const directory = await mkdtemp(join(tmpdir(), "atom-installer-signature-"));
+  const installerPath = join(directory, fileName);
+  try {
+    await writeFile(installerPath, installer, { flag: "wx", mode: 0o600 });
+    await verifier(installerPath, expectedThumbprint);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
@@ -151,6 +213,12 @@ export async function downloadAndLaunchLatestUpdate(
 
   const installer = Buffer.concat(chunks, downloadedBytes);
   verifyInstaller(installer, update.installer.sizeInBytes, update.installer.sha256);
+  await verifyInstallerAuthenticode(
+    installer,
+    update.installer.fileName,
+    (dependencies.installed ?? buildInfo).signingCertificateThumbprint,
+    dependencies.verifyAuthenticode ?? verifyWindowsAuthenticodeSignature,
+  );
 
   const saveInstaller = dependencies.saveInstaller ?? saveVerifiedInstaller;
   const launchInstaller = dependencies.launchInstaller ?? launchWindowsInstaller;
