@@ -1,4 +1,4 @@
-import { getActiveEncounter } from "@/server/game/encounters";
+import { EncounterError, getActiveEncounter } from "@/server/game/encounters";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     );
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof PlayerWorldError) {
+    if (error instanceof PlayerWorldError || error instanceof EncounterError) {
       return Response.json({ error: error.message }, { status: error.status });
     }
     if (error instanceof z.ZodError || error instanceof RangeError) {
