@@ -81,6 +81,7 @@ function removeInventoryTx(tx: Tx, characterId: string, itemId: EquipmentItemId,
     eq(characterInventory.characterId, characterId), eq(characterInventory.itemId, itemId),
   )).get();
   if (!item || item.quantity < quantity) throw new EconomyError("You do not have enough " + EQUIPMENT_CATALOG[itemId].name + ".", 409);
+  if (item.equippedSlot !== null) throw new EconomyError("Unequip this item before selling or consuming it.", 409);
   if (item.quantity === quantity) tx.delete(characterInventory).where(eq(characterInventory.id, item.id)).run();
   else tx.update(characterInventory).set({ quantity: item.quantity - quantity, updatedAt: now })
     .where(eq(characterInventory.id, item.id)).run();
@@ -162,7 +163,7 @@ export function getEconomySnapshot(characterId: string, db: GameDatabase = getDa
     if (!parsed.success) return [];
     return [{
       itemId: parsed.data, name: EQUIPMENT_CATALOG[parsed.data].name, stackable: EQUIPMENT_CATALOG[parsed.data].stackable, stock: row.stock,
-      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.floor(row.currentPrice / 2)),
+      unitPrice: row.currentPrice, sellPrice: Math.max(1, Math.min(Math.floor(row.currentPrice / 2), Math.floor(row.basePrice / 2))),
     }];
   });
   const recipes = CRAFTING_RECIPES.map((recipe) => {
@@ -249,7 +250,7 @@ export function sellMarketItem(
     const definition = EQUIPMENT_CATALOG[parsed.itemId];
     if (!definition.stackable && parsed.quantity !== 1) throw new EconomyError("Non-stackable equipment can only be sold one at a time.");
     if (market.stock + parsed.quantity > 9999) throw new EconomyError("The market cannot accept more stock.", 409);
-    const unitPrice = Math.max(1, Math.floor(market.currentPrice / 2));
+    const unitPrice = Math.max(1, Math.min(Math.floor(market.currentPrice / 2), Math.floor(market.basePrice / 2)));
     const total = unitPrice * parsed.quantity;
     removeInventoryTx(tx, parsed.characterId, parsed.itemId, parsed.quantity, now);
     const nextSupply = Math.min(1000, market.supply + parsed.quantity);
