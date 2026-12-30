@@ -231,6 +231,6 @@ export async function downloadAndLaunchLatestUpdate(
     sha256: update.installer.sha256,
     sizeInBytes: update.installer.sizeInBytes,
     downloadPath: installerPath,
-    message: "The SHA-256 verified installer was saved to " + installerPath + " and opened. Complete setup to restart Atom.",
+    message: "The SHA-256 and Authenticode verified installer was saved to " + installerPath + " and opened. Complete setup to restart Atom.",
   };
 }
