@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { characterConditions, characterHealth, characterWorldStates } from "@/server/db/schema";
-import { createCharacter } from "@/server/game/characters";
+import { createCharacter, loadCharacter } from "@/server/game/characters";
+import { recoverAfterDefeat } from "@/server/game/health";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
 import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
 import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
@@ -58,6 +59,7 @@ describe("persistent turn-based encounters", () => {
     const worldState = db.select().from(characterWorldStates)
       .where(eq(characterWorldStates.characterId, character.id)).get();
     expect(worldState?.currency).toBe(65);
+    expect(loadCharacter(character.id, db)?.experience).toBe(25);
   });
 
   it("resolves an enemy-first initiative and automatically returns control to the player", () => {
@@ -90,5 +92,11 @@ describe("persistent turn-based encounters", () => {
     const conditions = db.select().from(characterConditions).where(eq(characterConditions.characterId, character.id)).all();
     expect(conditions.some((condition) => condition.condition === "unconscious")).toBe(true);
     expect(listEncounterHistory(character.id)[0]?.status).toBe("defeat");
+    expect(() => startEncounter(character.id, db)).toThrow(/wait 60 seconds/);
+    const recovery = recoverAfterDefeat(character.id, db);
+    expect(recovery.health.currentHitPoints).toBe(1);
+    expect(recovery.locationId).toBe("loc-kaifeng");
+    expect(recovery.currencyPenalty).toBeGreaterThanOrEqual(0);
+    expect(getPlayerWorldSnapshot(character.id, db).player.locationId).toBe("loc-kaifeng");
   });
 });
