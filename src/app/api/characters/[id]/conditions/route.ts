@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -38,6 +39,9 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
@@ -63,6 +67,9 @@ export async function POST(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/:id/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
@@ -80,6 +87,9 @@ export async function DELETE(request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/:id/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
