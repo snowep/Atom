@@ -193,11 +193,10 @@ describe("direct installer update", () => {
   it("returns the exact updater failure reason when no validated installer is available", async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse({ sha: latestCommit }))
-      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [] }))
       .mockResolvedValueOnce(jsonResponse({
-        encoding: "base64",
-        content: Buffer.from(JSON.stringify({ version: "0.3.0.1" })).toString("base64"),
-      }));
+        version, sourceCommit: releaseCommit, fileName, sha256, sizeInBytes: installer.length,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ workflow_runs: [] }));
     await expect(downloadAndLaunchLatestUpdate({ fetcher, installed, platform: "win32" }))
       .rejects.toThrow("no completed successful main-branch CI run");
   });
