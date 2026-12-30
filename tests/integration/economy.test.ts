@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { closeDatabase, getDatabase } from "@/server/db";
+import { characterWorldStates } from "@/server/db/schema";
 import { addInventoryItem, equipInventoryItem, getCharacterInventory } from "@/server/game/inventory";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
@@ -112,6 +114,8 @@ describe("persistent local market and crafting", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Economy Equipment Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
+    db.update(characterWorldStates).set({ currency: 200 })
+      .where(eq(characterWorldStates.characterId, character.id)).run();
     const market = getEconomySnapshot(character.id, db);
     const sword = market.markets.find((item) => item.itemId === "straight-sword");
     expect(sword).toMatchObject({ stackable: false });
@@ -121,7 +125,7 @@ describe("persistent local market and crafting", () => {
       characterId: character.id, actionId: "a3d6b2c0-6c8a-49c7-9a75-40db4a7e2b65",
       itemId: "straight-sword", quantity: 1,
     }, db);
-    expect(purchased.player.currency).toBe(50 - sword!.unitPrice);
+    expect(purchased.player.currency).toBe(200 - sword!.unitPrice);
     equipInventoryItem(character.id, "straight-sword", db);
     expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "straight-sword")?.equippedSlot).toBe("main-hand");
     expect(() => sellMarketItem({
