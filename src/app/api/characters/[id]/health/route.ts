@@ -61,6 +61,9 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Health changes require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/health");
   if (rateLimitResponse) return rateLimitResponse;
   const { id } = await context.params;
