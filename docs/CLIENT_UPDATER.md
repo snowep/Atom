@@ -12,17 +12,30 @@ The manifest records the application version, exact main source commit, expected
 
 ## Trust and integrity flow
 
-1. Query GitHub for the current `main` commit.
-2. Find a completed successful push CI run for that exact commit.
-3. Read the public installer manifest from the generated distribution branch.
-4. Require the manifest source SHA and application version to match main; validate the exact filename, a 64-character SHA-256 digest and a bounded positive byte size.
-5. Download the versioned EXE directly from the public raw-file endpoint.
+1. Read the public `installer-manifest.json` from the generated `installer-downloads` branch. This manifest is the release catalogue; ordinary commits to `main` do not make an already-published installer disappear.
+2. Validate the manifest's four-part application version, source commit, exact versioned filename, SHA-256 digest and bounded positive byte size.
+3. Compare the manifest version with the installed application version. A newer source commit without a newer published installer does not imply a release is available.
+4. Find a completed successful push CI run for the manifest's own `sourceCommit`. The current `main` SHA is displayed for diagnostics but is not used as a substitute release identifier.
+5. Download the versioned EXE directly from the public raw-file endpoint. The client does not use the GitHub Actions artifact ZIP endpoint, require a signed-in GitHub session, or contain a GitHub token.
 6. Stream the response into a bounded buffer. Reject missing, short or oversized downloads.
-7. Require a Windows executable `MZ` header and verify its SHA-256 against the manifest.
-8. Save the complete, verified installer to a unique temporary file under `%USERPROFILE%\\Downloads\\Atom`, then replace the versioned destination in a single rename operation. The previous installer is not deleted before replacement succeeds.
-9. Launch the verified EXE directly as a visible Windows process. A successful response is returned only after Windows confirms that the installer process spawned.
+7. Require a Windows executable `MZ` header and verify its SHA-256 against the public manifest.
+8. Verify the executable's Windows Authenticode signature. The client requires a valid trusted code-signing chain and, when the installed build contains the release thumbprint, requires an exact signer-thumbprint match.
+9. Save the complete verified installer to a unique temporary file under `%USERPROFILE%\\Downloads\\Atom`, then replace the versioned destination in a single rename operation. The previous installer is not deleted before replacement succeeds.
+10. Launch the verified EXE directly as a visible Windows process. A successful response is returned only after Windows confirms that the installer process spawned.
 
-The installer is never launched on any metadata, size, file-type or digest mismatch. A failed save or launch is returned to the client as a visible error; a downloaded installer remains available in the Downloads folder even if launching it fails. Replacing an existing versioned installer does not delete the prior file before the completed temporary file is ready to rename; a failed replacement preserves the previous installer.
+The SHA-256 digest protects against accidental corruption and mismatched downloads. Authenticode supplies the separate code-signing trust check: an attacker who can rewrite the distribution branch cannot produce a valid signature from Atom's release certificate without the certificate's private key. A failed signature, publisher, metadata, size, file-type or digest check prevents the installer from being saved or launched.
+
+## Release signing configuration
+
+Configure these repository-level GitHub Actions settings before publishing the next versioned release:
+
+- Secret `ATOM_CODESIGN_PFX_BASE64`: the base64-encoded PKCS#12 code-signing certificate.
+- Secret `ATOM_CODESIGN_PFX_PASSWORD`: the certificate password.
+- Variable `ATOM_CODESIGN_CERT_THUMBPRINT`: the certificate's 40-character SHA-1 thumbprint.
+
+The Windows installer build embeds the configured thumbprint. The release workflow checks that the PFX contains that same certificate, signs the installer with SHA-256 and a trusted RFC 3161 timestamp, verifies the signature, and only then makes the signed artifact available to the publishing job. The required CI gate fails a versioned release if signing cannot complete. Pull-request and non-release CI runs do not need access to the signing certificate.
+
+Older installations without a compiled thumbprint still require a valid trusted Authenticode signature during the transition; newer builds additionally pin the expected Atom certificate thumbprint.
 
 ## Installation behavior
 
