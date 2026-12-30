@@ -6,6 +6,7 @@ import { closeDatabase, getDatabase } from "@/server/db";
 import { addInventoryItem, equipInventoryItem, getCharacterInventory } from "@/server/game/inventory";
 import { createCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { advanceWorldHours } from "@/server/game/world";
 import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem } from "@/server/game/economy";
 
 let dataDirectory = "";
@@ -95,6 +96,18 @@ describe("persistent local market and crafting", () => {
     }, db)).toThrow(EconomyError);
     expect(getEconomySnapshot(character.id, db).inventory.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
   });
+  it("restocks market stock during six-hour world ticks", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Market Restock Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    const before = getEconomySnapshot(character.id, db);
+    const item = before.markets.find((entry) => entry.itemId === "dried-herb-bundle");
+    expect(item).toBeDefined();
+    advanceWorldHours(6, db);
+    const after = getEconomySnapshot(character.id, db);
+    expect(after.markets.find((entry) => entry.itemId === "dried-herb-bundle")!.stock).toBeGreaterThan(item!.stock);
+  });
+
   it("stocks starter weapons and allows a purchased weapon to be equipped", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Economy Equipment Tester" }, db);
