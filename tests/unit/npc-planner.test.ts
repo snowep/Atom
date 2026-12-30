@@ -269,7 +269,7 @@ describe("M4 deterministic utility NPC planner", () => {
         state: makeState({
           personality: { diligence: 100, sociability: 0, ambition: 0 },
           needs: { fatigue: 0, qi: 30, wealth: 10 },
-          goal: { kind: "gather" },
+          goal: { kind: "gather", targetLocationId: null },
           skills: { profession: 0, martial: 100 },
         }),
         context: { ...defaultContext, availableResourceCount: 3, nearbyNpcCount: 0, connectedLocationCount: 0, goalTargetConnected: false },
