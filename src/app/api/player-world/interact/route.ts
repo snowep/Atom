@@ -1,3 +1,4 @@
+import { getActiveEncounter } from "@/server/game/encounters";
 import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
@@ -22,6 +23,9 @@ export async function POST(request: Request) {
   try { body = await request.json() as unknown; }
   catch { return Response.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
   const parsed = RequestSchema.safeParse(body);
+  if (parsed.success && getActiveEncounter(parsed.data.characterId)?.status === "active") {
+    return Response.json({ error: "This action is unavailable during an active encounter." }, { status: 409 });
+  }
   if (!parsed.success) return Response.json({ error: "Dialogue request is invalid." }, { status: 400 });
   try {
     return Response.json(interactWithNpc(parsed.data.characterId, parsed.data.npcId, parsed.data.choiceId), { headers: { "Cache-Control": "no-store" } });
