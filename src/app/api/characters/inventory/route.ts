@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { apiRateLimitResponse } from "@/server/http/rate-limit";
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { z } from "zod";
 import { EQUIPMENT_ITEM_IDS } from "@/game/items/catalog";
 import {
@@ -77,6 +79,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/inventory");
+  if (rateLimitResponse) return rateLimitResponse;
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Inventory changes require a same-origin local request." }, { status: 403 });
+  }
+  if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return NextResponse.json({ error: "Direct inventory grants are disabled outside developer mode." }, { status: 403 });
+  }
   const parsed = AddInventoryRequestSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Inventory addition request is invalid.", issues: parsed.error.issues }, { status: 400 });
@@ -92,6 +102,11 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/inventory");
+  if (rateLimitResponse) return rateLimitResponse;
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Inventory changes require a same-origin local request." }, { status: 403 });
+  }
   const parsed = EquipInventoryRequestSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Equipment request is invalid.", issues: parsed.error.issues }, { status: 400 });
@@ -107,6 +122,11 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/inventory");
+  if (rateLimitResponse) return rateLimitResponse;
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Inventory changes require a same-origin local request." }, { status: 403 });
+  }
   const parsed = RemoveInventoryRequestSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Inventory removal request is invalid.", issues: parsed.error.issues }, { status: 400 });
