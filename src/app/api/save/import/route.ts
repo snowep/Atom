@@ -11,7 +11,7 @@ import {
   resolveDataDirectory,
 } from "@/server/db";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
-import { createDatabaseBackupInWorker, validateDatabaseInWorker } from "@/server/db/worker";
+import { createDatabaseBackupInWorker, migrateDatabaseInWorker, validateDatabaseInWorker } from "@/server/db/worker";
 import { isSameOriginLocalRequest, readRequestBodyWithLimit, RequestBodyTooLargeError } from "@/server/http/request-security";
 import { logEvent } from "@/server/logging";
 
@@ -61,6 +61,7 @@ export async function POST(request: Request) {
     temporaryDirectory = await mkdtemp(join(resolveDataDirectory(), ".atom-import-"));
     const candidatePath = join(temporaryDirectory, "candidate.sqlite");
     await writeFile(candidatePath, new Uint8Array(await uploaded.arrayBuffer()));
+    await migrateDatabaseInWorker(candidatePath);
     const validation = await validateDatabaseInWorker(candidatePath);
 
     getDatabase();
