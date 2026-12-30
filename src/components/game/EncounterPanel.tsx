@@ -6,6 +6,7 @@ import type { EncounterSnapshot } from "@/server/game/encounters";
 
 type Props = { characterId: string; locationId: string; onRefresh: () => void };
 type ResponseBody = { encounter?: EncounterSnapshot | null; error?: string };
+type RecoveryResponse = { currencyPenalty?: number; error?: string };
 
 export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
   const [encounter, setEncounter] = useState<EncounterSnapshot | null>(null);
@@ -29,6 +30,26 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
       onRefresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Encounter action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function recoverFromDefeat() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/characters/" + encodeURIComponent(characterId) + "/health", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "defeat-recovery" }),
+      });
+      const result = await response.json() as RecoveryResponse;
+      if (!response.ok) throw new Error(result.error ?? "Defeat recovery failed.");
+      setEncounter(null);
+      onRefresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Defeat recovery failed.");
     } finally {
       setBusy(false);
     }
@@ -64,16 +85,16 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
             {finished ? <Chip color={encounter.status === "victory" ? "success" : "error"} label={encounter.status} /> : null}
           </Stack>
           {error ? <Alert severity="error">{error}</Alert> : null}
-          {!encounter && locationId === "loc-bamboo-grove" ? (
+          {!encounter && ["loc-bamboo-grove", "loc-jade-river", "loc-azure-peak"].includes(locationId) ? (
             <>
-              <Typography color="text.secondary">A bandit has been sighted among the bamboo. Equip a main-hand weapon before engaging.</Typography>
+              <Typography color="text.secondary">A hostile threat has been sighted nearby. Equip a main-hand weapon before engaging.</Typography>
               <Button variant="contained" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>
-                {busy ? "Preparing encounter…" : "Challenge the bandit"}
+                {busy ? "Preparing encounter…" : "Challenge the local threat"}
               </Button>
             </>
           ) : null}
-          {!encounter && locationId !== "loc-bamboo-grove" ? (
-            <Typography color="text.secondary">No hostile encounter is available here. The bamboo grove holds a known threat.</Typography>
+          {!encounter && !["loc-bamboo-grove", "loc-jade-river", "loc-azure-peak"].includes(locationId) ? (
+            <Typography color="text.secondary">No hostile encounter is available at this location.</Typography>
           ) : null}
           {encounter ? (
             <>
@@ -114,11 +135,12 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
                 </Stack>
               ) : null}
               {finished ? (
-                <Button variant="outlined" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>Challenge another bandit</Button>
+                {encounter.status === "victory" ? <Button variant="outlined" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>Challenge another local threat</Button> : null}
+              {encounter.status === "defeat" ? <Button variant="contained" color="warning" disabled={busy} onClick={() => void recoverFromDefeat()}>Recover in Kaifeng · 10% copper penalty</Button> : null}
               ) : null}
               {finished ? (
                 <Alert severity={encounter.status === "victory" ? "success" : "error"}>
-                  {encounter.status === "victory" ? "You won and received " + encounter.rewardCurrency + " copper." : "You were defeated. Recover before entering another fight."}
+                  {encounter.status === "victory" ? "You won and received " + encounter.rewardCurrency + " copper and " + encounter.rewardExperience + " XP." : "You were defeated. Recover before entering another fight."}
                 </Alert>
               ) : null}
               <Divider />
