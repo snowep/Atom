@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { clampNeed, deterministicInt } from "@/game/world/simulation";
-import { planNpcAction, type NpcPlanningContext } from "@/game/world/planner";
+import { findBoundedGoalRoute, planNpcAction, type NpcPlanningContext } from "@/game/world/planner";
 import { WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
 import { worldLocations, worldMemories, worldNpcs, worldRelationships, worldResources } from "@/server/db/schema";
@@ -154,16 +154,26 @@ export function runNpcAction(
     connectedLocationCount: 0,
     goalTargetConnected: false,
     goalLocationReached: false,
+    currentLocationId: npcRow.locationId,
+    goalRoute: null,
   };
 
   // Scheduled actions are unchanged. Only unscheduled hours query local
-  // opportunities and use the M4 utility planner.
+  // opportunities and compute a fresh bounded route for the persistent goal.
   if (!scheduleEntry) {
-    const currentLocation = tx.select().from(worldLocations)
-      .where(eq(worldLocations.id, npcRow.locationId)).get();
-    const currentLocationState = currentLocation
-      ? parseJson(currentLocation.payload, WorldLocationStateSchema)
-      : null;
+    const locationRows = tx.select().from(worldLocations)
+      .where(eq(worldLocations.worldId, worldId)).all();
+    const locationStates = new Map(locationRows.map((location) => [
+      location.id,
+      parseJson(location.payload, WorldLocationStateSchema),
+    ]));
+    const connectionsByLocation = Object.fromEntries(
+      [...locationStates.entries()].map(([locationId, locationState]) => [
+        locationId,
+        locationState.connections,
+      ]),
+    );
+    const currentLocationState = locationStates.get(npcRow.locationId);
     const localResources = tx.select().from(worldResources).where(and(
       eq(worldResources.worldId, worldId),
       eq(worldResources.locationId, npcRow.locationId),
@@ -173,16 +183,26 @@ export function runNpcAction(
       eq(worldNpcs.locationId, npcRow.locationId),
     )).all().filter((other) => other.id !== npcRow.id).length;
     const connections = currentLocationState?.connections ?? [];
+    const goalRoute = state.goal.targetLocationId
+      ? findBoundedGoalRoute(
+        npcRow.locationId,
+        state.goal.targetLocationId,
+        connectionsByLocation,
+      )
+      : null;
     planningContext = {
       availableResourceCount: localResources.filter((resource) => resource.quantity > 0).length,
       nearbyNpcCount,
       connectedLocationCount: connections.length,
       goalTargetConnected: Boolean(state.goal.targetLocationId && connections.includes(state.goal.targetLocationId)),
       goalLocationReached: Boolean(state.goal.targetLocationId && state.goal.targetLocationId === npcRow.locationId),
+      currentLocationId: npcRow.locationId,
+      goalRoute,
     };
   }
 
-  const action = planNpcAction(state, clockHour, planningContext, seed, npcRow.id).action;
+  const actionPlan = planNpcAction(state, clockHour, planningContext, seed, npcRow.id);
+  const action = actionPlan.action;
   let locationId = npcRow.locationId;
   let activity = "Moving through daily life";
   let eventType = "npc-activity";
@@ -202,6 +222,9 @@ export function runNpcAction(
       state.needs.hunger = clampNeed(state.needs.hunger + 4);
       state.needs.wealth = clampNeed(state.needs.wealth + 1);
       state.skills.profession = Math.min(100, state.skills.profession + 1);
+      if (state.goal.kind === "work" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
+        state.goal.progress += 1;
+      }
       updateMarketAfterWork(tx, locationId, now);
       activity = "Working as " + npcRow.profession.toLowerCase();
       title = npcRow.name + " works";
@@ -230,7 +253,7 @@ export function runNpcAction(
         .where(eq(worldLocations.id, locationId)).get();
       if (location) {
         const locationState = parseJson(location.payload, WorldLocationStateSchema);
-        const requested = scheduleEntry?.locationId ?? state.goal.targetLocationId;
+        const requested = scheduleEntry?.locationId ?? actionPlan.destinationId ?? state.goal.targetLocationId;
         const destination = requested && locationState.connections.includes(requested)
           ? requested
           : locationState.connections.length > 0
@@ -239,6 +262,10 @@ export function runNpcAction(
         if (destination) {
           locationId = destination;
           state.needs.fatigue = clampNeed(state.needs.fatigue + 7);
+          if (state.goal.kind === "travel" && state.goal.targetLocationId === destination) {
+            state.goal.progress += 1;
+            state.goal.targetLocationId = null;
+          }
           activity = "Travelling between locations";
           title = npcRow.name + " travels";
           const destinationName = tx.select().from(worldLocations)
@@ -262,6 +289,9 @@ export function runNpcAction(
         updateRelationship(tx, worldId, npcRow.id, other.id, clockHour, seed);
       }
       state.needs.fatigue = clampNeed(state.needs.fatigue + 2);
+      if (state.goal.kind === "socialize" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
+        state.goal.progress += 1;
+      }
       activity = nearby.length > 0 ? "Talking with other locals" : "Taking a quiet pause";
       title = npcRow.name + (nearby.length > 0 ? " meets other locals" : " spends time alone");
       description = nearby.length > 0
