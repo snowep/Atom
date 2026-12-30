@@ -262,8 +262,8 @@ export function HealthConditionPanel({
             </>
           )}
         </Stack>
-      </Paper
-      ) : null}>
+      </Paper>
+      ) : null}
 
 
     </>
