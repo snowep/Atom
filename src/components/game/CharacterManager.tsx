@@ -682,7 +682,7 @@ export function CharacterManager({ initialCharacters, developerToolsEnabled }: C
 
       <Divider />
 
-      {activeCharacter ? <EquipmentManager key={activeCharacter.id} characterId={activeCharacter.id} /> : null}
+      {activeCharacter ? <EquipmentManager key={activeCharacter.id} characterId={activeCharacter.id} developerToolsEnabled={developerToolsEnabled} /> : null}
 
       <HealthConditionPanel
         developerToolsEnabled={developerToolsEnabled}
