@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { ensureNpcAtLocation } from "./helpers/world";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("uses free-text dialogue to offer and accept a quest with persisted NPC history", async ({ page }) => {
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng");
+  await page.goto("/");
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const characterName = "CI RIME Traveler " + String(Date.now());
   await page.goto("/characters");
+  const apiHeaders = sameOriginApiHeaders(page);
   await page.getByRole("textbox", { name: "Character name" }).fill(characterName);
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
@@ -16,18 +19,22 @@ test("uses free-text dialogue to offer and accept a quest with persisted NPC his
 
   const acceptHerbQuest = await page.request.post("/api/player-world/interact", {
     data: { characterId, npcId: "npc-li-xue", choiceId: "ask-for-work" },
+    headers: apiHeaders,
   });
   expect(acceptHerbQuest.ok()).toBeTruthy();
   const travelToGrove = await page.request.post("/api/player-world/travel", {
     data: { characterId, destinationId: "loc-bamboo-grove" },
+    headers: apiHeaders,
   });
   expect(travelToGrove.ok()).toBeTruthy();
   const gatherHerbs = await page.request.post("/api/player-world/gather", {
     data: { characterId, resourceId: "wild-herb", quantity: 3 },
+    headers: apiHeaders,
   });
   expect(gatherHerbs.ok()).toBeTruthy();
   const returnToKaifeng = await page.request.post("/api/player-world/travel", {
     data: { characterId, destinationId: "loc-kaifeng" },
+    headers: apiHeaders,
   });
   expect(returnToKaifeng.ok()).toBeTruthy();
 
