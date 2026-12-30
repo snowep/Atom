@@ -135,8 +135,10 @@ export function EncounterPanel({ characterId, locationId, onRefresh }: Props) {
                 </Stack>
               ) : null}
               {finished ? (
-                {encounter.status === "victory" ? <Button variant="outlined" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>Challenge another local threat</Button> : null}
-              {encounter.status === "defeat" ? <Button variant="contained" color="warning" disabled={busy} onClick={() => void recoverFromDefeat()}>Recover in Kaifeng · 10% copper penalty</Button> : null}
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                  {encounter.status === "victory" ? <Button variant="outlined" disabled={busy} onClick={() => void send("/api/encounters", { characterId })}>Challenge another local threat</Button> : null}
+                  {encounter.status === "defeat" ? <Button variant="contained" color="warning" disabled={busy} onClick={() => void recoverFromDefeat()}>Recover in Kaifeng · 10% copper penalty</Button> : null}
+                </Stack>
               ) : null}
               {finished ? (
                 <Alert severity={encounter.status === "victory" ? "success" : "error"}>
