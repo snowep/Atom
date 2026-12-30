@@ -6,7 +6,7 @@ import type { ConversationHistoryEntry } from "@/game/dialogue/types";
 import { WorldLocationStateSchema, WORLD_ID, type WorldSnapshot } from "@/game/world/types";
 import { QUEST_CATALOG, getQuestDefinition, type QuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
-import { characterInventory, characterQuests, characterWorldStates, conversationTurns, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
+import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, conversationTurns, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { getCharacterInventory, type CharacterInventoryView } from "@/server/game/inventory";
 import { recordWorldEventTx } from "@/server/game/world/events";
