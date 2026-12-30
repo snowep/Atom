@@ -105,6 +105,7 @@ These are examples and future milestones, not existing releases. At the planning
 - Do not increment application version for documentation-only commits unless they are intentionally included in a newly published application build.
 - Never reuse an already published version number.
 - The public installer publisher runs only when `atom-version.json` is added or modified on `main` (or through an explicit workflow dispatch). Documentation-only and other non-versioned pushes must not republish an existing application version.
+- **Publication retry:** If an application version is present on `main` but its versioned installer was never published, increment the optional `publicationRevision` field in `atom-version.json` to retrigger the full sign-and-publish workflow without changing the application version. Do not use this field to overwrite an already published version.
 - Tags use the exact vW.X.Y.Z form and point to the verified release commit.
 - The first stable full release is v1.0.0.0 only when M6 acceptance criteria pass.
 
