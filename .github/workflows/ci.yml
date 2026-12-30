@@ -235,6 +235,7 @@ jobs:
     name: Sign and verify Windows release installer
     if: >-
       github.ref == 'refs/heads/main' &&
+      vars.ATOM_CODESIGN_CERT_THUMBPRINT != '' &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
@@ -326,6 +327,7 @@ jobs:
     name: Publish public installer for client updates
     if: >-
       github.ref == 'refs/heads/main' &&
+      vars.ATOM_CODESIGN_CERT_THUMBPRINT != '' &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
@@ -430,6 +432,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           VERSION_CHANGED: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.modified, 'atom-version.json') || contains(github.event.head_commit.added, 'atom-version.json') || contains(github.event.head_commit.message, '[publish-installer]'))) }}
+          SIGNING_CONFIGURED: ${{ vars.ATOM_CODESIGN_CERT_THUMBPRINT != '' }}
         run: |
           printf 'Quality/security: %s\\nBuild: %s\\nBrowser E2E: %s\\nWindows installer: %s\\n' "$QUALITY" "$BUILD" "$E2E" "$WINDOWS"
           test "$QUALITY" = "success"
@@ -437,7 +440,7 @@ jobs:
           test "$E2E" = "success"
           test "$WINDOWS" = "success"
           if [ "$REF" = "refs/heads/main" ] && [ "$EVENT" != "pull_request" ]; then
-            if [ "$VERSION_CHANGED" = "true" ]; then
+            if [ "$VERSION_CHANGED" = "true" ] && [ "$SIGNING_CONFIGURED" = "true" ]; then
               test "$SIGN" = "success"
               test "$PUBLISH" = "success"
             else
