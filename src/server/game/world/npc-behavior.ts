@@ -82,7 +82,9 @@ function addResourceToNpc(
     updatedAt: now,
   }).where(eq(worldResources.id, selected.id)).run();
   state.inventory[selected.resourceId] = (state.inventory[selected.resourceId] ?? 0) + 1;
-  state.goal.progress += 1;
+  if (state.goal.kind === "gather" && (!state.goal.targetLocationId || state.goal.targetLocationId === npcRow.locationId)) {
+    state.goal.progress += 1;
+  }
   state.needs.fatigue = clampNeed(state.needs.fatigue + 9);
   state.needs.hunger = clampNeed(state.needs.hunger + 4);
   return { state, description: "gathered one " + selected.resourceId.replace(/-/g, " ") };
@@ -213,6 +215,9 @@ export function runNpcAction(
     case "rest":
       state.needs.fatigue = clampNeed(state.needs.fatigue - 28);
       state.needs.qi = clampNeed(state.needs.qi + 12);
+      if (state.goal.kind === "rest" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
+        state.goal.progress += 1;
+      }
       activity = "Resting and recovering";
       title = npcRow.name + " rests";
       description = "recovered from fatigue and replenished internal energy";
@@ -242,7 +247,9 @@ export function runNpcAction(
       state.needs.fatigue = clampNeed(state.needs.fatigue + 11);
       state.needs.qi = clampNeed(state.needs.qi - 8);
       state.skills.martial = Math.min(100, state.skills.martial + 1);
-      state.goal.progress += 1;
+      if (state.goal.kind === "train" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
+        state.goal.progress += 1;
+      }
       activity = "Practising martial fundamentals";
       title = npcRow.name + " trains";
       description = "completed a focused training session and improved martial discipline";
