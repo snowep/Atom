@@ -60,9 +60,14 @@ describe("direct installer update", () => {
     const downloadPath = "C:\\Users\\Test\\Downloads\\Atom\\Atom-Setup-v0.3.0.1.exe";
     const saveInstaller = vi.fn(async () => downloadPath);
     const launchInstaller = vi.fn(async () => undefined);
+    const verifyAuthenticode = vi.fn(async (installerPath: string, expectedThumbprint?: string | null) => {
+      expect(await readFile(installerPath)).toEqual(installer);
+      expect(expectedThumbprint).toBe("A".repeat(40));
+    });
+    const pinnedInstalled = { ...installed, signingCertificateThumbprint: "A".repeat(40) };
 
     const result = await downloadAndLaunchLatestUpdate({
-      fetcher, installed, platform: "win32", saveInstaller, launchInstaller,
+      fetcher, installed: pinnedInstalled, platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
     });
 
     expect(result).toMatchObject({
@@ -75,8 +80,28 @@ describe("direct installer update", () => {
     expect(result.message).toContain(downloadPath);
     expect(saveInstaller).toHaveBeenCalledWith(installer, fileName);
     expect(launchInstaller).toHaveBeenCalledWith(downloadPath);
+    expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledTimes(4);
     expect(String(fetcher.mock.calls[3]?.[0])).toBe(downloadUrl);
+  });
+
+
+  it("rejects an installer with an invalid or unexpected Authenticode signer before saving", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const response of updateResponses()) fetcher.mockResolvedValueOnce(response);
+    const saveInstaller = vi.fn(async () => "unused.exe");
+    const launchInstaller = vi.fn(async () => undefined);
+    const verifyAuthenticode = vi.fn(async () => {
+      throw new Error("The certificate is not trusted.");
+    });
+
+    await expect(downloadAndLaunchLatestUpdate({
+      fetcher, installed: { ...installed, signingCertificateThumbprint: "B".repeat(40) },
+      platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
+    })).rejects.toThrow("certificate is not trusted");
+    expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
+    expect(saveInstaller).not.toHaveBeenCalled();
+    expect(launchInstaller).not.toHaveBeenCalled();
   });
 
   it("saves the verified EXE atomically into a persistent Downloads directory", async () => {
