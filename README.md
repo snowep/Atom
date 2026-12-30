@@ -32,6 +32,8 @@ Requires the pinned Node.js runtime listed in `.nvmrc` and pnpm 12.31.0 (pinned 
 3. `pnpm dev`
 4. Open http://127.0.0.1:3000.
 
+Developer-only dice, manual condition, manual attack, direct inventory-grant, and health-override tools are disabled by default. To enable the sandbox for local development, set `ATOM_ENABLE_DEVELOPER_TOOLS=1` in the server environment before starting Atom. Do not enable this flag in a player-facing installation.
+
 Checks: `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run build`, and `pnpm run test:e2e`.
 
 The Windows installer is built and smoke-tested by CI. Player data is stored separately from application files and is preserved by the uninstaller.
