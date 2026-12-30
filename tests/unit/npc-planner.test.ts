@@ -76,8 +76,9 @@ describe("M4 deterministic utility NPC planner", () => {
 
     expect(findBoundedGoalRoute("a", "isolated", connections)).toBeNull();
     expect(findBoundedGoalRoute("a", "f", connections)).toBeNull();
-    expect(findBoundedGoalRoute("a", "f", connections, 5)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(findBoundedGoalRoute("a", "e", connections, 4)).toEqual(["a", "b", "c", "d", "e"]);
     expect(() => findBoundedGoalRoute("a", "f", connections, 0)).toThrow(RangeError);
+    expect(() => findBoundedGoalRoute("a", "f", connections, 5)).toThrow(RangeError);
   });
 
   it("follows the first step of a multi-hop goal plan and includes the final goal action", () => {
