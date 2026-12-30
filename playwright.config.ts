@@ -25,10 +25,6 @@ export default defineConfig({
     use: {
       ...project.device,
       baseURL: "http://127.0.0.1:" + project.port,
-      extraHTTPHeaders: {
-        Origin: "http://127.0.0.1:" + project.port,
-        "Sec-Fetch-Site": "same-origin",
-      },
     },
   })),
   webServer: browserProjects.map((project) => ({
