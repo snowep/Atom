@@ -233,7 +233,7 @@ export function buyMarketItem(
     return {
       title: "Market purchase",
       description: parsed.quantity + " " + definition.name + " purchased for " + total + " copper.",
-      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: market.currentPrice, total },
+      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: Math.floor(total / parsed.quantity), total },
     };
   }, db, now);
 }
@@ -275,7 +275,7 @@ export function sellMarketItem(
     return {
       title: "Market sale",
       description: parsed.quantity + " " + definition.name + " sold for " + total + " copper.",
-      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice, total },
+      result: { itemId: parsed.itemId, quantity: parsed.quantity, unitPrice: Math.floor(total / parsed.quantity), total },
     };
   }, db, now);
 }
