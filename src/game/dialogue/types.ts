@@ -42,7 +42,17 @@ export type DialogueLocationContext = {
   aliases: string[];
 };
 
+export type DialogueMemoryContext = {
+  summary: string;
+  eventType: string;
+  knowledgeKind: "witnessed" | "rumor";
+  clockHour: number;
+};
+
 export type DialogueContext = {
+  /** Bounded memories already known by this specific NPC; never global world memories. */
+  npcMemories?: DialogueMemoryContext[];
+  worldClockHour?: number;
   npcId: string;
   npcName: string;
   npcProfession: string;
