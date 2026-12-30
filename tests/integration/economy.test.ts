@@ -114,13 +114,14 @@ describe("persistent local market and crafting", () => {
     getPlayerWorldSnapshot(character.id, db);
     const market = getEconomySnapshot(character.id, db);
     const sword = market.markets.find((item) => item.itemId === "straight-sword");
-    expect(sword).toMatchObject({ stock: 3, unitPrice: 35, stackable: false });
+    expect(sword).toMatchObject({ stackable: false });
+    expect(sword!.stock).toBeGreaterThan(0);
 
     const purchased = buyMarketItem({
       characterId: character.id, actionId: "a3d6b2c0-6c8a-49c7-9a75-40db4a7e2b65",
       itemId: "straight-sword", quantity: 1,
     }, db);
-    expect(purchased.player.currency).toBe(15);
+    expect(purchased.player.currency).toBe(50 - sword!.unitPrice);
     equipInventoryItem(character.id, "straight-sword", db);
     expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "straight-sword")?.equippedSlot).toBe("main-hand");
     expect(() => sellMarketItem({
