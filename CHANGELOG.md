@@ -5,6 +5,8 @@
 ### Added
 - Added deterministic utility scoring for unscheduled NPC actions, using needs, personality, skills, persistent goals, and feasible local opportunities while preserving daily schedule commitments.
 - Added held-out planner scenarios across five behavior profiles and twelve deterministic test seeds, with feasibility, fatigue-priority, diversity, and repeatability assertions.
+- Added bounded NPC-scoped episodic memory retrieval for dialogue, ranking by topic relevance, recency, and witnessed-versus-rumor knowledge while keeping memories private to the NPC that knows them.
+- Added unit and integration coverage for memory ranking, CJK topic matching, bounds, and NPC knowledge isolation.
 
 ### Verification
 - This is in-progress M4 development work; no application version bump or release publication is made by this slice.
