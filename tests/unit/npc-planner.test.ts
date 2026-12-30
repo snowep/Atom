@@ -181,7 +181,7 @@ describe("M4 deterministic utility NPC planner", () => {
     const state = makeState({
       personality: { diligence: 80 },
       needs: { fatigue: 10, qi: 70, wealth: 30 },
-      goal: { kind: "gather" },
+      goal: { kind: "gather", targetLocationId: null },
     });
     const plan = planNpcAction(state, 11, defaultContext, "held-out-b", "npc-herbalist");
 
@@ -239,7 +239,7 @@ describe("M4 deterministic utility NPC planner", () => {
         state: makeState({
           personality: { diligence: 0, sociability: 100, ambition: 0 },
           needs: { fatigue: 0, qi: 100, wealth: 100 },
-          goal: { kind: "gather" },
+          goal: { kind: "gather", targetLocationId: null },
           skills: { profession: 0, martial: 100 },
         }),
         context: { ...defaultContext, availableResourceCount: 0, nearbyNpcCount: 3, connectedLocationCount: 0, goalTargetConnected: false },
