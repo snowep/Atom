@@ -10,7 +10,9 @@ import {
   characterQuests,
   characterWorldStates,
   conversationTurns,
+  worldEvents,
   worldFactions,
+  worldMemories,
   worldNpcs,
   worlds,
 } from "@/server/db/schema";
@@ -78,10 +80,22 @@ function getQuestContexts(npcId: string): DialogueQuestContext[] {
     }));
 }
 
+function readNpcMemorySummary(payload: string): string | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(payload) as unknown; }
+  catch { return null; }
+  if (typeof parsed !== "object" || parsed === null || !("summary" in parsed)) return null;
+  const summary = parsed.summary;
+  return typeof summary === "string" && summary.trim().length > 0
+    ? summary.trim().slice(0, 240)
+    : null;
+}
+
 function buildDialogueContext(
   snapshot: PlayerWorldSnapshot,
   npcId: string,
   db: GameDatabase,
+  worldClockHour: number,
 ): DialogueContext {
   const npc = snapshot.npcs.find((entry) => entry.id === npcId);
   if (!npc) throw new PlayerWorldError("That person is not at your current location.", 404);
@@ -103,11 +117,39 @@ function buildDialogueContext(
     return { ...quest, status, progress: row?.progress ?? 0 };
   });
 
+  const npcMemoryRows = db.select({
+    knowledgeKind: worldMemories.knowledgeKind,
+    clockHour: worldMemories.clockHour,
+    payload: worldMemories.payload,
+    eventType: worldEvents.eventType,
+  }).from(worldMemories)
+    .innerJoin(worldEvents, eq(worldMemories.eventId, worldEvents.id))
+    .where(and(
+      eq(worldMemories.worldId, WORLD_ID),
+      eq(worldMemories.npcId, npcId),
+    ))
+    .orderBy(desc(worldMemories.clockHour), desc(worldMemories.createdAt))
+    .limit(60)
+    .all();
+  const npcMemories = npcMemoryRows.flatMap((memory) => {
+    if (memory.knowledgeKind !== "witnessed" && memory.knowledgeKind !== "rumor") return [];
+    const summary = readNpcMemorySummary(memory.payload);
+    if (!summary) return [];
+    return [{
+      summary,
+      eventType: memory.eventType,
+      knowledgeKind: memory.knowledgeKind,
+      clockHour: memory.clockHour,
+    }];
+  });
+
   const faction = npc.state.factionId
     ? db.select().from(worldFactions).where(eq(worldFactions.id, npc.state.factionId)).get()
     : undefined;
 
   return {
+    npcMemories,
+    worldClockHour,
     npcId,
     npcName: npc.name,
     npcProfession: npc.profession,
@@ -272,7 +314,7 @@ export function processFreeTextDialogue(
 
   const world = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
   if (!world) throw new Error("The local world could not be loaded.");
-  const context = buildDialogueContext(snapshot, npcId, db);
+  const context = buildDialogueContext(snapshot, npcId, db, world.clockHour);
   const history = loadConversationHistory(characterId, npcId, db);
   const turn = processPlayerDialogue(playerInput.trim(), context, history, world.seed);
 
