@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Divider, Stack } from "@mui/material";
+import { Divider, Stack, Typography } from "@mui/material";
 import {
   DEFAULT_ABILITY_SCORES,
   type AbilityKey,
@@ -682,6 +682,13 @@ export function CharacterManager({ initialCharacters }: CharacterManagerProps) {
       <Divider />
 
       {activeCharacter ? <EquipmentManager key={activeCharacter.id} characterId={activeCharacter.id} /> : null}
+
+      <Divider />
+      <Stack spacing={0.5}>
+        <Typography variant="overline" color="text.secondary">Developer tools</Typography>
+        <Typography variant="h5" component="h2">Rules and combat sandbox</Typography>
+        <Typography variant="body2" color="text.secondary">Manual dice, conditions, health overrides and isolated weapon tests live here, outside the playable world.</Typography>
+      </Stack>
 
       <HealthConditionPanel
         hasActiveCharacter={Boolean(activeCharacter)}
