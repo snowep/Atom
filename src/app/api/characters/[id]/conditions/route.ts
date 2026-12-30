@@ -45,7 +45,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
     return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
   }
-  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/:id/conditions");
+  const rateLimitResponse = apiRateLimitResponse("POST /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
@@ -76,7 +76,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
     return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
   }
-  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/:id/conditions");
+  const rateLimitResponse = apiRateLimitResponse("DELETE /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
@@ -99,7 +99,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
     return Response.json({ error: "This rules sandbox action is disabled outside developer mode." }, { status: 403 });
   }
-  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/:id/conditions");
+  const rateLimitResponse = apiRateLimitResponse("PATCH /api/characters/[id]/conditions");
   if (rateLimitResponse) return rateLimitResponse;
   const characterId = await getCharacterId(context);
   if (!characterId) return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
