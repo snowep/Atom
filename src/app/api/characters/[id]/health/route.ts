@@ -1,4 +1,5 @@
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -39,6 +40,9 @@ const HealthActionSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET(_request: Request, context: RouteContext) {
+  if (!isSameOriginLocalRequest(request)) {
+    return NextResponse.json({ error: "Health changes require a same-origin local request." }, { status: 403 });
+  }
   const { id } = await context.params;
   if (!IdSchema.safeParse(id).success) {
     return NextResponse.json({ error: "A valid character ID is required." }, { status: 400 });
@@ -70,6 +74,10 @@ export async function POST(request: Request, context: RouteContext) {
   const parsed = HealthActionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Health action is invalid.", issues: parsed.error.issues }, { status: 400 });
+  }
+
+  if ((parsed.data.action === "damage" || parsed.data.action === "healing") && process.env.ATOM_ENABLE_DEVELOPER_TOOLS !== "1") {
+    return NextResponse.json({ error: "Manual damage and healing are available only in developer mode." }, { status: 403 });
   }
 
   try {
