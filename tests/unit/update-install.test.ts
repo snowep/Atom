@@ -39,7 +39,7 @@ function updateResponses(digest = sha256, sizeInBytes = installer.length): Respo
       sizeInBytes,
     }),
     jsonResponse({ workflow_runs: [{
-      id: 123456789, head_sha: releaseCommit, event: "push", status: "completed",
+      id: 123456789, head_sha: releaseCommit, event: "push", head_branch: "main", status: "completed",
       conclusion: "success", html_url: buildUrl,
     }] }),
     new Response(installer, { status: 200, headers: { "Content-Length": String(installer.length) } }),
