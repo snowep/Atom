@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { z } from "zod";
 import { PlayerWorldError, PlayerWorldResourceIdSchema, gatherPlayerResource } from "@/server/game/player-world";
@@ -12,6 +13,9 @@ const RequestSchema = z.object({
 }).strict();
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "Game actions require a same-origin local request." }, { status: 403 });
+  }
   const rateLimitResponse = apiRateLimitResponse("POST /api/player-world/gather");
   if (rateLimitResponse) return rateLimitResponse;
   let body: unknown;
