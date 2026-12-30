@@ -511,6 +511,8 @@ Acceptance:
 - Game remains functional with any optional learned model disabled.
 - No external model or inference service is introduced.
 
+Implementation progress — 2026-12-30: M4.1 utility-based NPC planning is being implemented on `feat/m4-utility-npc-planner` from main `e1cfe7683a360f111c6682ee25b6834642339dab`. Scheduled NPC actions remain unchanged; unscheduled actions are ranked using needs, personality, skills, feasible local opportunities, and persistent-goal alignment. Seeded tie-breaking and a held-out 5-profile × 12-seed unit evaluation are included. This is an initial M4 slice, not M4 acceptance; episodic memory retrieval and multi-step planning remain.
+
 ### M5 — Content and World Expansion
 
 Scope:
