@@ -138,7 +138,7 @@ function buildDialogueContext(
     return [{
       summary,
       eventType: memory.eventType,
-      knowledgeKind: memory.knowledgeKind,
+      knowledgeKind: memory.knowledgeKind as "witnessed" | "rumor",
       clockHour: memory.clockHour,
     }];
   });
