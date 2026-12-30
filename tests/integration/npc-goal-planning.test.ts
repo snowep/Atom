@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WORLD_ID, WorldNpcStateSchema } from "@/game/world/types";
+import { WorldNpcStateSchema } from "@/game/world/types";
 import { closeDatabase, getDatabase } from "@/server/db";
 import { worldNpcs } from "@/server/db/schema";
 import { advanceWorldHours, getWorldSnapshot } from "@/server/game/world";
