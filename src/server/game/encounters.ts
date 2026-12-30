@@ -75,15 +75,22 @@ export class EncounterError extends Error {
   }
 }
 
-const ENEMY = {
-  id: "bamboo-grove-bandit",
-  name: "Bamboo Grove Bandit",
-  hitPoints: 14,
-  armorClass: 12,
-  attackAbilityScore: 13,
-  attackDamage: "1d6+1",
-  rewardCurrency: 15,
-  rewardExperience: 25,
+const ENEMIES = {
+  "loc-bamboo-grove": {
+    id: "bamboo-grove-bandit", name: "Bamboo Grove Bandit", hitPoints: 14,
+    armorClass: 12, attackAbilityScore: 13, attackDamage: "1d6+1",
+    rewardCurrency: 15, rewardExperience: 25,
+  },
+  "loc-jade-river": {
+    id: "jade-river-marauder", name: "Jade River Marauder", hitPoints: 18,
+    armorClass: 13, attackAbilityScore: 14, attackDamage: "1d8+1",
+    rewardCurrency: 25, rewardExperience: 40,
+  },
+  "loc-azure-peak": {
+    id: "azure-peak-wolf", name: "Azure Peak Wolf", hitPoints: 12,
+    armorClass: 13, attackAbilityScore: 15, attackDamage: "1d6+2",
+    rewardCurrency: 20, rewardExperience: 35,
+  },
 } as const;
 
 function parseSnapshot(payload: string): EncounterSnapshot {
@@ -258,8 +265,9 @@ export function startEncounter(
   const character = loadCharacter(characterId, db);
   if (!character) throw new EncounterError("Character was not found.", 404);
   const world = getPlayerWorldSnapshot(characterId, db, now);
-  if (world.player.locationId !== "loc-bamboo-grove") {
-    throw new EncounterError("No hostile encounter is available at this location. Travel to the Whispering Bamboo Grove.", 409);
+  const enemy = ENEMIES[world.player.locationId as keyof typeof ENEMIES];
+  if (!enemy) {
+    throw new EncounterError("No hostile encounter is available at this location. Explore the Whispering Bamboo Grove, Jade River Crossing, or Azure Peak.", 409);
   }
   const inventory = getCharacterInventory(characterId, db);
   const equipped = inventory.items.find((item) => item.equippedSlot === "main-hand" && item.item.weaponId);
@@ -278,7 +286,7 @@ export function startEncounter(
   const enemyInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: 12,
     level: 1, targetNumber: 1,
-    context: { actorId: ENEMY.id, purpose: "encounter-initiative", source: "enemy" },
+    context: { actorId: enemy.id, purpose: "encounter-initiative", source: "enemy" },
   }, randomSource);
   const playerInitiative = playerInitiativeRoll.total;
   const enemyInitiative = enemyInitiativeRoll.total;
@@ -295,15 +303,15 @@ export function startEncounter(
       weaponId: equipped.item.weaponId, weaponName: equipped.item.name,
     },
     enemy: {
-      id: ENEMY.id, name: ENEMY.name, hitPoints: ENEMY.hitPoints, maxHitPoints: ENEMY.hitPoints,
-      armorClass: ENEMY.armorClass, attackAbilityScore: ENEMY.attackAbilityScore,
-      attackDamage: ENEMY.attackDamage, defeated: false,
+      id: enemy.id, name: enemy.name, hitPoints: enemy.hitPoints, maxHitPoints: enemy.hitPoints,
+      armorClass: enemy.armorClass, attackAbilityScore: enemy.attackAbilityScore,
+      attackDamage: enemy.attackDamage, defeated: false,
     },
-    rewardCurrency: ENEMY.rewardCurrency, rewardExperience: ENEMY.rewardExperience,
+    rewardCurrency: enemy.rewardCurrency, rewardExperience: enemy.rewardExperience,
     log: [], createdAt: nowIso, updatedAt: nowIso,
   });
   appendLog(snapshot, "system", "initiative",
-    "Initiative: " + character.name + " " + playerInitiative + ", " + ENEMY.name + " " + enemyInitiative + ".", now);
+    "Initiative: " + character.name + " " + playerInitiative + ", " + enemy.name + " " + enemyInitiative + ".", now);
   db.transaction((tx) => {
     saveRoll(tx, playerInitiativeRoll.roll);
     saveRoll(tx, enemyInitiativeRoll.roll);
