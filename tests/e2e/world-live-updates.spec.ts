@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sameOriginApiHeaders } from "./helpers/requests";
 
 type WorldApiResponse = {
   world: {
@@ -16,10 +17,12 @@ test("world dashboard receives changed snapshots over the live event stream", as
   const before = await beforeResponse.json() as WorldApiResponse;
 
   await page.goto("/world");
+  const apiHeaders = sameOriginApiHeaders(page);
   await expect(page.getByRole("heading", { name: "The Central Plains", exact: true }).first()).toBeVisible();
 
   const advanceResponse = await page.request.post("/api/world/advance", {
     data: { hours: 6 },
+    headers: apiHeaders,
   });
   expect(advanceResponse.ok()).toBeTruthy();
   const advanced = await advanceResponse.json() as WorldApiResponse;
