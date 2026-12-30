@@ -1,3 +1,4 @@
+import { isSameOriginLocalRequest } from "@/server/http/request-security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { EncounterError, getLatestEncounter, startEncounter } from "@/server/game/encounters";
@@ -20,6 +21,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginLocalRequest(request)) {
+    return Response.json({ error: "This mutation requires a same-origin local request." }, { status: 403 });
+  }
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
