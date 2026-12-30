@@ -108,6 +108,7 @@ These are examples and future milestones, not existing releases. At the planning
 - **Publication retry:** If an application version is present on `main` but its versioned installer was never published, increment the optional `publicationRevision` field in `atom-version.json` to retrigger the full sign-and-publish workflow without changing the application version. Do not use this field to overwrite an already published version.
 - Tags use the exact vW.X.Y.Z form and point to the verified release commit.
 - The first stable full release is v1.0.0.0 only when M6 acceptance criteria pass.
+
 ## 6. Changelog and release traceability
 
 Maintain a root CHANGELOG.md from the point application implementation begins. Group changes by version and distinguish Added, Changed, Fixed, and Security where applicable.
