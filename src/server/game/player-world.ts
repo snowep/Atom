@@ -6,12 +6,13 @@ import type { ConversationHistoryEntry } from "@/game/dialogue/types";
 import { WorldLocationStateSchema, WORLD_ID, type WorldSnapshot } from "@/game/world/types";
 import { QUEST_CATALOG, getQuestDefinition, type QuestDefinition } from "@/game/quests/catalog";
 import { getDatabase } from "@/server/db";
-import { characterInventory, characterNpcRelationships, characterQuests, characterWorldStates, conversationTurns, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
+import { characterInventory, characterQuests, characterWorldStates, conversationTurns, worldLocations, worldNpcs, worldResources } from "@/server/db/schema";
 import { loadCharacter } from "@/server/game/characters";
 import { getCharacterInventory, type CharacterInventoryView } from "@/server/game/inventory";
 import { recordWorldEventTx } from "@/server/game/world/events";
 import { getWorldSnapshot, runWorldAction } from "@/server/game/world";
 import { advanceQuestProgressTx, expireQuestDeadlines } from "@/server/game/quests";
+import { adjustNpcRelationshipTx } from "@/server/game/relationships";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 export type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -284,15 +285,9 @@ export function interactWithNpc(
       }
     }
 
-    const relation = tx.select().from(characterNpcRelationships).where(and(
-      eq(characterNpcRelationships.characterId, characterId), eq(characterNpcRelationships.npcId, npcId),
-    )).get();
-    if (relation) tx.update(characterNpcRelationships).set({
-      affinity: Math.min(100, relation.affinity + 1), trust: Math.min(100, relation.trust + 1), updatedAt: now,
-    }).where(eq(characterNpcRelationships.id, relation.id)).run();
-    else tx.insert(characterNpcRelationships).values({
-      id: randomUUID(), characterId, npcId, affinity: 1, trust: 1, updatedAt: now,
-    }).run();
+    adjustNpcRelationshipTx(
+      tx, characterId, npcId, 1, 1, Math.floor(world.clockHour / 24), now,
+    );
 
     recordWorldEventTx(tx, {
       worldId: world.id, locationId: player.locationId, eventType: "player-dialogue",
