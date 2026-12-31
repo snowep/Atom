@@ -181,8 +181,9 @@ export function runNpcAction(
     goalRoute: null,
   };
 
-  // Scheduled actions are unchanged. Only unscheduled hours query local
-  // opportunities and compute a fresh bounded route for the persistent goal.
+  // Authored schedule entries remain commitments. Scheduled travel creates a
+  // persisted destination order; unscheduled hours continue it unless recovery
+  // is needed. Other unscheduled hours use the utility planner as before.
   if (!scheduleEntry) {
     const locationRows = tx.select().from(worldLocations)
       .where(eq(worldLocations.worldId, worldId)).all();
