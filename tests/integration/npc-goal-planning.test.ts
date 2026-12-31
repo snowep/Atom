@@ -90,6 +90,7 @@ describe("bounded multi-step NPC goal planning", () => {
     const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
     state.schedule = [{ hour: departureHour, action: "travel", locationId: "loc-kaifeng" }];
     state.scheduledDestinationId = null;
+    state.needs = { fatigue: 0, hunger: 0, qi: 100, wealth: 100 };
     state.goal = {
       kind: "gather",
       description: "Collect herbs without losing the authored return journey",
