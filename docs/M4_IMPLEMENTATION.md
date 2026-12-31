@@ -1,8 +1,8 @@
 # M4 — Custom Intelligence Implementation
 
 **Status:** In progress; M4 is not complete.  
-**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`.  
-**Current slice:** M4.3 — bounded multi-step NPC goal planning.
+**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; latest integrated M4.3 commit `57f8f029dbecb58922c83e76d4459471100dbd7e`.  
+**Current slice:** M4.4 — held-out planner evaluation and baseline comparison.
 
 ## M4.1 — Utility-based fallback planning (merged PR #35)
 
@@ -39,7 +39,7 @@ The dialogue engine uses the selected memory only for authored world/news and ga
 
 Unit tests cover relevance, recency, knowledge-source weighting, bounds, future-memory exclusion, and CJK matching. An integration test writes a memory to Shen Rui only and verifies Li Xue cannot repeat it while Shen Rui can. PR #36 CI run #52755340944 passed quality/security, database, production build, Playwright, Windows installer lifecycle, and the Required M0 gate. Post-merge run #52756037915 also passed every required job on main commit `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`.
 
-## M4.3 — Bounded multi-step NPC goal planning
+## M4.3 — Bounded multi-step NPC goal planning (merged PR #37)
 
 Unscheduled NPCs can now derive a deterministic shortest route to their persistent goal location using breadth-first search. Routes are capped at four travel actions, neighbour order is sorted for deterministic tie-breaking, and disconnected or over-horizon targets do not produce a route plan.
 
@@ -49,11 +49,17 @@ The route is recomputed from the NPC's current location and the current location
 
 Unit tests cover deterministic shortest paths, disconnected and over-horizon goals, schedule priority, route-step recomputation, recovery overrides, and the terminal goal action. An integration test advances the real world simulation through two intermediate travel steps and verifies the NPC performs the goal action upon arrival. No database migration, runtime dependency, external inference, or model-controlled state mutation is introduced.
 
-Validation is pending this slice's PR CI run.
+PR #37 merged as `57f8f029dbecb58922c83e76d4459471100dbd7e`. Post-merge main CI runs #52878705968 and #52878667841 are being monitored; quality/security/database tests and standalone production builds have passed, while cross-browser and Windows installer lifecycle jobs are still running.
+
+## M4.4 — Held-out planner evaluation and baseline comparison (in progress)
+
+A new held-out evaluation suite adds eight NPC behavior profiles not used by the original M4.1 matrix and varies fatigue across sixteen deterministic seeds per profile (128 decisions). It checks deterministic repeatability, action feasibility, and minimum behavior diversity. A route benchmark compares the M4.1 adjacent-destination reachability rule with M4.3 bounded routing on a four-hop destination, and verifies that disconnected or over-horizon targets remain unreachable.
+
+The evaluation is test-only and adds no runtime dependency, persistence change, or model inference. CI validation is pending for this branch.
 
 ## Remaining M4 work
 
-1. Expand scenario generation and held-out evaluation with M2/M3 and M4.1 baseline comparisons, behavior-diversity metrics, and regressions for unseen NPC profiles.
+1. Run and review the held-out evaluation against M2/M3 and M4.1 behavior baselines; expand scenarios if the metrics expose brittle or repetitive behavior.
 2. Re-evaluate whether any Atom-owned learned model is justified by measured gaps. A neural model is optional; deterministic intelligence remains the required baseline.
 
-M4 acceptance is not met until improvements are demonstrated against M2/M3 behavior over held-out scenarios and seeds, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.
+M4 acceptance is not met until held-out improvements are demonstrated against M2/M3 and M4.1 baselines across varied scenarios and seeds, behavior diversity and determinism are measured, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.
