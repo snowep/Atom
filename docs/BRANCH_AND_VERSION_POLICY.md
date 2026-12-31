@@ -101,7 +101,7 @@ These are examples and future milestones, not existing releases. At the planning
 
 - Decide the version impact before implementation/merge.
 - Every application release/build must record its version and exact source commit SHA.
-- Update the version manifest, changelog, package metadata, installer metadata, and release notes consistently when a version is created.
+- Update the version manifest, changelog, package metadata, installer metadata, and release notes consistently when a version is created. The root `package.json` uses npm's standard three-component version (the W.X.Y portion); the full four-component Atom application/installer version, including Z patch releases, is authoritative in `atom-version.json` and is injected into installer metadata during the build. Do not force the four-component Atom version into npm's three-component package version.
 - Do not increment application version for documentation-only commits unless they are intentionally included in a newly published application build.
 - Never reuse an already published version number.
 - The public installer publisher runs when `atom-version.json` is added or modified on `main`, through an explicit workflow dispatch, or when the merge commit message contains `[publish-installer]`. The explicit marker is required for a deliberate publication retry after a squash merge if GitHub's push event does not expose the changed-file list. Documentation-only and other non-versioned pushes must not republish an existing application version.

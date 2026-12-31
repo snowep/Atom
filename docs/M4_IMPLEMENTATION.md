@@ -1,8 +1,8 @@
 # M4 — Custom Intelligence Implementation
 
 **Status:** In progress; M4 is not complete.  
-**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; latest integrated M4.3 commit `57f8f029dbecb58922c83e76d4459471100dbd7e`.  
-**Current slice:** M4.4 — held-out planner evaluation and baseline comparison.
+**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; latest integrated M4.5 commit `4187c5d198885a7bcd46af6a8fe2887f746c16b5`.  
+**Current slice:** Close remaining M4 acceptance gaps after M4.1–M4.5 integration.
 
 ## M4.1 — Utility-based fallback planning (merged PR #35)
 
@@ -49,15 +49,15 @@ The route is recomputed from the NPC's current location and the current location
 
 Unit tests cover deterministic shortest paths, disconnected and over-horizon goals, schedule priority, route-step recomputation, recovery overrides, and the terminal goal action. An integration test advances the real world simulation through two intermediate travel steps and verifies the NPC performs the goal action upon arrival. No database migration, runtime dependency, external inference, or model-controlled state mutation is introduced.
 
-PR #37 merged as `57f8f029dbecb58922c83e76d4459471100dbd7e`. Post-merge main CI runs #52878705968 and #52878667841 are being monitored; quality/security/database tests and standalone production builds have passed, while cross-browser and Windows installer lifecycle jobs are still running.
+PR #37 merged as `57f8f029dbecb58922c83e76d4459471100dbd7e`. The subsequent M4.4 and M4.5 pull requests passed the full cross-browser and Windows installer gates; the resulting main commit `4187c5d198885a7bcd46af6a8fe2887f746c16b5` passed post-merge CI run #52884034187.
 
-## M4.4 — Held-out planner evaluation and baseline comparison (in progress)
+## M4.4 — Held-out planner evaluation and baseline comparison (merged PR #38)
 
 A new held-out evaluation suite adds eight NPC behavior profiles not used by the original M4.1 matrix and varies fatigue across sixteen deterministic seeds per profile (128 decisions). It checks deterministic repeatability, action feasibility, and minimum behavior diversity. A route benchmark compares the M4.1 adjacent-destination reachability rule with M4.3 bounded routing on a four-hop destination, and verifies that disconnected or over-horizon targets remain unreachable.
 
 The evaluation is test-only and adds no runtime dependency, persistence change, or model inference. PR #38 merged as `dccc4d9de260b998af4d121e00134c8a09e10d83`; its full CI run #52882578821 passed the Required M0 gate, unit/database checks, standalone build, cross-browser Playwright suite, and Windows installer lifecycle.
 
-## M4.5 — Consequential NPC needs, markets, and world signals (PR #39)
+## M4.5 — Consequential NPC needs, markets, and world signals (merged PR #39)
 
 The living-world economy slice connects hunger, profession activity, local market inventory, and persistent world signals:
 
@@ -71,11 +71,11 @@ The living-world economy slice connects hunger, profession activity, local marke
 
 Integration coverage includes carried meals, affordable market purchases, unaffordable but stocked markets, food-shortage signals, profession-specific production, market backfill, time-only stock stability, and local rumor propagation. The implementation remains deterministic and does not introduce external inference or model-controlled authoritative state.
 
-Remaining gaps include profession input costs and complete crafting chains, inter-settlement merchant/caravan logistics, household stockpiles, transaction-derived faction budgets, perishable food, seasonal yields, event-triggered quest consequences, and a larger NPC population. This slice does not complete M4 or the living-world simulation.
+Remaining gaps include profession input costs and complete crafting chains, inter-settlement merchant/caravan logistics, household stockpiles, transaction-derived faction budgets, perishable food, seasonal yields, event-triggered quest consequences, and a larger NPC population. PR #39 merged as `4187c5d198885a7bcd46af6a8fe2887f746c16b5`. PR CI run #52883421523 and post-merge main CI run #52884034187 passed all required checks. This slice does not complete M4 or the living-world simulation.
 
 ## Remaining M4 work
 
-1. Run and review the held-out evaluation against M2/M3 and M4.1 behavior baselines; expand scenarios if the metrics expose brittle or repetitive behavior.
+1. Review whether the held-out metrics sufficiently demonstrate improvements over the M2/M3 and M4.1 behavior baselines; add scenarios or stronger measurements where results remain inconclusive.
 2. Re-evaluate whether any Atom-owned learned model is justified by measured gaps. A neural model is optional; deterministic intelligence remains the required baseline.
 
 M4 acceptance is not met until held-out improvements are demonstrated against M2/M3 and M4.1 baselines across varied scenarios and seeds, behavior diversity and determinism are measured, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.

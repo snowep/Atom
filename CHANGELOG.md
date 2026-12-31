@@ -1,17 +1,31 @@
 # Changelog
 
-## Unreleased — M4 utility NPC planning
+## v0.5.3.1 — NPC and living-world patch (development build)
 
 ### Added
-- Added deterministic utility scoring for unscheduled NPC actions, using needs, personality, skills, persistent goals, and feasible local opportunities while preserving daily schedule commitments.
-- Added held-out planner scenarios across five behavior profiles and twelve deterministic test seeds, with feasibility, fatigue-priority, diversity, and repeatability assertions.
-- Added bounded NPC-scoped episodic memory retrieval for dialogue, ranking by topic relevance, recency, and witnessed-versus-rumor knowledge while keeping memories private to the NPC that knows them.
-- Added unit and integration coverage for memory ranking, CJK topic matching, bounds, and NPC knowledge isolation.
-- Added bounded shortest-path goal plans for NPCs, with up to four deterministic travel hops followed by the destination goal action; routes are recomputed every simulated hour and can be interrupted by schedules or severe needs.
-- Added tests for route bounds, disconnected targets, deterministic path choice, replanning, recovery interruption, and multi-hop goal execution in the persisted world simulation.
+- Added deterministic utility-based choices for NPCs when their scheduled work is finished, using needs, personality, skills, long-term goals, and nearby opportunities while preserving authored schedules.
+- Added NPC-specific memory retrieval for dialogue, ranking relevant memories by topic and recency and distinguishing direct observations from rumors; NPCs cannot automatically access another NPC's private memories.
+- Added bounded NPC goal journeys of up to four travel steps, followed by the goal action at the destination, with hourly route replanning and schedule or severe-need interruptions.
+- Added a held-out NPC planner evaluation using eight additional behavior profiles and sixteen deterministic seeds per profile (128 decisions), checking repeatability, action feasibility, behavior diversity, and four-hop route reachability against the earlier adjacent-destination planner.
+- Added hunger-aware NPC meal decisions: NPCs eat carried food first or purchase food from a local market when they can afford it.
+- Added profession-specific local production for herbalists, innkeepers, blacksmiths, fishers, and farmers.
+- Added persistent location events for weather, resource, food, and market changes, including quiet-period suppression to avoid repetitive event spam.
+- Added limited local rumor spread, with each receiving NPC retaining its own rumor memory.
+- Connected faction treasury and influence changes to member work and training activity.
+
+### Changed
+- Made local market stock and prices respond to actual production and purchases instead of creating inventory simply because time passed.
+- Added food stock to all current locations and an idempotent backfill for existing local worlds.
+
+### Fixed
+- Made NPC food-availability planning check both market stock and the NPC's available wealth, preventing repeated meal attempts at food the NPC cannot afford.
+- Added regression coverage for stocked-but-unaffordable markets so NPCs can continue suitable work instead of getting stuck trying to buy food.
 
 ### Verification
-- This is in-progress M4 development work; no application version bump or release publication is made by this slice.
+- PR #38 full CI run #52882578821 passed, including the Required M0 gate, quality/security/database checks, production build, Chromium/Firefox/WebKit E2E, and Windows installer lifecycle tests.
+- PR #39 full CI run #52883421523 passed the same required checks.
+- Merged main commit `4187c5d198885a7bcd46af6a8fe2887f746c16b5` passed post-merge main CI run #52884034187.
+- Development channel only. This patch does not complete M4 or declare a stable release; v1.0.0.0 remains gated on M6 acceptance.
 
 ## v0.5.3.0 — Audit follow-ups and rules/API usability (development build)
 
