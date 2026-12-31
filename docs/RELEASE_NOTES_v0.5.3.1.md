@@ -7,6 +7,12 @@
 
 ## What changed
 
+### NPC planning and memory
+- NPCs keep their normal daily schedules. When they have free time, they choose from sensible actions based on their needs, personality, skills, long-term goals, and nearby opportunities.
+- NPCs can plan a journey of up to four travel steps to reach a goal, then perform that goal when they arrive. They can change plans when schedules or serious needs require it.
+- Each NPC uses its own memories during conversations. An NPC does not automatically know what another NPC saw or heard.
+- These decisions are deterministic: the same saved world and conditions produce repeatable results, and the existing game rules still validate actions.
+
 ### NPC decisions
 - Tested the NPC planner against eight additional behavior profiles and 128 deterministic decisions.
 - NPCs can now make meal decisions based on hunger.
