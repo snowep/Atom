@@ -2,8 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { WorldNpcStateSchema } from "@/game/world/types";
 import { advanceWorldHours } from "@/server/game/world";
 import { closeDatabase, getDatabase } from "@/server/db";
+import { worldNpcs } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
 import { createCharacter, loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot, interactWithNpc, travelPlayer, gatherPlayerResource, PlayerWorldError } from "@/server/game/player-world";
 import { craftItem } from "@/server/game/economy";
@@ -12,6 +15,14 @@ import { startEncounter, attackEncounter } from "@/server/game/encounters";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 
 let dataDirectory = "";
+
+function pinNpcAtSeededLocation(db: ReturnType<typeof getDatabase>, npcId: string): void {
+  const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, npcId)).get();
+  if (!npc) throw new Error("NPC fixture was not seeded: " + npcId);
+  const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+  state.schedule = Array.from({ length: 24 }, (_, hour) => ({ hour, action: "rest" as const }));
+  db.update(worldNpcs).set({ payload: JSON.stringify(state) }).where(eq(worldNpcs.id, npcId)).run();
+}
 beforeEach(() => {
   dataDirectory = mkdtempSync(join(tmpdir(), "atom-quest-lifecycle-test-"));
   process.env.ATOM_DATA_DIR = dataDirectory;
@@ -27,6 +38,7 @@ describe("versioned quest lifecycle", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Quest Lifecycle Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
+    pinNpcAtSeededLocation(db, "npc-li-xue");
 
     expect(() => interactWithNpc(character.id, "npc-li-xue", "ask-about-bandits", db)).toThrow(PlayerWorldError);
     interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
@@ -75,6 +87,7 @@ describe("versioned quest lifecycle", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Training Staff Quest Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
+    pinNpcAtSeededLocation(db, "npc-li-xue");
 
     const initialOptions = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue")?.dialogueOptions ?? [];
     expect(initialOptions.map((option) => option.id)).not.toContain("ask-about-bamboo");

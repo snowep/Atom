@@ -25,28 +25,42 @@ export async function ensureNpcAtLocation(
   const initial = await initialResponse.json() as WorldResponse;
   const npc = initial.world.npcs.find((entry) => entry.id === npcId);
   if (!npc) throw new Error("The required NPC is missing from the seeded world.");
-  const currentHour = initial.world.world.clockHour;
-  const hourOfDay = currentHour % 24;
-  if (hourOfDay === 19 && npc.locationId === locationId) return;
+  if (npc.locationId === locationId) return;
 
-  let hoursUntilEveningReturn = (19 - hourOfDay + 24) % 24;
-  if (hoursUntilEveningReturn === 0) hoursUntilEveningReturn = 24;
+  const hourOfDay = initial.world.world.clockHour % 24;
+  const hoursUntilEveningReturn = hourOfDay < 19 ? 19 - hourOfDay : 1;
 
-  const advanceResponse = await request.post("/api/world/advance", {
-    data: { hours: hoursUntilEveningReturn },
-    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
-  });
-  if (!advanceResponse.ok()) {
-    throw new Error("Could not advance the world to the herbalist's authored return time.");
+  async function advanceHours(hours: number): Promise<void> {
+    const response = await request.post("/api/world/advance", {
+      data: { hours },
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    if (!response.ok()) {
+      throw new Error("Could not advance the world while arranging the NPC test state.");
+    }
   }
 
-  const updatedResponse = await request.get("/api/world");
-  if (!updatedResponse.ok()) {
-    throw new Error("Could not verify the NPC location after advancing the world.");
+  async function readNpcLocation(): Promise<string> {
+    const response = await request.get("/api/world");
+    if (!response.ok()) {
+      throw new Error("Could not verify the NPC location after advancing the world.");
+    }
+    const updated = await response.json() as WorldResponse;
+    const updatedNpc = updated.world.npcs.find((entry) => entry.id === npcId);
+    if (!updatedNpc) throw new Error("The required NPC disappeared during test setup.");
+    return updatedNpc.locationId;
   }
-  const updated = await updatedResponse.json() as WorldResponse;
-  const updatedNpc = updated.world.npcs.find((entry) => entry.id === npcId);
-  if (updatedNpc?.locationId !== locationId) {
-    throw new Error("The herbalist did not return to the expected location at the authored schedule time.");
+
+  // The 19:00 schedule entry starts the return trip. Bounded multi-hop travel
+  // can require several further world ticks before the NPC reaches the city.
+  await advanceHours(hoursUntilEveningReturn);
+  let currentLocationId = await readNpcLocation();
+  for (let hour = 0; currentLocationId !== locationId && hour < 8; hour += 1) {
+    await advanceHours(1);
+    currentLocationId = await readNpcLocation();
+  }
+
+  if (currentLocationId !== locationId) {
+    throw new Error("The herbalist did not complete her scheduled return journey to the expected location.");
   }
 }

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { WORLD_ID } from "@/game/world/types";
+import { WORLD_ID, WorldNpcStateSchema } from "@/game/world/types";
 import { worldNpcs } from "@/server/db/schema";
 import { recordObservedWorldEvent } from "@/server/game/world";
 import { createCharacter } from "@/server/game/characters";
@@ -13,6 +13,14 @@ import { processFreeTextDialogue } from "@/server/game/dialogue-service";
 import { adjustNpcRelationshipTx } from "@/server/game/relationships";
 
 let dataDirectory = "";
+
+function pinNpcAtSeededLocation(db: ReturnType<typeof getDatabase>, npcId: string): void {
+  const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, npcId)).get();
+  if (!npc) throw new Error("NPC fixture was not seeded: " + npcId);
+  const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+  state.schedule = Array.from({ length: 24 }, (_, hour) => ({ hour, action: "rest" as const }));
+  db.update(worldNpcs).set({ payload: JSON.stringify(state) }).where(eq(worldNpcs.id, npcId)).run();
+}
 
 beforeEach(() => {
   dataDirectory = mkdtempSync(join(tmpdir(), "atom-rime-dialogue-test-"));
@@ -30,6 +38,7 @@ describe("persistent RIME NPC conversations", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "RIME Integration Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
+    pinNpcAtSeededLocation(db, "npc-li-xue");
 
     // Complete Li Xue's prerequisite herb request so the bandit contract is available.
     interactWithNpc(character.id, "npc-li-xue", "ask-for-work", db);
@@ -69,6 +78,8 @@ describe("persistent RIME NPC conversations", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "NPC Memory Boundary Tester" }, db);
     const initial = getPlayerWorldSnapshot(character.id, db);
+    pinNpcAtSeededLocation(db, "npc-li-xue");
+    pinNpcAtSeededLocation(db, "npc-shen-rui");
 
     recordObservedWorldEvent({
       worldId: WORLD_ID,

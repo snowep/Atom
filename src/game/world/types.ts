@@ -42,6 +42,9 @@ export const WorldNpcStateSchema = z.object({
     progress: z.number().int().min(0),
   }),
   schedule: z.array(DailyScheduleEntrySchema).max(24),
+  // A scheduled journey persists after its authored departure hour so a
+  // multi-hop route can complete without overwriting the NPC's long-term goal.
+  scheduledDestinationId: z.string().nullable().default(null),
   inventory: z.record(z.string(), z.number().int().min(0).max(9999)),
   skills: z.object({
     profession: z.number().int().min(0).max(100),

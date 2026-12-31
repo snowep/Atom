@@ -1,8 +1,8 @@
 # M4 — Custom Intelligence Implementation
 
 **Status:** In progress; M4 is not complete.  
-**Milestone baseline:** main at `f3ac89653af99f5adfee864caeb7aee0164e0a91`.  
-**Current slice:** M4.2 — NPC-scoped episodic memory retrieval.
+**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`.  
+**Current slice:** M4.3 — bounded multi-step NPC goal planning.
 
 ## M4.1 — Utility-based fallback planning (merged PR #35)
 
@@ -31,20 +31,29 @@ The planner only chooses among existing validated simulation actions. The existi
 - The change adds no database migration and no runtime dependency.
 - No external model, hosted inference, pretrained weights, or AI-controlled authoritative state is introduced.
 
-## M4.2 — NPC-scoped episodic memory retrieval
+## M4.2 — NPC-scoped episodic memory retrieval (merged PR #36)
 
 Dialogue context now loads a bounded set of memories assigned to the NPC being addressed, not the global world-memory table. Retrieval ranks query-relevant memories by lexical topic overlap, recency, and knowledge type; direct observations rank ahead of rumors when relevance is otherwise equal. Future-clock and empty memories are excluded, returned text is bounded, and CJK tokens are supported. Open-ended world questions can fall back to the NPC's most recent memory that is already known to them.
 
 The dialogue engine uses the selected memory only for authored world/news and gathering responses. It qualifies direct observations and rumors differently. No NPC can read another NPC's private memory rows through this context path. The authoritative game state remains unchanged; memory only informs authored dialogue selection/text. No migration or runtime dependency is added.
 
-Unit tests cover relevance, recency, knowledge-source weighting, bounds, future-memory exclusion, and CJK matching. An integration test writes a memory to Shen Rui only and verifies Li Xue cannot repeat it while Shen Rui can. Validation is pending the PR CI run.
+Unit tests cover relevance, recency, knowledge-source weighting, bounds, future-memory exclusion, and CJK matching. An integration test writes a memory to Shen Rui only and verifies Li Xue cannot repeat it while Shen Rui can. PR #36 CI run #52755340944 passed quality/security, database, production build, Playwright, Windows installer lifecycle, and the Required M0 gate. Post-merge run #52756037915 also passed every required job on main commit `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`.
+
+## M4.3 — Bounded multi-step NPC goal planning
+
+Unscheduled NPCs can now derive a deterministic shortest route to their persistent goal location using breadth-first search. Routes are capped at four travel actions, neighbour order is sorted for deterministic tie-breaking, and disconnected or over-horizon targets do not produce a route plan.
+
+The planner returns an explicit action sequence: one travel action for each intermediate hop, followed by the goal action at the destination (or an arrival step for travel goals). Utility scoring gives reachable goal routes a destination-directed travel bonus, but severe fatigue can still interrupt the route for recovery. Authored daily schedules remain higher priority than generated plans.
+
+The route is recomputed from the NPC's current location and the current location graph every simulated hour. No route is persisted, so movement, graph changes, disconnected targets, and schedule overrides cannot leave a stale plan behind. The first hop is passed to the existing transaction-backed action executor, which still validates adjacency and performs the actual state mutation. Goal progress advances only when the corresponding goal action occurs at its target location; travel goals complete on arrival and clear their target.
+
+Unit tests cover deterministic shortest paths, disconnected and over-horizon goals, schedule priority, route-step recomputation, recovery overrides, and the terminal goal action. An integration test advances the real world simulation through two intermediate travel steps and verifies the NPC performs the goal action upon arrival. No database migration, runtime dependency, external inference, or model-controlled state mutation is introduced.
+
+Validation is pending this slice's PR CI run.
 
 ## Remaining M4 work
 
-1. Add bounded multi-step goal planning where one-step utility selection cannot reliably reach a long-term target.
-2. Expand scenario generation and held-out evaluation with baseline comparisons, behavior-diversity metrics, and regressions for unseen NPC profiles.
-3. Re-evaluate whether any Atom-owned learned model is justified by measured gaps. A neural model is optional; deterministic intelligence remains the required baseline.
-
-M4 acceptance is not met until improvements are demonstrated against M2/M3 behavior over held-out scenarios and seeds, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.
+1. Expand scenario generation and held-out evaluation with M2/M3 and M4.1 baseline comparisons, behavior-diversity metrics, and regressions for unseen NPC profiles.
+2. Re-evaluate whether any Atom-owned learned model is justified by measured gaps. A neural model is optional; deterministic intelligence remains the required baseline.
 
 M4 acceptance is not met until improvements are demonstrated against M2/M3 behavior over held-out scenarios and seeds, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.

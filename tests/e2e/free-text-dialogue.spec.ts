@@ -38,6 +38,9 @@ test("uses free-text dialogue to offer and accept a quest with persisted NPC his
   });
   expect(returnToKaifeng.ok()).toBeTruthy();
 
+  // Quest setup advances world time. Re-establish the NPC's authored return
+  // location immediately before asserting that her dialogue card is present.
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   await page.goto("/play");
   await expect(page.getByRole("heading", { name: "Kaifeng", exact: true })).toBeVisible();
   const npcCard = page.locator(".MuiCard-root").filter({ hasText: "Li Xue" }).first();

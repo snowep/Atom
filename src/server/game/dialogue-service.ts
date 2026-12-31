@@ -362,7 +362,7 @@ export function processFreeTextDialogue(
       actorNpcIds: [currentNpc.id],
       now,
     });
-  }, db, now);
+  }, db, now, { skipNpcIds: [npcId] });
 
   if (shouldStartEncounter) startEncounter(characterId, db, undefined, now);
   const finalTurn: DialogueTurn = { ...turn, effectsApplied };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planNpcAction, scoreNpcActions, type NpcPlanningContext } from "@/game/world/planner";
+import { findBoundedGoalRoute, planNpcAction, scoreNpcActions, type NpcPlanningContext } from "@/game/world/planner";
 import { WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
 
 const baseState = WorldNpcStateSchema.parse({
@@ -24,6 +24,8 @@ const defaultContext: NpcPlanningContext = {
   connectedLocationCount: 2,
   goalTargetConnected: true,
   goalLocationReached: false,
+  currentLocationId: "loc-kaifeng",
+  goalRoute: null,
 };
 
 type StateOverrides = {
@@ -46,6 +48,128 @@ function makeState(overrides: StateOverrides = {}): WorldNpcState {
 }
 
 describe("M4 deterministic utility NPC planner", () => {
+  it("finds a deterministic shortest route through connected locations", () => {
+    const connections = {
+      "loc-kaifeng": ["loc-jade-river", "loc-bamboo-grove"],
+      "loc-jade-river": ["loc-kaifeng", "loc-market-road"],
+      "loc-bamboo-grove": ["loc-kaifeng", "loc-market-road"],
+      "loc-market-road": ["loc-jade-river", "loc-bamboo-grove", "loc-azure-peak"],
+      "loc-azure-peak": ["loc-market-road"],
+    };
+
+    expect(findBoundedGoalRoute("loc-kaifeng", "loc-azure-peak", connections))
+      .toEqual(["loc-kaifeng", "loc-bamboo-grove", "loc-market-road", "loc-azure-peak"]);
+    expect(findBoundedGoalRoute("loc-kaifeng", "loc-azure-peak", connections))
+      .toEqual(findBoundedGoalRoute("loc-kaifeng", "loc-azure-peak", connections));
+  });
+
+  it("returns no route when the target is disconnected or beyond the planning horizon", () => {
+    const connections = {
+      a: ["b"],
+      b: ["a", "c"],
+      c: ["b", "d"],
+      d: ["c", "e"],
+      e: ["d", "f"],
+      f: ["e"],
+      isolated: [],
+    };
+
+    expect(findBoundedGoalRoute("a", "isolated", connections)).toBeNull();
+    expect(findBoundedGoalRoute("a", "f", connections)).toBeNull();
+    expect(findBoundedGoalRoute("a", "e", connections, 4)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(() => findBoundedGoalRoute("a", "f", connections, 0)).toThrow(RangeError);
+    expect(() => findBoundedGoalRoute("a", "f", connections, 5)).toThrow(RangeError);
+  });
+
+  it("follows the first step of a multi-hop goal plan and includes the final goal action", () => {
+    const state = makeState({
+      personality: { diligence: 100, ambition: 100, sociability: 0 },
+      needs: { fatigue: 0, hunger: 0, qi: 100, wealth: 100 },
+      goal: { kind: "train", targetLocationId: "loc-azure-peak" },
+      skills: { profession: 10, martial: 0 },
+    });
+    const context: NpcPlanningContext = {
+      ...defaultContext,
+      availableResourceCount: 0,
+      nearbyNpcCount: 0,
+      connectedLocationCount: 2,
+      goalTargetConnected: false,
+      goalLocationReached: false,
+      currentLocationId: "loc-kaifeng",
+      goalRoute: ["loc-kaifeng", "loc-bamboo-grove", "loc-azure-peak"],
+    };
+    const plan = planNpcAction(state, 11, context, "goal-route-seed", "npc-traveler");
+
+    expect(plan.action).toBe("travel");
+    expect(plan.source).toBe("goal-plan");
+    expect(plan.destinationId).toBe("loc-bamboo-grove");
+    expect(plan.goalPlan?.remainingTravelSteps).toBe(2);
+    expect(plan.goalPlan?.steps).toEqual([
+      { type: "travel", targetLocationId: "loc-bamboo-grove" },
+      { type: "travel", targetLocationId: "loc-azure-peak" },
+      { type: "goal-action", action: "train", locationId: "loc-azure-peak" },
+    ]);
+  });
+
+  it("recomputes the next hop after the NPC moves instead of retaining a stale route", () => {
+    const state = makeState({
+      goal: { kind: "gather", targetLocationId: "loc-azure-peak" },
+    });
+    const context: NpcPlanningContext = {
+      ...defaultContext,
+      currentLocationId: "loc-bamboo-grove",
+      goalTargetConnected: true,
+      goalRoute: ["loc-bamboo-grove", "loc-azure-peak"],
+    };
+    const plan = planNpcAction(state, 12, context, "goal-route-seed", "npc-traveler");
+
+    expect(plan.source).toBe("goal-plan");
+    expect(plan.destinationId).toBe("loc-azure-peak");
+    expect(plan.goalPlan?.route[0]).toBe("loc-bamboo-grove");
+  });
+
+  it("lets severe fatigue interrupt a multi-step route until recovery is needed", () => {
+    const state = makeState({
+      personality: { diligence: 100, ambition: 100, sociability: 0 },
+      needs: { fatigue: 98, hunger: 0, qi: 100, wealth: 100 },
+      goal: { kind: "train", targetLocationId: "loc-azure-peak" },
+      skills: { profession: 10, martial: 0 },
+    });
+    const context: NpcPlanningContext = {
+      ...defaultContext,
+      availableResourceCount: 0,
+      nearbyNpcCount: 0,
+      connectedLocationCount: 2,
+      currentLocationId: "loc-kaifeng",
+      goalRoute: ["loc-kaifeng", "loc-bamboo-grove", "loc-azure-peak"],
+    };
+    const plan = planNpcAction(state, 11, context, "goal-route-seed", "npc-exhausted");
+
+    expect(plan.action).toBe("rest");
+    expect(plan.source).toBe("utility");
+    expect(plan.goalPlan).toBeUndefined();
+  });
+
+  it("prioritizes the goal action after the NPC reaches its target location", () => {
+    const state = makeState({
+      personality: { diligence: 100, ambition: 100, sociability: 0 },
+      needs: { fatigue: 10, hunger: 0, qi: 100, wealth: 100 },
+      goal: { kind: "train", targetLocationId: "loc-azure-peak" },
+      skills: { profession: 10, martial: 0 },
+    });
+    const plan = planNpcAction(state, 11, {
+      ...defaultContext,
+      connectedLocationCount: 1,
+      goalTargetConnected: false,
+      goalLocationReached: true,
+      currentLocationId: "loc-azure-peak",
+      goalRoute: null,
+    }, "goal-route-seed", "npc-disciple");
+
+    expect(plan.action).toBe("train");
+    expect(plan.source).toBe("utility");
+  });
+
   it("preserves daily schedule commitments before evaluating utility", () => {
     const state = makeState({ schedule: [{ hour: 10, action: "work" }] });
     const plan = planNpcAction(state, 10, defaultContext, "held-out-a", "npc-test");
@@ -57,7 +181,7 @@ describe("M4 deterministic utility NPC planner", () => {
     const state = makeState({
       personality: { diligence: 80 },
       needs: { fatigue: 10, qi: 70, wealth: 30 },
-      goal: { kind: "gather" },
+      goal: { kind: "gather", targetLocationId: null },
     });
     const plan = planNpcAction(state, 11, defaultContext, "held-out-b", "npc-herbalist");
 
@@ -108,6 +232,25 @@ describe("M4 deterministic utility NPC planner", () => {
     expect(scoreNpcActions(state, context).map((candidate) => candidate.action)).not.toContain("travel");
   });
 
+  it("stops routing and gathering once a bounded gathering goal is complete", () => {
+    const state = makeState({
+      goal: { kind: "gather", targetLocationId: "loc-bamboo-grove", progress: 3 },
+    });
+    const context: NpcPlanningContext = {
+      ...defaultContext,
+      goalTargetConnected: false,
+      goalLocationReached: true,
+      currentLocationId: "loc-bamboo-grove",
+      goalRoute: null,
+    };
+    const candidates = scoreNpcActions(state, context);
+    const plan = planNpcAction(state, 13, context, "bounded-goal-seed", "npc-herbalist");
+
+    expect(candidates.map((candidate) => candidate.action)).not.toContain("gather");
+    expect(candidates.some((candidate) => candidate.reasons.includes("persistent-goal-alignment"))).toBe(false);
+    expect(plan.goalPlan).toBeUndefined();
+  });
+
   it("uses personality and goal differences to produce distinct behavior", () => {
     const scenarios: Array<{ expected: WorldNpcState["goal"]["kind"]; state: WorldNpcState; context: NpcPlanningContext }> = [
       {
@@ -115,7 +258,7 @@ describe("M4 deterministic utility NPC planner", () => {
         state: makeState({
           personality: { diligence: 0, sociability: 100, ambition: 0 },
           needs: { fatigue: 0, qi: 100, wealth: 100 },
-          goal: { kind: "gather" },
+          goal: { kind: "gather", targetLocationId: null },
           skills: { profession: 0, martial: 100 },
         }),
         context: { ...defaultContext, availableResourceCount: 0, nearbyNpcCount: 3, connectedLocationCount: 0, goalTargetConnected: false },
@@ -145,7 +288,7 @@ describe("M4 deterministic utility NPC planner", () => {
         state: makeState({
           personality: { diligence: 100, sociability: 0, ambition: 0 },
           needs: { fatigue: 0, qi: 30, wealth: 10 },
-          goal: { kind: "gather" },
+          goal: { kind: "gather", targetLocationId: null },
           skills: { profession: 0, martial: 100 },
         }),
         context: { ...defaultContext, availableResourceCount: 3, nearbyNpcCount: 0, connectedLocationCount: 0, goalTargetConnected: false },

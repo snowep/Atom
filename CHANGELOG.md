@@ -7,6 +7,8 @@
 - Added held-out planner scenarios across five behavior profiles and twelve deterministic test seeds, with feasibility, fatigue-priority, diversity, and repeatability assertions.
 - Added bounded NPC-scoped episodic memory retrieval for dialogue, ranking by topic relevance, recency, and witnessed-versus-rumor knowledge while keeping memories private to the NPC that knows them.
 - Added unit and integration coverage for memory ranking, CJK topic matching, bounds, and NPC knowledge isolation.
+- Added bounded shortest-path goal plans for NPCs, with up to four deterministic travel hops followed by the destination goal action; routes are recomputed every simulated hour and can be interrupted by schedules or severe needs.
+- Added tests for route bounds, disconnected targets, deterministic path choice, replanning, recovery interruption, and multi-hop goal execution in the persisted world simulation.
 
 ### Verification
 - This is in-progress M4 development work; no application version bump or release publication is made by this slice.
