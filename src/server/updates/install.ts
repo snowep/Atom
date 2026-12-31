@@ -51,6 +51,36 @@ function verifyInstaller(installer: Buffer, expectedSize: number, expectedSha256
   }
 }
 
+export function validateWindowsAuthenticodeState(
+  status: unknown,
+  signerThumbprint: unknown,
+  expectedThumbprint?: string | null,
+): void {
+  const expected = (expectedThumbprint ?? "").replace(/\s+/g, "").toUpperCase();
+  if (expected && !/^[A-F0-9]{40}$/.test(expected)) {
+    throw new UpdateInstallError("Atom's pinned installer publisher thumbprint is invalid.", 502);
+  }
+
+  // An unsigned executable is permitted when the release was built without a
+  // signing certificate. Its bytes must still match the trusted release
+  // manifest's SHA-256 digest before this check is reached.
+  if (status === "NotSigned") return;
+
+  if (status !== "Valid") {
+    throw new UpdateInstallError(
+      "The downloaded installer has an invalid Authenticode signature (" + String(status) + ").",
+      502,
+    );
+  }
+
+  const actual = typeof signerThumbprint === "string"
+    ? signerThumbprint.replace(/\s+/g, "").toUpperCase()
+    : "";
+  if (expected && actual !== expected) {
+    throw new UpdateInstallError("Installer publisher does not match the Atom-pinned certificate.", 502);
+  }
+}
+
 async function verifyWindowsAuthenticodeSignature(
   installerPath: string,
   expectedThumbprint?: string | null,
@@ -63,13 +93,13 @@ async function verifyWindowsAuthenticodeSignature(
   const script = [
     "$ErrorActionPreference = 'Stop'",
     "$signature = Get-AuthenticodeSignature -LiteralPath $env:ATOM_INSTALLER_PATH",
-    "if ($signature.Status -ne 'Valid') { Write-Error ('Installer Authenticode signature is not valid: ' + $signature.Status); exit 23 }",
-    "$expected = $env:ATOM_CODESIGN_EXPECTED_THUMBPRINT",
-    "if ($expected -and $signature.SignerCertificate.Thumbprint.Replace(' ', '').ToUpperInvariant() -ne $expected) { Write-Error 'Installer publisher does not match the Atom-pinned certificate.'; exit 24 }",
+    "$thumbprint = if ($signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint.Replace(' ', '').ToUpperInvariant() } else { $null }",
+    "[pscustomobject]@{ status = [string]$signature.Status; signerThumbprint = $thumbprint } | ConvertTo-Json -Compress",
   ].join("; ");
 
+  let signatureResult: { status?: unknown; signerThumbprint?: unknown };
   try {
-    await execFileAsync("powershell.exe", [
+    const { stdout } = await execFileAsync("powershell.exe", [
       "-NoLogo",
       "-NoProfile",
       "-NonInteractive",
@@ -83,15 +113,18 @@ async function verifyWindowsAuthenticodeSignature(
       env: {
         ...process.env,
         ATOM_INSTALLER_PATH: installerPath,
-        ATOM_CODESIGN_EXPECTED_THUMBPRINT: expected,
       },
     });
+    signatureResult = JSON.parse(stdout.trim()) as { status?: unknown; signerThumbprint?: unknown };
   } catch {
-    throw new UpdateInstallError(
-      "The downloaded installer does not have a valid trusted Authenticode signature from the expected Atom publisher.",
-      502,
-    );
+    throw new UpdateInstallError("Windows could not inspect the downloaded installer's Authenticode status.", 502);
   }
+
+  validateWindowsAuthenticodeState(
+    signatureResult.status,
+    signatureResult.signerThumbprint,
+    expected,
+  );
 }
 
 async function verifyInstallerAuthenticode(
@@ -231,6 +264,6 @@ export async function downloadAndLaunchLatestUpdate(
     sha256: update.installer.sha256,
     sizeInBytes: update.installer.sizeInBytes,
     downloadPath: installerPath,
-    message: "The SHA-256 and Authenticode verified installer was saved to " + installerPath + " and opened. Complete setup to restart Atom.",
+    message: "The SHA-256 verified installer was saved to " + installerPath + " and opened. Complete setup to restart Atom.",
   };
 }

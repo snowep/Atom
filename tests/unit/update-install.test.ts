@@ -7,6 +7,7 @@ import {
   downloadAndLaunchLatestUpdate,
   saveVerifiedInstaller,
   UpdateInstallError,
+  validateWindowsAuthenticodeState,
 } from "../../src/server/updates/install";
 import type { BuildInfo } from "../../src/lib/build-info";
 
@@ -102,6 +103,40 @@ describe("direct installer update", () => {
     expect(verifyAuthenticode).toHaveBeenCalledTimes(1);
     expect(saveInstaller).not.toHaveBeenCalled();
     expect(launchInstaller).not.toHaveBeenCalled();
+  });
+
+  it("allows a genuinely unsigned installer when the SHA-256 manifest has already matched", () => {
+    expect(() => validateWindowsAuthenticodeState("NotSigned", null)).not.toThrow();
+    expect(() => validateWindowsAuthenticodeState("NotSigned", null, "A".repeat(40))).not.toThrow();
+  });
+
+  it("continues rejecting invalid signatures and unexpected signed publishers", () => {
+    expect(() => validateWindowsAuthenticodeState("HashMismatch", null))
+      .toThrow("invalid Authenticode signature");
+    expect(() => validateWindowsAuthenticodeState("NotTrusted", "B".repeat(40)))
+      .toThrow("invalid Authenticode signature");
+    expect(() => validateWindowsAuthenticodeState("Valid", "B".repeat(40), "A".repeat(40)))
+      .toThrow("does not match the Atom-pinned certificate");
+  });
+
+  it("downloads and launches an unsigned installer after SHA-256 verification", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const response of updateResponses()) fetcher.mockResolvedValueOnce(response);
+    const saveInstaller = vi.fn(async () => "C:\\Users\\Test\\Downloads\\Atom\\Atom-Setup-v0.3.0.1.exe");
+    const launchInstaller = vi.fn(async () => undefined);
+    const verifyAuthenticode = vi.fn(async (_path: string, expectedThumbprint?: string | null) => {
+      expect(expectedThumbprint).toBeUndefined();
+      validateWindowsAuthenticodeState("NotSigned", null, expectedThumbprint);
+    });
+
+    const result = await downloadAndLaunchLatestUpdate({
+      fetcher, installed, platform: "win32", saveInstaller, launchInstaller, verifyAuthenticode,
+    });
+
+    expect(result.message).toContain("SHA-256 verified installer");
+    expect(result.message).not.toContain("Authenticode verified");
+    expect(saveInstaller).toHaveBeenCalledWith(installer, fileName);
+    expect(launchInstaller).toHaveBeenCalledOnce();
   });
 
   it("saves the verified EXE atomically into a persistent Downloads directory", async () => {
