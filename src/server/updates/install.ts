@@ -56,7 +56,7 @@ export function validateWindowsAuthenticodeState(
   signerThumbprint: unknown,
   expectedThumbprint?: string | null,
 ): void {
-  const expected = (expectedThumbprint ?? "").replace(/\\s+/g, "").toUpperCase();
+  const expected = (expectedThumbprint ?? "").replace(/\s+/g, "").toUpperCase();
   if (expected && !/^[A-F0-9]{40}$/.test(expected)) {
     throw new UpdateInstallError("Atom's pinned installer publisher thumbprint is invalid.", 502);
   }
@@ -74,7 +74,7 @@ export function validateWindowsAuthenticodeState(
   }
 
   const actual = typeof signerThumbprint === "string"
-    ? signerThumbprint.replace(/\\s+/g, "").toUpperCase()
+    ? signerThumbprint.replace(/\s+/g, "").toUpperCase()
     : "";
   if (expected && actual !== expected) {
     throw new UpdateInstallError("Installer publisher does not match the Atom-pinned certificate.", 502);
@@ -113,7 +113,6 @@ async function verifyWindowsAuthenticodeSignature(
       env: {
         ...process.env,
         ATOM_INSTALLER_PATH: installerPath,
-        ATOM_CODESIGN_EXPECTED_THUMBPRINT: expected,
       },
     });
     signatureResult = JSON.parse(stdout.trim()) as { status?: unknown; signerThumbprint?: unknown };
