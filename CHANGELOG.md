@@ -3,6 +3,9 @@
 ## v0.5.3.1 — NPC and living-world patch (development build)
 
 ### Added
+- Added deterministic utility-based choices for NPCs when their scheduled work is finished, using needs, personality, skills, long-term goals, and nearby opportunities while preserving authored schedules.
+- Added NPC-specific memory retrieval for dialogue, ranking relevant memories by topic and recency and distinguishing direct observations from rumors; NPCs cannot automatically access another NPC's private memories.
+- Added bounded NPC goal journeys of up to four travel steps, followed by the goal action at the destination, with hourly route replanning and schedule or severe-need interruptions.
 - Added a held-out NPC planner evaluation using eight additional behavior profiles and sixteen deterministic seeds per profile (128 decisions), checking repeatability, action feasibility, behavior diversity, and four-hop route reachability against the earlier adjacent-destination planner.
 - Added hunger-aware NPC meal decisions: NPCs eat carried food first or purchase food from a local market when they can afford it.
 - Added profession-specific local production for herbalists, innkeepers, blacksmiths, fishers, and farmers.
