@@ -51,6 +51,7 @@ describe("bounded multi-step NPC goal planning", () => {
     }).where(eq(worldNpcs.id, npc.id)).run();
     db.update(worldResources).set({ quantity: 10, updatedAt: now })
       .where(eq(worldResources.id, resource.id)).run();
+    // Keep wild herb as the only available grove resource for deterministic selection.
     db.update(worldResources).set({ quantity: 0, updatedAt: now })
       .where(eq(worldResources.id, "resource-grove-spirit-bamboo")).run();
 
