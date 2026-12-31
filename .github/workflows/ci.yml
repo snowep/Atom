@@ -326,8 +326,8 @@ jobs:
   publish-installer:
     name: Publish public installer for client updates
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
-      vars.ATOM_CODESIGN_CERT_THUMBPRINT != '' &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
@@ -338,7 +338,12 @@ jobs:
             contains(github.event.head_commit.message, '[publish-installer]')
           )
         )
-      )
+      ) &&
+      needs.quality-and-security.result == 'success' &&
+      needs.production-build.result == 'success' &&
+      needs.browser-e2e.result == 'success' &&
+      needs.windows-installer.result == 'success' &&
+      (needs.sign-installer.result == 'success' || needs.sign-installer.result == 'skipped')
     needs: [quality-and-security, production-build, browser-e2e, windows-installer, sign-installer]
     permissions:
       contents: write
@@ -348,10 +353,18 @@ jobs:
       - name: Checkout main build
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Download Windows installer artifact from this run
+      - name: Download signed Windows installer when signing is configured
+        if: needs.sign-installer.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: atom-windows-installer-signed
+          path: ${{ runner.temp }}/atom-installer-artifact
+
+      - name: Download unsigned Windows installer when signing is unavailable
+        if: needs.sign-installer.result == 'skipped'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: atom-windows-installer
           path: ${{ runner.temp }}/atom-installer-artifact
 
       - name: Publish versioned installer and manifest on the public downloads branch
@@ -440,8 +453,12 @@ jobs:
           test "$E2E" = "success"
           test "$WINDOWS" = "success"
           if [ "$REF" = "refs/heads/main" ] && [ "$EVENT" != "pull_request" ]; then
-            if [ "$VERSION_CHANGED" = "true" ] && [ "$SIGNING_CONFIGURED" = "true" ]; then
-              test "$SIGN" = "success"
+            if [ "$VERSION_CHANGED" = "true" ]; then
+              if [ "$SIGNING_CONFIGURED" = "true" ]; then
+                test "$SIGN" = "success"
+              else
+                test "$SIGN" = "skipped"
+              fi
               test "$PUBLISH" = "success"
             else
               test "$SIGN" = "skipped"

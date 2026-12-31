@@ -2,6 +2,10 @@
 
 ## v0.5.3.1 — NPC and living-world patch (development build)
 
+### Updater
+- Made code signing optional for installer distribution. The updater accepts genuinely unsigned installers after exact SHA-256/size/file-header checks and still rejects invalid signatures or a mismatched pinned publisher.
+- Updated CI to publish the tested unsigned Windows installer when no signing certificate is configured, then download and verify the public installer manifest and executable.
+
 ### Added
 - Added deterministic utility-based choices for NPCs when their scheduled work is finished, using needs, personality, skills, long-term goals, and nearby opportunities while preserving authored schedules.
 - Added NPC-specific memory retrieval for dialogue, ranking relevant memories by topic and recency and distinguishing direct observations from rumors; NPCs cannot automatically access another NPC's private memories.

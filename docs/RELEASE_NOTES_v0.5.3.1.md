@@ -31,6 +31,13 @@
 - Added regression coverage for food affordability, profession production, local market behavior, world events, and rumor spread.
 - The merged implementation passed the full required PR CI suites, including Chromium, Firefox, WebKit, and the Windows installer lifecycle.
 
+## Updater and installer distribution
+
+- The in-app updater can validate unsigned release installers using the exact public manifest version, source commit, file size and SHA-256 digest.
+- Authenticode remains an additional publisher check when a release is signed; invalid signatures are rejected.
+- Code signing is not required for CI to publish an installer. Windows may show a SmartScreen warning for an unsigned executable.
+- Installs made with an older updater need a one-time manual installation of the unsigned-support build before future unsigned updates can be installed in-app.
+
 ## Save compatibility
 
 - Existing local saves remain supported.
