@@ -51,6 +51,8 @@ describe("bounded multi-step NPC goal planning", () => {
     }).where(eq(worldNpcs.id, npc.id)).run();
     db.update(worldResources).set({ quantity: 10, updatedAt: now })
       .where(eq(worldResources.id, resource.id)).run();
+    db.update(worldResources).set({ quantity: 0, updatedAt: now })
+      .where(eq(worldResources.id, "resource-grove-spirit-bamboo")).run();
 
     advanceWorldHours(1, db, new Date(now.getTime() + 60_000));
     const afterCompletion = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
