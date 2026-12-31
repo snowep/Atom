@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { clampNeed, deterministicInt } from "@/game/world/simulation";
 import { findBoundedGoalRoute, MAX_NPC_GOAL_ACTION_PROGRESS, planNpcAction, type NpcPlanningContext } from "@/game/world/planner";
-import { WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
+import { WorldFactionStateSchema, WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
-import { worldLocations, worldMemories, worldNpcs, worldRelationships, worldResources } from "@/server/db/schema";
-import { recordWorldEventTx } from "./events";
-import { updateMarketAfterWork } from "./markets";
+import { worldFactions, worldLocations, worldMemories, worldNpcs, worldRelationships, worldResources } from "@/server/db/schema";
+import { recordWorldEventIfAbsentTx, recordWorldEventTx } from "./events";
+import { consumeNpcFood, getNpcFoodAvailability, updateMarketAfterWork } from "./markets";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -17,6 +17,42 @@ function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): 
   try { parsed = JSON.parse(value) as unknown; }
   catch { throw new Error("Stored world data is not valid JSON."); }
   return parser.parse(parsed);
+}
+
+type FactionContribution = {
+  factionName: string;
+  description: string;
+};
+
+function contributeToFaction(
+  tx: GameTransaction,
+  worldId: string,
+  factionId: string | null,
+  contribution: "work" | "training",
+  now: Date,
+): FactionContribution | null {
+  if (!factionId) return null;
+  const faction = tx.select().from(worldFactions).where(and(
+    eq(worldFactions.id, factionId),
+    eq(worldFactions.worldId, worldId),
+  )).get();
+  if (!faction) return null;
+  const state = parseJson(faction.payload, WorldFactionStateSchema);
+  if (contribution === "work") {
+    state.treasury = Math.min(1_000_000, state.treasury + 1);
+  } else {
+    state.influence = Math.min(1000, state.influence + 1);
+  }
+  tx.update(worldFactions).set({
+    payload: JSON.stringify(state),
+    updatedAt: now,
+  }).where(eq(worldFactions.id, faction.id)).run();
+  return {
+    factionName: faction.name,
+    description: contribution === "work"
+      ? "received one treasury contribution from active member work"
+      : "gained influence from an active member's martial training",
+  };
 }
 
 function advanceGoalProgress(state: WorldNpcState, action: Exclude<WorldNpcState["goal"]["kind"], "travel">, locationId: string): void {
@@ -88,10 +124,23 @@ function addResourceToNpc(
     return { state, description: "searched the area, but no usable resource was available" };
   }
 
+  const remaining = Math.max(0, selected.quantity - 1);
   tx.update(worldResources).set({
-    quantity: Math.max(0, selected.quantity - 1),
+    quantity: remaining,
     updatedAt: now,
   }).where(eq(worldResources.id, selected.id)).run();
+  if (remaining <= Math.max(1, Math.floor(selected.capacity * 0.2))) {
+    recordWorldEventIfAbsentTx(tx, {
+      worldId: npcRow.worldId,
+      locationId: npcRow.locationId,
+      eventType: "resource-shortage",
+      title: selected.resourceId.replace(/-/g, " ") + " running low",
+      description: selected.resourceId.replace(/-/g, " ") + " is becoming scarce after recent gathering.",
+      clockHour,
+      actorNpcIds: [npcRow.id],
+      now,
+    }, 12);
+  }
   state.inventory[selected.resourceId] = (state.inventory[selected.resourceId] ?? 0) + 1;
   advanceGoalProgress(state, "gather", npcRow.locationId);
   state.needs.fatigue = clampNeed(state.needs.fatigue + 9);
@@ -112,11 +161,14 @@ export function spreadLocalRumors(
   const npcs = tx.select().from(worldNpcs).where(eq(worldNpcs.worldId, worldId)).all();
   const npcById = new Map(npcs.map((npc) => [npc.id, npc]));
 
+  const rumorCountByEvent = new Map<string, number>();
   for (const memory of recentWitnessed) {
     if (clockHour - memory.clockHour > 12) continue;
+    if ((rumorCountByEvent.get(memory.eventId) ?? 0) >= 2) continue;
     const source = npcById.get(memory.npcId);
     if (!source) continue;
     for (const listener of npcs) {
+      if ((rumorCountByEvent.get(memory.eventId) ?? 0) >= 2) break;
       if (listener.id === source.id || listener.locationId !== source.locationId) continue;
       const listenerState = parseJson(listener.payload, WorldNpcStateSchema);
       if (listenerState.personality.sociability < 45) continue;
@@ -140,7 +192,7 @@ export function spreadLocalRumors(
         }),
         createdAt: now,
       }).run();
-      break;
+      rumorCountByEvent.set(memory.eventId, (rumorCountByEvent.get(memory.eventId) ?? 0) + 1);
     }
   }
 }
@@ -161,6 +213,22 @@ export function runNpcAction(
   state.needs.fatigue = clampNeed(state.needs.fatigue + 1);
   state.needs.qi = clampNeed(state.needs.qi + 1);
 
+  // Record shortages against the NPC's location at the start of this decision.
+  // This preserves the signal even if the chosen action moves the NPC elsewhere.
+  if (state.needs.hunger >= 85
+    && getNpcFoodAvailability(tx, npcRow.locationId, state.inventory, state.needs.wealth) === 0) {
+    recordWorldEventIfAbsentTx(tx, {
+      worldId,
+      locationId: npcRow.locationId,
+      eventType: "food-shortage",
+      title: "Food shortage",
+      description: npcRow.name + " and other locals are struggling to find affordable food.",
+      clockHour,
+      actorNpcIds: [npcRow.id],
+      now,
+    }, 12);
+  }
+
   const scheduleEntry = state.schedule.find((entry) => entry.hour === clockHour % 24);
   if (scheduleEntry?.action === "travel" && scheduleEntry.locationId) {
     state.scheduledDestinationId = scheduleEntry.locationId === npcRow.locationId
@@ -177,6 +245,7 @@ export function runNpcAction(
     connectedLocationCount: 0,
     goalTargetConnected: false,
     goalLocationReached: false,
+    availableFoodCount: getNpcFoodAvailability(tx, npcRow.locationId, state.inventory, state.needs.wealth),
     currentLocationId: npcRow.locationId,
     goalRoute: null,
   };
@@ -219,16 +288,23 @@ export function runNpcAction(
       nearbyNpcCount,
       connectedLocationCount: connections.length,
       goalTargetConnected: Boolean(state.goal.targetLocationId && connections.includes(state.goal.targetLocationId)),
+      availableFoodCount: getNpcFoodAvailability(tx, npcRow.locationId, state.inventory, state.needs.wealth),
       goalLocationReached: Boolean(state.goal.targetLocationId && state.goal.targetLocationId === npcRow.locationId),
       currentLocationId: npcRow.locationId,
       goalRoute,
     };
   }
 
-  const actionPlan = planNpcAction(state, clockHour, planningContext, seed, npcRow.id);
+  const urgentMeal = state.needs.hunger >= 78
+    && (planningContext.availableFoodCount ?? 0) > 0
+    && scheduleEntry?.action !== "rest";
+  const actionPlan = urgentMeal
+    ? { action: "eat" as const, source: "utility" as const, candidates: [] }
+    : planNpcAction(state, clockHour, planningContext, seed, npcRow.id);
   const continueScheduledJourney = !scheduleEntry
     && state.scheduledDestinationId !== null
-    && actionPlan.action !== "rest";
+    && actionPlan.action !== "rest"
+    && actionPlan.action !== "eat";
   const action = continueScheduledJourney ? "travel" : actionPlan.action;
   let locationId = npcRow.locationId;
   let activity = "Moving through daily life";
@@ -237,6 +313,28 @@ export function runNpcAction(
   let description = "";
 
   switch (action) {
+    case "eat": {
+      const meal = consumeNpcFood(tx, locationId, state.inventory, state.needs.wealth, now);
+      if (meal) {
+        state.inventory = meal.inventory;
+        state.needs.wealth = meal.wealth;
+        state.needs.hunger = clampNeed(state.needs.hunger - 42);
+        state.needs.fatigue = clampNeed(state.needs.fatigue + 1);
+        activity = "Eating and replenishing supplies";
+        title = npcRow.name + " eats";
+        description = meal.source === "market"
+          ? "bought and ate " + meal.itemId.replace(/-/g, " ") + " from the local market"
+          : "ate carried " + meal.itemId.replace(/-/g, " ") + " and relieved hunger";
+        eventType = meal.source === "market" ? "npc-market-purchase" : "npc-meal";
+      } else {
+        state.needs.fatigue = clampNeed(state.needs.fatigue + 3);
+        activity = "Searching for food";
+        title = npcRow.name + " searches for food";
+        description = "could not find affordable food nearby and remained hungry";
+        eventType = "food-shortage";
+      }
+      break;
+    }
     case "rest":
       state.needs.fatigue = clampNeed(state.needs.fatigue - 28);
       state.needs.qi = clampNeed(state.needs.qi + 12);
@@ -245,17 +343,22 @@ export function runNpcAction(
       title = npcRow.name + " rests";
       description = "recovered from fatigue and replenished internal energy";
       break;
-    case "work":
+    case "work": {
       state.needs.fatigue = clampNeed(state.needs.fatigue + 5);
       state.needs.hunger = clampNeed(state.needs.hunger + 4);
       state.needs.wealth = clampNeed(state.needs.wealth + 1);
       state.skills.profession = Math.min(100, state.skills.profession + 1);
       advanceGoalProgress(state, "work", locationId);
-      updateMarketAfterWork(tx, locationId, now);
+      const produced = updateMarketAfterWork(tx, locationId, npcRow.profession, now);
+      const factionContribution = contributeToFaction(tx, worldId, state.factionId, "work", now);
       activity = "Working as " + npcRow.profession.toLowerCase();
       title = npcRow.name + " works";
-      description = "completed a shift and contributed goods to the local market";
+      description = produced.length > 0
+        ? "completed a shift and supplied " + produced.join(", ") + " to the local market"
+        : "completed a shift and provided " + npcRow.profession.toLowerCase() + " services";
+      if (factionContribution) description += "; " + factionContribution.description + " to " + factionContribution.factionName;
       break;
+    }
     case "gather": {
       const gathered = addResourceToNpc(tx, npcRow, state, clockHour, seed, now);
       activity = "Gathering resources";
@@ -264,16 +367,19 @@ export function runNpcAction(
       eventType = "resource-gathered";
       break;
     }
-    case "train":
+    case "train": {
       state.needs.fatigue = clampNeed(state.needs.fatigue + 11);
       state.needs.qi = clampNeed(state.needs.qi - 8);
       state.skills.martial = Math.min(100, state.skills.martial + 1);
       advanceGoalProgress(state, "train", locationId);
+      const factionContribution = contributeToFaction(tx, worldId, state.factionId, "training", now);
       activity = "Practising martial fundamentals";
       title = npcRow.name + " trains";
       description = "completed a focused training session and improved martial discipline";
+      if (factionContribution) description += "; " + factionContribution.description + " for " + factionContribution.factionName;
       eventType = "npc-training";
       break;
+    }
     case "travel": {
       const location = tx.select().from(worldLocations)
         .where(eq(worldLocations.id, locationId)).get();
@@ -362,4 +468,5 @@ export function runNpcAction(
     actorNpcIds: [npcRow.id],
     now,
   });
+
 }

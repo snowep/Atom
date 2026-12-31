@@ -12,6 +12,7 @@ export const WorldActionSchema = z.enum([
   "travel",
   "socialize",
   "rest",
+  "eat",
 ]);
 export type WorldAction = z.infer<typeof WorldActionSchema>;
 

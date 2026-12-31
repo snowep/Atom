@@ -98,16 +98,21 @@ describe("persistent local market and crafting", () => {
     }, db)).toThrow(EconomyError);
     expect(getEconomySnapshot(character.id, db).inventory.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
   });
-  it("restocks market stock during six-hour world ticks", () => {
+  it("changes market stock through real NPC production, not time-based restocking", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Market Restock Tester" }, db);
     getPlayerWorldSnapshot(character.id, db);
     const before = getEconomySnapshot(character.id, db);
-    const item = before.markets.find((entry) => entry.itemId === "dried-herb-bundle");
+    const item = before.markets.find((entry) => entry.itemId === "travel-rations");
     expect(item).toBeDefined();
-    advanceWorldHours(6, db);
+    // Advance across the next herbalist work shift; unrelated goods must not restock.
+    advanceWorldHours(24, db);
     const after = getEconomySnapshot(character.id, db);
-    expect(after.markets.find((entry) => entry.itemId === "dried-herb-bundle")!.stock).toBeGreaterThan(item!.stock);
+    expect(after.markets.find((entry) => entry.itemId === "travel-rations")!.stock).toBeGreaterThan(item!.stock);
+    const weaponBefore = before.markets.find((entry) => entry.itemId === "straight-sword");
+    const weaponAfter = after.markets.find((entry) => entry.itemId === "straight-sword");
+    expect(weaponBefore).toBeDefined();
+    expect(weaponAfter?.stock).toBe(weaponBefore!.stock);
   });
 
   it("stocks starter weapons and allows a purchased weapon to be equipped", () => {

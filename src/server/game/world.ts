@@ -1,4 +1,4 @@
-import { recordWorldEventTx, type WorldEventInput } from "./world/events";
+import { recordWorldEventIfAbsentTx, recordWorldEventTx, type WorldEventInput } from "./world/events";
 import { runNpcAction, spreadLocalRumors } from "./world/npc-behavior";
 import { ensureWorld } from "./world/persistence";
 export { ensureWorld } from "./world/persistence";
@@ -66,7 +66,7 @@ export function recordObservedWorldEvent(
   return db.transaction((tx) => recordWorldEventTx(tx, input));
 }
 
-function updateEnvironmentAndFactions(
+function updateEnvironment(
   tx: GameTransaction,
   worldId: string,
   seed: string,
@@ -76,6 +76,7 @@ function updateEnvironmentAndFactions(
   const weatherOptions = ["Clear", "Misty", "Breezy", "Light rain", "Clouded"];
   for (const location of tx.select().from(worldLocations).where(eq(worldLocations.worldId, worldId)).all()) {
     const state = parseJson(location.payload, WorldLocationStateSchema);
+    const previousWeather = state.environment.weather;
     state.environment.weather = weatherOptions[deterministicInt(
       seed,
       clockHour + ":" + location.id + ":weather",
@@ -89,19 +90,22 @@ function updateEnvironmentAndFactions(
       payload: JSON.stringify(state),
       updatedAt: now,
     }).where(eq(worldLocations.id, location.id)).run();
+    if (previousWeather !== state.environment.weather) {
+      recordWorldEventIfAbsentTx(tx, {
+        worldId,
+        locationId: location.id,
+        eventType: "weather-shift",
+        title: "Weather changes in " + location.name,
+        description: "The weather shifted from " + previousWeather.toLowerCase()
+          + " to " + state.environment.weather.toLowerCase() + ".",
+        clockHour,
+        now,
+      }, 24);
+    }
   }
 
-  for (const faction of tx.select().from(worldFactions).where(eq(worldFactions.worldId, worldId)).all()) {
-    const state = parseJson(faction.payload, WorldFactionStateSchema);
-    const members = tx.select().from(worldNpcs).where(eq(worldNpcs.worldId, worldId)).all()
-      .filter((npc) => parseJson(npc.payload, WorldNpcStateSchema).factionId === faction.id).length;
-    state.influence = Math.min(1000, state.influence + (members > 0 ? 1 : 0));
-    state.treasury = Math.min(1_000_000, state.treasury + members);
-    tx.update(worldFactions).set({
-      payload: JSON.stringify(state),
-      updatedAt: now,
-    }).where(eq(worldFactions.id, faction.id)).run();
-  }
+  // Faction wealth and influence are changed by member work/training actions,
+  // not minted automatically when a calendar day passes.
 }
 
 function runWorldTick(
@@ -125,31 +129,47 @@ function runWorldTick(
       const updated = Math.min(resource.capacity, resource.quantity + resource.regenerationPerCycle);
       tx.update(worldResources).set({ quantity: updated, updatedAt: now })
         .where(eq(worldResources.id, resource.id)).run();
+      if (updated <= Math.max(1, Math.floor(resource.capacity * 0.2))) {
+        recordWorldEventIfAbsentTx(tx, {
+          worldId: world.id,
+          locationId: resource.locationId,
+          eventType: "resource-shortage",
+          title: resource.resourceId.replace(/-/g, " ") + " running low",
+          description: resource.resourceId.replace(/-/g, " ") + " remains scarce despite natural recovery.",
+          clockHour,
+          now,
+        }, 12);
+      }
     }
 
     for (const market of tx.select().from(worldMarkets)
       .where(eq(worldMarkets.worldId, world.id)).all()) {
-      const supply = Math.max(1, Math.min(1000, market.supply + deterministicInt(
-        world.seed, clockHour + ":" + market.id + ":supply", -1, 1,
-      )));
-      const demand = Math.max(1, Math.min(1000, market.demand + deterministicInt(
-        world.seed, clockHour + ":" + market.id + ":demand", -1, 1,
-      )));
+      // Stock, supply, and demand now move only through production and purchases.
+      // Time passing alone must not manufacture goods or distort market pressure.
+      const currentPrice = calculateMarketPrice(market.basePrice, market.supply, market.demand);
       tx.update(worldMarkets).set({
-        stock: Math.min(9999, market.stock + deterministicInt(
-          world.seed, clockHour + ":" + market.id + ":restock", 1, 2,
-        )),
-        supply,
-        demand,
-        currentPrice: calculateMarketPrice(market.basePrice, supply, demand),
+        currentPrice,
         updatedAt: now,
       }).where(eq(worldMarkets.id, market.id)).run();
+      if (market.stock <= Math.max(1, Math.floor(market.demand * 0.08))) {
+        const itemName = market.itemId.replace(/-/g, " ");
+        recordWorldEventIfAbsentTx(tx, {
+          worldId: world.id,
+          locationId: market.locationId,
+          eventType: "market-shortage",
+          title: itemName + " running low",
+          description: "The local market has only " + market.stock + " " + itemName
+            + " remaining; prices reflect actual supply and demand.",
+          clockHour,
+          now,
+        }, 12);
+      }
     }
     spreadLocalRumors(tx, world.id, clockHour, now);
   }
 
   if (clockHour % 24 === 0) {
-    updateEnvironmentAndFactions(tx, world.id, world.seed, clockHour, now);
+    updateEnvironment(tx, world.id, world.seed, clockHour, now);
   }
 }
 

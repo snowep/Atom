@@ -31,7 +31,7 @@ export function selectScheduledAction(state: WorldNpcState, hour: number): World
   const scheduled = state.schedule.find((entry) => entry.hour === hour % 24);
   if (scheduled) return scheduled.action;
   if (state.needs.fatigue >= 82) return "rest";
-  if (state.needs.hunger >= 88) return "work";
+  if (state.needs.hunger >= 88) return "eat";
   return state.goal.kind;
 }
 

@@ -170,6 +170,36 @@ describe("M4 deterministic utility NPC planner", () => {
     expect(plan.source).toBe("utility");
   });
 
+  it("prioritizes eating when hunger is high and food is available", () => {
+    const state = makeState({
+      needs: { fatigue: 10, hunger: 82, qi: 80, wealth: 50 },
+      goal: { kind: "train", targetLocationId: null },
+    });
+    const actions = scoreNpcActions(state, {
+      ...defaultContext,
+      availableFoodCount: 4,
+      availableResourceCount: 0,
+      nearbyNpcCount: 0,
+      connectedLocationCount: 0,
+    });
+
+    expect(actions[0]?.action).toBe("eat");
+    expect(actions[0]?.reasons).toContain("urgent-hunger");
+  });
+
+  it("does not recommend eating when no carried or local market food exists", () => {
+    const state = makeState({ needs: { hunger: 95 } });
+    const actions = scoreNpcActions(state, {
+      ...defaultContext,
+      availableFoodCount: 0,
+      availableResourceCount: 0,
+      nearbyNpcCount: 0,
+      connectedLocationCount: 0,
+    });
+
+    expect(actions.map((candidate) => candidate.action)).not.toContain("eat");
+  });
+
   it("preserves daily schedule commitments before evaluating utility", () => {
     const state = makeState({ schedule: [{ hour: 10, action: "work" }] });
     const plan = planNpcAction(state, 10, defaultContext, "held-out-a", "npc-test");

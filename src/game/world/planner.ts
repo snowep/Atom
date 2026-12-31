@@ -10,6 +10,8 @@ export type NpcPlanningContext = {
   connectedLocationCount: number;
   goalTargetConnected: boolean;
   goalLocationReached: boolean;
+  /** Carried and locally purchasable food units available this tick. */
+  availableFoodCount?: number;
   currentLocationId?: string;
   goalRoute?: string[] | null;
 };
@@ -127,6 +129,7 @@ function buildNpcGoalPlan(state: WorldNpcState, route: string[]): NpcGoalPlan {
 const GOAL_ALIGNMENT_BONUS = 28;
 const ACTION_ORDER: readonly WorldAction[] = [
   "rest",
+  "eat",
   "work",
   "gather",
   "train",
@@ -180,6 +183,16 @@ export function scoreNpcActions(
     6 + state.needs.fatigue * 0.62 + (100 - state.needs.qi) * 0.18,
     restReasons,
   );
+
+  if ((context.availableFoodCount ?? 0) > 0 && state.needs.hunger >= 40) {
+    const foodReasons = ["food-available", "hunger-relief"];
+    if (state.needs.hunger >= 75) foodReasons.push("urgent-hunger");
+    add(
+      "eat",
+      8 + state.needs.hunger * 1.05 + (state.needs.hunger >= 75 ? 18 : 0),
+      foodReasons,
+    );
+  }
 
   const workReasons = ["diligence", "wealth-pressure", "profession-practice"];
   if (state.needs.wealth <= 35) workReasons.push("low-wealth");

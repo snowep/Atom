@@ -13,6 +13,27 @@ import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./seed";
 type GameDatabase = ReturnType<typeof getDatabase>;
 const WORLD_SEED = "atom-kaifeng-world-seed-v1";
 
+const SUPPLEMENTAL_FOOD_MARKETS = [
+  { id: "market-grove-rations", locationId: "loc-bamboo-grove", itemId: "travel-rations", stock: 8, basePrice: 2, supply: 8, demand: 6 },
+  { id: "market-river-rations", locationId: "loc-jade-river", itemId: "travel-rations", stock: 7, basePrice: 2, supply: 7, demand: 5 },
+  { id: "market-peak-rations", locationId: "loc-azure-peak", itemId: "travel-rations", stock: 5, basePrice: 3, supply: 5, demand: 8 },
+] as const;
+
+function ensureSupplementalFoodMarkets(db: GameDatabase, now: Date): void {
+  db.transaction((tx) => {
+    for (const market of SUPPLEMENTAL_FOOD_MARKETS) {
+      const existing = tx.select().from(worldMarkets).where(eq(worldMarkets.id, market.id)).get();
+      if (existing) continue;
+      tx.insert(worldMarkets).values({
+        ...market,
+        worldId: WORLD_ID,
+        currentPrice: calculateMarketPrice(market.basePrice, market.supply, market.demand),
+        updatedAt: now,
+      }).run();
+    }
+  });
+}
+
 function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): T {
   let parsed: unknown;
   try { parsed = JSON.parse(value) as unknown; }
@@ -27,6 +48,8 @@ export function ensureWorld(
   const existing = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
   if (existing) {
     parseJson(existing.payload, WorldRecordStateSchema);
+    // Backfill new deterministic market seeds into existing local saves.
+    ensureSupplementalFoodMarkets(db, now);
     return;
   }
 
@@ -132,6 +155,8 @@ export function ensureWorld(
       }).run();
     }
   });
+  // Keep initial-world creation and upgrades on the same market seed path.
+  ensureSupplementalFoodMarkets(db, now);
 }
 
 /**

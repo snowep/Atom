@@ -34,6 +34,9 @@ describe("M2 living-world persistence and simulation", () => {
     expect(snapshot.npcs.length).toBeGreaterThanOrEqual(4);
     expect(snapshot.factions.length).toBeGreaterThanOrEqual(3);
     expect(snapshot.markets.length).toBeGreaterThan(0);
+    expect(snapshot.markets.some((market) => market.locationId === "loc-bamboo-grove" && market.itemId === "travel-rations")).toBe(true);
+    expect(snapshot.markets.some((market) => market.locationId === "loc-jade-river" && market.itemId === "travel-rations")).toBe(true);
+    expect(snapshot.markets.some((market) => market.locationId === "loc-azure-peak" && market.itemId === "travel-rations")).toBe(true);
     expect(snapshot.locations.some((location) => location.resources.length > 0)).toBe(true);
   });
 

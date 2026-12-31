@@ -55,7 +55,23 @@ PR #37 merged as `57f8f029dbecb58922c83e76d4459471100dbd7e`. Post-merge main CI 
 
 A new held-out evaluation suite adds eight NPC behavior profiles not used by the original M4.1 matrix and varies fatigue across sixteen deterministic seeds per profile (128 decisions). It checks deterministic repeatability, action feasibility, and minimum behavior diversity. A route benchmark compares the M4.1 adjacent-destination reachability rule with M4.3 bounded routing on a four-hop destination, and verifies that disconnected or over-horizon targets remain unreachable.
 
-The evaluation is test-only and adds no runtime dependency, persistence change, or model inference. CI validation is pending for this branch.
+The evaluation is test-only and adds no runtime dependency, persistence change, or model inference. PR #38 merged as `dccc4d9de260b998af4d121e00134c8a09e10d83`; its full CI run #52882578821 passed the Required M0 gate, unit/database checks, standalone build, cross-browser Playwright suite, and Windows installer lifecycle.
+
+## M4.5 — Consequential NPC needs, markets, and world signals (PR #39)
+
+The living-world economy slice connects hunger, profession activity, local market inventory, and persistent world signals:
+
+- NPCs select meals when food is available, consume carried rations first, or buy from a local market. Food availability accounts for both stock and the NPC's ability to afford the purchase, so an unaffordable stall does not trigger repeated failed meal actions.
+- Food is seeded at all four current locations, with an idempotent backfill for existing local saves.
+- Profession work produces only the matching local goods for herbalists, innkeepers, blacksmiths, fishers, and farmers.
+- Market stock, supply, and demand change through production and purchases, not elapsed time alone. The six-hour tick recalculates price and records low-stock signals without manufacturing inventory.
+- Resource, food, market, and weather changes create persistent location-scoped events with quiet-period suppression.
+- Rumor propagation gives at most two additional sociable NPCs the information in a propagation pass when the witness reaches their location. The receiving NPCs retain separate rumor memories.
+- Faction treasury and influence change through member work and training rather than passive calendar-time accrual.
+
+Integration coverage includes carried meals, affordable market purchases, unaffordable but stocked markets, food-shortage signals, profession-specific production, market backfill, time-only stock stability, and local rumor propagation. The implementation remains deterministic and does not introduce external inference or model-controlled authoritative state.
+
+Remaining gaps include profession input costs and complete crafting chains, inter-settlement merchant/caravan logistics, household stockpiles, transaction-derived faction budgets, perishable food, seasonal yields, event-triggered quest consequences, and a larger NPC population. This slice does not complete M4 or the living-world simulation.
 
 ## Remaining M4 work
 
