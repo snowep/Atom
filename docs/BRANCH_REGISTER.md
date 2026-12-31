@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-31 (main 097acb46; PR #40 merged as v0.5.3.1; post-merge CI #52936007060 passed; unsigned installer publication fix in progress; public manifest still v0.5.2.0)
+Last reconciled: 2026-12-31 (main 097acb46; PR #40 merged v0.5.3.1 and post-merge CI passed; PR #41 open for unsigned installer publishing; public downloads manifest remains v0.5.2.0 until republishing succeeds)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| fix/unsigned-installer-updates | Allow checksum-verified unsigned installer publication and in-app installation when no code-signing certificate is configured | main @ `097acb4646115b38dc34f81cc1057c25ae25a006` | Active; implementing CI and updater changes; PR pending | Pending |
+| fix/unsigned-installer-updates | Allow checksum-verified unsigned installer publication and in-app installation when no code-signing certificate is configured | main @ `097acb4646115b38dc34f81cc1057c25ae25a006` | Open PR #41; CI pending; publish trigger will republish v0.5.3.1 without signing after merge | [PR #41](https://github.com/snowep/Atom/pull/41) |
 | hotfix/v0.5.3.1 | Prepare the v0.5.3.1 development patch version and reconcile M4.4/M4.5 release notes and project status | main @ `4187c5d198885a7bcd46af6a8fe2887f746c16b5` | Merged through PR #40 as `097acb4646115b38dc34f81cc1057c25ae25a006`; all PR checks passed; post-merge main CI passed | [PR #40](https://github.com/snowep/Atom/pull/40) |
 | feat/m4-held-out-evaluation | M4.4 held-out NPC planner evaluation across eight additional profiles and 128 deterministic decisions; compare bounded route reachability with M4.1 adjacent-target baseline | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Merged through PR #38 as `dccc4d9de260b998af4d121e00134c8a09e10d83`; full PR CI passed; branch retained | [PR #38](https://github.com/snowep/Atom/pull/38) |
 | feat/m4-living-world-economy-events | M4.5 NPC hunger/food decisions, profession-specific output, realistic local market stock, persistent world signals, rumor propagation, and activity-based faction changes | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Merged through PR #39 as `4187c5d198885a7bcd46af6a8fe2887f746c16b5`; full PR CI passed; branch retained | [PR #39](https://github.com/snowep/Atom/pull/39) |
