@@ -2,6 +2,7 @@ import { deterministicInt } from "./simulation";
 import type { WorldAction, WorldNpcState } from "./types";
 
 export const MAX_NPC_GOAL_ROUTE_HOPS = 4;
+export const MAX_NPC_GOAL_ACTION_PROGRESS = 3;
 
 export type NpcPlanningContext = {
   availableResourceCount: number;
@@ -90,6 +91,7 @@ function usableGoalRoute(
   context: NpcPlanningContext,
 ): string[] | null {
   const route = context.goalRoute;
+  if (state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) return null;
   if (
     !route
     || route.length < 2
@@ -138,6 +140,7 @@ function goalBonus(
   action: WorldAction,
   goalRoute: string[] | null,
 ): number {
+  if (state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) return 0;
   if (state.goal.kind !== action) return 0;
   if (action === "travel" && ((!context.goalTargetConnected && !goalRoute) || context.goalLocationReached)) return 0;
   if (action !== "travel" && state.goal.targetLocationId && !context.goalLocationReached) return 0;
@@ -191,7 +194,7 @@ export function scoreNpcActions(
     workReasons,
   );
 
-  if (context.availableResourceCount > 0) {
+  if (context.availableResourceCount > 0 && !(state.goal.kind === "gather" && state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS)) {
     const gatherReasons = ["local-resource-availability", "diligence"];
     if (fatigueCost > 0) gatherReasons.push("fatigue-cost");
     add(

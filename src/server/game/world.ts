@@ -109,11 +109,14 @@ function runWorldTick(
   world: WorldRow,
   clockHour: number,
   now: Date,
+  skipNpcIds?: ReadonlySet<string>,
 ): void {
   const npcRows = tx.select().from(worldNpcs).where(eq(worldNpcs.worldId, world.id))
     .orderBy(worldNpcs.id).all();
   for (const npc of npcRows) {
-    runNpcAction(tx, world.id, world.seed, clockHour, npc, now);
+    if (!skipNpcIds?.has(npc.id)) {
+      runNpcAction(tx, world.id, world.seed, clockHour, npc, now);
+    }
   }
 
   if (clockHour % 6 === 0) {
@@ -220,17 +223,19 @@ export function runWorldAction<T>(
   action: (tx: GameTransaction, world: WorldRow) => T,
   db: GameDatabase = getDatabase(),
   now = new Date(),
+  options: { skipNpcIds?: readonly string[] } = {},
 ): T {
   if (!Number.isSafeInteger(hours) || hours < 1 || hours > MAX_MANUAL_ADVANCE_HOURS) {
     throw new RangeError("A player action must advance between 1 and " + MAX_MANUAL_ADVANCE_HOURS + " world hours.");
   }
   ensureWorld(db, now);
   catchUpWorld(db, now);
+  const skipNpcIds = options.skipNpcIds?.length ? new Set(options.skipNpcIds) : undefined;
   return db.transaction((tx) => {
     const world = loadWorldRow(tx, WORLD_ID);
     const result = action(tx, world);
     for (let offset = 1; offset <= hours; offset += 1) {
-      runWorldTick(tx, world, world.clockHour + offset, now);
+      runWorldTick(tx, world, world.clockHour + offset, now, skipNpcIds);
     }
     tx.update(worlds).set({
       clockHour: world.clockHour + hours,

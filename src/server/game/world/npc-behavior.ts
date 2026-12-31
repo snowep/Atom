@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { clampNeed, deterministicInt } from "@/game/world/simulation";
-import { findBoundedGoalRoute, planNpcAction, type NpcPlanningContext } from "@/game/world/planner";
+import { findBoundedGoalRoute, MAX_NPC_GOAL_ACTION_PROGRESS, planNpcAction, type NpcPlanningContext } from "@/game/world/planner";
 import { WorldLocationStateSchema, WorldNpcStateSchema, type WorldNpcState } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
 import { worldLocations, worldMemories, worldNpcs, worldRelationships, worldResources } from "@/server/db/schema";
@@ -17,6 +17,13 @@ function parseJson<T>(value: string, parser: { parse: (input: unknown) => T }): 
   try { parsed = JSON.parse(value) as unknown; }
   catch { throw new Error("Stored world data is not valid JSON."); }
   return parser.parse(parsed);
+}
+
+function advanceGoalProgress(state: WorldNpcState, action: Exclude<WorldNpcState["goal"]["kind"], "travel">, locationId: string): void {
+  if (state.goal.kind !== action) return;
+  if (state.goal.targetLocationId && state.goal.targetLocationId !== locationId) return;
+  if (state.goal.progress < MAX_NPC_GOAL_ACTION_PROGRESS) state.goal.progress += 1;
+  if (state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) state.goal.targetLocationId = null;
 }
 
 function updateRelationship(
@@ -63,6 +70,10 @@ function addResourceToNpc(
   seed: string,
   now: Date,
 ): { state: WorldNpcState; description: string } {
+  if (state.goal.kind === "gather" && state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) {
+    return { state, description: "completed the planned collection and preserved the remaining local resources" };
+  }
+
   const available = tx.select().from(worldResources).where(and(
     eq(worldResources.worldId, npcRow.worldId),
     eq(worldResources.locationId, npcRow.locationId),
@@ -82,9 +93,7 @@ function addResourceToNpc(
     updatedAt: now,
   }).where(eq(worldResources.id, selected.id)).run();
   state.inventory[selected.resourceId] = (state.inventory[selected.resourceId] ?? 0) + 1;
-  if (state.goal.kind === "gather" && (!state.goal.targetLocationId || state.goal.targetLocationId === npcRow.locationId)) {
-    state.goal.progress += 1;
-  }
+  advanceGoalProgress(state, "gather", npcRow.locationId);
   state.needs.fatigue = clampNeed(state.needs.fatigue + 9);
   state.needs.hunger = clampNeed(state.needs.hunger + 4);
   return { state, description: "gathered one " + selected.resourceId.replace(/-/g, " ") };
@@ -145,6 +154,9 @@ export function runNpcAction(
   now: Date,
 ): void {
   const state = parseJson(npcRow.payload, WorldNpcStateSchema);
+  if (state.goal.kind !== "travel" && state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) {
+    state.goal.targetLocationId = null;
+  }
   state.needs.hunger = clampNeed(state.needs.hunger + 1);
   state.needs.fatigue = clampNeed(state.needs.fatigue + 1);
   state.needs.qi = clampNeed(state.needs.qi + 1);
@@ -215,9 +227,7 @@ export function runNpcAction(
     case "rest":
       state.needs.fatigue = clampNeed(state.needs.fatigue - 28);
       state.needs.qi = clampNeed(state.needs.qi + 12);
-      if (state.goal.kind === "rest" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
-        state.goal.progress += 1;
-      }
+      advanceGoalProgress(state, "rest", locationId);
       activity = "Resting and recovering";
       title = npcRow.name + " rests";
       description = "recovered from fatigue and replenished internal energy";
@@ -227,9 +237,7 @@ export function runNpcAction(
       state.needs.hunger = clampNeed(state.needs.hunger + 4);
       state.needs.wealth = clampNeed(state.needs.wealth + 1);
       state.skills.profession = Math.min(100, state.skills.profession + 1);
-      if (state.goal.kind === "work" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
-        state.goal.progress += 1;
-      }
+      advanceGoalProgress(state, "work", locationId);
       updateMarketAfterWork(tx, locationId, now);
       activity = "Working as " + npcRow.profession.toLowerCase();
       title = npcRow.name + " works";
@@ -247,9 +255,7 @@ export function runNpcAction(
       state.needs.fatigue = clampNeed(state.needs.fatigue + 11);
       state.needs.qi = clampNeed(state.needs.qi - 8);
       state.skills.martial = Math.min(100, state.skills.martial + 1);
-      if (state.goal.kind === "train" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
-        state.goal.progress += 1;
-      }
+      advanceGoalProgress(state, "train", locationId);
       activity = "Practising martial fundamentals";
       title = npcRow.name + " trains";
       description = "completed a focused training session and improved martial discipline";
@@ -296,9 +302,7 @@ export function runNpcAction(
         updateRelationship(tx, worldId, npcRow.id, other.id, clockHour, seed);
       }
       state.needs.fatigue = clampNeed(state.needs.fatigue + 2);
-      if (state.goal.kind === "socialize" && (!state.goal.targetLocationId || state.goal.targetLocationId === locationId)) {
-        state.goal.progress += 1;
-      }
+      advanceGoalProgress(state, "socialize", locationId);
       activity = nearby.length > 0 ? "Talking with other locals" : "Taking a quiet pause";
       title = npcRow.name + (nearby.length > 0 ? " meets other locals" : " spends time alone");
       description = nearby.length > 0

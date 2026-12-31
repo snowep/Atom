@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WorldNpcStateSchema } from "@/game/world/types";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { worldNpcs } from "@/server/db/schema";
+import { worldNpcs, worldResources } from "@/server/db/schema";
 import { advanceWorldHours, getWorldSnapshot } from "@/server/game/world";
 
 let dataDirectory = "";
@@ -22,6 +22,58 @@ afterAll(() => {
 });
 
 describe("bounded multi-step NPC goal planning", () => {
+  it("stops gathering after completing its bounded resource goal", () => {
+    const db = getDatabase();
+    const now = new Date("2026-12-28T00:04:00.000Z");
+    getWorldSnapshot(db, now);
+
+    const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-li-xue")).get();
+    if (!npc) throw new Error("Li Xue fixture was not seeded.");
+    const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+    state.personality = { ...state.personality, diligence: 100, ambition: 0, sociability: 0 };
+    state.needs = { fatigue: 0, hunger: 0, qi: 100, wealth: 100 };
+    state.goal = {
+      kind: "gather",
+      description: "Gather a finite supply of medicinal herbs",
+      targetLocationId: "loc-bamboo-grove",
+      progress: 2,
+    };
+    state.schedule = [];
+
+    const resource = db.select().from(worldResources)
+      .where(eq(worldResources.id, "resource-grove-wild-herb")).get();
+    if (!resource) throw new Error("Grove herb resource fixture was not seeded.");
+
+    db.update(worldNpcs).set({
+      locationId: "loc-bamboo-grove",
+      payload: JSON.stringify(state),
+      updatedAt: now,
+    }).where(eq(worldNpcs.id, npc.id)).run();
+    db.update(worldResources).set({ quantity: 10, updatedAt: now })
+      .where(eq(worldResources.id, resource.id)).run();
+
+    advanceWorldHours(1, db, new Date(now.getTime() + 60_000));
+    const afterCompletion = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
+    const resourceAfterCompletion = db.select().from(worldResources)
+      .where(eq(worldResources.id, resource.id)).get();
+    if (!afterCompletion || !resourceAfterCompletion) throw new Error("NPC or resource state was lost.");
+    const completedState = WorldNpcStateSchema.parse(JSON.parse(afterCompletion.payload) as unknown);
+
+    expect(completedState.goal.progress).toBe(3);
+    expect(completedState.goal.targetLocationId).toBeNull();
+    expect(resourceAfterCompletion.quantity).toBe(9);
+
+    advanceWorldHours(1, db, new Date(now.getTime() + 120_000));
+    const afterNextTick = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
+    const resourceAfterNextTick = db.select().from(worldResources)
+      .where(eq(worldResources.id, resource.id)).get();
+    if (!afterNextTick || !resourceAfterNextTick) throw new Error("NPC or resource state was lost on the next tick.");
+    const nextState = WorldNpcStateSchema.parse(JSON.parse(afterNextTick.payload) as unknown);
+
+    expect(nextState.goal.progress).toBe(3);
+    expect(resourceAfterNextTick.quantity).toBe(9);
+  });
+
   it("travels through intermediate locations and performs the goal action on arrival", () => {
     const db = getDatabase();
     const now = new Date("2026-12-28T00:00:00.000Z");

@@ -294,7 +294,7 @@ export function interactWithNpc(
       title: "Conversation with " + npc.name, description: reply, clockHour: world.clockHour,
       actorNpcIds: [npc.id], now,
     });
-  }, db, now);
+  }, db, now, { skipNpcIds: [npcId] });
   return { reply, snapshot: getPlayerWorldSnapshot(characterId, db, now) };
 }
 

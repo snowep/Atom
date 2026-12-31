@@ -232,6 +232,25 @@ describe("M4 deterministic utility NPC planner", () => {
     expect(scoreNpcActions(state, context).map((candidate) => candidate.action)).not.toContain("travel");
   });
 
+  it("stops routing and gathering once a bounded gathering goal is complete", () => {
+    const state = makeState({
+      goal: { kind: "gather", targetLocationId: "loc-bamboo-grove", progress: 3 },
+    });
+    const context: NpcPlanningContext = {
+      ...defaultContext,
+      goalTargetConnected: false,
+      goalLocationReached: true,
+      currentLocationId: "loc-bamboo-grove",
+      goalRoute: null,
+    };
+    const candidates = scoreNpcActions(state, context);
+    const plan = planNpcAction(state, 13, context, "bounded-goal-seed", "npc-herbalist");
+
+    expect(candidates.map((candidate) => candidate.action)).not.toContain("gather");
+    expect(candidates.some((candidate) => candidate.reasons.includes("persistent-goal-alignment"))).toBe(false);
+    expect(plan.goalPlan).toBeUndefined();
+  });
+
   it("uses personality and goal differences to produce distinct behavior", () => {
     const scenarios: Array<{ expected: WorldNpcState["goal"]["kind"]; state: WorldNpcState; context: NpcPlanningContext }> = [
       {
