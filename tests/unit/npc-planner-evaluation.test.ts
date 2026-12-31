@@ -173,9 +173,21 @@ describe("M4 held-out NPC planner evaluation", () => {
         const second = planNpcAction(state, 9 + (seedIndex % 12), context, seed, profile.id);
 
         expect(second).toEqual(first);
-        expect(first.source).toBe("utility");
+        expect(["utility", "goal-plan"]).toContain(first.source);
         expect(scoreNpcActions(state, context).map((candidate) => candidate.action))
           .toContain(first.action);
+
+        if (first.source === "goal-plan") {
+          expect(first.action).toBe("travel");
+          expect(first.goalPlan).toBeDefined();
+          expect(first.goalPlan?.remainingTravelSteps).toBeLessThanOrEqual(4);
+          expect(first.goalPlan?.steps[0]).toEqual({
+            type: "travel",
+            targetLocationId: first.destinationId,
+          });
+        } else {
+          expect(first.goalPlan).toBeUndefined();
+        }
 
         observedActions.add(first.action);
         actionCounts.set(first.action, (actionCounts.get(first.action) ?? 0) + 1);
