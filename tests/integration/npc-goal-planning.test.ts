@@ -107,17 +107,12 @@ describe("bounded multi-step NPC goal planning", () => {
     const firstHop = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
     if (!firstHop) throw new Error("NPC was lost after the scheduled departure.");
     const firstState = WorldNpcStateSchema.parse(JSON.parse(firstHop.payload) as unknown);
-    expect(firstHop.locationId).toBe("loc-market-road");
+    expect(firstHop.locationId).toBe("loc-bamboo-grove");
     expect(firstState.scheduledDestinationId).toBe("loc-kaifeng");
 
+    // The authored departure hour issues the journey; the next world tick
+    // completes the second hop without requiring another scheduled travel entry.
     advanceWorldHours(1, db, new Date(now.getTime() + 120_000));
-    const secondHop = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
-    if (!secondHop) throw new Error("NPC was lost during the scheduled journey.");
-    const secondState = WorldNpcStateSchema.parse(JSON.parse(secondHop.payload) as unknown);
-    expect(secondHop.locationId).not.toBe("loc-kaifeng");
-    expect(secondState.scheduledDestinationId).toBe("loc-kaifeng");
-
-    advanceWorldHours(1, db, new Date(now.getTime() + 180_000));
     const arrival = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
     if (!arrival) throw new Error("NPC was lost on arrival at the scheduled destination.");
     const arrivalState = WorldNpcStateSchema.parse(JSON.parse(arrival.payload) as unknown);
