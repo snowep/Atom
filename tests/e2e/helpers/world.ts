@@ -28,7 +28,7 @@ export async function ensureNpcAtLocation(
   if (npc.locationId === locationId) return;
 
   const hourOfDay = initial.world.world.clockHour % 24;
-  const hoursUntilEveningReturn = (19 - hourOfDay + 24) % 24 || 1;
+  const hoursUntilEveningReturn = hourOfDay < 19 ? 19 - hourOfDay : 1;
 
   async function advanceHours(hours: number): Promise<void> {
     const response = await request.post("/api/world/advance", {
