@@ -40,6 +40,12 @@ describe("living-world deterministic simulation rules", () => {
     });
     expect(selectScheduledAction(tired, 10)).toBe("rest");
     expect(selectScheduledAction(npcState, 10)).toBe("gather");
+
+    const hungry = WorldNpcStateSchema.parse({
+      ...npcState,
+      needs: { ...npcState.needs, hunger: 92 },
+    });
+    expect(selectScheduledAction(hungry, 10)).toBe("eat");
   });
 
   it("produces reproducible bounded world random values", () => {

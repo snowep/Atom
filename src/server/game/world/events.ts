@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDatabase } from "@/server/db";
 import { worldEvents, worldMemories, worldNpcs } from "@/server/db/schema";
 
@@ -16,6 +16,34 @@ export type WorldEventInput = {
   actorNpcIds?: string[];
   now?: Date;
 };
+
+/**
+ * Suppress repeated local signals while allowing the same condition to be
+ * reported again after its quiet period. The event remains in persistent history.
+ */
+export function recordWorldEventIfAbsentTx(
+  tx: GameTransaction,
+  input: WorldEventInput,
+  quietHours = 6,
+): string | null {
+  if (!Number.isSafeInteger(quietHours) || quietHours < 1) {
+    throw new RangeError("World event quiet period must be a positive integer.");
+  }
+  if (input.locationId === null) {
+    return recordWorldEventTx(tx, input);
+  }
+  const previous = tx.select().from(worldEvents).where(and(
+    eq(worldEvents.worldId, input.worldId),
+    eq(worldEvents.locationId, input.locationId),
+    eq(worldEvents.eventType, input.eventType),
+    eq(worldEvents.title, input.title),
+  )).orderBy(desc(worldEvents.clockHour)).limit(1).get();
+  if (previous && input.clockHour >= previous.clockHour
+    && input.clockHour - previous.clockHour < quietHours) {
+    return null;
+  }
+  return recordWorldEventTx(tx, input);
+}
 
 export function recordWorldEventTx(tx: GameTransaction, input: WorldEventInput): string {
   const now = input.now ?? new Date();
@@ -48,7 +76,7 @@ export function recordWorldEventTx(tx: GameTransaction, input: WorldEventInput):
       worldId: input.worldId,
       npcId,
       eventId,
-      knowledgeKind: (input.actorNpcIds ?? []).includes(npcId) ? "witnessed" : "witnessed",
+      knowledgeKind: "witnessed",
       sourceNpcId: null,
       clockHour: input.clockHour,
       payload: JSON.stringify({

@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2026-12-31 (main 57f8f029; PR #37 merged; v0.5.3.0 remains current development version; M4.4 held-out NPC planner evaluation active)
+Last reconciled: 2026-12-31 (main dccc4d9d; PR #38 merged with all required PR checks green; PR #39 active after affordability fix; v0.5.3.0 remains current development version)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,13 +8,14 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| feat/m4-held-out-evaluation | M4.4 held-out NPC planner evaluation across eight additional profiles and 128 deterministic decisions; compare bounded route reachability with M4.1 adjacent-target baseline | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Implementing; evaluation tests and M4 docs added | Pending |
+| feat/m4-held-out-evaluation | M4.4 held-out NPC planner evaluation across eight additional profiles and 128 deterministic decisions; compare bounded route reachability with M4.1 adjacent-target baseline | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Merged through PR #38 as `dccc4d9de260b998af4d121e00134c8a09e10d83`; branch retained | [PR #38](https://github.com/snowep/Atom/pull/38) |
+| feat/m4-living-world-economy-events | M4.5 NPC hunger/food decisions, profession-specific output, realistic local market stock, persistent world signals, rumor propagation, and activity-based faction changes | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Open PR #39; affordability edge case fixed; full CI rerunning on head `22895abd8b1a4cd12da410c80bd51422c77b99c6` | [PR #39](https://github.com/snowep/Atom/pull/39) |
 | feat/m4-bounded-goal-planning | M4.3 deterministic bounded multi-hop NPC goal planning, per-hour replanning, authoritative next-hop execution, and multi-step simulation tests | main @ `94ec3070c69cd83b8b90c9acca832fd3a19efc7d` | Merged through PR #37 as `57f8f029dbecb58922c83e76d4459471100dbd7e`; branch retained | [PR #37](https://github.com/snowep/Atom/pull/37) |
 | feat/m4-npc-memory-retrieval | M4.2 NPC-scoped episodic memory retrieval, relevance/recency ranking, dialogue grounding and NPC knowledge-boundary tests | main @ `f3ac89653af99f5adfee864caeb7aee0164e0a91` | Merged through PR #36 as `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; branch retained | [PR #36](https://github.com/snowep/Atom/pull/36) |
 | feat/m4-utility-npc-planner | M4.1 deterministic utility-based NPC action planning, feasibility-aware choice, seeded tie-breaking, held-out behavior evaluation | main @ `e1cfe7683a360f111c6682ee25b6834642339dab` | Merged through PR #35 as `f3ac89653af99f5adfee864caeb7aee0164e0a91`; branch retained | [PR #35](https://github.com/snowep/Atom/pull/35) |
 | fix/republish-v0.5.3.0-bootstrap-installer | Republish the existing v0.5.3.0 development installer for the current main commit so v0.5.0.0 clients can bootstrap to the current updater | main @ 04c9311870525d5b93a6702cae7e217b1c4079c5 | active | [PR #32](https://github.com/snowep/Atom/pull/32) |
 | fix/installer-publish-trigger | Make installer signing/publication detection reliable for squash-merge push events by accepting an explicit commit-message marker | main @ b7deb9f0508f7ea989924413a1406aac9c1c7baa | active | PR pending |
-| main | Default integration and release branch | Latest main at `57f8f029dbecb58922c83e76d4459471100dbd7e` | Active/default; PR #37 merged; post-merge CI #52878705968 and #52878667841 in progress. Current application version v0.5.3.0; M4 in progress | M0–M3 gameplay, security, updater, and M4.1–M4.3 intelligence slices integrated |
+| main | Default integration and release branch | Latest main at `dccc4d9de260b998af4d121e00134c8a09e10d83` | Active/default; PR #38 merged after all PR checks passed; post-merge CI pending. Current application version v0.5.3.0; M4 in progress | M0–M3 gameplay, security, updater, and M4.1–M4.4 intelligence/evaluation slices integrated |
 | chore/audit-followups-v0.5.2 | Reconcile the historical v0.2.1 audit against current main; transactional unequip, derived-stat API, contested checks, dice roll history, issue templates, and docs; prepare v0.5.3.0 | main at `c9c537a2e161ed67d59b2219228700ae9b2bdc81` | Active; implementation and tests added; full PR CI pending | Pending |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
@@ -58,8 +59,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 ## Current integration state
 
-- Latest main: `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591` (PR #27 v0.5.2.0 RIME merge; post-merge main CI run #682 passed and published/verified the public installer).
-- M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, and M3.1–M3.5 implementation/acceptance are integrated into main.
+- Latest main: `dccc4d9de260b998af4d121e00134c8a09e10d83` (PR #38 M4.4 held-out evaluation merge; PR CI run #52882578821 passed all required checks including the Required M0 gate).
+- M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, M3.1–M3.5 implementation/acceptance, and M4.1–M4.4 intelligence/evaluation are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
 - Critical pre-M3 cleanup PR #12 merged into main as `91837d703b5a152742d34c4d278aed6249900410`; PR CI run `52265968346` passed all required gates.
