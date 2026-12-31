@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WorldNpcStateSchema } from "@/game/world/types";
+import { WORLD_ID, WorldNpcStateSchema } from "@/game/world/types";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { worldNpcs, worldResources } from "@/server/db/schema";
+import { worldNpcs, worldResources, worlds } from "@/server/db/schema";
 import { advanceWorldHours, getWorldSnapshot } from "@/server/game/world";
 
 let dataDirectory = "";
@@ -75,6 +75,56 @@ describe("bounded multi-step NPC goal planning", () => {
 
     expect(nextState.goal.progress).toBe(3);
     expect(resourceAfterNextTick.quantity).toBe(9);
+  });
+
+  it("completes a scheduled multi-hop journey after its departure hour", () => {
+    const db = getDatabase();
+    const now = new Date("2026-12-28T00:12:00.000Z");
+    getWorldSnapshot(db, now);
+
+    const world = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
+    const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-li-xue")).get();
+    if (!world || !npc) throw new Error("Scheduled journey fixtures were not seeded.");
+
+    const departureHour = (world.clockHour + 1) % 24;
+    const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+    state.schedule = [{ hour: departureHour, action: "travel", locationId: "loc-kaifeng" }];
+    state.scheduledDestinationId = null;
+    state.goal = {
+      kind: "gather",
+      description: "Collect herbs without losing the authored return journey",
+      targetLocationId: "loc-bamboo-grove",
+      progress: 0,
+    };
+
+    db.update(worldNpcs).set({
+      locationId: "loc-azure-peak",
+      payload: JSON.stringify(state),
+      updatedAt: now,
+    }).where(eq(worldNpcs.id, npc.id)).run();
+
+    advanceWorldHours(1, db, new Date(now.getTime() + 60_000));
+    const firstHop = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
+    if (!firstHop) throw new Error("NPC was lost after the scheduled departure.");
+    const firstState = WorldNpcStateSchema.parse(JSON.parse(firstHop.payload) as unknown);
+    expect(firstHop.locationId).toBe("loc-market-road");
+    expect(firstState.scheduledDestinationId).toBe("loc-kaifeng");
+
+    advanceWorldHours(1, db, new Date(now.getTime() + 120_000));
+    const secondHop = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
+    if (!secondHop) throw new Error("NPC was lost during the scheduled journey.");
+    const secondState = WorldNpcStateSchema.parse(JSON.parse(secondHop.payload) as unknown);
+    expect(secondHop.locationId).not.toBe("loc-kaifeng");
+    expect(secondState.scheduledDestinationId).toBe("loc-kaifeng");
+
+    advanceWorldHours(1, db, new Date(now.getTime() + 180_000));
+    const arrival = db.select().from(worldNpcs).where(eq(worldNpcs.id, npc.id)).get();
+    if (!arrival) throw new Error("NPC was lost on arrival at the scheduled destination.");
+    const arrivalState = WorldNpcStateSchema.parse(JSON.parse(arrival.payload) as unknown);
+    expect(arrival.locationId).toBe("loc-kaifeng");
+    expect(arrivalState.scheduledDestinationId).toBeNull();
+    expect(arrivalState.goal.kind).toBe("gather");
+    expect(arrivalState.goal.targetLocationId).toBe("loc-bamboo-grove");
   });
 
   it("travels through intermediate locations and performs the goal action on arrival", () => {

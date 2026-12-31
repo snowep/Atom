@@ -162,6 +162,15 @@ export function runNpcAction(
   state.needs.qi = clampNeed(state.needs.qi + 1);
 
   const scheduleEntry = state.schedule.find((entry) => entry.hour === clockHour % 24);
+  if (scheduleEntry?.action === "travel" && scheduleEntry.locationId) {
+    state.scheduledDestinationId = scheduleEntry.locationId === npcRow.locationId
+      ? null
+      : scheduleEntry.locationId;
+  }
+  if (state.scheduledDestinationId === npcRow.locationId) {
+    state.scheduledDestinationId = null;
+  }
+
   let planningContext: NpcPlanningContext = {
     availableResourceCount: 0,
     nearbyNpcCount: 0,
@@ -216,7 +225,10 @@ export function runNpcAction(
   }
 
   const actionPlan = planNpcAction(state, clockHour, planningContext, seed, npcRow.id);
-  const action = actionPlan.action;
+  const continueScheduledJourney = !scheduleEntry
+    && state.scheduledDestinationId !== null
+    && actionPlan.action !== "rest";
+  const action = continueScheduledJourney ? "travel" : actionPlan.action;
   let locationId = npcRow.locationId;
   let activity = "Moving through daily life";
   let eventType = "npc-activity";
@@ -266,14 +278,30 @@ export function runNpcAction(
         .where(eq(worldLocations.id, locationId)).get();
       if (location) {
         const locationState = parseJson(location.payload, WorldLocationStateSchema);
-        const requested = scheduleEntry?.locationId ?? actionPlan.destinationId ?? state.goal.targetLocationId;
-        const destination = requested && locationState.connections.includes(requested)
-          ? requested
-          : locationState.connections.length > 0
+        const requested = state.scheduledDestinationId
+          ?? scheduleEntry?.locationId
+          ?? actionPlan.destinationId
+          ?? state.goal.targetLocationId;
+        let destination: string | null = null;
+        if (requested === locationId) {
+          state.scheduledDestinationId = null;
+        } else if (requested) {
+          const routeLocations = tx.select().from(worldLocations)
+            .where(eq(worldLocations.worldId, worldId)).all();
+          const connectionsByLocation = Object.fromEntries(routeLocations.map((entry) => [
+            entry.id,
+            parseJson(entry.payload, WorldLocationStateSchema).connections,
+          ]));
+          const route = findBoundedGoalRoute(locationId, requested, connectionsByLocation);
+          destination = route?.[1] ?? null;
+        } else {
+          destination = locationState.connections.length > 0
             ? locationState.connections[deterministicInt(seed, clockHour + ":" + npcRow.id + ":route", 0, locationState.connections.length - 1)]
             : null;
+        }
         if (destination) {
           locationId = destination;
+          if (state.scheduledDestinationId === destination) state.scheduledDestinationId = null;
           state.needs.fatigue = clampNeed(state.needs.fatigue + 7);
           if (state.goal.kind === "travel" && state.goal.targetLocationId === destination) {
             state.goal.progress += 1;
@@ -286,9 +314,11 @@ export function runNpcAction(
           description = "travelled from " + location.name + " to " + destinationName;
           eventType = "npc-travel";
         } else {
-          activity = "Waiting for a safe route";
-          title = npcRow.name + " waits";
-          description = "could not find a connected destination and stayed in place";
+          activity = requested === locationId ? "At the scheduled destination" : "Waiting for a safe route";
+          title = npcRow.name + (requested === locationId ? " arrives" : " waits");
+          description = requested === locationId
+            ? "was already at the scheduled destination"
+            : "could not find a connected route to the requested destination and stayed in place";
         }
       }
       break;
