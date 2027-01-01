@@ -1,8 +1,9 @@
 # M4 — Custom Intelligence Implementation
 
 **Status:** In progress; M4 is not complete.  
-**Milestone baseline:** main at `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; latest integrated M4.5 commit `4187c5d198885a7bcd46af6a8fe2887f746c16b5`.  
-**Current slice:** Close remaining M4 acceptance gaps after M4.1–M4.5 integration.
+**Current main:** `61f04841cf32fa1786667cde4b677c54fed7e7fc` (v0.5.3.1 development build; published).
+**Latest integrated M4 gameplay slice:** M4.5 at `4187c5d198885a7bcd46af6a8fe2887f746c16b5`; PRs #35–#39 are integrated.  
+**Current slice:** Final M4 acceptance review against explicit M2/M3 and M4.1 baselines.
 
 ## M4.1 — Utility-based fallback planning (merged PR #35)
 
@@ -63,7 +64,7 @@ The living-world economy slice connects hunger, profession activity, local marke
 
 - NPCs select meals when food is available, consume carried rations first, or buy from a local market. Food availability accounts for both stock and the NPC's ability to afford the purchase, so an unaffordable stall does not trigger repeated failed meal actions.
 - Food is seeded at all four current locations, with an idempotent backfill for existing local saves.
-- Profession work produces only the matching local goods for herbalists, innkeepers, blacksmiths, fishers, and farmers.
+- Profession work produces only the matching local goods for herbalists, innkeepers, blacksmiths, fishers, and farmers. The production function supports five profession profiles, but the current seeded roster contains only Li Xue (herbalist), Chen Wei (city guard), Shen Rui (Iron Crane disciple), and Old Du (innkeeper). As a result, only Li Xue and Old Du currently match seeded goods-producing professions; no seeded blacksmith, fisher or farmer replenishes iron ingots, river fish or farmer goods. This is a live supplier-population gap, not a failure of the profession-matching function.
 - Market stock, supply, and demand change through production and purchases, not elapsed time alone. The six-hour tick recalculates price and records low-stock signals without manufacturing inventory.
 - Resource, food, market, and weather changes create persistent location-scoped events with quiet-period suppression.
 - Rumor propagation gives at most two additional sociable NPCs the information in a propagation pass when the witness reaches their location. The receiving NPCs retain separate rumor memories.
@@ -71,11 +72,20 @@ The living-world economy slice connects hunger, profession activity, local marke
 
 Integration coverage includes carried meals, affordable market purchases, unaffordable but stocked markets, food-shortage signals, profession-specific production, market backfill, time-only stock stability, and local rumor propagation. The implementation remains deterministic and does not introduce external inference or model-controlled authoritative state.
 
-Remaining gaps include profession input costs and complete crafting chains, inter-settlement merchant/caravan logistics, household stockpiles, transaction-derived faction budgets, perishable food, seasonal yields, event-triggered quest consequences, and a larger NPC population. PR #39 merged as `4187c5d198885a7bcd46af6a8fe2887f746c16b5`. PR CI run #52883421523 and post-merge main CI run #52884034187 passed all required checks. This slice does not complete M4 or the living-world simulation.
+Remaining gaps include live blacksmith/fisher/farmer suppliers, profession input costs and complete crafting chains, inter-settlement merchant/caravan logistics, household stockpiles, transaction-derived faction budgets, perishable food, seasonal yields, event-triggered quest consequences, and a larger NPC population. The seeded supplier gap is an immediate fix tracked in `docs/DEPTH_OF_PLAY.md`; the broader supply-chain simulation remains subsequent work. PR #39 merged as `4187c5d198885a7bcd46af6a8fe2887f746c16b5`. PR CI run #52883421523 and post-merge main CI run #52884034187 passed all required checks. This slice does not complete M4 or the living-world simulation.
 
-## Remaining M4 work
+## Remaining M4 work and acceptance gate
 
-1. Review whether the held-out metrics sufficiently demonstrate improvements over the M2/M3 and M4.1 behavior baselines; add scenarios or stronger measurements where results remain inconclusive.
-2. Re-evaluate whether any Atom-owned learned model is justified by measured gaps. A neural model is optional; deterministic intelligence remains the required baseline.
+1. Review the held-out M4.4 evaluation against M2/M3 and M4.1 behavior baselines. Report metrics, observed improvements, regressions and scenario limitations; add scenarios where the 128-decision evaluation leaves a material question unanswered.
+2. Confirm the route benchmark, behavior-diversity checks and repeatability checks represent useful world behavior, not only valid planner output.
+3. Reconfirm that every selected action is feasible and executed through transaction-backed world commands, and that NPC knowledge/memory boundaries still hold across dialogue and rumor propagation.
+4. Decide from measured gaps whether any Atom-owned learned model is justified. A neural model is optional; deterministic intelligence remains the required baseline.
 
-M4 acceptance is not met until held-out improvements are demonstrated against M2/M3 and M4.1 baselines across varied scenarios and seeds, behavior diversity and determinism are measured, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled.
+M4 acceptance is not met until held-out improvements are evidenced against M2/M3 and M4.1 baselines across varied profiles and seeds, behavior quality/diversity and determinism are reviewed, authoritative state remains command-validated, and gameplay remains fully usable with optional learned models disabled. Completing M4 is a gate before starting the separate Depth of Play milestone.
+
+
+## Current review handoff — 2027-01-01
+
+The latest reviewed baseline is main `61f04841cf32fa1786667cde4b677c54fed7e7fc`, application v0.5.3.1. Main CI run #52951981203 passed quality/security/database, standalone production build, Chromium/Firefox/WebKit, Windows installer lifecycle, unsigned public installer publication and the Required M0 gate. The public manifest names source commit `61f04841cf32fa1786667cde4b677c54fed7e7fc`.
+
+The current code-reading audit closes several older findings: hunger-aware eating, profession-specific output mapping and multi-hop routes are implemented; rest/travel/gather/equipment changes are blocked during combat; quest items can be removed and recrafted. Current unresolved work is separated into M4 acceptance and the immediate/deeper Depth of Play backlog in `docs/DEPTH_OF_PLAY.md`. Do not mark M4 accepted solely because PRs #35–#39 merged.

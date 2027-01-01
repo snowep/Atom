@@ -1,11 +1,13 @@
 # Atom — Historical Audit Follow-ups
 
 **Source audit:** user-provided review of commit `ac3ce3f`, application v0.2.1  
-**Current comparison baseline:** `main` at `c9c537a2e161ed67d59b2219228700ae9b2bdc81`, application v0.5.2.0  
-**Current baseline CI:** run `52561725713` (run 691), passed  
-**Follow-up branch:** `chore/audit-followups-v0.5.2`, preparing v0.5.3.0
+**Historical comparison baseline:** `main` at `c9c537a2e161ed67d59b2219228700ae9b2bdc81`, application v0.5.2.0  
+**Historical baseline CI:** run `52561725713` (run 691), passed  
+**Historical follow-up branch:** `chore/audit-followups-v0.5.2`, which prepared v0.5.3.0
 
-The original review predates the completed M2/M3 work and the v0.5.0–v0.5.2 improvements. This checklist distinguishes the current state from the old snapshot.
+> **Historical record:** This file documents the earlier 20-item audit only. It is not the current code audit or current backlog. The current code-reading baseline is main `61f04841cf32fa1786667cde4b677c54fed7e7fc`, application v0.5.3.1. See [DEPTH_OF_PLAY.md](./DEPTH_OF_PLAY.md) for corrected findings, qualitative scores, immediate fixes and the approved post-M4 milestone.
+
+The original review predates the completed M2/M3 work and later v0.5.x improvements. Keep its implementation history for traceability, but use the Depth of Play assessment for current planning.
 
 | # | Historical suggestion | Current status | Evidence / disposition |
 |---:|---|---|---|
