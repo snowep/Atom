@@ -2,10 +2,11 @@
 
 **Document status:** Approved planning baseline  
 **Baseline date:** 2026-12-27  
+**Last roadmap update:** 2027-01-01  
 **Repository:** snowep/Atom  
 **Default branch:** main  
-**Planning branch:** docs/atom-master-plan  
-**Application release status:** No application release or release tag exists yet
+**Planning branch:** docs/depth-of-play-roadmap  
+**Application release status:** v0.5.3.1 development build is published on `installer-downloads`; no stable release tag exists. The first stable release remains v1.0.0.0 after M6 acceptance.
 
 ## 1. Product definition
 
@@ -52,7 +53,7 @@ The game is initially single-player and local. Multiplayer is a future direction
 | AI | Optional first-party Atom-built algorithms/models only |
 | Desktop framework | None |
 | Initial play mode | Local single-player |
-| Update behavior | Notification only |
+| Update behavior | Notification plus user-initiated Download & Update; interactive installer |
 
 ### Non-negotiable constraints
 
@@ -115,33 +116,34 @@ Uninstalling the application must preserve game data by default. Removing saved 
 
 Use a supported Node.js LTS line and pin the exact runtime used to build and test each installer. As of the baseline date, the official Node.js release page lists Node.js 26 as LTS. Before selecting it for the installer, prove compatibility across Next.js, MUI, better-sqlite3 native binaries, Drizzle, and the packaging pipeline. If any required dependency is not compatible, select another supported LTS line and record the decision. Do not use an unverified runtime just because it is the newest.
 
-## 4. Update notification policy
+## 4. Manual update policy
 
-Atom has an **update notification system**, not an automatic updater.
+Atom provides update notifications and a user-initiated **Download & Update** action. It is not a silent or background updater.
 
 ### Required behavior
 
-- On application startup, check GitHub repository metadata when internet access is available.
-- Provide a manual **Check for Updates** command.
-- Compare the installed build's version and source commit with the latest relevant build information from the repository's **main** branch.
-- If a newer version/build is available, display a notification with the installed version, available version, concise changes, and links to the relevant changelog/compare/release page.
-- If there is no internet connection, GitHub is rate-limited, or the check fails, keep gameplay available and report the check as unavailable without treating that as a game error.
-- The player decides whether to visit GitHub and obtain/install an update.
+- On application startup, check the public release manifest and relevant main-branch CI metadata when internet access is available.
+- Provide manual **Check for Updates** and **Download & Update** actions.
+- Offer an installable update only when the public manifest, exact source commit and successful main-branch CI run agree.
+- Show the installed version, available version, concise changes, and relevant changelog/compare/build links.
+- On an explicit Download & Update action, download the public versioned Windows installer, validate its declared size, executable header and SHA-256 digest, inspect Authenticode status, save it into the user's Downloads folder, and start the normal visible installer.
+- If there is no internet connection, GitHub is rate-limited, or the check fails, keep gameplay available and report the update check as unavailable.
+- Code signing is optional for distribution. A signed installer must pass signature and pinned-publisher checks; an unsigned installer is accepted only when Windows reports `NotSigned`. Invalid signatures are rejected.
 
 ### Explicitly prohibited behavior
 
 The application must not automatically:
 
 - run git pull or alter the local Git working tree;
-- download an update package;
-- install or replace application files;
+- download an update package without the player's explicit action;
+- silently install or replace application files;
 - migrate the database as part of a background update;
-- restart the application;
+- restart the application without the player completing the interactive installer;
 - roll back or switch application versions.
 
-A later installer may preserve the data directory while replacing application files when the player manually runs it. That is a separate, player-initiated installation workflow, not an automatic updater.
+The player must explicitly choose **Download & Update** and complete the standard interactive installer. The installer may replace application/runtime/launcher files while preserving the separate player-data directory. This remains a player-initiated install workflow, not an automatic updater.
 
-The build must embed the installed version and source commit SHA. The notification must distinguish a newer source commit from a validated, installable build. Do not claim an installable update exists unless the corresponding build/release is actually available.
+The build must embed the installed version and source commit SHA. The updater must distinguish a newer source commit from a validated, publicly available installer. The current development build is v0.5.3.1; its unsigned installer and manifest have been published and anonymously verified.
 
 ## 5. Rules foundation: D&D SRD 5.2.1
 
@@ -393,7 +395,7 @@ Multiplayer is not implemented in the initial milestones. Preserve useful bounda
 
 ## 11. Roadmap and acceptance criteria
 
-The approved roadmap is M0 through M6. Milestones are not complete merely because a screen or placeholder exists. Each must satisfy its acceptance criteria and tests.
+The approved core roadmap remains M0 through M6, with the separate **Depth of Play** milestone inserted after M4 acceptance and before M5. Milestones are not complete merely because a screen or placeholder exists. Each must satisfy its acceptance criteria and tests. The order is M0 → M1 → M2 → M3 → M4 → Depth of Play → M5 → M6.
 
 ### M0 — Foundation
 
@@ -500,18 +502,54 @@ Scope:
 - Improve NPC planning and decision quality.
 - Expand memory retrieval and contextual reasoning.
 - Improve behavioral diversity and long-term goals.
-- Evaluate utility AI/GOAP combinations.
-- Experiment with first-party ML/neural models only where measurable need exists.
-- Build internal scenario generation, training, and evaluation pipelines if ML is warranted.
+- Evaluate utility AI/GOAP combinations against M2/M3 behavior.
+- Experiment with first-party ML/neural models only where measurable need exists; a learned model is optional.
+- Build internal scenario generation and evaluation pipelines when the evidence shows they are needed.
 
 Acceptance:
-- Improvements are demonstrated against M2/M3 baselines.
-- Held-out scenarios and seeds are used to detect overfitting.
-- AI cannot mutate authoritative state outside validated commands.
+- Improvements are demonstrated against M2/M3 and M4.1 baselines.
+- Held-out scenarios and seeds detect overfitting and brittle behavior.
+- NPC actions remain feasible and pass through authoritative, transaction-backed commands.
+- NPC knowledge and memory remain scoped to what they can observe or learn.
 - Game remains functional with any optional learned model disabled.
 - No external model or inference service is introduced.
 
-Implementation progress — 2026-12-30: M4.1 deterministic utility NPC planning merged through PR #35 as main commit `f3ac89653af99f5adfee864caeb7aee0164e0a91`; PR and post-merge CI passed. It preserves schedules, ranks feasible unscheduled actions using needs/personality/skills/local opportunities/goal alignment, uses seeded tie-breaking, and includes a held-out 5-profile × 12-seed evaluation. M4.2 NPC-scoped episodic memory retrieval merged through PR #36 as main commit `94ec3070c69cd83b8b90c9acca832fd3a19efc7d`; PR and post-merge CI passed. It loads each NPC's own witnessed/rumor memories into dialogue, ranks by topic relevance/recency/knowledge kind, bounds retrieved memory and response context, and tests private-knowledge isolation. M4.3 bounded multi-step NPC goal planning is in progress on `feat/m4-bounded-goal-planning`: deterministic breadth-first routes capped at four hops, explicit travel/goal-action sequence, per-hour replanning, schedule precedence, and need-driven interruption. M4 remains incomplete; wider held-out baseline evaluation and an evidence-based decision about optional first-party ML remain.
+Integrated implementation:
+- M4.1 deterministic utility NPC planning and feasibility-aware unscheduled action choice (PR #35).
+- M4.2 NPC-scoped episodic memory retrieval and private-knowledge boundaries (PR #36).
+- M4.3 deterministic multi-step goal routes, up to four hops, with hourly replanning and authoritative next-hop execution (PR #37).
+- M4.4 held-out evaluation using eight additional behavior profiles and 128 deterministic decisions, plus a bounded-route comparison (PR #38).
+- M4.5 hunger-aware eating, profession-specific market production, local shortages/events, limited rumor propagation and work/training-based faction effects (PR #39).
+
+Current status — 2027-01-01: M4.1–M4.5 are integrated into main. The latest main commit is `61f04841cf32fa1786667cde4b677c54fed7e7fc`; the M4 gameplay slices are in its history, with M4.5 at `4187c5d198885a7bcd46af6a8fe2887f746c16b5`. M4 is **not yet accepted**: the 128-decision held-out evaluation needs a final evidence review against explicit M2/M3/M4.1 baselines, and the completed planner must be assessed for diversity, robustness and behavior quality rather than treating test count alone as proof of intelligence. A first-party learned model is not required if deterministic behavior meets the acceptance bar.
+
+Before M4 closes, keep remaining living-world gaps visible: the currently seeded NPC roster does not include blacksmiths, fishers or farmers, so those profession output profiles cannot replenish their goods in normal play; fuller production inputs, inter-settlement logistics, household stockpiles, perishable food, seasonal yields, transaction-derived faction budgets, event-triggered quest consequences and a larger NPC population remain later systemic work. These supply gaps are recorded separately in the Depth of Play assessment and must not be described as solved solely because the production function supports those profession names.
+
+### Depth of Play — Item, mastery and consequence foundations (after M4, before M5)
+
+Position: a separate milestone after M4 acceptance and before M5 Content and World Expansion. It does not renumber M0–M6. Complete the work in the following order so that content built later has real item, mastery and consequence systems beneath it.
+
+1. **Item instances.** Replace template-only ownership for equipment and other individually meaningful objects with persistent item instances. Two swords of the same catalog type must be able to have different rating, statistics, durability, maker and provenance. Define stackable materials separately from unique equipment, preserve instance identity through inventory/equip/craft/sell/loot operations, and migrate existing saves safely.
+2. **Use-based skill mastery.** Track mastery independently for combat skills, weapon families, gathering and each profession/craft discipline. Progress comes from eligible use, with anti-farming and diminishing/eligibility rules. Mastery is not character level and does not duplicate SRD proficiency or Expertise.
+3. **Production quality.** Resolve crafting outcomes from the crafter's relevant mastery, material quality, recipe, tools, technique and production conditions. Use the approved DiceEngine for any roll-based variation. Persist the inputs, roll, result quality and item-instance properties so the result is explainable and reproducible.
+4. **Techniques and Qi.** Give each martial path active, original techniques with explicit prerequisites, mastery requirements, Qi costs, action costs, cooldown/recovery rules and authoritative combat effects. Techniques must use the existing action economy and validated combat commands.
+5. **Loot, enemies and retreat.** Add encounter drop tables, elite and boss variants, meaningful equipment/material drops, weapon-property-aware enemy attacks (including two-handed/versatile damage and thrown weapons), enemy status-effect attacks and a server-authoritative retreat action with defined risks and consequences.
+6. **Event log and titles.** Add a durable, queryable player-deed event log. Titles are earned from verifiable deeds and can grant explicit social, access, teaching, economic or other bounded effects. Title awards and their effects must be persistent, explainable and idempotent.
+7. **Hidden quests and classes.** Unlock original hidden quests and martial classes/paths through combinations of behavior, affinity, reputation, discovery and world state. Trigger conditions and unlocks must be server-authoritative, persistent and testable.
+
+Depth of Play acceptance:
+- All seven stages are complete in the order above, with regression coverage for existing saves and gameplay.
+- Item instances have unique persistent identity; two copies can diverge without corrupting catalog templates or stack quantities.
+- Skill mastery is independently persisted and cannot be farmed through repeated no-risk actions; it does not double-count SRD proficiency/Expertise.
+- Crafting quality can be explained from its saved inputs and roll record; invalid or impossible recipes/tools/materials are rejected by the server.
+- Techniques and Qi use explicit costs, action economy and validated effects.
+- Enemy loot, enemy weapon/status behavior and retreat are exercised in deterministic combat integration and browser acceptance tests.
+- Event records reproduce earned titles and their effects; repeating an event does not grant duplicate title rewards.
+- Hidden unlocks have both positive and negative boundary tests and cannot be granted by client-supplied flags.
+- Database migrations preserve all existing v0.5.3.1 saves and the prior character/inventory/economy records.
+- Full quality/security/database, production build, Chromium/Firefox/WebKit E2E, Windows installer lifecycle and Required M0 CI gates pass on the final branch head.
+
+Do not expand recipe, quest or enemy counts as a substitute for these foundations. New M5 content must use item instances, mastery, production quality, techniques, loot, titles and unlock rules rather than creating parallel one-off systems.
 
 ### M5 — Content and World Expansion
 
