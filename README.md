@@ -8,7 +8,7 @@ Atom is a local-first, browser-based Wuxia/Murim role-playing game built around 
 
 **RIME free-text NPC dialogue is integrated.** NPC conversation uses deterministic intent matching, contextual quest resolution, authored dialogue graphs, and persisted conversation history. It does not use an external LLM, pretrained model, hosted inference, or runtime network dependency.
 
-The current main-branch application version is **v0.5.3.1** (development channel). **M4 — Custom Intelligence is in progress.** M4.1–M4.3 add deterministic NPC action planning, NPC-specific memory retrieval, and bounded multi-step travel toward personal goals. M4.4 evaluates eight additional NPC behavior profiles across 128 deterministic decisions. M4.5 makes the world more consequential: NPCs eat, buy food when they can afford it, produce goods through their professions, change local market stock through real activity, spread limited rumors, and affect their factions through work and training. See `docs/M4_IMPLEMENTATION.md`. M4 is not complete; larger gaps still include full production input chains, inter-settlement trade, seasonal resources, household stockpiles, and quests that react to world events.
+The current main-branch application version is **v0.5.3.1** (development channel; its public unsigned-capable installer is published). **M4 — Custom Intelligence is in progress.** M4.1–M4.5 add deterministic NPC planning, NPC-scoped memories, bounded multi-step goal travel, held-out planner evaluation and more consequential NPC needs/market/world signals. M4 remains open for its final baseline/quality acceptance review. After M4 is accepted, the approved **Depth of Play** milestone comes before M5; it builds item instances, use-based mastery, production quality, techniques/Qi, loot/enemies, event log/titles and hidden unlocks before content expansion. See `docs/M4_IMPLEMENTATION.md` and `docs/DEPTH_OF_PLAY.md`.
 
 No stable release tag exists. The first stable release remains v1.0.0.0 after M6 acceptance.
 
@@ -45,6 +45,7 @@ The Windows installer is built and smoke-tested by CI. Player data is stored sep
 - `docs/M1_IMPLEMENTATION.md` — character and rules engine.
 - `docs/M2_IMPLEMENTATION.md` — persistent world simulation.
 - `docs/M3_IMPLEMENTATION.md` — first-playable gameplay and acceptance mapping.
+- `docs/DEPTH_OF_PLAY.md` — corrected code-reading audit, score snapshot and approved Depth of Play milestone.
 - `docs/RIME_DIALOGUE_ENGINE.md` — deterministic NPC free-text dialogue.
 - `docs/RULES_TRACEABILITY.md` — rules-to-code traceability.
 - `docs/DECISIONS.md` — approved technical and game decisions.

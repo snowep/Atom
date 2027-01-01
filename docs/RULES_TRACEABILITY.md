@@ -1,6 +1,6 @@
 # Rules Traceability — SRD 5.2.1
 
-Status: M1 implementation reference map  
+Status: SRD foundation and Atom adaptation traceability; Depth of Play layer is design-approved and implementation-pending  
 Rules baseline: System Reference Document 5.2.1 (SRD 5.2.1)  
 Official source: https://www.dndbeyond.com/srd  
 English PDF: https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
@@ -41,7 +41,29 @@ The following decisions are Atom architecture or original-game design. They must
 
 Where Atom changes an SRD rule, annotate the implementation and tests as an explicit adaptation. Do not silently label a changed rule “SRD compliant.” The martial-path catalogue is Atom-original: its names, descriptions, skills, saving throws, and weapon training are not SRD classes. Its Hit Die options and shared XP/proficiency progression cite SRD 5.2.1 Character Creation and Character Advancement. The catalogue does not currently grant class features or class-specific level-up features.
 
-## Traceability convention for future rules
+## Traceability convention for future rules## Depth of Play progression layers above SRD 5.2.1
+
+This section records the approved design boundary for the Depth of Play milestone. These layers are **Atom-original and not yet implemented** at the v0.5.3.1 baseline. They must not be represented as SRD rules.
+
+| Atom layer | Relationship to SRD foundation | Required traceability |
+|---|---|---|
+| Martial-path package | Atom-original training package; server derives the Hit Die and starting proficiencies from the selected path definition. Shared Hit Die/HP and proficiency progression still follow the cited SRD sections. | Path-to-package table, server validation tests, and SRD references only for underlying Hit Die/HP/proficiency rules. |
+| Use-based mastery | Separate Atom progression for weapon families, skills, gathering and professions. It does not replace character level, proficiency bonus or Expertise and must not double-count them. | Explicit mastery progression rules, eligibility/anti-farming tests, and a stacking specification for any mechanical benefit. |
+| Item-instance rating | Atom-specific properties on owned item instances. Catalog templates retain their base SRD-derived weapon/armor properties; rating/quality effects are versioned and explicitly applied. | Base catalog item vs instance override table; tests for base damage/AC preservation and each allowed quality modifier. |
+| Production quality | Atom-specific crafting outcome based on mastery, materials, tools, recipe, technique, conditions and DiceEngine output. | Rule provenance for each input and roll, persisted craft result, deterministic unit/integration tests. |
+| Techniques and Qi | Atom-original martial actions layered over the shared SRD-derived action economy and validated combat resolution. | Per-technique cost/action/effect rule, SRD action-economy references where used, and combat tests. |
+| Titles | Atom achievements based on persistent deeds. Titles do not silently change ability scores, character level, Hit Dice, proficiency bonus or Expertise. | Trigger event, bounded title effect, stacking limits, idempotent award test. |
+| Hidden quests/classes | Atom-original unlocks triggered by server-verified behavior, affinity, discovery and world state. | Trigger conditions, valid state transitions, persistence, positive and negative tests. |
+
+### Non-negotiable layering rules
+
+1. Preserve SRD base calculations for ability modifiers, D20 checks, proficiency/Expertise, Hit Dice/HP, action economy, core weapon/armor rules, conditions and rests wherever Atom claims to use those rules.
+2. Keep mastery as an independently persisted progression track. Any additional numerical benefit must have an explicit design, bounded stacking, and evidence that it does not duplicate an SRD proficiency or Expertise benefit.
+3. Keep item ratings on item instances, not global catalog templates. An instance can have its own durability, quality, maker, provenance and allowed modifiers without mutating every item of the same type.
+4. Keep title effects attached to earned title records and explicit world/economy/social systems; no hidden blanket additions to SRD checks.
+5. The server derives and applies all these values through validated commands. Client-supplied item ratings, mastery, titles, unlock flags or derived statistics are never authoritative.
+
+
 
 When adding a rule module or a materially new rule behavior:
 
