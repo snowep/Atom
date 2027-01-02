@@ -433,9 +433,9 @@ export function runNpcAction(
       state.needs.hunger = clampNeed(state.needs.hunger + 4);
       state.needs.wealth = clampNeed(state.needs.wealth + 1);
       state.skills.profession = Math.min(100, state.skills.profession + 1);
-      advanceGoalProgress(state, "work", locationId);
       const production = updateMarketAfterWork(tx, locationId, npcRow.profession, state.inventory, now);
       state.inventory = production.inventory;
+      if (!production.blockedReason) advanceGoalProgress(state, "work", locationId);
       const factionContribution = contributeToFaction(tx, worldId, state.factionId, "work", now);
       activity = "Working as " + npcRow.profession.toLowerCase();
       title = npcRow.name + " works";
