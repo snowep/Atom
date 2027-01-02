@@ -137,19 +137,55 @@ function createBackup(databasePath, targetPath, expectedMigrationHistory) {
 
 function archiveWorldEvents(databasePath, retentionHours) {
   assertDatabaseFile(databasePath);
-  if (!Number.isSafeInteger(retentionHours) || retentionHours < 24 || retentionHours > 24 * 3650) throw new RangeError("Event retention must be between 24 hours and 10 years.");
+  if (!Number.isSafeInteger(retentionHours) || retentionHours < 24 || retentionHours > 24 * 3650) {
+    throw new RangeError("Event retention must be between 24 hours and 10 years.");
+  }
   const db = new Database(databasePath, { timeout: 5000 });
   db.pragma("busy_timeout = 5000");
   try {
     const current = db.prepare("SELECT MAX(clock_hour) AS clockHour FROM worlds").get();
     const currentClockHour = Number(current && current.clockHour || 0);
     const cutoffClockHour = Math.max(0, currentClockHour - retentionHours);
+    if (cutoffClockHour === 0) return { archived: 0, cutoffClockHour };
+
     const archive = db.transaction(() => {
-      const eligible = db.prepare("SELECT COUNT(*) AS count FROM world_events AS event WHERE event.clock_hour < ? AND NOT EXISTS (SELECT 1 FROM world_memories AS memory WHERE memory.event_id = event.id)").get(cutoffClockHour);
-      if (Number(eligible.count || 0) === 0) return { archived: 0, cutoffClockHour };
-      db.prepare("INSERT OR IGNORE INTO world_events_archive (id, world_id, location_id, event_type, title, description, clock_hour, payload, created_at, archived_at) SELECT event.id, event.world_id, event.location_id, event.event_type, event.title, event.description, event.clock_hour, event.payload, event.created_at, ? FROM world_events AS event WHERE event.clock_hour < ? AND NOT EXISTS (SELECT 1 FROM world_memories AS memory WHERE memory.event_id = event.id)").run(Date.now(), cutoffClockHour);
-      const deleted = db.prepare("DELETE FROM world_events WHERE clock_hour < ? AND id IN (SELECT id FROM world_events_archive)").run(cutoffClockHour);
-      return { archived: Number(deleted.changes), cutoffClockHour };
+      const oldEvents = db.prepare(
+        "SELECT * FROM world_events WHERE clock_hour < ? ORDER BY clock_hour, id LIMIT 500"
+      ).all(cutoffClockHour);
+      const loadMemories = db.prepare(
+        "SELECT * FROM world_memories WHERE event_id = ? ORDER BY clock_hour, created_at, id"
+      );
+      const insertArchive = db.prepare(
+        "INSERT OR IGNORE INTO world_events_archive " +
+        "(id, world_id, location_id, event_type, title, description, clock_hour, payload, created_at, archived_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      const deleteMemories = db.prepare("DELETE FROM world_memories WHERE event_id = ?");
+      const deleteEvent = db.prepare("DELETE FROM world_events WHERE id = ?");
+
+      for (const event of oldEvents) {
+        const memories = loadMemories.all(event.id);
+        const payload = JSON.stringify({
+          schemaVersion: 1,
+          eventPayload: event.payload,
+          npcMemories: memories,
+        });
+        insertArchive.run(
+          event.id,
+          event.world_id,
+          event.location_id,
+          event.event_type,
+          event.title,
+          event.description,
+          event.clock_hour,
+          payload,
+          event.created_at,
+          Date.now(),
+        );
+        if (memories.length > 0) deleteMemories.run(event.id);
+        deleteEvent.run(event.id);
+      }
+      return { archived: oldEvents.length, cutoffClockHour };
     });
     return archive();
   } finally { db.close(); }

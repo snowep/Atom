@@ -1,4 +1,9 @@
-import { recordWorldEventIfAbsentTx, recordWorldEventTx, type WorldEventInput } from "./world/events";
+import {
+  archiveOldWorldEventsTx,
+  recordWorldEventIfAbsentTx,
+  recordWorldEventTx,
+  type WorldEventInput,
+} from "./world/events";
 import { runNpcAction, spreadLocalRumors } from "./world/npc-behavior";
 import { ensureWorld } from "./world/persistence";
 export { ensureWorld } from "./world/persistence";
@@ -181,6 +186,7 @@ function runWorldTick(
       }
     }
     updateEnvironment(tx, world.id, world.seed, clockHour, now);
+    archiveOldWorldEventsTx(tx, world.id, clockHour, now);
   }
 }
 
