@@ -10,11 +10,11 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   await expect(characterNameInput).toHaveValue(characterName);
   await page.getByRole("combobox", { name: "Martial path" }).click();
   await page.getByRole("option", { name: "Wanderer", exact: true }).click();
-  await page.getByRole("combobox", { name: "Training Hit Die" }).click();
-  await page.getByRole("option", { name: "d10" }).click();
-  await page.getByRole("combobox", { name: "Weapon proficiencies" }).click();
-  await page.getByRole("option", { name: /Straight Sword/ }).click();
-  await page.keyboard.press("Escape");
+  await expect(page.getByText("Hit Die: d8", { exact: true })).toBeVisible();
+  await expect(page.getByText("Skills: survival, insight", { exact: true })).toBeVisible();
+  await expect(page.getByText("Weapons: straight-sword, spear, wooden-staff, shortbow", { exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Training Hit Die" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Weapon proficiencies" })).toHaveCount(0);
   await page.getByRole("button", { name: "Create character" }).click();
 
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
@@ -42,12 +42,12 @@ test("creates, saves, reloads a character and rolls a dice expression", async ({
   expect(Object.keys(derivedBody.stats.skillModifiers)).toHaveLength(18);
   await expect(page.getByText("Acrobatics +0", { exact: true })).toBeVisible();
   await expect(page.getByText("Agility +2", { exact: true })).toBeVisible();
-  await expect(page.getByText("HP: 10 / 10")).toBeVisible();
+  await expect(page.getByText("HP: 8 / 8")).toBeVisible();
   await page.getByRole("spinbutton", { name: "Health amount" }).fill("3");
   await page.getByRole("button", { name: "Take damage" }).click();
-  await expect(page.getByText("HP: 7 / 10")).toBeVisible();
+  await expect(page.getByText("HP: 5 / 8")).toBeVisible();
   await page.getByRole("button", { name: "Heal" }).click();
-  await expect(page.getByText("HP: 10 / 10")).toBeVisible();
+  await expect(page.getByText("HP: 8 / 8")).toBeVisible();
 
   await page.getByRole("combobox", { name: "Equipment item" }).click();
   await page.getByRole("option", { name: "Chain Shirt" }).click();
@@ -107,7 +107,11 @@ test("applies the selected martial-path training package on character creation",
   await characterNameInput.fill(characterName);
   await page.getByRole("combobox", { name: "Martial path" }).click();
   await page.getByRole("option", { name: "Cloud Archer", exact: true }).click();
-  await expect(page.getByText(/Hit Die: d10\./)).toBeVisible();
+  await expect(page.getByText("Hit Die: d10", { exact: true })).toBeVisible();
+  await expect(page.getByText("Skills: perception, survival", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saving throws: agility, perception", { exact: true })).toBeVisible();
+  await expect(page.getByText("Weapons: shortbow, spear", { exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Training Hit Die" })).toHaveCount(0);
   await page.getByRole("button", { name: "Create character" }).click();
   await expect(page.getByRole("heading", { name: characterName, exact: true })).toBeVisible();
   await expect(page.getByText("Cloud Archer · Level 1", { exact: true })).toBeVisible();

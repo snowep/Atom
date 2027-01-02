@@ -33,10 +33,16 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await gatherButton.click();
   await gatherButton.click();
   await expect(page.getByText("3 / 3 · Reward: 25 copper")).toBeVisible();
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
 
   const cityCard = page.locator(".MuiCard-root").filter({ hasText: "Kaifeng" });
   await cityCard.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
+  const turnInButton = page.getByRole("button", { name: "Turn in: A Herbalist's Request" });
+  await expect(turnInButton).toBeVisible();
+  await turnInButton.click();
+  await expect(page.getByText("75 copper").first()).toBeVisible();
+  await expect(page.getByText("Herb Bundle × 3")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Buy 1" }).first().click();
   await expect(page.getByText("Transaction completed. World time advanced.")).toBeVisible();
@@ -93,5 +99,5 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true }).first()).toBeVisible();
   await expect(page.getByText("Medicinal Salve × 1", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Bandit/ }).first()).toBeVisible();
-  await expect(page.getByText("A Herbalist's Request")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A Herbalist's Request" })).toBeVisible();
 });
