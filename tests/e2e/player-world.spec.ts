@@ -35,10 +35,10 @@ test("completes the first player exploration and herb quest loop", async ({ page
   await expect(page.getByText("50 copper").first()).toBeVisible();
   await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
 
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const cityCard = page.locator(".MuiCard-root").filter({ hasText: "Kaifeng" });
   await cityCard.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const turnInButton = page.getByRole("button", { name: "Turn in: A Herbalist's Request" });
   await expect(turnInButton).toBeVisible();
   await turnInButton.click();
