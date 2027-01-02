@@ -30,13 +30,23 @@ test("completes the first player exploration and herb quest loop", async ({ page
   await gatherButton.click();
 
   await expect(page.getByText("3 / 3 · Reward: 25 copper")).toBeVisible();
-  await expect(page.getByText("75 copper").first()).toBeVisible();
+  await expect(page.getByText("50 copper").first()).toBeVisible();
   await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
 
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
+  const cityCard = page.locator(".MuiCard-root").filter({ hasText: "Kaifeng" });
+  await cityCard.getByRole("button", { name: "Travel · 2 hours" }).click();
+  await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
+  const turnInButton = page.getByRole("button", { name: "Turn in: A Herbalist's Request" });
+  await expect(turnInButton).toBeVisible();
+  await turnInButton.click();
+  await expect(page.getByText("75 copper").first()).toBeVisible();
+  await expect(page.getByText("Herb Bundle × 3")).toHaveCount(0);
+
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
   await expect(page.getByText("completed", { exact: true })).toBeVisible();
-  await expect(page.getByText("Herb Bundle × 3")).toBeVisible();
+  await expect(page.getByText("Herb Bundle × 3")).toHaveCount(0);
   await expect(page.getByText("75 copper").first()).toBeVisible();
 
   const characterResponse = await page.request.get("/api/characters");
@@ -53,6 +63,10 @@ test("completes the first player exploration and herb quest loop", async ({ page
     headers: apiHeaders,
   });
   expect(equipWeapon.ok()).toBeTruthy();
+
+  const groveReturnCard = page.locator(".MuiCard-root").filter({ hasText: "Whispering Bamboo Grove" });
+  await groveReturnCard.getByRole("button", { name: "Travel · 2 hours" }).click();
+  await expect(page.getByRole("heading", { name: "Whispering Bamboo Grove", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Challenge the local threat" }).click();
   await expect(page.getByRole("heading", { name: "Bamboo Grove Bandit" })).toBeVisible();

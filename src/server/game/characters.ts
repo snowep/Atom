@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { CharacterCreateInputSchema, CharacterRecordSchema, type CharacterCreateInput, type CharacterRecord } from "@/game/character/types";
 import { calculateMaxHitPoints } from "@/game/character/health";
+import { getMartialPathDefinition } from "@/game/character/martial-paths";
 import { getDatabase } from "@/server/db";
 import { characterHealth, characters } from "@/server/db/schema";
 
@@ -24,6 +25,7 @@ export function createCharacter(
   db: GameDatabase = getDatabase(),
 ): CharacterRecord {
   const validInput = CharacterCreateInputSchema.parse(input);
+  const path = getMartialPathDefinition(validInput.martialPath);
   const now = new Date();
   const character = CharacterRecordSchema.parse({
     id: randomUUID(),
@@ -31,10 +33,10 @@ export function createCharacter(
     name: validInput.name,
     martialPath: validInput.martialPath,
     abilityScores: validInput.abilityScores,
-    skillProficiencies: validInput.skillProficiencies,
-    expertiseSkills: validInput.expertiseSkills,
-    savingThrowProficiencies: validInput.savingThrowProficiencies,
-    weaponProficiencies: validInput.weaponProficiencies,
+    skillProficiencies: [...path.skillProficiencies],
+    expertiseSkills: [],
+    savingThrowProficiencies: [...path.savingThrowProficiencies],
+    weaponProficiencies: [...path.weaponProficiencies],
     level: 1,
     experience: 0,
     createdAt: now.toISOString(),
@@ -42,7 +44,7 @@ export function createCharacter(
   });
 
   const maxHitPoints = calculateMaxHitPoints({
-    hitDie: validInput.hitDie,
+    hitDie: path.hitDie,
     vitalityScore: character.abilityScores.vitality,
     level: character.level,
   });
@@ -59,7 +61,7 @@ export function createCharacter(
 
     tx.insert(characterHealth).values({
       characterId: character.id,
-      hitDie: validInput.hitDie,
+      hitDie: path.hitDie,
       maxHitPoints,
       currentHitPoints: maxHitPoints,
       hitDiceRemaining: character.level,

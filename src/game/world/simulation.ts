@@ -70,6 +70,14 @@ export function calculateMarketPrice(basePrice: number, supply: number, demand: 
   return Math.max(1, Math.min(100_000, Math.round(basePrice * pressure)));
 }
 
+export function moveMarketDemandTowardSupply(demand: number, supply: number): number {
+  if (!Number.isSafeInteger(demand) || demand < 1 || !Number.isSafeInteger(supply) || supply < 1) {
+    throw new RangeError("Market demand and supply must be positive safe integers.");
+  }
+  if (demand === supply) return demand;
+  return demand > supply ? demand - 1 : demand + 1;
+}
+
 export function clampNeed(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }

@@ -39,6 +39,12 @@ describe("RIME intent classifier", () => {
     expect(classifyIntent(normalizeInput("ni hao")).intent).toBe("greet");
   });
 
+  it("does not treat ordinary payment language as a threat and understands the nearby-events Chinese chip", () => {
+    const payment = classifyIntent(normalizeInput("Will you pay me?"));
+    expect(payment.intent).not.toBe("threaten");
+    expect(classifyIntent(normalizeInput("附近发生了什么？")).intent).toBe("ask_about_world");
+  });
+
   it("returns unknown for text outside the authored vocabulary", () => {
     expect(classifyIntent(normalizeInput("The clouds resemble a dragon")).intent).toBe("unknown");
   });

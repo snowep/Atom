@@ -3,11 +3,14 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { calculateMaxHitPoints, getHitDiceRecoveredOnLongRest, HitDieSchema, type HitDie } from "@/game/character/health";
 import { CharacterRecordSchema } from "@/game/character/types";
+import { getMartialPathDefinition } from "@/game/character/martial-paths";
 import { DiceRollRecordSchema } from "@/game/rules/dice/schema";
 import { rollDiceExpression } from "@/game/rules/dice";
 import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
-import { characterConditions, characterHealth, characterHealthEvents, characterWorldStates, characters, diceRolls } from "@/server/db/schema";
+import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { runWorldAction } from "@/server/game/world";
+import { characterConditions, characterHealth, characterHealthEvents, characterWorldStates, characters, diceRolls, worldLocations } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 
@@ -65,6 +68,20 @@ export class CharacterCannotRestError extends Error {
   }
 }
 
+export class CharacterUnsafeRestLocationError extends Error {
+  constructor() {
+    super("A Long Rest requires a safe settlement or sect sanctuary.");
+    this.name = "CharacterUnsafeRestLocationError";
+  }
+}
+
+export class LongRestCooldownError extends Error {
+  constructor() {
+    super("A Long Rest can only be completed once every 24 world hours.");
+    this.name = "LongRestCooldownError";
+  }
+}
+
 function mapHealth(row: typeof characterHealth.$inferSelect): CharacterHealthRecord {
   return CharacterHealthSchema.parse({
     characterId: row.characterId,
@@ -116,7 +133,9 @@ export function getCharacterHealth(
     const parsed = CharacterRecordSchema.safeParse(value);
     if (!parsed.success) throw new Error("Stored character data does not match its schema.");
     const character = parsed.data;
-    const hitDie: HitDie = 8;
+    let hitDie: HitDie = 8;
+    try { hitDie = getMartialPathDefinition(character.martialPath).hitDie; }
+    catch { hitDie = 8; }
     const maxHitPoints = calculateMaxHitPoints({
       hitDie,
       vitalityScore: character.abilityScores.vitality,
@@ -444,6 +463,7 @@ export function takeShortRest(
 export function takeLongRest(
   characterId: string,
   db: GameDatabase = getDatabase(),
+  now = new Date(),
 ): { health: CharacterHealthRecord; event: CharacterHealthEvent } {
   getCharacterHealth(characterId, db);
   const characterRow = db.select().from(characters).where(eq(characters.id, characterId)).get();
@@ -452,55 +472,59 @@ export function takeLongRest(
   try { stored = JSON.parse(characterRow.payload) as unknown; }
   catch { throw new Error("Stored character data is not valid JSON."); }
   const character = CharacterRecordSchema.parse(stored);
+  getPlayerWorldSnapshot(characterId, db, now);
 
-  return db.transaction((tx) => {
+  return runWorldAction(8, (tx, world) => {
     const row = tx.select().from(characterHealth).where(eq(characterHealth.characterId, characterId)).get();
     if (!row) throw new CharacterHealthNotFoundError();
     if (row.currentHitPoints === 0) throw new CharacterCannotRestError();
+
+    const player = tx.select().from(characterWorldStates)
+      .where(eq(characterWorldStates.characterId, characterId)).get();
+    if (!player) throw new CharacterHealthNotFoundError();
+    const location = tx.select().from(worldLocations).where(and(
+      eq(worldLocations.id, player.locationId), eq(worldLocations.worldId, world.id),
+    )).get();
+    if (!location || !["settlement", "mountain sect"].includes(location.category.toLowerCase())) {
+      throw new CharacterUnsafeRestLocationError();
+    }
+
+    const lastLongRest = tx.select().from(characterHealthEvents).where(and(
+      eq(characterHealthEvents.characterId, characterId), eq(characterHealthEvents.eventType, "long-rest"),
+    )).orderBy(desc(characterHealthEvents.createdAt)).limit(1).get();
+    if (lastLongRest) {
+      const marker = /^world-clock:(\d+)$/.exec(parseHealthEvent(lastLongRest.payload).source ?? "");
+      const elapsedWorldHours = marker ? world.clockHour - Number(marker[1]) : Number.POSITIVE_INFINITY;
+      const legacyCooldownActive = !marker && now.getTime() - lastLongRest.createdAt.getTime() < 24 * 60 * 60 * 1000;
+      if ((marker && elapsedWorldHours < 24) || legacyCooldownActive) throw new LongRestCooldownError();
+    }
+
     const previousHitPoints = row.currentHitPoints;
     const maxHitPoints = calculateMaxHitPoints({
-      hitDie: row.hitDie as HitDie,
-      vitalityScore: character.abilityScores.vitality,
-      level: character.level,
+      hitDie: row.hitDie as HitDie, vitalityScore: character.abilityScores.vitality, level: character.level,
     });
     const remainingHitDice = getHitDiceRecoveredOnLongRest(character.level);
     const recoveredHitDice = remainingHitDice - row.hitDiceRemaining;
     const currentHitPoints = maxHitPoints;
-    const now = new Date();
 
     tx.update(characterHealth).set({
-      maxHitPoints,
-      currentHitPoints,
-      hitDiceRemaining: remainingHitDice,
-      updatedAt: now,
+      maxHitPoints, currentHitPoints, hitDiceRemaining: remainingHitDice, updatedAt: now,
     }).where(eq(characterHealth.characterId, characterId)).run();
     syncUnconsciousCondition(tx, characterId, currentHitPoints, now);
 
     const event = CharacterHealthEventSchema.parse({
-      id: randomUUID(),
-      characterId,
-      eventType: "long-rest",
-      amount: currentHitPoints - previousHitPoints,
-      appliedHpChange: currentHitPoints - previousHitPoints,
-      previousHitPoints,
-      currentHitPoints,
-      hitDiceDelta: recoveredHitDice,
-      remainingHitDice,
-      source: "long-rest",
-      roll: null,
-      createdAt: now.toISOString(),
+      id: randomUUID(), characterId, eventType: "long-rest",
+      amount: currentHitPoints - previousHitPoints, appliedHpChange: currentHitPoints - previousHitPoints,
+      previousHitPoints, currentHitPoints, hitDiceDelta: recoveredHitDice, remainingHitDice,
+      source: "world-clock:" + world.clockHour, roll: null, createdAt: now.toISOString(),
     });
     recordHealthEvent(tx, event);
     return {
       health: CharacterHealthSchema.parse({
-        characterId,
-        hitDie: row.hitDie,
-        maxHitPoints,
-        currentHitPoints,
-        hitDiceRemaining: remainingHitDice,
-        updatedAt: now.toISOString(),
+        characterId, hitDie: row.hitDie, maxHitPoints, currentHitPoints,
+        hitDiceRemaining: remainingHitDice, updatedAt: now.toISOString(),
       }),
       event,
     };
-  });
+  }, db, now);
 }
