@@ -493,7 +493,7 @@ export function takeLongRest(
       eq(characterHealthEvents.characterId, characterId), eq(characterHealthEvents.eventType, "long-rest"),
     )).orderBy(desc(characterHealthEvents.createdAt)).limit(1).get();
     if (lastLongRest) {
-      const marker = /^world-clock:(\d+)$/.exec(lastLongRest.source ?? "");
+      const marker = /^world-clock:(\d+)$/.exec(parseHealthEvent(lastLongRest.payload).source ?? "");
       const elapsedWorldHours = marker ? world.clockHour - Number(marker[1]) : Number.POSITIVE_INFINITY;
       const legacyCooldownActive = !marker && now.getTime() - lastLongRest.createdAt.getTime() < 24 * 60 * 60 * 1000;
       if ((marker && elapsedWorldHours < 24) || legacyCooldownActive) throw new LongRestCooldownError();
