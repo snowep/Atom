@@ -82,15 +82,31 @@ describe("SQLite worker thread", () => {
     expect(result.afterBytes).toBeGreaterThan(0);
   });
 
-  it("archives old unreferenced world events but preserves events with NPC memories", async () => {
+  it("archives old world events together with their NPC memories", async () => {
     const result = await archiveWorldEventsInWorker(databasePath, 720);
-    expect(result).toEqual({ archived: 1, cutoffClockHour: 1280 });
+    expect(result).toEqual({ archived: 2, cutoffClockHour: 1280 });
     const db = new Database(databasePath, { readonly: true });
     try {
-      expect((db.prepare("SELECT id FROM world_events").all() as Array<{ id: string }>).map((row) => row.id).sort())
-        .toEqual(["old-referenced", "recent"]);
-      expect((db.prepare("SELECT id FROM world_events_archive").all() as Array<{ id: string }>).map((row) => row.id))
-        .toEqual(["old-unreferenced"]);
+      expect((db.prepare("SELECT id FROM world_events").all() as Array<{ id: string }>).map((row) => row.id))
+        .toEqual(["recent"]);
+      expect((db.prepare("SELECT id FROM world_memories").all() as Array<{ id: string }>)).toHaveLength(0);
+      const archived = db.prepare("SELECT id, payload FROM world_events_archive ORDER BY id")
+        .all() as Array<{ id: string; payload: string }>;
+      expect(archived.map((row) => row.id)).toEqual(["old-referenced", "old-unreferenced"]);
+      const referenced = JSON.parse(archived[0]?.payload ?? "{}") as {
+        eventPayload?: string;
+        npcMemories?: Array<{ id: string; npc_id: string; event_id: string; knowledge_kind: string }>;
+      };
+      expect(referenced.eventPayload).toBe("{}");
+      expect(referenced.npcMemories).toHaveLength(1);
+      expect(referenced.npcMemories?.[0]).toMatchObject({
+        id: "memory-1",
+        npc_id: "npc-1",
+        event_id: "old-referenced",
+        knowledge_kind: "witnessed",
+      });
+      const unreferenced = JSON.parse(archived[1]?.payload ?? "{}") as { npcMemories?: unknown[] };
+      expect(unreferenced.npcMemories).toEqual([]);
     } finally {
       db.close();
     }
