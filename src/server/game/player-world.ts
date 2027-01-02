@@ -38,7 +38,7 @@ export class PlayerWorldError extends Error {
 type DialogueOption = { id: string; label: string };
 type QuestView = {
   id: string; version: number; title: string; description: string; status: "active" | "completed" | "failed";
-  progress: number; goal: number; rewardCurrency: number; giverNpcId: string; objectiveType: string; failureReason: string | null;
+  progress: number; goal: number; rewardCurrency: number; rewardExperience: number; giverNpcId: string; objectiveType: string; failureReason: string | null;
 };
 export type PlayerWorldSnapshot = {
   world: WorldSnapshot["world"];
@@ -155,7 +155,9 @@ function toQuestView(row: typeof characterQuests.$inferSelect): QuestView {
     description: definition?.description ?? "This quest definition is not available in this game version.",
     status: row.status as QuestView["status"], progress: row.progress,
     goal: definition?.objective.quantity ?? row.progress,
-    rewardCurrency: definition?.reward.currency ?? 0, giverNpcId: definition?.giverNpcId ?? "",
+    rewardCurrency: definition?.reward.currency ?? 0,
+    rewardExperience: definition?.reward.experience ?? 0,
+    giverNpcId: definition?.giverNpcId ?? "",
     objectiveType: definition?.objective.type ?? "unknown", failureReason: row.failureReason,
   };
 }
