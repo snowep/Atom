@@ -47,6 +47,7 @@ describe("versioned quest lifecycle", () => {
     travelPlayer(character.id, "loc-bamboo-grove", db);
     gatherPlayerResource(character.id, "wild-herb", 3, db);
     travelPlayer(character.id, "loc-kaifeng", db);
+    interactWithNpc(character.id, "npc-li-xue", "turn-in-restock-herbs", db);
     const offered = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue");
     expect(offered?.dialogueOptions.map((option) => option.id)).toContain("ask-about-bandits");
     expect(offered?.dialogueOptions.map((option) => option.id)).toContain("ask-about-salve");
@@ -58,7 +59,11 @@ describe("versioned quest lifecycle", () => {
     craftItem({ characterId: character.id, actionId: "faea8a5a-b4bd-4c57-bad6-2c48b5ac42d1", recipeId: "medicinal-salve" }, db);
     let snapshot = getPlayerWorldSnapshot(character.id, db);
     expect(snapshot.quests.find((quest) => quest.id === "craft-salve")).toMatchObject({ status: "completed", progress: 1 });
+    expect(snapshot.player.currency).toBe(75);
+    expect(snapshot.inventory.items.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
+    snapshot = interactWithNpc(character.id, "npc-li-xue", "turn-in-craft-salve", db).snapshot;
     expect(snapshot.player.currency).toBe(85);
+    expect(snapshot.inventory.items.find((item) => item.itemId === "medicinal-salve")?.quantity ?? 0).toBe(0);
 
     addInventoryItem(character.id, "straight-sword", 1, db);
     equipInventoryItem(character.id, "straight-sword", db);
@@ -96,6 +101,7 @@ describe("versioned quest lifecycle", () => {
     travelPlayer(character.id, "loc-bamboo-grove", db);
     gatherPlayerResource(character.id, "wild-herb", 3, db);
     travelPlayer(character.id, "loc-kaifeng", db);
+    interactWithNpc(character.id, "npc-li-xue", "turn-in-restock-herbs", db);
 
     let npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
     expect(npc?.dialogueOptions.map((option) => option.id)).toContain("ask-about-bamboo");
@@ -107,11 +113,16 @@ describe("versioned quest lifecycle", () => {
     gatherPlayerResource(character.id, "spirit-bamboo", 3, db);
     travelPlayer(character.id, "loc-kaifeng", db);
 
+    interactWithNpc(character.id, "npc-li-xue", "turn-in-gather-spirit-bamboo", db);
     npc = getPlayerWorldSnapshot(character.id, db).npcs.find((entry) => entry.id === "npc-li-xue");
     expect(npc?.dialogueOptions.map((option) => option.id)).toContain("ask-about-staff");
     interactWithNpc(character.id, "npc-li-xue", "ask-about-staff", db);
     const craftStatus = interactWithNpc(character.id, "npc-li-xue", "ask-staff-status", db);
     expect(craftStatus.reply).toContain("Crafted: 0 of 1");
+
+    travelPlayer(character.id, "loc-bamboo-grove", db);
+    gatherPlayerResource(character.id, "spirit-bamboo", 3, db);
+    travelPlayer(character.id, "loc-kaifeng", db);
 
     craftItem({
       characterId: character.id,
@@ -124,7 +135,10 @@ describe("versioned quest lifecycle", () => {
       .toMatchObject({ status: "completed", progress: 3 });
     expect(snapshot.quests.find((quest) => quest.id === "craft-training-staff"))
       .toMatchObject({ status: "completed", progress: 1 });
-    expect(snapshot.player.currency).toBe(110);
+    expect(snapshot.player.currency).toBe(90);
+    const staffHandIn = interactWithNpc(character.id, "npc-li-xue", "turn-in-craft-training-staff", db);
+    expect(staffHandIn.snapshot.player.currency).toBe(110);
+    expect(staffHandIn.snapshot.inventory.items.find((item) => item.itemId === "wooden-staff")?.quantity ?? 0).toBe(0);
   });
 
   it("fails an expired quest when its deadline is reached", () => {
@@ -152,7 +166,11 @@ describe("versioned quest lifecycle", () => {
     const guard = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-chen-wei");
     expect(guard?.locationId).toBe("loc-jade-river");
     expect(guard?.dialogueOptions.map((option) => option.id)).toContain("ask-about-spear");
+    expect(guard?.dialogueOptions.map((option) => option.id)).toContain("turn-in-gather-iron-sand");
+    pinNpcAtSeededLocation(db, "npc-chen-wei");
+    interactWithNpc(character.id, "npc-chen-wei", "turn-in-gather-iron-sand", db);
     interactWithNpc(character.id, "npc-chen-wei", "ask-about-spear", db);
+    gatherPlayerResource(character.id, "iron-sand", 3, db);
     travelPlayer(character.id, "loc-kaifeng", db);
 
     craftItem({
@@ -172,5 +190,8 @@ describe("versioned quest lifecycle", () => {
       .toMatchObject({ status: "completed", progress: 4 });
     expect(getPlayerWorldSnapshot(character.id, db).quests.find((quest) => quest.id === "forge-spear"))
       .toMatchObject({ status: "completed", progress: 1 });
+    travelPlayer(character.id, "loc-jade-river", db);
+    const spearHandIn = interactWithNpc(character.id, "npc-chen-wei", "turn-in-forge-spear", db);
+    expect(spearHandIn.snapshot.inventory.items.find((item) => item.itemId === "spear")?.quantity ?? 0).toBe(0);
   });
 });

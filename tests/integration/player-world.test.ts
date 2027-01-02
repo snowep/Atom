@@ -46,8 +46,18 @@ describe("M3 player world actions", () => {
 
     const completed = gatherPlayerResource(character.id, "wild-herb", 1, db);
     expect(completed.quests[0]).toMatchObject({ status: "completed", progress: 3 });
-    expect(completed.player.currency).toBe(75);
+    expect(completed.player.currency).toBe(50);
+    expect(completed.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity).toBe(3);
 
+    travelPlayer(character.id, "loc-kaifeng", db);
+    const liXue = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue");
+    expect(liXue?.dialogueOptions.map((option) => option.id)).toContain("turn-in-restock-herbs");
+    const handIn = interactWithNpc(character.id, "npc-li-xue", "turn-in-restock-herbs", db);
+    expect(handIn.reply).toContain("completing the herb request");
+    expect(handIn.snapshot.player.currency).toBe(75);
+    expect(handIn.snapshot.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity ?? 0).toBe(0);
+
+    travelPlayer(character.id, "loc-bamboo-grove", db);
     const afterExtraGather = gatherPlayerResource(character.id, "wild-herb", 1, db);
     expect(afterExtraGather.player.currency).toBe(75);
     expect(afterExtraGather.quests[0].progress).toBe(3);
@@ -60,6 +70,6 @@ describe("M3 player world actions", () => {
     expect(resumed.player.locationId).toBe("loc-bamboo-grove");
     expect(resumed.player.currency).toBe(75);
     expect(resumed.quests[0]).toMatchObject({ status: "completed", progress: 3 });
-    expect(resumed.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity).toBe(4);
+    expect(resumed.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity).toBe(1);
   });
 });

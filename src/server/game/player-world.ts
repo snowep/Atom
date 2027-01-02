@@ -11,7 +11,7 @@ import { loadCharacter } from "@/server/game/characters";
 import { getCharacterInventory, type CharacterInventoryView } from "@/server/game/inventory";
 import { recordWorldEventTx } from "@/server/game/world/events";
 import { getWorldSnapshot, runWorldAction } from "@/server/game/world";
-import { advanceQuestProgressTx, expireQuestDeadlines } from "@/server/game/quests";
+import { advanceQuestProgressTx, expireQuestDeadlines, QuestTurnInError, turnInQuestTx } from "@/server/game/quests";
 import { adjustNpcRelationshipTx } from "@/server/game/relationships";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
@@ -72,13 +72,23 @@ function ensurePlayerWorldState(characterId: string, db: GameDatabase, now = new
 function dialogueOptionsFor(npcId: string, npcName: string, quests: Array<typeof characterQuests.$inferSelect>): DialogueOption[] {
   const questDefinitions = Object.values(QUEST_CATALOG).filter((definition) => definition.giverNpcId === npcId);
   if (questDefinitions.length > 0) {
-    const statusOf = (questId: string) => quests.find((quest) => quest.questId === questId)?.status ?? null;
+    const questOf = (questId: string) => quests.find((quest) => quest.questId === questId) ?? null;
+    const statusOf = (questId: string) => questOf(questId)?.status ?? null;
     const options = questDefinitions.flatMap((definition): DialogueOption[] => {
-      const status = statusOf(definition.id);
+      const quest = questOf(definition.id);
+      const status = quest?.status ?? null;
       if (status === "active") {
         return [{ id: definition.statusChoiceId, label: definition.statusLabel }];
       }
-      if (status === "completed") return [];
+      if (status === "completed") {
+        if (!quest.rewardClaimed && (definition.objective.type === "gather" || definition.objective.type === "craft")) {
+          return [
+            { id: definition.statusChoiceId, label: definition.statusLabel },
+            { id: "turn-in-" + definition.id, label: "Turn in: " + definition.title },
+          ];
+        }
+        return [];
+      }
       const prerequisitesComplete = definition.prerequisites.every((questId) => statusOf(questId) === "completed");
       return prerequisitesComplete
         ? [{ id: definition.acceptanceChoiceId, label: definition.acceptanceLabel }]
@@ -258,10 +268,21 @@ export function interactWithNpc(
     const options = dialogueOptionsFor(npcId, npc.name, questRows);
     if (!options.some((option) => option.id === choiceId)) throw new PlayerWorldError("That dialogue choice is not available.", 409);
 
+    const turnInDefinition = Object.values(QUEST_CATALOG).find(
+      (definition) => definition.giverNpcId === npcId && choiceId === "turn-in-" + definition.id,
+    );
     const offeredQuest = Object.values(QUEST_CATALOG).find(
       (definition) => definition.giverNpcId === npcId && definition.acceptanceChoiceId === choiceId,
     );
-    if (offeredQuest) {
+    if (turnInDefinition) {
+      try {
+        turnInQuestTx(tx, characterId, turnInDefinition.id, now);
+      } catch (error) {
+        if (error instanceof QuestTurnInError) throw new PlayerWorldError(error.message, 409);
+        throw error;
+      }
+      reply = turnInDefinition.completionReply;
+    } else if (offeredQuest) {
       acceptQuestTx(tx, characterId, offeredQuest, world.clockHour + 1, now);
       reply = offeredQuest.acceptanceReply;
     } else {
