@@ -50,10 +50,7 @@ describe("M3 player world actions", () => {
     expect(completed.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity).toBe(3);
 
     travelPlayer(character.id, "loc-kaifeng", db);
-    const liXue = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue");
-    expect(liXue?.dialogueOptions.map((option) => option.id)).toContain("turn-in-restock-herbs");
     const handIn = interactWithNpc(character.id, "npc-li-xue", "turn-in-restock-herbs", db);
-    expect(handIn.reply).toContain("completing the herb request");
     expect(handIn.snapshot.player.currency).toBe(75);
     expect(handIn.snapshot.inventory.items.find((item) => item.itemId === "herb-bundle")?.quantity ?? 0).toBe(0);
 

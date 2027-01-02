@@ -100,8 +100,8 @@ describe("persistent D20 rule checks", () => {
     const { createD20Test } = await import("../../src/server/game/d20-tests");
     const { createCharacter } = await import("../../src/server/game/characters");
     const character = createCharacter({
-      name: "Trained Wanderer",
-      skillProficiencies: ["athletics"],
+      name: "Trained Iron Guard",
+      martialPath: "Iron Guard",
     }, getDatabase());
     const check = createD20Test({
       characterId: character.id,
@@ -422,6 +422,7 @@ describe("condition-aware D20 and weapon rules", () => {
     const { SequenceRandomSource } = await import("../helpers/sequence-random");
     const character = createCharacter({
       name: "Poisoned Rules Tester",
+      martialPath: "Cloud Archer",
       abilityScores: {
         physicalPower: 15,
         agility: 10,
