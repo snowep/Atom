@@ -255,7 +255,7 @@ export function interactWithNpc(
     const npc = tx.select().from(worldNpcs).where(and(eq(worldNpcs.id, npcId), eq(worldNpcs.worldId, world.id))).get();
     if (!npc || npc.locationId !== player.locationId) throw new PlayerWorldError("That person is not at your current location.", 404);
     const questRows = tx.select().from(characterQuests).where(eq(characterQuests.characterId, characterId)).all();
-    const options = dialogueOptionsFor(npcId, questRows);
+    const options = dialogueOptionsFor(npcId, npc.name, questRows);
     if (!options.some((option) => option.id === choiceId)) throw new PlayerWorldError("That dialogue choice is not available.", 409);
 
     const offeredQuest = Object.values(QUEST_CATALOG).find(
