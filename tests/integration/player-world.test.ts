@@ -2,13 +2,24 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { WorldNpcStateSchema } from "@/game/world/types";
 import { closeDatabase, getDatabase } from "@/server/db";
+import { worldNpcs } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
 import { createCharacter } from "@/server/game/characters";
 import {
   gatherPlayerResource, getPlayerWorldSnapshot, interactWithNpc, PlayerWorldError, travelPlayer,
 } from "@/server/game/player-world";
 
 let dataDirectory = "";
+
+function pinNpcAtSeededLocation(db: ReturnType<typeof getDatabase>, npcId: string): void {
+  const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, npcId)).get();
+  if (!npc) throw new Error("NPC fixture was not seeded: " + npcId);
+  const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+  state.schedule = Array.from({ length: 24 }, (_, hour) => ({ hour, action: "rest" as const }));
+  db.update(worldNpcs).set({ payload: JSON.stringify(state) }).where(eq(worldNpcs.id, npcId)).run();
+}
 
 beforeAll(() => {
   dataDirectory = mkdtempSync(join(tmpdir(), "atom-player-world-test-"));
@@ -26,6 +37,7 @@ describe("M3 player world actions", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Player World Tester" }, db);
     const initial = getPlayerWorldSnapshot(character.id, db);
+    pinNpcAtSeededLocation(db, "npc-li-xue");
     expect(initial.player.locationId).toBe("loc-kaifeng");
     expect(initial.player.currency).toBe(50);
     expect(initial.npcs.some((npc) => npc.id === "npc-li-xue")).toBe(true);
