@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2027-01-01 (main c9345472; PR #42 merged the corrected audit and Depth of Play roadmap; PR #42 CI #53062243658 passed; post-merge main CI #53062790145 running; v0.5.3.1 remains published and unchanged)
+Last reconciled: 2027-01-01 (main f9bc61a8; PRs #42 and #43 merged; PR #42 CI #53062243658 and PR #43 CI #53062908761 passed; v0.5.3.1 remains published and unchanged; post-merge main CI #53063456223 running)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -9,7 +9,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
 | docs/depth-of-play-roadmap | Reconcile current findings and sequence Depth of Play between M4 acceptance and M5; add DEC-011 SRD layering policy | main @ `61f04841cf32fa1786667cde4b677c54fed7e7fc` | Merged through PR #42 as `c934547225f2e8f8003a75a62a7df783a711e889`; PR CI #53062243658 passed; branch retained | [PR #42](https://github.com/snowep/Atom/pull/42) |
-| docs/reconcile-depth-of-play-merge | Reconcile branch register after PR #42 merge | main @ `c934547225f2e8f8003a75a62a7df783a711e889` | Open PR #43; documentation-only; CI pending | [PR #43](https://github.com/snowep/Atom/pull/43) |
+| docs/reconcile-depth-of-play-merge | Reconcile branch register after PR #42 merge | main @ `c934547225f2e8f8003a75a62a7df783a711e889` | Merged through PR #43 as `f9bc61a86f5b07e208e8b521784965f345bee829`; PR CI #53062908761 passed | [PR #43](https://github.com/snowep/Atom/pull/43) |
 | fix/unsigned-installer-updates | Allow checksum-verified unsigned installer publication and in-app installation when no code-signing certificate is configured | main @ `097acb4646115b38dc34f81cc1057c25ae25a006` | Merged through PR #41 as `61f04841cf32fa1786667cde4b677c54fed7e7fc`; main CI #52951981203 passed; unsigned installer published and anonymously verified | [PR #41](https://github.com/snowep/Atom/pull/41) |
 | hotfix/v0.5.3.1 | Prepare the v0.5.3.1 development patch version and reconcile M4.4/M4.5 release notes and project status | main @ `4187c5d198885a7bcd46af6a8fe2887f746c16b5` | Merged through PR #40 as `097acb4646115b38dc34f81cc1057c25ae25a006`; all PR checks passed; post-merge main CI passed | [PR #40](https://github.com/snowep/Atom/pull/40) |
 | feat/m4-held-out-evaluation | M4.4 held-out NPC planner evaluation across eight additional profiles and 128 deterministic decisions; compare bounded route reachability with M4.1 adjacent-target baseline | main @ `57f8f029dbecb58922c83e76d4459471100dbd7e` | Merged through PR #38 as `dccc4d9de260b998af4d121e00134c8a09e10d83`; full PR CI passed; branch retained | [PR #38](https://github.com/snowep/Atom/pull/38) |
