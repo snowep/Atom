@@ -92,11 +92,12 @@ function readPayload(value: string): { request?: RequestPayload } {
   catch { throw new Error("Stored economy event payload is invalid."); }
 }
 
-function findReplay(characterId: string, actionId: string, request: RequestPayload, db: GameDatabase): boolean {
+function findReplay(characterId: string, actionId: string, eventType: "buy" | "sell" | "craft", request: RequestPayload, db: GameDatabase): boolean {
   const existing = db.select().from(characterEconomyEvents)
     .where(eq(characterEconomyEvents.actionId, actionId)).get();
   if (!existing) return false;
-  if (existing.characterId !== characterId || JSON.stringify(readPayload(existing.payload).request) !== JSON.stringify(request)) {
+  if (existing.characterId !== characterId || existing.eventType !== eventType
+    || JSON.stringify(readPayload(existing.payload).request) !== JSON.stringify(request)) {
     throw new EconomyError("This action ID has already been used for a different transaction.", 409);
   }
   return true;
@@ -113,12 +114,13 @@ function executeEconomyAction(
   hours = 1,
 ): EconomySnapshot {
   getPlayerWorldSnapshot(characterId, db, now);
-  if (findReplay(characterId, actionId, request, db)) return getEconomySnapshot(characterId, db);
+  if (findReplay(characterId, actionId, eventType, request, db)) return getEconomySnapshot(characterId, db);
   try {
     runWorldAction(hours, (tx, world) => {
       const duplicate = tx.select().from(characterEconomyEvents).where(eq(characterEconomyEvents.actionId, actionId)).get();
       if (duplicate) {
-        if (duplicate.characterId !== characterId || JSON.stringify(readPayload(duplicate.payload).request) !== JSON.stringify(request)) {
+        if (duplicate.characterId !== characterId || duplicate.eventType !== eventType
+          || JSON.stringify(readPayload(duplicate.payload).request) !== JSON.stringify(request)) {
           throw new EconomyError("This action ID has already been used for a different transaction.", 409);
         }
         throw new EconomyReplaySignal();

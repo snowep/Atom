@@ -268,7 +268,7 @@ export const QUEST_CATALOG = {
     acceptanceLabel: "Ask about the sect's armor",
     statusChoiceId: "ask-chain-mail-status",
     statusLabel: "Ask about the iron mantle",
-    acceptanceReply: "Shen Rui asks you to forge a full suit of chain mail from four refined iron ingots.",
+    acceptanceReply: "Shen Rui asks you to upgrade a finished chain shirt with one refined iron ingot to complete the sect armor.",
     progressReply: "Shen Rui is waiting for the iron mantle. Crafted: {progress} of {goal}.",
     completionReply: "Shen Rui inspects each linked ring and accepts the armor for the sect.",
     objective: { type: "craft", itemId: "chain-mail", quantity: 1 },

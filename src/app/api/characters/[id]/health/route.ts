@@ -12,6 +12,8 @@ import {
   recoverAfterDefeat,
   takeShortRest,
   CharacterCannotRestError,
+  CharacterUnsafeRestLocationError,
+  LongRestCooldownError,
   CharacterHealthNotFoundError,
   InsufficientHitDiceError,
 } from "@/server/game/health";
@@ -109,7 +111,8 @@ export async function POST(request: Request, context: RouteContext) {
     if (error instanceof CharacterHealthNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }
-    if (error instanceof InsufficientHitDiceError || error instanceof CharacterCannotRestError) {
+    if (error instanceof InsufficientHitDiceError || error instanceof CharacterCannotRestError
+      || error instanceof CharacterUnsafeRestLocationError || error instanceof LongRestCooldownError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof RangeError) {

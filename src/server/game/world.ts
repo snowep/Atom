@@ -15,6 +15,7 @@ import {
 } from "@/game/world/types";
 import {
   calculateMarketPrice,
+  moveMarketDemandTowardSupply,
   deterministicInt,
   getOfflineAdvanceHours,
   getWorldClockLabel,
@@ -169,6 +170,16 @@ function runWorldTick(
   }
 
   if (clockHour % 24 === 0) {
+    for (const market of tx.select().from(worldMarkets).where(eq(worldMarkets.worldId, world.id)).all()) {
+      const demand = moveMarketDemandTowardSupply(market.demand, market.supply);
+      if (demand !== market.demand) {
+        tx.update(worldMarkets).set({
+          demand,
+          currentPrice: calculateMarketPrice(market.basePrice, market.supply, demand),
+          updatedAt: now,
+        }).where(eq(worldMarkets.id, market.id)).run();
+      }
+    }
     updateEnvironment(tx, world.id, world.seed, clockHour, now);
   }
 }

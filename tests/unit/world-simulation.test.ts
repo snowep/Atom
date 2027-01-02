@@ -4,6 +4,7 @@ import {
   deterministicInt,
   getOfflineAdvanceHours,
   getWorldClockLabel,
+  moveMarketDemandTowardSupply,
   selectScheduledAction,
 } from "@/game/world/simulation";
 import { WorldNpcStateSchema } from "@/game/world/types";
@@ -69,4 +70,11 @@ describe("living-world deterministic simulation rules", () => {
     expect(getWorldClockLabel(25)).toBe("Day 2 · 01:00");
     expect(() => getWorldClockLabel(-1)).toThrow(RangeError);
   });
+  it("moves demand gradually back toward local supply", () => {
+    expect(moveMarketDemandTowardSupply(12, 8)).toBe(11);
+    expect(moveMarketDemandTowardSupply(4, 8)).toBe(5);
+    expect(moveMarketDemandTowardSupply(8, 8)).toBe(8);
+    expect(() => moveMarketDemandTowardSupply(0, 1)).toThrow(RangeError);
+  });
+
 });

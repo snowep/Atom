@@ -69,7 +69,7 @@ function ensurePlayerWorldState(characterId: string, db: GameDatabase, now = new
   return state;
 }
 
-function dialogueOptionsFor(npcId: string, quests: Array<typeof characterQuests.$inferSelect>): DialogueOption[] {
+function dialogueOptionsFor(npcId: string, npcName: string, quests: Array<typeof characterQuests.$inferSelect>): DialogueOption[] {
   const questDefinitions = Object.values(QUEST_CATALOG).filter((definition) => definition.giverNpcId === npcId);
   if (questDefinitions.length > 0) {
     const statusOf = (questId: string) => quests.find((quest) => quest.questId === questId)?.status ?? null;
@@ -84,7 +84,7 @@ function dialogueOptionsFor(npcId: string, quests: Array<typeof characterQuests.
         ? [{ id: definition.acceptanceChoiceId, label: definition.acceptanceLabel }]
         : [];
     });
-    return options.length > 0 ? options : [{ id: "thank-herbalist", label: "Thank Li Xue" }];
+    return options.length > 0 ? options : [{ id: "thank-" + npcId, label: "Thank " + npcName }];
   }
   if (npcId === "npc-chen-wei") return [{ id: "ask-about-roads", label: "Ask about the roads" }];
   if (npcId === "npc-old-du") return [{ id: "ask-for-rumors", label: "Ask for local rumors" }];
@@ -182,7 +182,7 @@ export function getPlayerWorldSnapshot(characterId: string, db: GameDatabase = g
         ...npc,
         affinity: relation?.affinity ?? 0,
         trust: relation?.trust ?? 0,
-        dialogueOptions: dialogueOptionsFor(npc.id, questRows),
+        dialogueOptions: dialogueOptionsFor(npc.id, npc.name, questRows),
         dialogueHistory,
       };
     }),

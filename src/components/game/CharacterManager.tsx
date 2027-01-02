@@ -16,7 +16,7 @@ import type { D20TestRecord } from "@/game/rules/d20/schema";
 import type { WeaponAttackRecord, WeaponId } from "@/game/rules/combat/weapons";
 import { getConditionEffects, type CharacterCondition, type CharacterConditionId } from "@/game/rules/conditions";
 import type { HitDie } from "@/game/character/health";
-import { MARTIAL_PATH_CATALOG, type MartialPathId } from "@/game/character/martial-paths";
+import { type MartialPathId } from "@/game/character/martial-paths";
 import { EquipmentManager } from "@/components/game/EquipmentManager";
 import { HealthConditionPanel } from "@/components/game/HealthConditionPanel";
 import { SavedCharactersPanel } from "@/components/game/SavedCharactersPanel";
@@ -84,12 +84,7 @@ export function CharacterManager({ initialCharacters, developerToolsEnabled }: C
   const [activeCharacter, setActiveCharacter] = useState<CharacterRecord | null>(null);
   const [characterName, setCharacterName] = useState("");
   const [martialPath, setMartialPath] = useState<MartialPathId>("Wanderer");
-  const [hitDie, setHitDie] = useState<HitDie>(MARTIAL_PATH_CATALOG.Wanderer.hitDie);
   const [abilityScores, setAbilityScores] = useState<AbilityScores>({ ...DEFAULT_ABILITY_SCORES });
-  const [skillProficiencies, setSkillProficiencies] = useState<SkillKey[]>([...MARTIAL_PATH_CATALOG.Wanderer.skillProficiencies]);
-  const [expertiseSkills, setExpertiseSkills] = useState<SkillKey[]>([]);
-  const [savingThrowProficiencies, setSavingThrowProficiencies] = useState<AbilityKey[]>([...MARTIAL_PATH_CATALOG.Wanderer.savingThrowProficiencies]);
-  const [weaponProficiencies, setWeaponProficiencies] = useState<WeaponId[]>([...MARTIAL_PATH_CATALOG.Wanderer.weaponProficiencies]);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [savingCharacter, setSavingCharacter] = useState(false);
   const [characterError, setCharacterError] = useState("");
@@ -328,12 +323,7 @@ export function CharacterManager({ initialCharacters, developerToolsEnabled }: C
         body: JSON.stringify({
           name: characterName,
           martialPath,
-          hitDie,
           abilityScores,
-          skillProficiencies,
-          expertiseSkills,
-          savingThrowProficiencies,
-          weaponProficiencies,
         }),
       });
       const body = (await response.json()) as CharacterResponse;
@@ -650,18 +640,8 @@ export function CharacterManager({ initialCharacters, developerToolsEnabled }: C
         setCharacterName={setCharacterName}
         martialPath={martialPath}
         setMartialPath={setMartialPath}
-        hitDie={hitDie}
-        setHitDie={setHitDie}
         abilityScores={abilityScores}
         setAbilityScores={setAbilityScores}
-        skillProficiencies={skillProficiencies}
-        setSkillProficiencies={setSkillProficiencies}
-        expertiseSkills={expertiseSkills}
-        setExpertiseSkills={setExpertiseSkills}
-        savingThrowProficiencies={savingThrowProficiencies}
-        setSavingThrowProficiencies={setSavingThrowProficiencies}
-        weaponProficiencies={weaponProficiencies}
-        setWeaponProficiencies={setWeaponProficiencies}
         pointBuyCost={pointBuyCost}
         pointBuyValid={pointBuyValid}
         savingCharacter={savingCharacter}

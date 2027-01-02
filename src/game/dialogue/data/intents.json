@@ -185,7 +185,8 @@
         "what is happening",
         "what is going on",
         "附近有什么消息",
-        "最近有什么事"
+        "最近有什么事",
+        "附近发生了什么"
       ],
       "weight": 1
     }
@@ -227,7 +228,8 @@
         "wares",
         "price",
         "cost",
-        "merchant"
+        "merchant",
+        "pay"
       ],
       "bigrams": [
         "how much",
@@ -307,8 +309,7 @@
         "regret",
         "hurt",
         "kill",
-        "destroy",
-        "pay"
+        "destroy"
       ],
       "bigrams": [
         "watch yourself",
@@ -319,7 +320,10 @@
         "you will regret",
         "watch your back",
         "小心点",
-        "你会后悔"
+        "你会后悔",
+        "you will pay for this",
+        "you ll pay for this",
+        "pay for what you did"
       ],
       "weight": 1
     }

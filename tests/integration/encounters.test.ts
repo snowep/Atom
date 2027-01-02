@@ -9,7 +9,8 @@ import { createCharacter, loadCharacter } from "@/server/game/characters";
 import { recoverAfterDefeat } from "@/server/game/health";
 import { POST as travelPost } from "@/app/api/player-world/travel/route";
 import { addInventoryItem, equipInventoryItem } from "@/server/game/inventory";
-import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory } from "@/server/game/encounters";
+import { startEncounter, attackEncounter, endEncounterTurn, getActiveEncounter, listEncounterHistory, EncounterError } from "@/server/game/encounters";
+import { advanceWorldHours } from "@/server/game/world";
 import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 
@@ -134,4 +135,21 @@ describe("persistent turn-based encounters", () => {
     expect(recovery.currencyPenalty).toBeGreaterThanOrEqual(0);
     expect(getPlayerWorldSnapshot(character.id, db).player.locationId).toBe("loc-kaifeng");
   });
+  it("blocks immediate repeat victories and reduces later rewards for the same enemy", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Combat Reward Gate Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    addInventoryItem(character.id, "straight-sword", 1, db);
+    equipInventoryItem(character.id, "straight-sword", db);
+    travelPlayer(character.id, "loc-bamboo-grove", db);
+    const first = startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+    const firstWin = attackEncounter(character.id, "c1a6efb5-7771-4f53-9a4b-ff51c8e2e101", db, new SequenceRandomSource([20, 8, 8]));
+    expect(firstWin.status).toBe("victory");
+    expect(() => startEncounter(character.id, db, new SequenceRandomSource([20, 1]))).toThrow(EncounterError);
+    advanceWorldHours(6, db);
+    const second = startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+    expect(second.rewardCurrency).toBe(Math.floor(first.rewardCurrency / 2));
+    expect(second.rewardExperience).toBe(Math.floor(first.rewardExperience / 2));
+  });
+
 });

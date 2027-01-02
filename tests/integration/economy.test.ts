@@ -46,6 +46,8 @@ describe("persistent local market and crafting", () => {
     expect(replay.player.currency).toBe(bought.player.currency);
     expect(replay.inventory.find((item) => item.itemId === "dried-herb-bundle")?.quantity).toBe(2);
 
+    expect(() => sellMarketItem({ characterId: character.id, actionId: buyActionId, itemId: "dried-herb-bundle", quantity: 2 }, db)).toThrow(EconomyError);
+
     const sold = sellMarketItem({
       characterId: character.id, actionId: "f49d0a14-9476-4d1b-bf7f-f165d9a0c111",
       itemId: "dried-herb-bundle", quantity: 2,

@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "../../src/server/db";
 import { createCharacter } from "../../src/server/game/characters";
-import { applyCharacterDamage, CharacterCannotRestError, takeLongRest, takeShortRest } from "../../src/server/game/health";
+import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { characterWorldStates } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
+import { advanceWorldHours } from "@/server/game/world";
+import { applyCharacterDamage, CharacterCannotRestError, CharacterUnsafeRestLocationError, LongRestCooldownError, getCharacterHealth, takeLongRest, takeShortRest } from "../../src/server/game/health";
 import { grantExperience } from "../../src/server/game/experience";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 
@@ -98,4 +102,37 @@ describe("SRD 5.2.1 rest rules", () => {
     expect(shortRest.event.roll?.total).toBe(3);
     expect(shortRest.event.amount).toBe(1);
   });
+  it("derives starting training and Hit Die from the martial path on the server", () => {
+    const db = getDatabase();
+    const character = createCharacter({
+      name: "Forged Training Tester", martialPath: "Iron Guard", hitDie: 6,
+      skillProficiencies: ["stealth"], expertiseSkills: ["stealth"],
+      savingThrowProficiencies: ["agility"], weaponProficiencies: ["shortbow"],
+    }, db);
+    expect(character.skillProficiencies).toEqual(["athletics", "intimidation"]);
+    expect(character.expertiseSkills).toEqual([]);
+    expect(character.savingThrowProficiencies).toEqual(["physicalPower", "vitality"]);
+    expect(character.weaponProficiencies).toEqual(["straight-sword", "spear", "wooden-staff"]);
+    expect(getCharacterHealth(character.id, db).hitDie).toBe(10);
+  });
+
+  it("requires a safe location, advances 8 world hours, and enforces a 24-hour Long Rest cooldown", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Long Rest Gate Tester" }, db);
+    const initial = getPlayerWorldSnapshot(character.id, db);
+    applyCharacterDamage(character.id, 4, "test", db);
+    const firstRest = takeLongRest(character.id, db);
+    expect(firstRest.health.currentHitPoints).toBe(firstRest.health.maxHitPoints);
+    expect(getPlayerWorldSnapshot(character.id, db).world.clockHour - initial.world.clockHour).toBe(8);
+    expect(() => takeLongRest(character.id, db)).toThrow(LongRestCooldownError);
+    advanceWorldHours(16, db);
+    expect(() => takeLongRest(character.id, db)).not.toThrow();
+
+    const unsafe = createCharacter({ name: "Unsafe Rest Tester" }, db);
+    getPlayerWorldSnapshot(unsafe.id, db);
+    db.update(characterWorldStates).set({ locationId: "loc-bamboo-grove" })
+      .where(eq(characterWorldStates.characterId, unsafe.id)).run();
+    expect(() => takeLongRest(unsafe.id, db)).toThrow(CharacterUnsafeRestLocationError);
+  });
+
 });

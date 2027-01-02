@@ -10,13 +10,14 @@ import type { RandomSource } from "@/game/rules/dice/random";
 import { getDatabase } from "@/server/db";
 import {
   characterConditions, characterEncounterEvents, characterEncounters, characterHealth,
-  characterHealthEvents, characterWorldStates, diceRolls,
+  characterHealthEvents, characterWorldStates, diceRolls, worlds,
   ruleChecks,
 } from "@/server/db/schema";
 import { getCharacterHealth } from "@/server/game/health";
 import { getCharacterInventory } from "@/server/game/inventory";
 import { loadCharacter } from "@/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { WORLD_ID } from "@/game/world/types";
 import { advanceQuestProgressTx } from "@/server/game/quests";
 import { grantExperienceTx } from "@/server/game/experience";
 
@@ -62,6 +63,7 @@ const EncounterSnapshotSchema = z.object({
   }).strict(),
   rewardCurrency: z.number().int().min(0).max(1_000_000),
   rewardExperience: z.number().int().min(0).max(1_000_000).default(0),
+  victoryClockHour: z.number().int().min(0).nullable().default(null),
   log: z.array(LogEntrySchema).max(200),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -261,6 +263,7 @@ export function validateEncounterStart(
   inventory: ReturnType<typeof getCharacterInventory>;
   equipped: NonNullable<ReturnType<typeof getCharacterInventory>["items"][number]>;
   health: ReturnType<typeof getCharacterHealth>;
+  recentVictoryCount: number;
 } {
   const previous = getLatestEncounter(characterId, db);
   if (previous?.status === "defeat" && now.getTime() - new Date(previous.updatedAt).getTime() < 60_000) {
@@ -280,9 +283,18 @@ export function validateEncounterStart(
       inventory.items.some((item) => item.equippedSlot === "off-hand" && item.item.kind === "shield")) {
     throw new EncounterError("Unequip the shield before using this two-handed weapon.", 409);
   }
+  const recentVictories = listEncounterHistory(characterId, 100, db).filter((encounter) =>
+    encounter.status === "victory" && encounter.enemy.id === enemy.id
+    && encounter.victoryClockHour !== null && world.world.clockHour - encounter.victoryClockHour < 168,
+  );
+  const latestVictory = recentVictories.map((encounter) => encounter.victoryClockHour ?? -1)
+    .reduce((latest, clockHour) => Math.max(latest, clockHour), -1);
+  if (latestVictory >= 0 && world.world.clockHour - latestVictory < 6) {
+    throw new EncounterError("This area needs 6 world hours to recover after your last victory.", 409);
+  }
   const health = getCharacterHealth(characterId, db);
   if (health.currentHitPoints === 0) throw new EncounterError("Recover above 0 HP before entering combat.", 409);
-  return { character, world, enemy, inventory, equipped, health };
+  return { character, world, enemy, inventory, equipped, health, recentVictoryCount: recentVictories.length };
 }
 
 export function startEncounter(
@@ -293,8 +305,9 @@ export function startEncounter(
 ): EncounterSnapshot {
   const existing = snapshotForCharacter(characterId, db);
   if (existing) return existing;
-  const { character, world, enemy, inventory, equipped, health } =
+  const { character, world, enemy, inventory, equipped, health, recentVictoryCount } =
     validateEncounterStart(characterId, db, now);
+  const rewardScale = Math.max(0.1, 1 / (1 + recentVictoryCount));
   const playerInitiativeRoll = resolveD20Test({
     kind: "ability-check", ability: "agility", abilityScore: character.abilityScores.agility,
     level: character.level, targetNumber: 1,
@@ -324,7 +337,9 @@ export function startEncounter(
       armorClass: enemy.armorClass, attackAbilityScore: enemy.attackAbilityScore,
       attackDamage: enemy.attackDamage, defeated: false,
     },
-    rewardCurrency: enemy.rewardCurrency, rewardExperience: enemy.rewardExperience,
+    rewardCurrency: Math.max(1, Math.floor(enemy.rewardCurrency * rewardScale)),
+    rewardExperience: Math.max(1, Math.floor(enemy.rewardExperience * rewardScale)),
+    victoryClockHour: null,
     log: [], createdAt: nowIso, updatedAt: nowIso,
   });
   appendLog(snapshot, "system", "initiative",
@@ -424,6 +439,7 @@ export function attackEncounter(
     if (current.enemy.hitPoints === 0) {
       current.enemy.defeated = true;
       current.status = "victory";
+      current.victoryClockHour = tx.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get()?.clockHour ?? null;
       current.activeActor = "none";
       tx.update(characterWorldStates).set({ currency: (tx.select().from(characterWorldStates).where(eq(characterWorldStates.characterId, characterId)).get()?.currency ?? 0) + current.rewardCurrency, updatedAt: now })
         .where(eq(characterWorldStates.characterId, characterId)).run();
