@@ -48,6 +48,7 @@ describe("versioned quest lifecycle", () => {
     gatherPlayerResource(character.id, "wild-herb", 3, db);
     travelPlayer(character.id, "loc-kaifeng", db);
     interactWithNpc(character.id, "npc-li-xue", "turn-in-restock-herbs", db);
+    expect(loadCharacter(character.id, db)?.experience).toBe(60);
     const offered = getPlayerWorldSnapshot(character.id, db).npcs.find((npc) => npc.id === "npc-li-xue");
     expect(offered?.dialogueOptions.map((option) => option.id)).toContain("ask-about-bandits");
     expect(offered?.dialogueOptions.map((option) => option.id)).toContain("ask-about-salve");
@@ -63,6 +64,7 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.inventory.items.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
     snapshot = interactWithNpc(character.id, "npc-li-xue", "turn-in-craft-salve", db).snapshot;
     expect(snapshot.player.currency).toBe(85);
+    expect(loadCharacter(character.id, db)?.experience).toBe(110);
     expect(snapshot.inventory.items.find((item) => item.itemId === "medicinal-salve")?.quantity ?? 0).toBe(0);
 
     addInventoryItem(character.id, "straight-sword", 1, db);
@@ -76,7 +78,7 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.player.currency).toBe(140);
 
     const afterRewards = loadCharacter(character.id, db);
-    expect(afterRewards?.experience).toBeGreaterThanOrEqual(75);
+    expect(afterRewards?.experience).toBe(255);
     const experienceAfterVictory = afterRewards?.experience;
     const replayed = attackEncounter(
       character.id,
@@ -138,6 +140,7 @@ describe("versioned quest lifecycle", () => {
     expect(snapshot.player.currency).toBe(90);
     const staffHandIn = interactWithNpc(character.id, "npc-li-xue", "turn-in-craft-training-staff", db);
     expect(staffHandIn.snapshot.player.currency).toBe(110);
+    expect(loadCharacter(character.id, db)?.experience).toBe(200);
     expect(staffHandIn.snapshot.inventory.items.find((item) => item.itemId === "wooden-staff")?.quantity ?? 0).toBe(0);
   });
 
@@ -193,5 +196,6 @@ describe("versioned quest lifecycle", () => {
     travelPlayer(character.id, "loc-jade-river", db);
     const spearHandIn = interactWithNpc(character.id, "npc-chen-wei", "turn-in-forge-spear", db);
     expect(spearHandIn.snapshot.inventory.items.find((item) => item.itemId === "spear")?.quantity ?? 0).toBe(0);
+    expect(loadCharacter(character.id, db)?.experience).toBe(140);
   });
 });

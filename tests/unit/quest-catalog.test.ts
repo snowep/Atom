@@ -14,7 +14,7 @@ describe("versioned quest catalog", () => {
         quantity: 3,
         locationId: "loc-bamboo-grove",
       },
-      reward: { currency: 25 },
+      reward: { currency: 25, experience: 60 },
     });
   });
 
@@ -30,6 +30,8 @@ describe("versioned quest catalog", () => {
     expect(new Set(statusChoices).size).toBe(statusChoices.length);
 
     for (const definition of definitions) {
+      expect(definition.reward.experience).toBeGreaterThan(0);
+      expect(definition.reward.experience).toBeLessThanOrEqual(1_000_000);
       expect(definition.acceptanceLabel.length).toBeGreaterThan(0);
       expect(definition.statusLabel.length).toBeGreaterThan(0);
       expect(npcIds.has(definition.giverNpcId)).toBe(true);
@@ -87,7 +89,11 @@ describe("versioned quest catalog", () => {
     }).success).toBe(false);
     expect(QuestDefinitionSchema.safeParse({
       ...definition,
-      reward: { currency: -1 },
+      reward: { currency: -1, experience: 60 },
+    }).success).toBe(false);
+    expect(QuestDefinitionSchema.safeParse({
+      ...definition,
+      reward: { currency: 25, experience: 0 },
     }).success).toBe(false);
   });
 });

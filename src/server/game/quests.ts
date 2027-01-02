@@ -65,7 +65,7 @@ export function advanceQuestProgressTx(tx: Tx, characterId: string, event: Quest
       grantExperienceTx(tx, {
         characterId,
         eventId: "quest:" + quest.id + ":" + quest.acceptedAt.getTime(),
-        amount: Math.max(10, definition.reward.currency),
+        amount: definition.reward.experience,
         source: "quest:" + quest.questId,
       }, now);
       completed.push(quest.questId);
@@ -124,7 +124,7 @@ export function turnInQuestTx(tx: Tx, characterId: string, questId: string, now:
   grantExperienceTx(tx, {
     characterId,
     eventId: "quest:" + quest.id + ":" + quest.acceptedAt.getTime(),
-    amount: Math.max(10, definition.reward.currency),
+    amount: definition.reward.experience,
     source: "quest:" + quest.questId,
   }, now);
   tx.update(characterQuests).set({ rewardClaimed: true, updatedAt: now })

@@ -8,6 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
+| feat/quest-experience-rebalance | Replace copper-derived XP with explicit, tiered experience rewards for all 15 quests; verify hand-in and defeat reward paths | main @ `c33983a6522ae5395134c3123e56454dd338788d` | Active; explicit XP rewards and integration/unit assertions added; CI pending | Pending |
 | fix/legacy-health-hit-die | Derive missing legacy health rows from the stored martial path when XP creates the row first | main @ `43945db8da2ea1179035b6e26e2e646cf4110208` | Active; PR #46 open; regression test added; CI pending | [PR #46](https://github.com/snowep/Atom/pull/46) |
 | docs/depth-of-play-roadmap | Reconcile current findings and sequence Depth of Play between M4 acceptance and M5; add DEC-011 SRD layering policy | main @ `61f04841cf32fa1786667cde4b677c54fed7e7fc` | Merged through PR #42 as `c934547225f2e8f8003a75a62a7df783a711e889`; PR CI #53062243658 passed; branch retained | [PR #42](https://github.com/snowep/Atom/pull/42) |
 | docs/reconcile-depth-of-play-merge | Reconcile branch register after PR #42 merge | main @ `c934547225f2e8f8003a75a62a7df783a711e889` | Merged through PR #43 as `f9bc61a86f5b07e208e8b521784965f345bee829`; PR CI #53062908761 passed | [PR #43](https://github.com/snowep/Atom/pull/43) |

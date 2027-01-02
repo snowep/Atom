@@ -240,7 +240,7 @@ function applyDialogueEffectsTx(
           grantExperienceTx(tx, {
             characterId,
             eventId: "quest:" + quest.id + ":" + quest.acceptedAt.getTime(),
-            amount: Math.max(10, definition.reward.currency),
+            amount: definition.reward.experience,
             source: "quest:" + quest.questId,
           }, now);
         }

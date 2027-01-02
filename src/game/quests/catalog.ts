@@ -37,7 +37,10 @@ export const QuestDefinitionSchema = z.object({
   objective: QuestObjectiveSchema,
   prerequisites: z.array(z.string().min(1).max(80)).default([]),
   failure: z.object({ timeLimitHours: z.number().int().min(1).max(720) }).optional(),
-  reward: z.object({ currency: z.number().int().min(0).max(1_000_000) }),
+  reward: z.object({
+    currency: z.number().int().min(0).max(1_000_000),
+    experience: z.number().int().min(1).max(1_000_000),
+  }),
 });
 export type QuestDefinition = z.infer<typeof QuestDefinitionSchema>;
 
@@ -58,7 +61,7 @@ export const QUEST_CATALOG = {
     objective: { type: "gather", resourceId: "wild-herb", quantity: 3, locationId: "loc-bamboo-grove" },
     prerequisites: [],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 25 },
+    reward: { currency: 25, experience: 60 },
   }),
   "clear-bandit": QuestDefinitionSchema.parse({
     id: "clear-bandit",
@@ -76,7 +79,7 @@ export const QUEST_CATALOG = {
     objective: { type: "defeat", enemyId: "bamboo-grove-bandit", quantity: 1 },
     prerequisites: ["restock-herbs"],
     failure: { timeLimitHours: 24 },
-    reward: { currency: 40 },
+    reward: { currency: 40, experience: 120 },
   }),
   "craft-salve": QuestDefinitionSchema.parse({
     id: "craft-salve",
@@ -94,7 +97,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "medicinal-salve", quantity: 1 },
     prerequisites: ["restock-herbs"],
     failure: { timeLimitHours: 48 },
-    reward: { currency: 10 },
+    reward: { currency: 10, experience: 50 },
   }),
   "gather-spirit-bamboo": QuestDefinitionSchema.parse({
     id: "gather-spirit-bamboo",
@@ -112,7 +115,7 @@ export const QUEST_CATALOG = {
     objective: { type: "gather", resourceId: "spirit-bamboo", quantity: 3, locationId: "loc-bamboo-grove" },
     prerequisites: ["restock-herbs"],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 15 },
+    reward: { currency: 15, experience: 60 },
   }),
   "craft-training-staff": QuestDefinitionSchema.parse({
     id: "craft-training-staff",
@@ -130,7 +133,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "wooden-staff", quantity: 1 },
     prerequisites: ["gather-spirit-bamboo"],
     failure: { timeLimitHours: 48 },
-    reward: { currency: 20 },
+    reward: { currency: 20, experience: 80 },
   }),
   "gather-mountain-ginseng": QuestDefinitionSchema.parse({
     id: "gather-mountain-ginseng",
@@ -148,7 +151,7 @@ export const QUEST_CATALOG = {
     objective: { type: "gather", resourceId: "mountain-ginseng", quantity: 2, locationId: "loc-azure-peak" },
     prerequisites: [],
     failure: { timeLimitHours: 96 },
-    reward: { currency: 30 },
+    reward: { currency: 30, experience: 100 },
   }),
   "craft-ginseng-salve": QuestDefinitionSchema.parse({
     id: "craft-ginseng-salve",
@@ -166,7 +169,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "medicinal-salve", quantity: 2 },
     prerequisites: ["gather-mountain-ginseng"],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 35 },
+    reward: { currency: 35, experience: 120 },
   }),
   "gather-iron-sand": QuestDefinitionSchema.parse({
     id: "gather-iron-sand",
@@ -184,7 +187,7 @@ export const QUEST_CATALOG = {
     objective: { type: "gather", resourceId: "iron-sand", quantity: 4, locationId: "loc-jade-river" },
     prerequisites: [],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 25 },
+    reward: { currency: 25, experience: 60 },
   }),
   "forge-spear": QuestDefinitionSchema.parse({
     id: "forge-spear",
@@ -202,7 +205,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "spear", quantity: 1 },
     prerequisites: ["gather-iron-sand"],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 30 },
+    reward: { currency: 30, experience: 80 },
   }),
   "forge-shield": QuestDefinitionSchema.parse({
     id: "forge-shield",
@@ -220,7 +223,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "shield", quantity: 1 },
     prerequisites: ["gather-iron-sand"],
     failure: { timeLimitHours: 96 },
-    reward: { currency: 20 },
+    reward: { currency: 20, experience: 60 },
   }),
   "forge-chain-shirt": QuestDefinitionSchema.parse({
     id: "forge-chain-shirt",
@@ -238,7 +241,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "chain-shirt", quantity: 1 },
     prerequisites: ["gather-iron-sand"],
     failure: { timeLimitHours: 120 },
-    reward: { currency: 45 },
+    reward: { currency: 45, experience: 120 },
   }),
   "forge-ring-mail": QuestDefinitionSchema.parse({
     id: "forge-ring-mail",
@@ -256,7 +259,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "ring-mail", quantity: 1 },
     prerequisites: ["forge-shield"],
     failure: { timeLimitHours: 120 },
-    reward: { currency: 35 },
+    reward: { currency: 35, experience: 100 },
   }),
   "forge-chain-mail": QuestDefinitionSchema.parse({
     id: "forge-chain-mail",
@@ -274,7 +277,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "chain-mail", quantity: 1 },
     prerequisites: ["forge-chain-shirt"],
     failure: { timeLimitHours: 168 },
-    reward: { currency: 65 },
+    reward: { currency: 65, experience: 160 },
   }),
   "craft-shortbow": QuestDefinitionSchema.parse({
     id: "craft-shortbow",
@@ -292,7 +295,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "shortbow", quantity: 1 },
     prerequisites: ["gather-spirit-bamboo"],
     failure: { timeLimitHours: 120 },
-    reward: { currency: 30 },
+    reward: { currency: 30, experience: 80 },
   }),
   "pack-travel-rations": QuestDefinitionSchema.parse({
     id: "pack-travel-rations",
@@ -310,7 +313,7 @@ export const QUEST_CATALOG = {
     objective: { type: "craft", itemId: "travel-rations", quantity: 2 },
     prerequisites: [],
     failure: { timeLimitHours: 72 },
-    reward: { currency: 10 },
+    reward: { currency: 10, experience: 30 },
   }),
 } satisfies Record<string, QuestDefinition>;
 
