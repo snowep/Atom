@@ -13,6 +13,8 @@ import { runWorldAction } from "@/server/game/world";
 import { characterConditions, characterHealth, characterHealthEvents, characterWorldStates, characters, diceRolls, worldLocations } from "@/server/db/schema";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
+export type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
+type Tx = GameTransaction;
 
 export const CharacterHealthSchema = z.object({
   characterId: z.string().uuid(),
@@ -327,6 +329,48 @@ export function healCharacter(
 }
 
 /** Recover a defeated character in Kaifeng, restore 1 HP, and charge a 10% currency penalty (minimum 5 copper). */
+
+/** Apply a previously rolled consumable heal inside its owning transaction. */
+export function applyRolledHealingTx(
+  tx: Tx,
+  characterId: string,
+  amount: number,
+  roll: ReturnType<typeof rollDiceExpression>,
+  source: string,
+  now: Date,
+): { currentHitPoints: number; appliedHpChange: number } {
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100_000) {
+    throw new RangeError("Healing must be an integer between 1 and 100,000.");
+  }
+  const row = tx.select().from(characterHealth)
+    .where(eq(characterHealth.characterId, characterId)).get();
+  if (!row) throw new CharacterHealthNotFoundError();
+  const validRoll = DiceRollRecordSchema.parse(roll);
+  tx.insert(diceRolls).values({
+    id: validRoll.id,
+    expression: validRoll.expression,
+    total: validRoll.total,
+    rulesVersion: validRoll.rulesVersion,
+    context: validRoll.context ? JSON.stringify(validRoll.context) : null,
+    payload: JSON.stringify(validRoll),
+    createdAt: new Date(validRoll.createdAt),
+  }).run();
+  const previousHitPoints = row.currentHitPoints;
+  const currentHitPoints = Math.min(row.maxHitPoints, previousHitPoints + amount);
+  tx.update(characterHealth).set({ currentHitPoints, updatedAt: now })
+    .where(eq(characterHealth.characterId, characterId)).run();
+  syncUnconsciousCondition(tx, characterId, currentHitPoints, now);
+  const event = CharacterHealthEventSchema.parse({
+    id: randomUUID(), characterId, eventType: "healing", amount,
+    appliedHpChange: currentHitPoints - previousHitPoints,
+    previousHitPoints, currentHitPoints, hitDiceDelta: 0,
+    remainingHitDice: row.hitDiceRemaining, source, roll: validRoll,
+    createdAt: now.toISOString(),
+  });
+  recordHealthEvent(tx, event);
+  return { currentHitPoints, appliedHpChange: currentHitPoints - previousHitPoints };
+}
+
 export function recoverAfterDefeat(
   characterId: string,
   db: GameDatabase = getDatabase(),

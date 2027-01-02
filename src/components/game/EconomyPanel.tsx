@@ -86,6 +86,31 @@ export function EconomyPanel({ characterId, locationId, onRefresh }: Props) {
               </Stack>
             )) : <Typography color="text.secondary" variant="body2">No merchant stock is listed at this location.</Typography>}
           </Stack>
+          {inventory.length ? (
+            <>
+              <Divider />
+              <Stack spacing={1}>
+                <Typography variant="h6">Inventory and consumables</Typography>
+                {inventory.map((item) => item.useEffect ? (
+                  <Stack key={item.itemId} direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                    <Stack spacing={0.25}>
+                      <Typography sx={{ fontWeight: 600 }}>{item.name} × {item.quantity}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {item.useEffect.kind === "heal" ? "Restores HP · " + item.useEffect.diceExpression : "Usable item"}
+                      </Typography>
+                    </Stack>
+                    <Button size="small" variant="contained" disabled={Boolean(busy) || item.quantity < 1}
+                      onClick={() => void act("/api/economy/use", { itemId: item.itemId })}>
+                      Use
+                    </Button>
+                  </Stack>
+                ) : null)}
+                {!inventory.some((item) => item.useEffect) ? (
+                  <Typography variant="body2" color="text.secondary">No consumable items available.</Typography>
+                ) : null}
+              </Stack>
+            </>
+          ) : null}
           <Divider />
           <Stack spacing={1}>
             <Typography variant="h6">Crafting stations</Typography>
