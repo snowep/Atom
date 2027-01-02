@@ -81,7 +81,7 @@ function dialogueOptionsFor(npcId: string, npcName: string, quests: Array<typeof
         return [{ id: definition.statusChoiceId, label: definition.statusLabel }];
       }
       if (status === "completed") {
-        if (!quest.rewardClaimed && (definition.objective.type === "gather" || definition.objective.type === "craft")) {
+        if (quest && !quest.rewardClaimed && (definition.objective.type === "gather" || definition.objective.type === "craft")) {
           return [
             { id: definition.statusChoiceId, label: definition.statusLabel },
             { id: "turn-in-" + definition.id, label: "Turn in: " + definition.title },
