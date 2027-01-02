@@ -127,8 +127,8 @@ function rotateCompletedNpcGoal(
     return;
   }
 
-  const alternatives: WorldNpcState["goal"]["kind"][] = ["work", "gather", "train", "socialize", "rest"]
-    .filter((kind) => kind !== state.goal.kind);
+  const availableActions: WorldNpcState["goal"]["kind"][] = ["work", "gather", "train", "socialize", "rest"];
+  const alternatives = availableActions.filter((kind) => kind !== state.goal.kind);
   const selected = alternatives[deterministicInt(seed, "npc-goal-cycle:" + npcRow.id + ":" + clockHour, 0, alternatives.length - 1)];
   if (selected) {
     assign(selected, "Pursue a new daily priority", npcRow.locationId);
