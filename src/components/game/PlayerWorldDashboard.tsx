@@ -270,7 +270,7 @@ export function PlayerWorldDashboard({ characters, initialSnapshot }: Props) {
                   <Chip label={t("Definition v") + quest.version} size="small" variant="outlined" />
                 </Stack>
                 <Typography>{quest.description}</Typography>
-                <Typography variant="body2" color="text.secondary">{t("Objective:")} {quest.objectiveType} · {t("Progress:")} {quest.progress} / {quest.goal} · {t("Reward:")} {quest.rewardCurrency} {t("copper")}</Typography>
+                <Typography variant="body2" color="text.secondary">{t("Objective:")} {quest.objectiveType} · {t("Progress:")} {quest.progress} / {quest.goal} · {t("Reward:")} {quest.rewardCurrency} {t("copper")} · {quest.rewardExperience} XP</Typography>
                 {quest.failureReason ? <Typography variant="caption" color="error">{t("Failed:")} {quest.failureReason === "deadline-expired" ? t("deadline expired") : quest.failureReason}</Typography> : null}
               </Stack>
             </CardContent>
