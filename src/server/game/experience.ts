@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { CharacterRecordSchema, type CharacterRecord } from "@/game/character/types";
 import { getLevelForExperience } from "@/game/character/progression";
 import { calculateMaxHitPoints, type HitDie } from "@/game/character/health";
+import { getMartialPathDefinition } from "@/game/character/martial-paths";
 import { getDatabase } from "@/server/db";
 import { characterHealth, characters, experienceEvents } from "@/server/db/schema";
 
@@ -107,7 +108,9 @@ export function grantExperienceTx(
     .where(eq(characterHealth.characterId, character.id))
     .get();
   if (!healthRow) {
-    const hitDie: HitDie = 8;
+    let hitDie: HitDie;
+    try { hitDie = getMartialPathDefinition(character.martialPath).hitDie; }
+    catch { hitDie = 8; }
     const maxHitPoints = calculateMaxHitPoints({
       hitDie,
       vitalityScore: character.abilityScores.vitality,

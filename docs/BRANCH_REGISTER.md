@@ -8,6 +8,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
+| fix/legacy-health-hit-die | Derive missing legacy health rows from the stored martial path when XP creates the row first | main @ `43945db8da2ea1179035b6e26e2e646cf4110208` | Active; PR #46 open; regression test added; CI pending | [PR #46](https://github.com/snowep/Atom/pull/46) |
 | docs/depth-of-play-roadmap | Reconcile current findings and sequence Depth of Play between M4 acceptance and M5; add DEC-011 SRD layering policy | main @ `61f04841cf32fa1786667cde4b677c54fed7e7fc` | Merged through PR #42 as `c934547225f2e8f8003a75a62a7df783a711e889`; PR CI #53062243658 passed; branch retained | [PR #42](https://github.com/snowep/Atom/pull/42) |
 | docs/reconcile-depth-of-play-merge | Reconcile branch register after PR #42 merge | main @ `c934547225f2e8f8003a75a62a7df783a711e889` | Merged through PR #43 as `f9bc61a86f5b07e208e8b521784965f345bee829`; PR CI #53062908761 passed | [PR #43](https://github.com/snowep/Atom/pull/43) |
 | fix/unsigned-installer-updates | Allow checksum-verified unsigned installer publication and in-app installation when no code-signing certificate is configured | main @ `097acb4646115b38dc34f81cc1057c25ae25a006` | Merged through PR #41 as `61f04841cf32fa1786667cde4b677c54fed7e7fc`; main CI #52951981203 passed; unsigned installer published and anonymously verified | [PR #41](https://github.com/snowep/Atom/pull/41) |
