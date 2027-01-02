@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDatabase, getDatabase } from "../../src/server/db";
 import { createCharacter } from "../../src/server/game/characters";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
-import { characterWorldStates } from "@/server/db/schema";
+import { characterHealth, characterWorldStates } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
 import { advanceWorldHours } from "@/server/game/world";
 import { applyCharacterDamage, CharacterCannotRestError, CharacterUnsafeRestLocationError, LongRestCooldownError, getCharacterHealth, takeLongRest, takeShortRest } from "../../src/server/game/health";
@@ -26,6 +26,27 @@ afterAll(() => {
 });
 
 describe("SRD 5.2.1 rest rules", () => {
+  it("derives a missing legacy health row from the martial path when XP is granted first", () => {
+    const db = getDatabase();
+    const character = createCharacter({
+      name: "Legacy Iron Guard",
+      martialPath: "Iron Guard",
+    }, db);
+    db.delete(characterHealth)
+      .where(eq(characterHealth.characterId, character.id))
+      .run();
+
+    const reward = grantExperience({
+      characterId: character.id,
+      eventId: "legacy-iron-guard-first-xp",
+      amount: 1,
+      source: "integration-test",
+    }, db);
+
+    expect(reward.duplicate).toBe(false);
+    expect(getCharacterHealth(character.id, db).hitDie).toBe(10);
+  });
+
   it("requires at least 1 HP to start either rest", () => {
     const character = createCharacter({ name: "Unconscious Rest Tester" }, getDatabase());
     applyCharacterDamage(character.id, 100, "test", getDatabase());
