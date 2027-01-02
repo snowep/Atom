@@ -223,6 +223,7 @@ describe("authoritative NPC simulation actions", () => {
       { hour: 17, action: "work" },
     ];
     state.needs = { ...state.needs, hunger: 0, fatigue: 0 };
+    state.inventory = { "river-fish": 5, "river-tea": 3 };
     db.update(worldNpcs).set({ locationId: "loc-kaifeng", payload: JSON.stringify(state) })
       .where(eq(worldNpcs.id, npc.id)).run();
 
@@ -233,7 +234,7 @@ describe("authoritative NPC simulation actions", () => {
     expect(updatedRations?.stock).toBe(rations.stock + 2);
     expect(updatedTea?.stock).toBe(tea.stock);
     expect(after.state.inventory["river-fish"]).toBe(4);
-    expect(after.state.inventory["river-tea"]).toBe(11);
+    expect(after.state.inventory["river-tea"]).toBe(2);
   });
 
   it("lets the blacksmith gather iron sand, then consumes it to stock the city forge", () => {

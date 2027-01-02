@@ -84,9 +84,12 @@ describe("M3 player world actions", () => {
     travelPlayer(character.id, "loc-kaifeng", getDatabase());
     const river = travelPlayer(character.id, "loc-jade-river", getDatabase());
     expect(river.player.locationId).toBe("loc-jade-river");
+    const riverFishBefore = river.locations.find((location) => location.id === "loc-jade-river")
+      ?.resources.find((resource) => resource.resourceId === "river-fish")?.quantity;
+    expect(riverFishBefore).toBeDefined();
     const caughtFish = gatherPlayerResource(character.id, "river-fish", 1, getDatabase());
     expect(caughtFish.inventory.items.find((item) => item.itemId === "river-fish")?.quantity).toBe(1);
     expect(caughtFish.locations.find((location) => location.id === "loc-jade-river")?.resources
-      .find((resource) => resource.resourceId === "river-fish")?.quantity).toBe(19);
+      .find((resource) => resource.resourceId === "river-fish")?.quantity).toBe(riverFishBefore! - 1);
   });
 });

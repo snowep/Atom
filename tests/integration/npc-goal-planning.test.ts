@@ -22,7 +22,7 @@ afterAll(() => {
 });
 
 describe("bounded multi-step NPC goal planning", () => {
-  it("stops gathering after completing its bounded resource goal", () => {
+  it("rotates a completed gather goal into the NPC's next profession priority", () => {
     const db = getDatabase();
     const now = new Date("2026-12-28T00:04:00.000Z");
     getWorldSnapshot(db, now);
