@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { ensureNpcAtLocation } from "./helpers/world";
+import { ensureNpcAtLocation, ensureResourceQuantity } from "./helpers/world";
 import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("completes the first-playable world, economy, crafting, equipment, and encounter loop", async ({ page }) => {
   await page.goto("/");
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
+  const origin = new URL(page.url()).origin;
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", origin);
+  await ensureResourceQuantity(page.request, "wild-herb", 12, origin);
   const characterName = "CI First Playable " + String(Date.now());
   await page.goto("/characters");
   const apiHeaders = sameOriginApiHeaders(page);
@@ -33,11 +35,11 @@ test("completes the first-playable world, economy, crafting, equipment, and enco
   await gatherButton.click();
   await gatherButton.click();
   await expect(page.getByText("3 / 3 · Reward: 25 copper")).toBeVisible();
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
 
   const cityCard = page.locator(".MuiCard-root").filter({ hasText: "Kaifeng" });
   await cityCard.getByRole("button", { name: "Travel · 2 hours" }).click();
   await expect(page.getByRole("heading", { name: "Kaifeng", exact: true }).first()).toBeVisible();
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
   const turnInButton = page.getByRole("button", { name: "Turn in: A Herbalist's Request" });
   await expect(turnInButton).toBeVisible();
   await turnInButton.click();

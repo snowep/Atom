@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { ensureNpcAtLocation } from "./helpers/world";
+import { ensureNpcAtLocation, ensureResourceQuantity } from "./helpers/world";
 import { sameOriginApiHeaders } from "./helpers/requests";
 
 test("uses free-text dialogue to offer and accept a quest with persisted NPC history", async ({ page }) => {
   await page.goto("/");
-  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", new URL(page.url()).origin);
+  const origin = new URL(page.url()).origin;
+  await ensureNpcAtLocation(page.request, "npc-li-xue", "loc-kaifeng", origin);
+  await ensureResourceQuantity(page.request, "wild-herb", 12, origin);
   const characterName = "CI RIME Traveler " + String(Date.now());
   await page.goto("/characters");
   const apiHeaders = sameOriginApiHeaders(page);
