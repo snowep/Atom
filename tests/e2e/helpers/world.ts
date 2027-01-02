@@ -64,3 +64,20 @@ export async function ensureNpcAtLocation(
     throw new Error("The herbalist did not complete her scheduled return journey to the expected location.");
   }
 }
+
+
+/** Restore a deterministic resource fixture for browser tests after prior world ticks. */
+export async function ensureResourceQuantity(
+  request: APIRequestContext,
+  resourceId: string,
+  quantity: number,
+  origin: string,
+): Promise<void> {
+  const response = await request.post("/api/test-fixtures/world-resource", {
+    data: { resourceId, quantity },
+    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+  });
+  if (!response.ok()) {
+    throw new Error("Could not prepare the resource node for the browser test.");
+  }
+}
