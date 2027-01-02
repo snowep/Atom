@@ -4,7 +4,7 @@ import { apiRateLimitResponse } from "@/server/http/rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { EquipmentItemIdSchema } from "@/game/items/catalog";
-import { EconomyError, useConsumableItem } from "@/server/game/economy";
+import { EconomyError, consumeInventoryItem } from "@/server/game/economy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This action is unavailable during an active encounter." }, { status: 409 });
   }
   try {
-    return NextResponse.json({ economy: useConsumableItem(parsed.data) }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ economy: consumeInventoryItem(parsed.data) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof EconomyError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof z.ZodError || error instanceof RangeError) {

@@ -12,7 +12,7 @@ import { applyCharacterDamage, getCharacterHealth } from "@/server/game/health";
 import { startEncounter } from "@/server/game/encounters";
 import { SequenceRandomSource } from "../helpers/sequence-random";
 import { advanceWorldHours } from "@/server/game/world";
-import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem, useConsumableItem } from "@/server/game/economy";
+import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem, consumeInventoryItem } from "@/server/game/economy";
 
 let dataDirectory = "";
 beforeAll(() => {
@@ -115,7 +115,7 @@ describe("persistent local market and crafting", () => {
     const beforeRolls = db.select().from(diceRolls).all().length;
 
     const actionId = "b293e933-eeb1-45f2-bc55-e901789fb7d1";
-    const used = useConsumableItem({
+    const used = consumeInventoryItem({
       characterId: character.id, actionId, itemId: "medicinal-salve",
     }, db, new Date(), new SequenceRandomSource([1, 1]));
     const afterHealth = getCharacterHealth(character.id, db);
@@ -129,7 +129,7 @@ describe("persistent local market and crafting", () => {
     expect(healing).toMatchObject({ eventType: "healing", amount: 4, roll: { expression: "2d4+2" } });
     expect(db.select().from(diceRolls).all()).toHaveLength(beforeRolls + 1);
 
-    const replay = useConsumableItem({
+    const replay = consumeInventoryItem({
       characterId: character.id, actionId, itemId: "medicinal-salve",
     }, db, new Date(), new SequenceRandomSource([]));
     expect(replay.inventory.find((item) => item.itemId === "medicinal-salve")).toBeUndefined();
@@ -151,7 +151,7 @@ describe("persistent local market and crafting", () => {
     applyCharacterDamage(character.id, 3, "combat-lock-test", db);
     startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
 
-    expect(() => useConsumableItem({
+    expect(() => consumeInventoryItem({
       characterId: character.id,
       actionId: "70fd0e6e-0a87-4457-9ccd-608729b8f6fc",
       itemId: "medicinal-salve",
@@ -167,7 +167,7 @@ describe("persistent local market and crafting", () => {
     getPlayerWorldSnapshot(character.id, db);
     getCharacterHealth(character.id, db);
     addInventoryItem(character.id, "medicinal-salve", 1, db);
-    expect(() => useConsumableItem({
+    expect(() => consumeInventoryItem({
       characterId: character.id,
       actionId: "315eac83-1196-4c1c-b55c-a6f50f533901",
       itemId: "medicinal-salve",

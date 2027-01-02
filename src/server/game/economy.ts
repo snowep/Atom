@@ -320,7 +320,7 @@ export function craftItem(
 }
 
 
-export function useConsumableItem(
+export function consumeInventoryItem(
   input: z.input<typeof UseActionSchema>,
   db: GameDatabase = getDatabase(),
   now = new Date(),
