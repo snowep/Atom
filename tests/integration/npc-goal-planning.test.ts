@@ -73,7 +73,9 @@ describe("bounded multi-step NPC goal planning", () => {
     if (!afterNextTick || !resourceAfterNextTick) throw new Error("NPC or resource state was lost on the next tick.");
     const nextState = WorldNpcStateSchema.parse(JSON.parse(afterNextTick.payload) as unknown);
 
-    expect(nextState.goal.progress).toBe(3);
+    expect(nextState.goal.kind).toBe("work");
+    expect(nextState.goal.progress).toBe(0);
+    expect(nextState.goal.targetLocationId).toBe("loc-kaifeng");
     expect(resourceAfterNextTick.quantity).toBe(9);
   });
 

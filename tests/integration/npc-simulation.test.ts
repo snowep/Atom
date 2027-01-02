@@ -95,8 +95,13 @@ describe("authoritative NPC simulation actions", () => {
       .where(eq(worldFactions.id, "faction-jade-ledger")).get();
     if (!factionBefore) throw new Error("Jade Ledger faction fixture not found.");
     const beforeFactionState = WorldFactionStateSchema.parse(JSON.parse(factionBefore.payload) as unknown);
+    const herbMarketBefore = db.select().from(worldMarkets)
+      .where(eq(worldMarkets.id, "market-kaifeng-herbs")).get();
+    if (!herbMarketBefore) throw new Error("Herb market fixture not found.");
     runAction("npc-li-xue", 8);
     const after = readNpc("npc-li-xue");
+    const herbMarketAfter = db.select().from(worldMarkets)
+      .where(eq(worldMarkets.id, "market-kaifeng-herbs")).get();
     const factionAfter = db.select().from(worldFactions)
       .where(eq(worldFactions.id, "faction-jade-ledger")).get();
     if (!factionAfter) throw new Error("Jade Ledger faction fixture disappeared.");
@@ -104,6 +109,8 @@ describe("authoritative NPC simulation actions", () => {
     expect(afterFactionState.treasury).toBe(beforeFactionState.treasury + 1);
     expect(after.state.skills.profession).toBe(before.state.skills.profession + 1);
     expect(after.state.needs.wealth).toBe(before.state.needs.wealth + 1);
+    expect(after.state.inventory["wild-herb"]).toBe(3);
+    expect(herbMarketAfter?.stock).toBe(herbMarketBefore.stock + 1);
     expect(after.activity).toContain("Working");
   });
 
@@ -114,7 +121,7 @@ describe("authoritative NPC simulation actions", () => {
     db.update(worldNpcs).set({ locationId: "loc-bamboo-grove" })
       .where(eq(worldNpcs.id, "npc-li-xue")).run();
     const resourceBefore = db.select().from(worldResources)
-      .where(eq(worldResources.id, "resource-grove-spirit-bamboo")).get();
+      .where(eq(worldResources.id, "resource-grove-wild-herb")).get();
     if (!resourceBefore) throw new Error("Resource fixture not found.");
     runAction("npc-li-xue", 16);
     const after = readNpc("npc-li-xue");
@@ -196,7 +203,10 @@ describe("authoritative NPC simulation actions", () => {
     const shortage = db.select().from(worldEvents).where(eq(worldEvents.eventType, "food-shortage")).all();
     expect(shortage.some((event) => event.locationId === "loc-azure-peak")).toBe(true);
     expect(after.activity).toContain("Working as");
-    expect(marketAfter?.stock).toBe(market.stock + 2);
+    expect(marketAfter?.stock).toBe(market.stock);
+    const blockedWork = db.select().from(worldEvents)
+      .where(eq(worldEvents.title, "Old Du works")).all();
+    expect(blockedWork.some((event) => event.description.includes("lacked 1 river fish"))).toBe(true);
   });
 
   it("supplies profession-specific goods rather than an arbitrary market row", () => {
@@ -217,10 +227,84 @@ describe("authoritative NPC simulation actions", () => {
       .where(eq(worldNpcs.id, npc.id)).run();
 
     runAction("npc-old-du", 17);
+    const after = readNpc("npc-old-du");
     const updatedRations = db.select().from(worldMarkets).where(eq(worldMarkets.id, rations.id)).get();
     const updatedTea = db.select().from(worldMarkets).where(eq(worldMarkets.id, tea.id)).get();
     expect(updatedRations?.stock).toBe(rations.stock + 2);
-    expect(updatedTea?.stock).toBe(tea.stock + 1);
+    expect(updatedTea?.stock).toBe(tea.stock);
+    expect(after.state.inventory["river-fish"]).toBe(4);
+    expect(after.state.inventory["river-tea"]).toBe(11);
+  });
+
+  it("lets the blacksmith gather iron sand, then consumes it to stock the city forge", () => {
+    const db = getDatabase();
+    const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-bao-ren")).get();
+    const resource = db.select().from(worldResources).where(eq(worldResources.id, "resource-river-iron-sand")).get();
+    const ingots = db.select().from(worldMarkets).where(eq(worldMarkets.id, "market-kaifeng-iron")).get();
+    if (!npc || !resource || !ingots) throw new Error("Blacksmith supply-chain fixtures were not seeded.");
+
+    const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+    state.schedule = [
+      { hour: 14, action: "gather" },
+      { hour: 15, action: "gather" },
+      { hour: 16, action: "travel", locationId: "loc-kaifeng" },
+      { hour: 17, action: "work" },
+    ];
+    state.needs = { ...state.needs, hunger: 0, fatigue: 0, wealth: 50 };
+    state.inventory = {};
+    db.update(worldNpcs).set({
+      locationId: "loc-jade-river",
+      payload: JSON.stringify(state),
+    }).where(eq(worldNpcs.id, npc.id)).run();
+
+    runAction("npc-bao-ren", 14);
+    runAction("npc-bao-ren", 15);
+    expect(readNpc("npc-bao-ren").state.inventory["iron-sand"]).toBe(2);
+    runAction("npc-bao-ren", 16);
+    runAction("npc-bao-ren", 17);
+
+    const after = readNpc("npc-bao-ren");
+    const resourceAfter = db.select().from(worldResources).where(eq(worldResources.id, resource.id)).get();
+    const ingotsAfter = db.select().from(worldMarkets).where(eq(worldMarkets.id, ingots.id)).get();
+    expect(after.locationId).toBe("loc-kaifeng");
+    expect(after.state.inventory["iron-sand"] ?? 0).toBe(0);
+    expect(ingotsAfter?.stock).toBe(ingots.stock + 1);
+    expect(resourceAfter?.quantity).toBe(resource.quantity - 2);
+  });
+
+  it("lets the fisher replenish the river market only after catching fish", () => {
+    const db = getDatabase();
+    const npc = db.select().from(worldNpcs).where(eq(worldNpcs.id, "npc-yu-lin")).get();
+    const resource = db.select().from(worldResources).where(eq(worldResources.id, "resource-river-fish")).get();
+    const fishMarket = db.select().from(worldMarkets).where(eq(worldMarkets.id, "market-river-fish")).get();
+    if (!npc || !resource || !fishMarket) throw new Error("Fisher supply-chain fixtures were not seeded.");
+
+    const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+    state.schedule = [
+      { hour: 13, action: "gather" },
+      { hour: 14, action: "work" },
+      { hour: 15, action: "work" },
+    ];
+    state.needs = { ...state.needs, hunger: 0, fatigue: 0, wealth: 50 };
+    state.inventory = {};
+    db.update(worldNpcs).set({ payload: JSON.stringify(state) })
+      .where(eq(worldNpcs.id, npc.id)).run();
+
+    runAction("npc-yu-lin", 13);
+    expect(readNpc("npc-yu-lin").state.inventory["river-fish"]).toBe(1);
+    runAction("npc-yu-lin", 14);
+    const afterProduction = readNpc("npc-yu-lin");
+    const resourceAfter = db.select().from(worldResources).where(eq(worldResources.id, resource.id)).get();
+    const marketAfter = db.select().from(worldMarkets).where(eq(worldMarkets.id, fishMarket.id)).get();
+    expect(afterProduction.state.inventory["river-fish"] ?? 0).toBe(0);
+    expect(resourceAfter?.quantity).toBe(resource.quantity - 1);
+    expect(marketAfter?.stock).toBe(fishMarket.stock + 1);
+
+    runAction("npc-yu-lin", 15);
+    const afterBlockedShift = readNpc("npc-yu-lin");
+    expect(afterBlockedShift.state.inventory["river-fish"] ?? 0).toBe(0);
+    const marketAfterBlocked = db.select().from(worldMarkets).where(eq(worldMarkets.id, fishMarket.id)).get();
+    expect(marketAfterBlocked?.stock).toBe(fishMarket.stock + 1);
   });
 
   it("spreads a witnessed event to more than one sociable NPC after the witness travels", () => {
