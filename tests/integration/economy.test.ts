@@ -4,12 +4,15 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { closeDatabase, getDatabase } from "@/server/db";
-import { characterWorldStates } from "@/server/db/schema";
+import { characterEconomyEvents, characterHealthEvents, characterWorldStates, diceRolls } from "@/server/db/schema";
 import { addInventoryItem, equipInventoryItem, getCharacterInventory } from "@/server/game/inventory";
 import { createCharacter } from "@/server/game/characters";
-import { getPlayerWorldSnapshot } from "@/server/game/player-world";
+import { getPlayerWorldSnapshot, travelPlayer } from "@/server/game/player-world";
+import { applyCharacterDamage, getCharacterHealth } from "@/server/game/health";
+import { startEncounter } from "@/server/game/encounters";
+import { SequenceRandomSource } from "../helpers/sequence-random";
 import { advanceWorldHours } from "@/server/game/world";
-import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem } from "@/server/game/economy";
+import { buyMarketItem, craftItem, EconomyError, getEconomySnapshot, sellMarketItem, useConsumableItem } from "@/server/game/economy";
 
 let dataDirectory = "";
 beforeAll(() => {
@@ -100,6 +103,78 @@ describe("persistent local market and crafting", () => {
     }, db)).toThrow(EconomyError);
     expect(getEconomySnapshot(character.id, db).inventory.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
   });
+
+  it("uses a medicinal salve atomically, records its dice roll, and replays idempotently", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Consumable Use Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    getCharacterHealth(character.id, db);
+    addInventoryItem(character.id, "medicinal-salve", 1, db);
+    applyCharacterDamage(character.id, 5, "consumable-test", db);
+    const beforeHealth = getCharacterHealth(character.id, db);
+    const beforeRolls = db.select().from(diceRolls).all().length;
+
+    const actionId = "b293e933-eeb1-45f2-bc55-e901789fb7d1";
+    const used = useConsumableItem({
+      characterId: character.id, actionId, itemId: "medicinal-salve",
+    }, db, new Date(), new SequenceRandomSource([1, 1]));
+    const afterHealth = getCharacterHealth(character.id, db);
+    expect(afterHealth.currentHitPoints).toBe(beforeHealth.currentHitPoints + 4);
+    expect(used.inventory.find((item) => item.itemId === "medicinal-salve")).toBeUndefined();
+
+    const healing = db.select().from(characterHealthEvents)
+      .where(eq(characterHealthEvents.characterId, character.id)).all()
+      .map((event) => JSON.parse(event.payload) as { eventType: string; amount: number; roll: { expression: string } | null })
+      .find((event) => event.eventType === "healing" && event.roll?.expression === "2d4+2");
+    expect(healing).toMatchObject({ eventType: "healing", amount: 4, roll: { expression: "2d4+2" } });
+    expect(db.select().from(diceRolls).all()).toHaveLength(beforeRolls + 1);
+
+    const replay = useConsumableItem({
+      characterId: character.id, actionId, itemId: "medicinal-salve",
+    }, db, new Date(), new SequenceRandomSource([]));
+    expect(replay.inventory.find((item) => item.itemId === "medicinal-salve")).toBeUndefined();
+    expect(getCharacterHealth(character.id, db).currentHitPoints).toBe(afterHealth.currentHitPoints);
+    expect(db.select().from(diceRolls).all()).toHaveLength(beforeRolls + 1);
+    expect(db.select().from(characterEconomyEvents)
+      .where(eq(characterEconomyEvents.actionId, actionId)).get()?.eventType).toBe("use");
+  });
+
+  it("does not consume a salve during an active encounter", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Combat Consumable Lock Tester" }, db);
+    addInventoryItem(character.id, "straight-sword", 1, db);
+    equipInventoryItem(character.id, "straight-sword", db);
+    getPlayerWorldSnapshot(character.id, db);
+    travelPlayer(character.id, "loc-bamboo-grove", db);
+    getCharacterHealth(character.id, db);
+    addInventoryItem(character.id, "medicinal-salve", 1, db);
+    applyCharacterDamage(character.id, 3, "combat-lock-test", db);
+    startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
+
+    expect(() => useConsumableItem({
+      characterId: character.id,
+      actionId: "70fd0e6e-0a87-4457-9ccd-608729b8f6fc",
+      itemId: "medicinal-salve",
+    }, db, new Date(), new SequenceRandomSource([1, 1]))).toThrow(EconomyError);
+    expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
+    expect(db.select().from(characterEconomyEvents)
+      .where(eq(characterEconomyEvents.characterId, character.id)).all()).toHaveLength(0);
+  });
+
+  it("rejects a healing consumable at full health without consuming it", () => {
+    const db = getDatabase();
+    const character = createCharacter({ name: "Full Health Consumable Tester" }, db);
+    getPlayerWorldSnapshot(character.id, db);
+    getCharacterHealth(character.id, db);
+    addInventoryItem(character.id, "medicinal-salve", 1, db);
+    expect(() => useConsumableItem({
+      characterId: character.id,
+      actionId: "315eac83-1196-4c1c-b55c-a6f50f533901",
+      itemId: "medicinal-salve",
+    }, db, new Date(), new SequenceRandomSource([1, 1]))).toThrow(/full health/i);
+    expect(getCharacterInventory(character.id, db).items.find((item) => item.itemId === "medicinal-salve")?.quantity).toBe(1);
+  });
+
   it("changes market stock through real NPC production, not time-based restocking", () => {
     const db = getDatabase();
     const character = createCharacter({ name: "Market Restock Tester" }, db);

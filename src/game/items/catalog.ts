@@ -29,6 +29,7 @@ export const EquipmentItemIdSchema = z.enum(EQUIPMENT_ITEM_IDS);
 export type EquipmentItemId = (typeof EQUIPMENT_ITEM_IDS)[number];
 export type EquipmentSlot = "main-hand" | "body" | "off-hand";
 export type EquipmentItemKind = "weapon" | "armor" | "shield" | "gear";
+export type ItemUseEffect = { kind: "heal"; diceExpression: string };
 
 export const ItemRaritySchema = z.enum(["common", "uncommon", "rare", "epic", "legendary"]);
 export type ItemRarity = z.infer<typeof ItemRaritySchema>;
@@ -50,6 +51,7 @@ export type EquipmentItemDefinition = ItemEconomicProfile & {
   weaponId?: WeaponId;
   armor?: ArmorProfile;
   shieldBonus?: number;
+  useEffect?: ItemUseEffect;
 };
 
 /** The canonical item catalogue. Economic fields live on each definition. */
@@ -280,6 +282,7 @@ export const EQUIPMENT_CATALOG: Record<EquipmentItemId, EquipmentItemDefinition>
     equipmentSlot: null,
     stackable: true,
     description: "A restorative salve prepared from gathered medicinal ingredients.",
+    useEffect: { kind: "heal", diceExpression: "2d4+2" },
     rarity: "uncommon",
     weightKg: 0.1,
     valueCoins: 12,

@@ -2,16 +2,19 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { CRAFTING_RECIPES } from "@/game/items/recipes";
-import { EquipmentItemIdSchema, EQUIPMENT_CATALOG, type EquipmentItemId } from "@/game/items/catalog";
+import { EquipmentItemIdSchema, EQUIPMENT_CATALOG, type EquipmentItemId, type ItemUseEffect } from "@/game/items/catalog";
+import { rollDiceExpression } from "@/game/rules/dice";
+import type { RandomSource } from "@/game/rules/dice/random";
 import { calculateMarketPrice } from "@/game/world/simulation";
 import { getDatabase } from "@/server/db";
 import {
-  characterEconomyEvents, characterInventory, characterWorldStates, worldMarkets,
+  characterEconomyEvents, characterEncounters, characterHealth, characterInventory, characterWorldStates, worldMarkets,
 } from "@/server/db/schema";
 import { getPlayerWorldSnapshot } from "@/server/game/player-world";
 import { recordWorldEventTx } from "@/server/game/world/events";
 import { advanceQuestProgressTx } from "@/server/game/quests";
 import { runWorldAction } from "@/server/game/world";
+import { applyRolledHealingTx, getCharacterHealth } from "@/server/game/health";
 
 type GameDatabase = ReturnType<typeof getDatabase>;
 type Tx = Parameters<Parameters<GameDatabase["transaction"]>[0]>[0];
@@ -22,6 +25,11 @@ const ItemActionSchema = z.object({
   actionId: ActionIdSchema,
   itemId: EquipmentItemIdSchema,
   quantity: z.number().int().min(1).max(99).default(1),
+}).strict();
+const UseActionSchema = z.object({
+  characterId: z.string().uuid(),
+  actionId: ActionIdSchema,
+  itemId: EquipmentItemIdSchema,
 }).strict();
 const CraftActionSchema = z.object({
   characterId: z.string().uuid(),
@@ -39,7 +47,7 @@ export class EconomyError extends Error {
 export type EconomySnapshot = {
   player: { characterId: string; locationId: string; locationName: string; currency: number };
   markets: Array<{ itemId: EquipmentItemId; name: string; stackable: boolean; stock: number; unitPrice: number; sellPrice: number }>;
-  inventory: Array<{ itemId: EquipmentItemId; name: string; quantity: number; equippedSlot: string | null }>;
+  inventory: Array<{ itemId: EquipmentItemId; name: string; quantity: number; equippedSlot: string | null; useEffect?: ItemUseEffect }>;
   recipes: Array<{
     id: string; version: number; name: string; description: string; station: string;
     available: boolean; missingIngredients: string[];
@@ -92,7 +100,7 @@ function readPayload(value: string): { request?: RequestPayload } {
   catch { throw new Error("Stored economy event payload is invalid."); }
 }
 
-function findReplay(characterId: string, actionId: string, eventType: "buy" | "sell" | "craft", request: RequestPayload, db: GameDatabase): boolean {
+function findReplay(characterId: string, actionId: string, eventType: "buy" | "sell" | "craft" | "use", request: RequestPayload, db: GameDatabase): boolean {
   const existing = db.select().from(characterEconomyEvents)
     .where(eq(characterEconomyEvents.actionId, actionId)).get();
   if (!existing) return false;
@@ -106,7 +114,7 @@ function findReplay(characterId: string, actionId: string, eventType: "buy" | "s
 function executeEconomyAction(
   characterId: string,
   actionId: string,
-  eventType: "buy" | "sell" | "craft",
+  eventType: "buy" | "sell" | "craft" | "use",
   request: RequestPayload,
   apply: (tx: Tx, world: { id: string; clockHour: number }, now: Date) => { title: string; description: string; result: unknown },
   db: GameDatabase,
@@ -157,6 +165,7 @@ export function getEconomySnapshot(characterId: string, db: GameDatabase = getDa
   const world = getPlayerWorldSnapshot(characterId, db);
   const inventory = world.inventory.items.map((item) => ({
     itemId: item.itemId, name: item.item.name, quantity: item.quantity, equippedSlot: item.equippedSlot,
+    ...(EQUIPMENT_CATALOG[item.itemId].useEffect ? { useEffect: EQUIPMENT_CATALOG[item.itemId].useEffect } : {}),
   }));
   const inventoryById = new Map(inventory.map((item) => [item.itemId, item.quantity]));
   const marketRows = db.select().from(worldMarkets).where(eq(worldMarkets.locationId, world.player.locationId)).all();
@@ -308,6 +317,48 @@ export function craftItem(
       result: { recipeId: recipe.id, version: recipe.version, output: recipe.output },
     };
   }, db, now, recipe.durationHours);
+}
+
+
+export function useConsumableItem(
+  input: z.input<typeof UseActionSchema>,
+  db: GameDatabase = getDatabase(),
+  now = new Date(),
+  randomSource?: RandomSource,
+): EconomySnapshot {
+  const parsed = UseActionSchema.parse(input);
+  const definition = EQUIPMENT_CATALOG[parsed.itemId];
+  if (!definition.useEffect) throw new EconomyError("This item cannot be used directly.", 409);
+  const request = { itemId: parsed.itemId };
+  getCharacterHealth(parsed.characterId, db);
+
+  return executeEconomyAction(parsed.characterId, parsed.actionId, "use", request, (tx) => {
+    const activeEncounter = tx.select().from(characterEncounters).where(and(
+      eq(characterEncounters.characterId, parsed.characterId),
+      eq(characterEncounters.status, "active"),
+    )).get();
+    if (activeEncounter) throw new EconomyError("Consumables cannot be used during an active encounter.", 409);
+
+    const health = tx.select().from(characterHealth).where(eq(characterHealth.characterId, parsed.characterId)).get();
+    if (!health) throw new EconomyError("Character health profile was not found.", 404);
+    if (health.currentHitPoints >= health.maxHitPoints) {
+      throw new EconomyError("You are already at full health.", 409);
+    }
+
+    removeInventoryTx(tx, parsed.characterId, parsed.itemId, 1, now);
+    const effect = definition.useEffect as ItemUseEffect;
+    if (effect.kind !== "heal") throw new EconomyError("This item's use effect is not supported.", 409);
+    const roll = rollDiceExpression(effect.diceExpression, {
+      ...(randomSource ? { randomSource } : {}),
+      context: { actorId: parsed.characterId, purpose: "consumable-healing", source: parsed.itemId },
+    });
+    const healing = applyRolledHealingTx(tx, parsed.characterId, roll.total, roll, parsed.itemId, now);
+    return {
+      title: "Consumed " + definition.name,
+      description: definition.name + " restored " + healing.appliedHpChange + " HP (" + roll.total + " rolled).",
+      result: { itemId: parsed.itemId, roll, appliedHpChange: healing.appliedHpChange, currentHitPoints: healing.currentHitPoints },
+    };
+  }, db, now);
 }
 
 export function getEconomyRecipeIds(): string[] {
