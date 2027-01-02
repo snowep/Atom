@@ -22,7 +22,7 @@ afterAll(() => {
 });
 
 describe("bounded multi-step NPC goal planning", () => {
-  it("stops gathering after completing its bounded resource goal", () => {
+  it("rotates a completed gather goal into the NPC's next profession priority", () => {
     const db = getDatabase();
     const now = new Date("2026-12-28T00:04:00.000Z");
     getWorldSnapshot(db, now);
@@ -73,7 +73,9 @@ describe("bounded multi-step NPC goal planning", () => {
     if (!afterNextTick || !resourceAfterNextTick) throw new Error("NPC or resource state was lost on the next tick.");
     const nextState = WorldNpcStateSchema.parse(JSON.parse(afterNextTick.payload) as unknown);
 
-    expect(nextState.goal.progress).toBe(3);
+    expect(nextState.goal.kind).toBe("work");
+    expect(nextState.goal.progress).toBe(0);
+    expect(nextState.goal.targetLocationId).toBe("loc-kaifeng");
     expect(resourceAfterNextTick.quantity).toBe(9);
   });
 

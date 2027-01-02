@@ -19,13 +19,14 @@ export type GameTransaction = Parameters<Parameters<GameDatabase["transaction"]>
 
 export const PlayerWorldCharacterIdSchema = z.string().uuid();
 export const PlayerWorldLocationIdSchema = z.string().min(1).max(80);
-export const PlayerWorldResourceIdSchema = z.enum(["wild-herb", "spirit-bamboo", "iron-sand", "mountain-ginseng"]);
-export const PlayerWorldNpcIdSchema = z.enum(["npc-li-xue", "npc-chen-wei", "npc-old-du", "npc-shen-rui"]);
+export const PlayerWorldResourceIdSchema = z.enum(["wild-herb", "spirit-bamboo", "iron-sand", "mountain-ginseng", "river-fish"]);
+export const PlayerWorldNpcIdSchema = z.enum(["npc-li-xue", "npc-chen-wei", "npc-old-du", "npc-shen-rui", "npc-bao-ren", "npc-yu-lin"]);
 const RESOURCE_ITEMS: Record<z.infer<typeof PlayerWorldResourceIdSchema>, EquipmentItemId> = {
   "wild-herb": "herb-bundle",
   "spirit-bamboo": "spirit-bamboo",
   "iron-sand": "iron-sand",
   "mountain-ginseng": "mountain-ginseng",
+  "river-fish": "river-fish",
 };
 
 export class PlayerWorldError extends Error {
@@ -99,6 +100,8 @@ function dialogueOptionsFor(npcId: string, npcName: string, quests: Array<typeof
   if (npcId === "npc-chen-wei") return [{ id: "ask-about-roads", label: "Ask about the roads" }];
   if (npcId === "npc-old-du") return [{ id: "ask-for-rumors", label: "Ask for local rumors" }];
   if (npcId === "npc-shen-rui") return [{ id: "ask-about-training", label: "Ask about training" }];
+  if (npcId === "npc-bao-ren") return [{ id: "ask-about-forge", label: "Ask about the forge" }];
+  if (npcId === "npc-yu-lin") return [{ id: "ask-about-catch", label: "Ask about the river catch" }];
   return [];
 }
 
@@ -301,6 +304,10 @@ export function interactWithNpc(
         reply = "Chen Wei points out the road to the Jade River Crossing and warns you to stay alert beyond the city walls.";
       } else if (npcId === "npc-old-du") {
         reply = "Old Du says travelers have reported unusual movement near the bamboo grove after dusk.";
+      } else if (npcId === "npc-bao-ren") {
+        reply = "Bao Ren explains that the forge needs clean iron sand from the Jade River before he can replenish the city's ingot stock.";
+      } else if (npcId === "npc-yu-lin") {
+        reply = "Yu Lin says the river market depends on fresh catches and careful net work along the crossing.";
       } else {
         reply = "Shen Rui studies your stance and suggests steady practice before attempting the mountain path.";
       }

@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { calculateMarketPrice } from "@/game/world/simulation";
 import {
   MAX_OFFLINE_SIMULATION_HOURS, WORLD_ID, WORLD_SIMULATION_VERSION,
-  WorldRecordStateSchema,
+  WorldNpcStateSchema, WorldRecordStateSchema,
 } from "@/game/world/types";
 import { getDatabase } from "@/server/db";
 import {
-  worldFactions, worldLocations, worldMarkets, worldNpcs, worldResources, worlds,
+  appMetadata, worldFactions, worldLocations, worldMarkets, worldNpcs, worldResources, worlds,
 } from "@/server/db/schema";
 import { FACTION_SEEDS, LOCATION_SEEDS, NPC_SEEDS } from "./seed";
 
@@ -18,6 +18,95 @@ const SUPPLEMENTAL_FOOD_MARKETS = [
   { id: "market-river-rations", locationId: "loc-jade-river", itemId: "travel-rations", stock: 7, basePrice: 2, supply: 7, demand: 5 },
   { id: "market-peak-rations", locationId: "loc-azure-peak", itemId: "travel-rations", stock: 5, basePrice: 3, supply: 5, demand: 8 },
 ] as const;
+
+const SUPPLEMENTAL_NPC_IDS = new Set(["npc-bao-ren", "npc-yu-lin"]);
+const SUPPLEMENTAL_RESOURCES = [
+  { id: "resource-river-fish", locationId: "loc-jade-river", resourceId: "river-fish", quantity: 20, capacity: 30, regenerationPerCycle: 2 },
+] as const;
+
+function ensureSupplementalNpcs(db: GameDatabase, now: Date): void {
+  db.transaction((tx) => {
+    for (const npc of NPC_SEEDS.filter((entry) => SUPPLEMENTAL_NPC_IDS.has(entry.id))) {
+      tx.insert(worldNpcs).values({
+        id: npc.id,
+        worldId: WORLD_ID,
+        name: npc.name,
+        profession: npc.profession,
+        locationId: npc.locationId,
+        activity: npc.activity,
+        nextActionAt: 7,
+        payload: JSON.stringify(npc.state),
+        createdAt: now,
+        updatedAt: now,
+      }).onConflictDoNothing().run();
+    }
+  });
+}
+
+function ensureSupplementalResources(db: GameDatabase, now: Date): void {
+  db.transaction((tx) => {
+    for (const resource of SUPPLEMENTAL_RESOURCES) {
+      const existing = tx.select().from(worldResources).where(eq(worldResources.id, resource.id)).get();
+      if (existing) continue;
+      tx.insert(worldResources).values({
+        ...resource,
+        worldId: WORLD_ID,
+        updatedAt: now,
+      }).run();
+    }
+  });
+}
+
+const NPC_PRODUCTION_INPUTS_BACKFILL_KEY = "npc_production_inputs_seeded_v1";
+
+function ensureLegacyNpcProductionInputs(db: GameDatabase, now: Date): void {
+  const marker = db.select().from(appMetadata)
+    .where(eq(appMetadata.key, NPC_PRODUCTION_INPUTS_BACKFILL_KEY)).get();
+  if (marker) return;
+
+  db.transaction((tx) => {
+    const starterInputs: ReadonlyArray<{
+      npcId: string;
+      items: ReadonlyArray<{ itemId: string; quantity: number }>;
+    }> = [
+      { npcId: "npc-li-xue", items: [{ itemId: "wild-herb", quantity: 4 }] },
+      { npcId: "npc-old-du", items: [
+        { itemId: "river-fish", quantity: 4 },
+        { itemId: "river-tea", quantity: 4 },
+      ] },
+    ];
+    for (const entry of starterInputs) {
+      const npc = tx.select().from(worldNpcs).where(eq(worldNpcs.id, entry.npcId)).get();
+      if (!npc) continue;
+      const state = WorldNpcStateSchema.parse(JSON.parse(npc.payload) as unknown);
+      let changed = false;
+      for (const item of entry.items) {
+        if (state.inventory[item.itemId] !== undefined) continue;
+        state.inventory[item.itemId] = item.quantity;
+        changed = true;
+      }
+      if (changed) {
+        tx.update(worldNpcs).set({
+          payload: JSON.stringify(state),
+          updatedAt: now,
+        }).where(eq(worldNpcs.id, npc.id)).run();
+      }
+    }
+    tx.insert(appMetadata).values({
+      key: NPC_PRODUCTION_INPUTS_BACKFILL_KEY,
+      value: "1",
+      updatedAt: now,
+    }).onConflictDoNothing().run();
+  });
+}
+
+function markNpcProductionInputsSeeded(db: GameDatabase, now: Date): void {
+  db.insert(appMetadata).values({
+    key: NPC_PRODUCTION_INPUTS_BACKFILL_KEY,
+    value: "1",
+    updatedAt: now,
+  }).onConflictDoNothing().run();
+}
 
 function ensureSupplementalFoodMarkets(db: GameDatabase, now: Date): void {
   db.transaction((tx) => {
@@ -48,8 +137,11 @@ export function ensureWorld(
   const existing = db.select().from(worlds).where(eq(worlds.id, WORLD_ID)).get();
   if (existing) {
     parseJson(existing.payload, WorldRecordStateSchema);
-    // Backfill new deterministic market seeds into existing local saves.
+    // Backfill new workforce, resource nodes, input stocks and food markets.
+    ensureSupplementalNpcs(db, now);
+    ensureSupplementalResources(db, now);
     ensureSupplementalFoodMarkets(db, now);
+    ensureLegacyNpcProductionInputs(db, now);
     return;
   }
 
@@ -155,8 +247,11 @@ export function ensureWorld(
       }).run();
     }
   });
-  // Keep initial-world creation and upgrades on the same market seed path.
+  // Keep initial-world creation and upgrades on the same content seed path.
+  ensureSupplementalNpcs(db, now);
+  ensureSupplementalResources(db, now);
   ensureSupplementalFoodMarkets(db, now);
+  markNpcProductionInputsSeeded(db, now);
 }
 
 /**

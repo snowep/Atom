@@ -1,6 +1,6 @@
 # Atom — Branch Register
 
-Last reconciled: 2027-01-01 (main f9bc61a8; PRs #42 and #43 merged; PR #42 CI #53062243658 and PR #43 CI #53062908761 passed; v0.5.3.1 remains published and unchanged; post-merge main CI #53063456223 running)
+Last reconciled: 2027-01-02 (main c33983a6; PRs #45 and #46 merged; PR #45 CI #1141 and PR #46 CI #1149 passed all required checks; v0.5.3.1 remains published and unchanged)
 
 GitHub's live branch list and branch-head SHAs are authoritative. This file records branch purpose, ancestry, and work status. Reconcile it at every task handoff.
 
@@ -8,7 +8,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 | Branch | Purpose | Base commit | Status | PR |
 |---|---|---|---|---|
-| fix/legacy-health-hit-die | Derive missing legacy health rows from the stored martial path when XP creates the row first | main @ `43945db8da2ea1179035b6e26e2e646cf4110208` | Active; PR #46 open; regression test added; CI pending | [PR #46](https://github.com/snowep/Atom/pull/46) |
+| feat/npc-production-and-goal-cycles | Add input-consuming NPC work recipes, blacksmith/fisher supply roles, river-fish gathering, existing-save backfill and deterministic goal cycling | main @ `c33983a6522ae5395134c3123e56454dd338788d` | PR #47 open; quality, security, TypeScript, database tests, standalone build and Windows lifecycle passed; Playwright pending | [PR #47](https://github.com/snowep/Atom/pull/47) |
+| fix/legacy-health-hit-die | Derive missing legacy health rows from the stored martial path when XP creates the row first | main @ `43945db8da2ea1179035b6e26e2e646cf4110208` | Merged through PR #46 as `c33983a6522ae5395134c3123e56454dd338788d`; all required PR checks passed; branch retained | [PR #46](https://github.com/snowep/Atom/pull/46) |
 | docs/depth-of-play-roadmap | Reconcile current findings and sequence Depth of Play between M4 acceptance and M5; add DEC-011 SRD layering policy | main @ `61f04841cf32fa1786667cde4b677c54fed7e7fc` | Merged through PR #42 as `c934547225f2e8f8003a75a62a7df783a711e889`; PR CI #53062243658 passed; branch retained | [PR #42](https://github.com/snowep/Atom/pull/42) |
 | docs/reconcile-depth-of-play-merge | Reconcile branch register after PR #42 merge | main @ `c934547225f2e8f8003a75a62a7df783a711e889` | Merged through PR #43 as `f9bc61a86f5b07e208e8b521784965f345bee829`; PR CI #53062908761 passed | [PR #43](https://github.com/snowep/Atom/pull/43) |
 | fix/unsigned-installer-updates | Allow checksum-verified unsigned installer publication and in-app installation when no code-signing certificate is configured | main @ `097acb4646115b38dc34f81cc1057c25ae25a006` | Merged through PR #41 as `61f04841cf32fa1786667cde4b677c54fed7e7fc`; main CI #52951981203 passed; unsigned installer published and anonymously verified | [PR #41](https://github.com/snowep/Atom/pull/41) |
@@ -20,7 +21,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 | feat/m4-utility-npc-planner | M4.1 deterministic utility-based NPC action planning, feasibility-aware choice, seeded tie-breaking, held-out behavior evaluation | main @ `e1cfe7683a360f111c6682ee25b6834642339dab` | Merged through PR #35 as `f3ac89653af99f5adfee864caeb7aee0164e0a91`; branch retained | [PR #35](https://github.com/snowep/Atom/pull/35) |
 | fix/republish-v0.5.3.0-bootstrap-installer | Republish the existing v0.5.3.0 development installer for the current main commit so v0.5.0.0 clients can bootstrap to the current updater | main @ 04c9311870525d5b93a6702cae7e217b1c4079c5 | active | [PR #32](https://github.com/snowep/Atom/pull/32) |
 | fix/installer-publish-trigger | Make installer signing/publication detection reliable for squash-merge push events by accepting an explicit commit-message marker | main @ b7deb9f0508f7ea989924413a1406aac9c1c7baa | active | PR pending |
-| main | Default integration and release branch | Latest main at `61f04841cf32fa1786667cde4b677c54fed7e7fc` | Active/default; v0.5.3.1 is public on `installer-downloads`; PR #41 merged; main CI #52951981203 passed all required checks | M0–M3 gameplay, security, unsigned-capable updater, and M4.1–M4.5 intelligence/living-world slices integrated; M4 acceptance remains open |
+| main | Default integration and release branch | Latest main at `c33983a6522ae5395134c3123e56454dd338788d` | Active/default; PRs #45 and #46 merged; PR CI #1141/#1149 passed; public v0.5.3.1 installer unchanged | M0–M3 gameplay, security, updater, M4.1–M4.5 intelligence/living-world slices, combat/rest/training exploit fixes and legacy Hit Die compatibility integrated; M4 acceptance remains open |
 | chore/audit-followups-v0.5.2 | Reconcile the historical v0.2.1 audit against current main; transactional unequip, derived-stat API, contested checks, dice roll history, issue templates, and docs; prepare v0.5.3.0 | main at `c9c537a2e161ed67d59b2219228700ae9b2bdc81` | Active; implementation and tests added; full PR CI pending | Pending |
 | fix/updater-download-install | Save verified EXE visibly in Downloads, directly launch installer, report diagnostics and harden request validation | main at `5dc8b003111bad59aebf1234c1145e62ccb21cff` | Merged into main through PR #11 as `d8d5913bd594830222b0977d570b9efa252257de`; branch retained | [PR #11](https://github.com/snowep/Atom/pull/11) |
 | feat/m2-living-world | M2 persistent world clock, deterministic NPC simulation, locations, relationships, memory, factions, resources, market and world events | main at `257a5e612b0450b26cdbeaebedd8878ef5328853` | Merged into main through PR #9 on 2026-12-28 as `462823ba622b632ebac0064a04705c5ac66021b2`; branch retained | [PR #9](https://github.com/snowep/Atom/pull/9) |
@@ -64,7 +65,7 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 
 ## Current integration state
 
-- Latest main: `dccc4d9de260b998af4d121e00134c8a09e10d83` (PR #38 M4.4 held-out evaluation merge; PR CI run #52882578821 passed all required checks including the Required M0 gate).
+- Latest main: `c33983a6522ae5395134c3123e56454dd338788d` (PR #46 legacy Hit Die compatibility merge; PR CI #1149 passed all required checks including the Required M0 gate).
 - M0 foundation, M0 hardening, M1, direct updater, frozen pnpm installs, M2, updater reliability fix, critical pre-M3 cleanup, M3.1–M3.5 implementation/acceptance, and M4.1–M4.4 intelligence/evaluation are integrated into main.
 - M2 was implemented on `feat/m2-living-world` from base `257a5e612b0450b26cdbeaebedd8878ef5328853`, reviewed and squash-merged through PR #9. Post-merge CI run `52253093171` completed successfully.
 - Updater reliability PR #11 merged into main as `d8d5913bd594830222b0977d570b9efa252257de`; main CI run `52259604089` passed.
@@ -75,6 +76,8 @@ GitHub's live branch list and branch-head SHAs are authoritative. This file reco
 - PR #26 `feat/m3-content-depth` merged as `0510654baf583ebf552b7d3428b116cae947828e`; post-merge run #664 passed all required gates.
 - PR #27 `feat/rime-dialogue-engine` merged as `ca95207b535bf9c2f5b0ac582a1d8cf8aff8e591`; final v0.5.2.0 PR CI #680 and post-merge main CI #682 passed all required gates.
 - PR #25 merged as `9649fdac13aa2ca2a949992397bbe99bb259ceee`; PR CI and post-merge main CI run `52466500308` passed, including public v0.5.0.0 installer publication and anonymous integrity verification.
+- PR #45 `fix(gameplay): close combat, rest and training exploits` merged into main as `43945db8da2ea1179035b6e26e2e646cf4110208`; PR CI #1141 and post-merge main CI #1147 passed all required gates, including Windows installer lifecycle, Playwright cross-browser tests and the Required M0 gate.
+- PR #46 `fix(experience): preserve martial-path Hit Die for legacy saves` merged into main as `c33983a6522ae5395134c3123e56454dd338788d`; PR CI #1149 passed all required jobs including the Required M0 gate.
 - installer-downloads is generated by CI after successful main-branch builds and is not a source-development branch.
 - docs/atom-master-plan is retained as the approved planning baseline.
 

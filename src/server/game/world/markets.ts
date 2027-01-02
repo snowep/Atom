@@ -98,42 +98,99 @@ export function consumeNpcFood(
   return null;
 }
 
-const WORK_OUTPUTS: Readonly<Record<string, ReadonlyArray<{ itemId: string; quantity: number }>>> = {
-  herbalist: [{ itemId: "dried-herb-bundle", quantity: 1 }],
-  innkeeper: [
-    { itemId: "travel-rations", quantity: 2 },
-    { itemId: "river-tea", quantity: 1 },
-  ],
-  blacksmith: [{ itemId: "iron-ingot", quantity: 1 }],
-  fisher: [{ itemId: "river-fish", quantity: 2 }],
-  farmer: [{ itemId: "travel-rations", quantity: 2 }],
+type WorkRecipe = {
+  inputs: ReadonlyArray<{ itemId: string; quantity: number }>;
+  outputs: ReadonlyArray<{ itemId: string; quantity: number }>;
 };
 
-/** Produce profession-specific goods instead of increasing an arbitrary market row. */
+const WORK_RECIPES: Readonly<Record<string, WorkRecipe>> = {
+  herbalist: {
+    inputs: [{ itemId: "wild-herb", quantity: 1 }],
+    outputs: [{ itemId: "dried-herb-bundle", quantity: 1 }],
+  },
+  innkeeper: {
+    inputs: [
+      { itemId: "river-fish", quantity: 1 },
+      { itemId: "river-tea", quantity: 1 },
+    ],
+    outputs: [{ itemId: "travel-rations", quantity: 2 }],
+  },
+  blacksmith: {
+    inputs: [{ itemId: "iron-sand", quantity: 2 }],
+    outputs: [{ itemId: "iron-ingot", quantity: 1 }],
+  },
+  fisher: {
+    inputs: [{ itemId: "river-fish", quantity: 1 }],
+    outputs: [{ itemId: "river-fish", quantity: 1 }],
+  },
+};
+
+export type NpcWorkResult = {
+  inventory: Record<string, number>;
+  produced: string[];
+  blockedReason: string | null;
+};
+
+/**
+ * Convert carried raw materials into profession-specific market goods.
+ * Required inputs are consumed and outputs stocked in the same world tick.
+ */
 export function updateMarketAfterWork(
   tx: GameTransaction,
   locationId: string,
   profession: string,
+  inventory: Record<string, number>,
   now: Date,
-): string[] {
+): NpcWorkResult {
   const profile = profession.trim().toLowerCase();
-  const output = Object.entries(WORK_OUTPUTS).find(([key]) => profile.includes(key))?.[1] ?? [];
-  if (output.length === 0) return [];
+  const recipe = Object.entries(WORK_RECIPES).find(([key]) => profile.includes(key))?.[1];
+  if (!recipe) return { inventory: { ...inventory }, produced: [], blockedReason: null };
+
+  const nextInventory = { ...inventory };
+  const missingInput = recipe.inputs.find((input) => (nextInventory[input.itemId] ?? 0) < input.quantity);
+  if (missingInput) {
+    return {
+      inventory: nextInventory,
+      produced: [],
+      blockedReason: "lacked " + missingInput.quantity + " " + missingInput.itemId.replace(/-/g, " ") + " for production",
+    };
+  }
 
   const markets = tx.select().from(worldMarkets).where(eq(worldMarkets.locationId, locationId)).all();
+  const outputRows = recipe.outputs.map((output) => ({
+    output,
+    market: markets.find((entry) => entry.itemId === output.itemId),
+  }));
+  const unavailable = outputRows.find(({ output, market }) =>
+    !market || market.stock + output.quantity > 9999,
+  );
+  if (unavailable) {
+    return {
+      inventory: nextInventory,
+      produced: [],
+      blockedReason: "could not find market capacity for " + unavailable.output.itemId.replace(/-/g, " "),
+    };
+  }
+
+  for (const input of recipe.inputs) {
+    const remaining = (nextInventory[input.itemId] ?? 0) - input.quantity;
+    if (remaining > 0) nextInventory[input.itemId] = remaining;
+    else delete nextInventory[input.itemId];
+  }
+
   const produced: string[] = [];
-  for (const item of output) {
-    const market = markets.find((entry) => entry.itemId === item.itemId);
-    if (!market || market.stock + item.quantity > 9999) continue;
-    const stock = market.stock + item.quantity;
-    const supply = Math.min(1000, market.supply + item.quantity);
+  for (const { output, market } of outputRows) {
+    if (!market) continue;
+    const stock = market.stock + output.quantity;
+    const supply = Math.min(1000, market.supply + output.quantity);
     tx.update(worldMarkets).set({
       stock,
       supply,
       currentPrice: calculateMarketPrice(market.basePrice, supply, market.demand),
       updatedAt: now,
     }).where(eq(worldMarkets.id, market.id)).run();
-    produced.push(item.quantity + " " + item.itemId.replace(/-/g, " "));
+    produced.push(output.quantity + " " + output.itemId.replace(/-/g, " "));
   }
-  return produced;
+
+  return { inventory: nextInventory, produced, blockedReason: null };
 }

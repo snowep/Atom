@@ -62,6 +62,82 @@ function advanceGoalProgress(state: WorldNpcState, action: Exclude<WorldNpcState
   if (state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) state.goal.targetLocationId = null;
 }
 
+function rotateCompletedNpcGoal(
+  state: WorldNpcState,
+  npcRow: NpcRow,
+  clockHour: number,
+  seed: string,
+): void {
+  const complete = state.goal.kind === "travel"
+    ? state.goal.progress >= 1
+    : state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS;
+  if (!complete) return;
+
+  const profile = npcRow.profession.trim().toLowerCase();
+  const assign = (kind: WorldNpcState["goal"]["kind"], description: string, targetLocationId: string | null): void => {
+    state.goal = { kind, description, targetLocationId, progress: 0 };
+  };
+
+  if (profile.includes("herbalist")) {
+    if (state.goal.kind === "gather") {
+      assign("work", "Prepare and sell gathered medicinal stock", "loc-kaifeng");
+    } else {
+      assign("gather", "Restock medicinal herbs from the bamboo grove", "loc-bamboo-grove");
+    }
+    return;
+  }
+  if (profile.includes("blacksmith")) {
+    if (state.goal.kind === "gather") {
+      assign("work", "Refine gathered iron sand into market ingots", "loc-kaifeng");
+    } else {
+      assign("gather", "Collect iron sand for the forge", "loc-jade-river");
+    }
+    return;
+  }
+  if (profile.includes("fisher")) {
+    if (state.goal.kind === "gather") {
+      assign("work", "Supply the river market with the day's catch", "loc-jade-river");
+    } else {
+      assign("gather", "Bring in a fresh catch from the Jade River", "loc-jade-river");
+    }
+    return;
+  }
+  if (profile.includes("innkeeper")) {
+    if (state.goal.kind === "socialize") {
+      assign("work", "Keep the riverside inn supplied", "loc-kaifeng");
+    } else {
+      assign("socialize", "Maintain the inn's ties with local travelers", "loc-kaifeng");
+    }
+    return;
+  }
+  if (profile.includes("city guard")) {
+    assign(
+      "work",
+      "Patrol and maintain order at the current post",
+      npcRow.locationId === "loc-jade-river" ? "loc-jade-river" : "loc-kaifeng",
+    );
+    return;
+  }
+  if (profile.includes("iron crane")) {
+    if (state.goal.kind === "train") {
+      assign("gather", "Collect materials along the lower mountain path", "loc-bamboo-grove");
+    } else {
+      assign("train", "Return to Azure Peak for martial practice", "loc-azure-peak");
+    }
+    return;
+  }
+
+  const availableActions: WorldNpcState["goal"]["kind"][] = ["work", "gather", "train", "socialize", "rest"];
+  const alternatives = availableActions.filter((kind) => kind !== state.goal.kind);
+  const selected = alternatives[deterministicInt(seed, "npc-goal-cycle:" + npcRow.id + ":" + clockHour, 0, alternatives.length - 1)];
+  if (selected) {
+    assign(selected, "Pursue a new daily priority", npcRow.locationId);
+  } else {
+    state.goal.progress = 0;
+    state.goal.targetLocationId = npcRow.locationId;
+  }
+}
+
 function updateRelationship(
   tx: GameTransaction,
   worldId: string,
@@ -115,9 +191,20 @@ function addResourceToNpc(
     eq(worldResources.locationId, npcRow.locationId),
   )).all().filter((resource) => resource.quantity > 0)
     .sort((left, right) => left.resourceId.localeCompare(right.resourceId));
-  const selected = available.length > 0
+  const profile = npcRow.profession.trim().toLowerCase();
+  const preferredResourceId = profile.includes("herbalist")
+    ? "wild-herb"
+    : profile.includes("blacksmith")
+      ? "iron-sand"
+      : profile.includes("fisher")
+        ? "river-fish"
+        : null;
+  const preferred = preferredResourceId
+    ? available.find((resource) => resource.resourceId === preferredResourceId)
+    : undefined;
+  const selected = preferred ?? (available.length > 0
     ? available[deterministicInt(seed, clockHour + ":" + npcRow.id + ":resource", 0, available.length - 1)]
-    : null;
+    : null);
 
   if (!selected) {
     state.needs.fatigue = clampNeed(state.needs.fatigue + 3);
@@ -206,9 +293,7 @@ export function runNpcAction(
   now: Date,
 ): void {
   const state = parseJson(npcRow.payload, WorldNpcStateSchema);
-  if (state.goal.kind !== "travel" && state.goal.progress >= MAX_NPC_GOAL_ACTION_PROGRESS) {
-    state.goal.targetLocationId = null;
-  }
+  rotateCompletedNpcGoal(state, npcRow, clockHour, seed);
   state.needs.hunger = clampNeed(state.needs.hunger + 1);
   state.needs.fatigue = clampNeed(state.needs.fatigue + 1);
   state.needs.qi = clampNeed(state.needs.qi + 1);
@@ -348,14 +433,17 @@ export function runNpcAction(
       state.needs.hunger = clampNeed(state.needs.hunger + 4);
       state.needs.wealth = clampNeed(state.needs.wealth + 1);
       state.skills.profession = Math.min(100, state.skills.profession + 1);
-      advanceGoalProgress(state, "work", locationId);
-      const produced = updateMarketAfterWork(tx, locationId, npcRow.profession, now);
+      const production = updateMarketAfterWork(tx, locationId, npcRow.profession, state.inventory, now);
+      state.inventory = production.inventory;
+      if (!production.blockedReason) advanceGoalProgress(state, "work", locationId);
       const factionContribution = contributeToFaction(tx, worldId, state.factionId, "work", now);
       activity = "Working as " + npcRow.profession.toLowerCase();
       title = npcRow.name + " works";
-      description = produced.length > 0
-        ? "completed a shift and supplied " + produced.join(", ") + " to the local market"
-        : "completed a shift and provided " + npcRow.profession.toLowerCase() + " services";
+      description = production.produced.length > 0
+        ? "completed a shift, consumed required inputs and supplied " + production.produced.join(", ") + " to the local market"
+        : production.blockedReason
+          ? "completed a shift but " + production.blockedReason
+          : "completed a shift and provided " + npcRow.profession.toLowerCase() + " services";
       if (factionContribution) description += "; " + factionContribution.description + " to " + factionContribution.factionName;
       break;
     }
