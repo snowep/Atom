@@ -143,7 +143,7 @@ describe("persistent turn-based encounters", () => {
     equipInventoryItem(character.id, "straight-sword", db);
     travelPlayer(character.id, "loc-bamboo-grove", db);
     const first = startEncounter(character.id, db, new SequenceRandomSource([20, 1]));
-    const firstWin = attackEncounter(character.id, "c1a6efb5-7771-4f53-9a4b-ff51c8e2e101", db, new SequenceRandomSource([20, 8, 8]));
+    const firstWin = attackEncounter(character.id, first.id, db, new SequenceRandomSource([20, 8, 8]));
     expect(firstWin.status).toBe("victory");
     expect(() => startEncounter(character.id, db, new SequenceRandomSource([20, 1]))).toThrow(EncounterError);
     advanceWorldHours(6, db);

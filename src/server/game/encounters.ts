@@ -337,8 +337,8 @@ export function startEncounter(
       armorClass: enemy.armorClass, attackAbilityScore: enemy.attackAbilityScore,
       attackDamage: enemy.attackDamage, defeated: false,
     },
-    rewardCurrency: Math.max(1, Math.floor(enemy.rewardCurrency * rewardScale)),
-    rewardExperience: Math.max(1, Math.floor(enemy.rewardExperience * rewardScale)),
+    rewardCurrency: enemy.rewardCurrency === 0 ? 0 : Math.max(1, Math.floor(enemy.rewardCurrency * rewardScale)),
+    rewardExperience: enemy.rewardExperience === 0 ? 0 : Math.max(1, Math.floor(enemy.rewardExperience * rewardScale)),
     victoryClockHour: null,
     log: [], createdAt: nowIso, updatedAt: nowIso,
   });
